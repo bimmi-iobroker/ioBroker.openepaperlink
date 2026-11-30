@@ -1,12 +1,14 @@
 # Spezifikation ioBroker.openepaperlink
 
+Status: freigegeben 30.11.2026
+
 Stand: Etappe 0 (Recherche, Probe, Spec), 30.11.2026. Sprache der Spec: Deutsch. README und Code des Adapters sind Englisch.
 
 | Datei | Inhalt |
 |---|---|
 | [01-api-bestand.md](01-api-bestand.md) | Endpunkte, WebSocket, Mehr-AP-Logik, Tasten, Schriften des AP mit Fundstellen im Firmware-Quelltext |
 | [02-marktsichtung.md](02-marktsichtung.md) | Home-Assistant-Integration, JSON-Designer, weitere Lösungen, Lizenzen |
-| [03-spezifikation.md](03-spezifikation.md) | Architektur, Datenmodell, Layoutmodell, Bildweg, Editor, Bedienung, Zusätze, Umzug, Repo, offene Entscheidungen |
+| [03-spezifikation.md](03-spezifikation.md) | Architektur, Datenmodell, Layoutmodell, Bildweg, Editor, Bedienung, Zusätze, Umzug, Repo, Entscheidungen |
 | [04-etappenplan.md](04-etappenplan.md) | Etappen mit Abnahme und Aufwand |
 
 ## Anforderungen (Entscheidungen des Auftraggebers vom 30.11.2026)

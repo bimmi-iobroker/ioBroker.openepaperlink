@@ -34,7 +34,10 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
 3. **Kurven gehen als JSON:** 114 Werte als 226 `line`-Elemente, 6,5 kB, 233 Elemente, Rendern 3,4 s, Linien pixelgleich.
 4. **Mehr-AP-Regel:** Wer zeichnet, steht nur in der Inhaltsart (nicht 0, nicht 12). Senden geht an den zeichnenden AP,
    der verbindende holt das Ergebnis selbst. Den zeichnenden AP wechselt man, indem man am Ziel-AP einen Inhalt speichert.
-5. **Batterie:** Ein verbundener WebSocket-Client hält bei `stopsleep` 1 alle Etiketten wach (offene Entscheidung E1).
+5. **Batterie:** Ein verbundener WebSocket-Client hält bei `stopsleep` 1 alle Etiketten wach. Ob Etiketten überhaupt
+   schlafen, bestimmt aber `maxsleep`: bei 0 schickt der AP nie einen Schlafbefehl, die Etiketten melden sich im Grundtakt
+   (gemessen 60 s), und `stopsleep` wirkt nicht (3.9). Entschieden (E1): `stopsleep` 0 und `maxsleep` 10 an allen APs;
+   neue Inhalte erscheinen dann nach bis zu rund 10 min.
 6. **Bild-Inhalte sind auf dem AP flüchtig:** Nach einem Etikett-Neustart oder `refresh` zeichnet der AP ein hochgeladenes
    Bild nicht neu (Datei gelöscht); der Adapter muss das erkennen und neu senden. JSON-Templates bleiben erhalten.
 7. **Keine Anmeldung am AP**, gefährliche Endpunkte (WLAN-Passwort, Werksreset, DB-Restore, OTA) nutzt der Adapter nie.
@@ -75,7 +78,12 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
   Suche). Ein Etikett erscheint einmal, egal wie viele APs es kennen.
 - **ApClient:** eine HTTP-Warteschlange je AP (ein Auftrag gleichzeitig, 1 s Abstand nach Uploads, Timeout 30 s, drei
   Versuche mit Backoff 2/4/8 s, 409 "come back later" = später erneut). WebSocket mit Neuverbindung (5 s, dann bis 60 s),
-  nach jeder Neuverbindung voller Abgleich über `get_db`. Ohne WebSocket (E1, Variante "Abfrage") alle 60 s `get_db`.
+  nach jeder Neuverbindung voller Abgleich über `get_db`. Verbindungsart: WebSocket dauerhaft (E1); die Batterie schont
+  nicht die Trennung, sondern `stopsleep` 0 mit `maxsleep` größer 1 am AP. "Abfrage" (alle 60 s `get_db`) bleibt als
+  Rückfall, falls ein AP keinen WebSocket annimmt. AP-Einstellungen liest der Adapter nach jeder Neuverbindung und alle
+  15 min; steht ein AP auf `stopsleep` 1 oder `maxsleep` unter 2, setzt er `aps.<apKey>.info.sleepWarning`
+  (`indicator.maintenance`) und zeigt einen Hinweis im Reiter. Er stellt nicht still zurück: AP-Einstellungen schreibt er
+  nur nach Zustimmung im Reiter.
 - **TagRegistry:** führt je Etikett den Datensatz jedes APs zusammen: Messwerte vom verbindenden AP, Einstellungen vom
   zeichnenden AP, `drawingAp` = AP mit Inhaltsart nicht 0 und nicht 12, sonst leer ("keiner zeichnet"). Das eigene Display
   eines AP (Typ 0xE0, Inhaltsart 21, `RSSI` 100) ist kein Etikett: es wird unter `aps.<apKey>.display` geführt, ohne
@@ -119,6 +127,7 @@ openepaperlink.0
     info.heap, info.fsFree, info.psFree, info.uptime, info.wifiRssi   value.*
     info.tagCount, info.lowBatteryCount, info.timeoutCount            value
     info.apState, info.runState      value (states-Liste)
+    info.sleepWarning                indicator.maintenance   stopsleep 1 oder maxsleep unter 2 (3.9)
     info.fonts                       json   Schriften im Dateisystem mit Größe
     settings.<schlüssel>             level/switch/text, schreibbar   Schlüssel von /save_apcfg (01, 1.4); repo und env nur
                                      lesbar; channel und ble nur über den Reiter mit Rückfrage
@@ -148,6 +157,7 @@ openepaperlink.0
     content.path                     text   json | image
     content.bytes, content.elements, content.renderEstimate   value
     content.sendsToday, content.lastSent, content.lastShown   value / date
+    content.expectedAt               date   erwartete Anzeige = nächster Check-in (`nextcheckin`) bei ausstehender Sendung
     content.lastError                text
     cmd.send                         button   jetzt rendern und senden ("Probe senden")
     cmd.refresh, cmd.clear, cmd.reboot, cmd.scan, cmd.deepSleep   button
@@ -236,7 +246,7 @@ Abbildung auf den JSON-Weg im Einzelnen:
 - Ergebnis wird vor dem Senden gegen das zuletzt gesendete JSON verglichen (gleich = nicht senden).
 
 Später, nicht Version 1: Teilbilder als JPEG im AP-Flash und `image`-Element im JSON (spart den ganzen Bildweg, kostet
-Flash-Schreibzyklen, offene Entscheidung E4); AP-Variablen `{name}` für reine Wertänderungen (01, 1.9: nach Neustart
+Flash-Schreibzyklen, Entscheidung E4); AP-Variablen `{name}` für reine Wertänderungen (01, 1.9: nach Neustart
 leer, daher nur mit Absicherung).
 
 ## 3.5 Bildweg
@@ -294,8 +304,18 @@ Handy nicht bedienbar sein.
   (WebSocket oder Abfrage, E1), Abfrageintervall, Schutzgrenzen (Mindestabstand, Sendungen je Tag), Batterie-Schwelle,
   Offline-Frist, Telegram-Instanz für Meldungen. Alle Elemente mit `xs` bis `xl`.
 - Reiter-Hinweis: Das ioBroker-Repository verlangt für `adminTab` eine Absprache mit dem Core-Team ("Do not use an adminTab
-  unless functionality cannot be provided otherwise. Discuss with core team", `ioBroker.repositories/README.md:71`); die
-  Begründung (grafischer Editor) wird früh im Forum oder per Issue geklärt (Etappe 2).
+  unless functionality cannot be provided otherwise. Discuss with core team", `ioBroker.repositories/README.md:71`).
+  Forum-Beiträge und Issues schreibt der Betreiber selbst (sie erscheinen unter seinem Namen); Etappe 2 liefert dafür einen
+  Textentwurf in den internen Unterlagen, der Zeitpunkt wird vor Etappe 2 festgelegt.
+- **Rückfallweg, falls der Reiter abgelehnt wird:** dieselbe Oberfläche als eigene Komponente in den Instanzeinstellungen,
+  jsonConfig-Element `custom` (ab Admin 7.5 auch als TypeScript-Modul, `bundlerType: "module"`;
+  `ioBroker.admin/packages/jsonConfig/README.md:963-990`), geladen per Module Federation mit `mf-manifest.json`
+  (`@iobroker/gui-components`, `README.md:823-835`; Beispiel `ioBroker.telegram/src-admin`). Alternativ ein Web Component von
+  `@iobroker/web-components` im selben Element (`jsonConfig/README.md:974-979`).
+- **Bauregel dafür:** Etikettenliste, Einstellungen und Editor sind eigenständige React-Komponenten ohne Abhängigkeit vom
+  Reiter-Rahmen (keine eigene Navigation; Verbindung, Theme und Sprache kommen von außen; Daten nur über `socket.sendTo` und
+  States). Der Reiter ist eine dünne Hülle (`src-admin/tab`), die Komponenten liegen in `src-admin/components` und lassen
+  sich ohne Umbau als `custom`-Komponente ausliefern. Etappe 2 baut beide Hüllen probeweise.
 
 ## 3.8 Schriften und Symbole
 
@@ -311,7 +331,22 @@ Handy nicht bedienbar sein.
 - **Hochladen nur nach Rückfrage je Upload** (Entscheidung 7): Der Adapter zeigt vorher, was fehlt (Schrift, Größe in
   Bytes, Ziel-APs, freier Platz danach), lädt nach Ja auf **alle** beteiligten APs und prüft danach Größe und
   `/check_file`-MD5 (`AP/src/ota.cpp:73-107`). Kein stilles Hochladen.
-- **Mitgeliefert im Repo/npm-Paket** (jeweils mit Lizenztext): Signika (OFL), Barlow als Bahnschrift-Ersatz (OFL), Carlito
+- **Hauptschrift Barlow** (E6; OFL 1.1, Version 1.408, Copyright 2017 The Barlow Project Authors, ohne Reserved Font Name,
+  `fsType` 0). Gewählt sind zwei Schnitte:
+
+  | Datei | Größe | cmap (3,1) Format 4 | `numberOfHMetrics` = `numGlyphs` | Umrisse | Zeichen |
+  |---|---|---|---|---|---|
+  | `Barlow-Regular.ttf` | 104 068 Bytes | ja | ja (694) | `glyf` | ASCII, Umlaute, ß, °, €, µ, ², ³, ½ vorhanden |
+  | `Barlow-SemiBold.ttf` | 108 348 Bytes | ja | ja (694) | `glyf` | wie Regular |
+
+  Zusammen 212 416 Bytes je AP. Beide Dateien erfüllen die Regeln des AP ohne Umwandlung (geprüft mit fontTools; Bezug
+  `google/fonts`, Ordner `ofl/barlow/`). Müsste eine Schrift umgewandelt werden (CFF-Umrisse, verdichtete `hmtx`, fehlende
+  cmap (3,1)), ist der Weg: fontTools `otf2ttf` bzw. `cu2qu` für `glyf`-Umrisse, Neuschreiben von `hmtx` mit
+  `numberOfHMetrics = numGlyphs`, cmap (3,1) Format 4 aus der Unicode-Zuordnung; optional `pyftsubset` auf Latin plus
+  benötigte Zeichen, was Platz und Ladezeit je Textelement spart (Messung in Etappe 4). Upload auf beide APs in Etappe 4
+  mit Rückfrage je Upload (Entscheidung 7). Bahnschrift 20/30/70 (VLW, schon auf jedem AP) bleibt im JSON-Weg zusätzlich
+  wählbar (Ampel gelb, die Kantenglättung wird gerastert).
+- **Mitgeliefert im Repo/npm-Paket** (jeweils mit Lizenztext): Signika (OFL), Barlow Regular und SemiBold (OFL), Carlito
   als Calibri-Ersatz (OFL), DejaVu Sans (Bitstream Vera), Weather Icons (OFL), MDI als Quelle für Teilmengen (Apache 2.0).
   **Nicht mitgeliefert:** Bahnschrift, Calibri, Tahoma, MS Reference Sans, Tw Cen MT, auch nicht als .vlw. Was schon auf dem
   AP liegt, darf der JSON-Weg benutzen; der Bildweg braucht eine TTF auf dem ioBroker-Host und nimmt dann den Ersatz.
@@ -325,9 +360,33 @@ Je Etikett wählbar:
 
 | Modus | Verhalten |
 |---|---|
-| bei Änderung | Datenpunkte des Layouts werden abonniert. Nach einer Änderung startet eine **Sammelpause** (Vorgabe 10 s), danach wird gerendert; gesendet wird nur, wenn sich das **Ergebnis** (Firmware-JSON bzw. Raster) geändert hat und der **Mindestabstand** seit der letzten Sendung (Vorgabe 5 min) erreicht ist, sonst nachgeholt. |
+| bei Änderung | Datenpunkte des Layouts werden abonniert. Nach einer Änderung startet eine **Sammelpause** (Vorgabe 10 s), danach wird gerendert; gesendet wird nur, wenn sich das **Ergebnis** (Firmware-JSON bzw. Raster) geändert hat und der **Mindestabstand** seit der letzten Sendung (Vorgabe = `maxsleep`, 10 min, siehe unten) erreicht ist, sonst nachgeholt. |
 | im Takt | fester Takt (Minuten) oder Cron; gesendet nur bei geändertem Ergebnis |
 | nur per Befehl | `cmd.send` oder `sendTo('render')` |
+
+**Schlaf des Etiketts und Zeit bis zur Anzeige.** `maxsleep` (Minuten) begrenzt, wie lange der AP ein Etikett ohne
+anstehende Änderung schlafen lässt: Beim Check-in ohne Auftrag schickt der AP einen Schlafbefehl über
+min(`maxsleep`, Minuten bis `nextupdate`), aber nur, wenn das mehr als 1 Minute ist und kein WS-Client mit `stopsleep` 1
+verbunden ist (`AP/src/contentmanager.cpp:74-95`, `AP/src/newproto.cpp:76-87`); auch nach einer Übertragung wird der nächste
+Check-in auf `maxsleep` gedeckelt (`AP/src/newproto.cpp:165-166`). Daraus folgt:
+- `maxsleep` 0 (Werkseinstellung ist 10, `AP/src/tag_db.cpp:329`): nie ein Schlafbefehl, Grundtakt des Etiketts (gemessen
+  60 s; die Oberfläche nennt "shortest (40 sec)", `AP/wwwroot/index.html:364`). Längste Zeit bis zur Anzeige rund 1 min.
+  `stopsleep` ist dann ohne Wirkung.
+- `maxsleep` 10 mit `stopsleep` 0 (Ziel nach E1): Etiketten mit statischem Inhalt (JSON-Datei, Bild, Datum) schlafen bis
+  10 min. Längste Zeit bis zur Anzeige rund **10 min** plus Renderzeit (wenige Sekunden); der AP rendert schon bis 300 s vor
+  dem erwarteten Check-in (`AP/src/contentmanager.cpp:68`), die Zeit geht also nur auf den Check-in.
+
+**Mindestabstand (E8):** Vorgabe = `maxsleep` des zeichnenden AP (also 10 min). Kürzer bringt nichts, weil das Etikett
+höchstens einmal je Check-in abholt, und kann schaden: Der AP verwirft ältere wartende Bilder nicht (Bedingung mit
+Operator-Vorrang-Fehler, `AP/src/newproto.cpp:1005`, Folgerung), zusätzliche Sendungen können also zusätzliche Übertragungen
+kosten. Deshalb gilt außerdem eine **Sendesperre**: Solange für ein Etikett `pending` größer 0 ist, sendet der Adapter
+nicht, sondern merkt sich nur das neueste Ergebnis und sendet es nach "xfer complete", wenn es sich vom angezeigten
+unterscheidet.
+
+**Anzeige der Wartezeit:** Bei "wartet" und nach "Probe senden" zeigen Reiter und `content.expectedAt` die erwartete
+Anzeigezeit aus `nextcheckin` des Etiketts ("erscheint gegen 14:32"), damit eine lange Wartezeit nicht wie ein Hänger
+aussieht. Überschreitet die Wartezeit `nextcheckin` plus 2 min, wird der Status `error` mit Grund (Etikett offline,
+Timeout).
 
 Für alle Modi: **Ruhezeit** je Etikett (z. B. 23 bis 6 Uhr, nachholen danach), **Tagesgrenze** (Vorgabe 48 Sendungen,
 danach nur noch per Befehl, Warnung), Zähler `content.sendsToday`. Der AP verwirft byte-gleiche Bilder zusätzlich selbst
@@ -443,6 +502,23 @@ ioBroker.openepaperlink/
 - Release mit `@alcalzone/release-script` (Plugins iobroker, license, manual-review).
 - Keine Code-Kommentare außer JSDoc an öffentlichen Funktionen; keine Geviertstriche.
 
+**Installation auf einem Produktivsystem, solange das Repo privat ist** (Etappe 7):
+- Paket bauen und packen (`npm run build`, `npm pack`), ergibt `iobroker.openepaperlink-<version>.tgz`. Die Datei per
+  vorhandenem SSH-Zugang in das ioBroker-Verzeichnis des Hosts kopieren (keine Zugangsdaten in Repo, Prompt oder Log).
+- Installieren mit der ioBroker-CLI: `iobroker url ./iobroker.openepaperlink-<version>.tgz openepaperlink` im
+  ioBroker-Verzeichnis. Die CLI reicht lokale Pfade (beginnend mit `.`) und Tarballs an `npm install` weiter, lädt danach
+  die Admin-Dateien hoch und aktualisiert die Adapter-Objekte (js-controller
+  `packages/cli/src/lib/setup/setupInstall.ts:1878-2010`, Befehl `url <url> [<name>]` in `packages/cli/src/lib/setup.ts:165`,
+  Stand Commit bb6208f vom 30.11.2026; der Aufruf mit absolutem Pfad ist nicht geprüft). Danach Instanz anlegen:
+  `iobroker add openepaperlink` (`setup.ts:143`) oder im Admin.
+- **Nicht** über eine GitHub-URL des privaten Repos installieren: Dafür müsste ein Token in der URL stehen, das in
+  Shell-Verlauf und Logs landet.
+- Update: neues Paket genauso mit `iobroker url`, danach Neustart der Instanz.
+- **Rückweg:** Instanz entfernen mit `iobroker del openepaperlink.0` (`setup.ts:175`), Adapter samt allen Instanzen mit
+  `iobroker del openepaperlink` (`setup.ts:169`); vorher Datensicherung des ioBroker-Systems. Der Altbestand (Skripte,
+  Datenpunkte) bleibt bis zur Ablösung in Etappe 7 unverändert und ist daher sofort wieder die einzige Lösung; nach der
+  Ablösung kommt er aus der Sicherung zurück (3.16).
+
 ## 3.18 Weg ins ioBroker-Repository
 
 1. Repo privat bis die erste Version beim Nutzer läuft, dann öffentlich (Entscheidung 11).
@@ -453,16 +529,16 @@ ioBroker.openepaperlink/
 4. Nach Testphase in latest (ein bis zwei Wochen ohne ernste Fehler, Forum-Testthread) PR für stable.
 5. PR an `device-watcher` für den Eintrag `openepaperlink`.
 
-## 3.19 Offene Entscheidungen (mit Empfehlung)
+## 3.19 Entscheidungen (entschieden am 30.11.2026)
 
-| Nr. | Frage | Empfehlung |
+| Nr. | Frage | Entscheidung |
 |---|---|---|
-| E1 | WebSocket dauerhaft verbinden (live, aber bei `stopsleep` 1 wachere Etiketten, Anzeige nach 8 bis 60 s) oder `stopsleep` 0 bzw. nur abfragen (Batterie geschont, Anzeige bis `maxsleep`, Vorgabe 10 min)? Folgt für Entscheidung 5: Mindestabstand unter `maxsleep` bringt dann nichts | WebSocket dauerhaft; Adapter zeigt den Hinweis und bietet an, `stopsleep` auf 0 zu stellen (Schreiben nur nach Ja); Wirkung auf die Batterie in Etappe 1 an einem Etikett messen |
-| E2 | Lizenz des Adapters | MIT (üblich bei ioBroker), keine fremden Code-Teile; Schriften behalten ihre Lizenzen |
-| E3 | Editor: Eigenbau oder Einbettung des ODL-Designers | Eigenbau mit gemeinsamem Renderer (3.6) |
-| E4 | Hybrid im Layout: ganzes Layout JSON oder Bild (Version 1) oder später Teilbilder im AP-Flash | Version 1 ganzes Layout; Teilbilder erst nach Messung der Flash-Last |
-| E5 | Etiketten ohne zeichnenden AP: wer soll zeichnen? | der verbindende AP (kein Umweg über UDP und `/getdata`) |
-| E6 | Bahnschrift-Ersatz für den Bildweg und neue Layouts | Barlow (OFL), nach Rückfrage auf beide APs laden |
-| E7 | Probezeit vor dem Löschen des Altbestands | 14 Tage |
-| E8 | Tagesgrenze und Mindestabstand als Vorgabe | 48 Sendungen je Tag, 5 min Abstand |
-| E9 | Entscheidung 6 nennt "Vorschau als PNG-Datenpunkt"; die Spec legt das PNG als Datei ab und schreibt die Adresse in einen State (Base64 in States bläht Datenbank und Verlauf auf) | Datei plus `preview.url`; zusätzlich optional `preview.png` als data:-URL, Vorgabe aus |
+| E1 | Batterie und Verbindung | Batterie schonen: `stopsleep` 0 und `maxsleep` 10 an allen APs (`maxsleep` 0 hätte `stopsleep` wirkungslos gemacht, 3.9); Anzeige nach bis zu rund 10 min angenommen. WebSocket bleibt dauerhaft verbunden. Geschrieben wird in Etappe 1 über die AP-Einstellungen des Adapters nach Zustimmung; ein AP mit `stopsleep` 1 oder `maxsleep` unter 2 löst nur einen Hinweis aus (3.2) |
+| E2 | Lizenz des Adapters | MIT, keine fremden Code-Teile; Schriften behalten ihre Lizenzen (3.8) |
+| E3 | Editor | eigener Editor mit gemeinsamem Renderer (3.6) |
+| E4 | Hybrid im Layout | Version 1 schickt das ganze Layout als JSON oder als Bild; Teilbilder im AP-Flash frühestens nach Messung der Flash-Last |
+| E5 | Etiketten ohne zeichnenden AP | der verbindende AP zeichnet |
+| E6 | Hauptschrift | Barlow Regular und SemiBold (3.8), Upload auf beide APs in Etappe 4 mit Rückfrage je Upload; Bahnschrift-VLW zusätzlich im JSON-Weg |
+| E7 | Probezeit Altbestand | 14 Tage, gelöscht wird erst nach einer zweiten Zustimmung (3.16) |
+| E8 | Tagesgrenze und Mindestabstand | 48 Sendungen je Tag; Mindestabstand = `maxsleep` des zeichnenden AP (10 min), dazu Sendesperre bei `pending` (3.9) |
+| E9 | Vorschau als Datenpunkt (Anforderung 6) | PNG als Datei plus `preview.url`; `preview.png` als data:-URL optional, ab Werk aus |

@@ -251,7 +251,7 @@ minütlich `lowbattcount`, `timeoutcount`), `tags` (ein Etikett je Meldung, Feld
   `AP/src/contentmanager.cpp:68,90`). Ein dauerhaft verbundener Adapter hält damit alle Etiketten wacher als nötig.
   Ohne WS-Client (oder mit `stopsleep` 0) wird erst gezeichnet, wenn das Etikett in den nächsten 300 s einchecken soll, und
   die Schlafzeit reicht bis `maxsleep` (Vorgabe 10 min, `AP/src/contentmanager.cpp:67`, `AP/src/newproto.cpp:165`,
-  `AP/src/tag_db.cpp:328-329`); die Zeit bis zur Anzeige steigt dann auf bis zu `maxsleep`. Siehe Spec, offene Entscheidung E1.
+  `AP/src/tag_db.cpp:328-329`); die Zeit bis zur Anzeige steigt dann auf bis zu `maxsleep`. Siehe Spec 3.9 und Entscheidung E1.
 
 ## 1.9 Variablen, LED, Tasten
 
