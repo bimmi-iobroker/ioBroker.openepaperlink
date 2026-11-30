@@ -1,0 +1,1 @@
+{"name": "Test 2.9 BWR large", "width": 384, "height": 168, "rotatebuffer": 3, "bpp": 2, "colortable": {"white": [255, 255, 255], "black": [0, 0, 0], "red": [255, 0, 0]}, "zlib_compression": "1", "options": ["button", "led"], "contentids": [1, 19, 24]}

@@ -18,4 +18,17 @@ export default [
             'widgets/**/*.js',
         ],
     },
+    {
+        rules: {
+            'jsdoc/require-jsdoc': 'off',
+        },
+    },
+    {
+        files: ['test/**/*.ts', 'src/**/*.test.ts'],
+        rules: {
+            'jsdoc/require-jsdoc': 'off',
+            'jsdoc/require-param': 'off',
+            'jsdoc/require-returns': 'off',
+        },
+    },
 ];

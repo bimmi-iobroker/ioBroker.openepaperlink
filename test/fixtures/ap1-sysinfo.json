@@ -1,0 +1,12 @@
+{
+ "alias": "Access point 1",
+ "env": "ESP32_S3_16_8_YELLOW_AP",
+ "buildtime": "1768750871",
+ "buildversion": "2.85",
+ "sha": "46c8b73fa0fd141e6a8a5652b1d855a2c1763924",
+ "ap_version": 31,
+ "hasC6": 1,
+ "hasH2": 0,
+ "hasTslr": 0,
+ "hasFlasher": 0
+}

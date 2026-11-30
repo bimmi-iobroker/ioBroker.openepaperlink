@@ -1,0 +1,8 @@
+[
+    {"id": 0, "name": "", "param": []},
+    {"id": 1, "name": "Current date", "param": [{"key": "location", "name": "Location", "type": "text"}]},
+    {"id": 12, "name": "Remote content", "param": []},
+    {"id": 19, "name": "Json template", "param": [{"key": "filename", "name": "File", "type": "text"}]},
+    {"id": 21, "name": "Access point info", "param": []},
+    {"id": 24, "name": "External image", "param": [{"key": "filename", "name": "File", "type": "text"}]}
+]

@@ -9,8 +9,21 @@
         "removeComments": false,
         "resolveJsonModule": true,
         "sourceMap": true,
-        "inlineSourceMap": false
+        "inlineSourceMap": false,
+        "types": [
+            "node",
+            "mocha",
+            "chai-as-promised",
+            "sinon-chai"
+        ]
     },
-    "include": ["src/**/*.ts", "test/**/*.ts"],
-    "exclude": ["build/**", "node_modules/**", "widgets/**"]
+    "include": [
+        "src/**/*.ts",
+        "test/**/*.ts"
+    ],
+    "exclude": [
+        "build/**",
+        "node_modules/**",
+        "widgets/**"
+    ]
 }

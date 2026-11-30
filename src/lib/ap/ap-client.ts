@@ -1,0 +1,477 @@
+import { EventEmitter } from 'node:events';
+import { parseHostPort, type HttpResponse } from './http';
+import { HttpQueue, type QueueTiming, type RequestAttempt, type Transport } from './http-queue';
+import type { WriteGuard } from './write-guard';
+import {
+    RUNSTATE_RUN,
+    type ApConfig,
+    type ApItem,
+    type ContentCard,
+    type SysInfo,
+    type SysStatus,
+    type TagRecord,
+    type TagType,
+    type WsMessage,
+} from './types';
+
+export const TAG_COMMANDS = ['refresh', 'clear', 'reboot', 'scan', 'deepsleep'] as const;
+export type TagCommand = (typeof TAG_COMMANDS)[number];
+
+export const TAG_CONFIG_FIELDS = ['alias', 'contentmode', 'modecfgjson', 'rotate', 'lut', 'invert'] as const;
+export type TagConfigField = (typeof TAG_CONFIG_FIELDS)[number];
+
+export const AP_CONFIG_WRITABLE = [
+    'alias',
+    'led',
+    'tft',
+    'language',
+    'maxsleep',
+    'stopsleep',
+    'preview',
+    'nightlyreboot',
+    'lock',
+    'sleeptime1',
+    'sleeptime2',
+    'timezone',
+    'showtimestamp',
+] as const;
+
+const GET_DB_PAGE_WARN = 200;
+const TAGTYPE_FALLBACK_URL =
+    'https://raw.githubusercontent.com/OpenEPaperLink/OpenEPaperLink/master/resources/tagtypes/';
+
+export interface ApClientOptions {
+    mode: 'ws' | 'poll';
+    pollIntervalMs: number;
+    configIntervalMs: number;
+    reconnectMinMs: number;
+    reconnectMaxMs: number;
+    timing?: Partial<QueueTiming>;
+    guard?: WriteGuard;
+    transport?: Transport;
+    fetchFallback?: (url: string) => Promise<unknown>;
+    onAttempt?: (attempt: RequestAttempt) => void;
+}
+
+export const DEFAULT_CLIENT_OPTIONS: ApClientOptions = {
+    mode: 'ws',
+    pollIntervalMs: 60_000,
+    configIntervalMs: 15 * 60_000,
+    reconnectMinMs: 5_000,
+    reconnectMaxMs: 60_000,
+};
+
+export class WriteBlockedError extends Error {
+    public constructor(message: string) {
+        super(message);
+        this.name = 'WriteBlockedError';
+    }
+}
+
+export interface ApClientEvents {
+    tag: [TagRecord];
+    sys: [SysStatus];
+    log: [string];
+    apError: [string];
+    apitem: [ApItem];
+    online: [boolean];
+    fullSync: [TagRecord[]];
+    apConfig: [ApConfig];
+    warning: [string];
+}
+
+/**
+ * Client for one OpenEPaperLink access point: serial HTTP queue, WebSocket with reconnect and a full
+ * resynchronisation after every reconnect, polling as fallback.
+ */
+export class ApClient extends EventEmitter<ApClientEvents> {
+    public readonly queue: HttpQueue;
+    public runstate: number | undefined;
+    public isOnline = false;
+    public lastApConfig: ApConfig | undefined;
+    private readonly options: ApClientOptions;
+    private socket: WebSocket | undefined;
+    private reconnectDelay: number;
+    private reconnectTimer: NodeJS.Timeout | undefined;
+    private pollTimer: NodeJS.Timeout | undefined;
+    private configTimer: NodeJS.Timeout | undefined;
+    private stopped = true;
+    private readonly tagTypes = new Map<number, Promise<TagType | undefined>>();
+
+    /**
+     * @param key - AP key used in object ids
+     * @param address - "host" or "host:port"
+     * @param options - client options
+     */
+    public constructor(
+        public readonly key: string,
+        public readonly address: string,
+        options: Partial<ApClientOptions> = {},
+    ) {
+        super();
+        this.options = { ...DEFAULT_CLIENT_OPTIONS, ...options };
+        this.reconnectDelay = this.options.reconnectMinMs;
+        this.queue = new HttpQueue(address, this.options.timing, this.options.onAttempt, this.options.transport);
+    }
+
+    /** Starts WebSocket or polling and the periodic AP settings read. */
+    public start(): void {
+        this.stopped = false;
+        if (this.options.mode === 'ws') {
+            this.connectSocket();
+        } else {
+            void this.pollOnce();
+            this.pollTimer = setInterval(() => void this.pollOnce(), this.options.pollIntervalMs);
+        }
+        this.configTimer = setInterval(() => void this.refreshApConfig(), this.options.configIntervalMs);
+    }
+
+    /** Stops all timers and closes the WebSocket. */
+    public stop(): void {
+        this.stopped = true;
+        clearTimeout(this.reconnectTimer);
+        clearInterval(this.pollTimer);
+        clearInterval(this.configTimer);
+        if (this.socket) {
+            this.socket.onclose = null;
+            this.socket.close();
+            this.socket = undefined;
+        }
+    }
+
+    /** Reads all tag records page by page (`/get_db?pos=N`). */
+    public async getDbAll(): Promise<TagRecord[]> {
+        const all: TagRecord[] = [];
+        let pos = 0;
+        for (;;) {
+            const page = (await this.getJson(`/get_db?pos=${pos}`)) as { tags?: TagRecord[]; continu?: number };
+            const tags = page.tags ?? [];
+            all.push(...tags);
+            const next = page.continu;
+            if (tags.length === 0 || next === undefined || next <= pos) {
+                break;
+            }
+            pos = next;
+        }
+        if (all.length >= GET_DB_PAGE_WARN) {
+            this.emit('warning', `AP ${this.key} reports ${all.length} entries, pagination may break above 255`);
+        }
+        return all;
+    }
+
+    /**
+     * Reads one tag record.
+     *
+     * @param mac - tag MAC
+     */
+    public async getTag(mac: string): Promise<TagRecord | undefined> {
+        const result = (await this.getJson(`/get_db?mac=${encodeURIComponent(mac)}`)) as { tags?: TagRecord[] };
+        return result.tags?.[0];
+    }
+
+    /** Reads `/sysinfo`. */
+    public async getSysInfo(): Promise<SysInfo> {
+        return (await this.getJson('/sysinfo')) as SysInfo;
+    }
+
+    /** Reads `/get_ap_config` (also starts an AP search on the AP, answers arrive as `apitem`). */
+    public async getApConfig(): Promise<ApConfig> {
+        const config = (await this.getJson('/get_ap_config')) as ApConfig;
+        this.lastApConfig = config;
+        this.emit('apConfig', config);
+        return config;
+    }
+
+    /** Reads the content mode definitions of the AP web interface. */
+    public async getContentCards(): Promise<ContentCard[]> {
+        return (await this.getJson('/content_cards.json')) as ContentCard[];
+    }
+
+    /**
+     * Reads a tag type from the AP, falls back to the public OpenEPaperLink repository.
+     *
+     * @param hwType - hardware type
+     */
+    public getTagType(hwType: number): Promise<TagType | undefined> {
+        let cached = this.tagTypes.get(hwType);
+        if (!cached) {
+            cached = this.loadTagType(hwType);
+            this.tagTypes.set(hwType, cached);
+            cached.catch(() => this.tagTypes.delete(hwType));
+        }
+        return cached;
+    }
+
+    /**
+     * Downloads a file from the AP file system (e.g. a font).
+     *
+     * @param path - absolute path on the AP, e.g. `/fonts/Signika-SB.ttf`
+     */
+    public async getFile(path: string): Promise<Buffer> {
+        const response = await this.queue.enqueue({
+            method: 'GET',
+            path: `/edit?download=${encodeURIComponent(path)}`,
+        });
+        return response.body;
+    }
+
+    /**
+     * Lists files on the AP file system.
+     *
+     * @param dir - directory, e.g. `/fonts`
+     */
+    public async listFiles(dir: string): Promise<{ type: string; name: string; size?: number }[]> {
+        return (await this.getJson(`/edit?list=${encodeURIComponent(dir)}`)) as {
+            type: string;
+            name: string;
+            size?: number;
+        }[];
+    }
+
+    /**
+     * Reads the raw preview of a tag (`/current/<MAC>.raw`).
+     *
+     * @param mac - tag MAC
+     */
+    public async getPreviewRaw(mac: string): Promise<Buffer> {
+        const response = await this.queue.enqueue({ method: 'GET', path: `/current/${mac}.raw` });
+        return response.body;
+    }
+
+    /**
+     * Writes tag settings (`/save_cfg`). Only the given fields are sent.
+     *
+     * @param mac - tag MAC
+     * @param fields - fields to change
+     */
+    public async saveCfg(mac: string, fields: Partial<Record<TagConfigField, string | number>>): Promise<string> {
+        this.assertWritable();
+        if (this.options.guard && !this.options.guard.allowTag(mac)) {
+            throw new WriteBlockedError(`write to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+        }
+        const form: Record<string, string | number> = { mac };
+        for (const field of TAG_CONFIG_FIELDS) {
+            const value = fields[field];
+            if (value !== undefined) {
+                form[field] = value;
+            }
+        }
+        return (await this.queue.enqueue({ method: 'POST', path: '/save_cfg', form })).body.toString('utf8');
+    }
+
+    /**
+     * Writes AP settings (`/save_apcfg`). Only whitelisted keys are accepted, `sleeptime1` and `sleeptime2`
+     * always together.
+     *
+     * @param fields - settings to change
+     */
+    public async saveApCfg(fields: Record<string, string | number>): Promise<string> {
+        this.assertWritable();
+        const keys = Object.keys(fields);
+        const forbidden = keys.filter(key => !(AP_CONFIG_WRITABLE as readonly string[]).includes(key));
+        if (forbidden.length > 0) {
+            throw new WriteBlockedError(`AP setting(s) not writable: ${forbidden.join(', ')}`);
+        }
+        if ('sleeptime1' in fields !== 'sleeptime2' in fields) {
+            throw new WriteBlockedError('sleeptime1 and sleeptime2 must be written together');
+        }
+        if (keys.length === 0) {
+            throw new Error('no AP settings given');
+        }
+        if (this.options.guard && !this.options.guard.allowApConfig(keys)) {
+            throw new WriteBlockedError(`AP setting(s) ${keys.join(', ')} blocked by OEPL_APCFG_ALLOW`);
+        }
+        return (await this.queue.enqueue({ method: 'POST', path: '/save_apcfg', form: fields })).body.toString('utf8');
+    }
+
+    /**
+     * Sends a tag command (`/tag_cmd`). `del` and `purge` are never sent.
+     *
+     * @param mac - tag MAC
+     * @param cmd - command
+     */
+    public async tagCmd(mac: string, cmd: TagCommand): Promise<string> {
+        this.assertWritable();
+        if (!(TAG_COMMANDS as readonly string[]).includes(cmd)) {
+            throw new WriteBlockedError(`tag command not allowed: ${String(cmd)}`);
+        }
+        if (this.options.guard && !this.options.guard.allowTag(mac)) {
+            throw new WriteBlockedError(`command to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+        }
+        return (await this.queue.enqueue({ method: 'POST', path: '/tag_cmd', form: { mac, cmd } })).body.toString(
+            'utf8',
+        );
+    }
+
+    /**
+     * Uploads a JSON template (`/jsonupload`); the AP switches the tag to content mode 19.
+     *
+     * @param mac - tag MAC
+     * @param json - firmware JSON template
+     */
+    public async jsonUpload(mac: string, json: string): Promise<string> {
+        this.assertWritable();
+        if (this.options.guard && !this.options.guard.allowTag(mac)) {
+            throw new WriteBlockedError(`upload to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+        }
+        const response = await this.queue.enqueue({
+            method: 'POST',
+            path: '/jsonupload',
+            form: { mac, json },
+            upload: true,
+        });
+        return response.body.toString('utf8');
+    }
+
+    /** Re-reads the AP settings and reports errors as warning. */
+    public async refreshApConfig(): Promise<void> {
+        try {
+            await this.getApConfig();
+        } catch (error) {
+            this.emit('warning', `AP ${this.key}: reading settings failed: ${(error as Error).message}`);
+        }
+    }
+
+    /** Reads all tags once and emits `fullSync`. */
+    public async fullSync(): Promise<void> {
+        const tags = await this.getDbAll();
+        this.emit('fullSync', tags);
+    }
+
+    private assertWritable(): void {
+        if (this.runstate !== undefined && this.runstate !== RUNSTATE_RUN) {
+            throw new WriteBlockedError(`AP ${this.key} is not in run state (${this.runstate})`);
+        }
+    }
+
+    private async loadTagType(hwType: number): Promise<TagType | undefined> {
+        const name = `${hwType.toString(16).toUpperCase().padStart(2, '0')}.json`;
+        try {
+            return (await this.getJson(`/tagtypes/${name}`)) as TagType;
+        } catch (error) {
+            this.emit('warning', `AP ${this.key}: tag type ${name} not readable (${(error as Error).message})`);
+        }
+        const fetcher = this.options.fetchFallback ?? defaultFetchJson;
+        try {
+            return (await fetcher(`${TAGTYPE_FALLBACK_URL}${name}`)) as TagType;
+        } catch (error) {
+            this.emit('warning', `tag type ${name} not available: ${(error as Error).message}`);
+            return undefined;
+        }
+    }
+
+    private async getJson(path: string): Promise<unknown> {
+        const response: HttpResponse = await this.queue.enqueue({ method: 'GET', path });
+        return JSON.parse(response.body.toString('utf8'));
+    }
+
+    private setOnline(online: boolean): void {
+        if (this.isOnline !== online) {
+            this.isOnline = online;
+            this.emit('online', online);
+        }
+    }
+
+    private async pollOnce(): Promise<void> {
+        try {
+            await this.fullSync();
+            if (!this.lastApConfig) {
+                await this.getApConfig();
+            }
+            this.setOnline(true);
+        } catch (error) {
+            this.setOnline(false);
+            this.emit('warning', `AP ${this.key}: polling failed: ${(error as Error).message}`);
+        }
+    }
+
+    private connectSocket(): void {
+        if (this.stopped) {
+            return;
+        }
+        const { host, port } = parseHostPort(this.address);
+        let socket: WebSocket;
+        try {
+            socket = new WebSocket(`ws://${host}:${port}/ws`);
+        } catch (error) {
+            this.emit('warning', `AP ${this.key}: WebSocket failed: ${(error as Error).message}`);
+            this.scheduleReconnect();
+            return;
+        }
+        this.socket = socket;
+        socket.onopen = () => {
+            this.reconnectDelay = this.options.reconnectMinMs;
+            void this.afterConnect();
+        };
+        socket.onmessage = event => this.handleMessage(String(event.data));
+        socket.onerror = () => undefined;
+        socket.onclose = () => {
+            this.socket = undefined;
+            this.setOnline(false);
+            this.scheduleReconnect();
+        };
+    }
+
+    private async afterConnect(): Promise<void> {
+        try {
+            await this.fullSync();
+            await this.getApConfig();
+            this.setOnline(true);
+        } catch (error) {
+            this.emit('warning', `AP ${this.key}: synchronisation failed: ${(error as Error).message}`);
+            this.socket?.close();
+        }
+    }
+
+    private scheduleReconnect(): void {
+        if (this.stopped) {
+            return;
+        }
+        clearTimeout(this.reconnectTimer);
+        const wait = this.reconnectDelay;
+        this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.options.reconnectMaxMs);
+        this.reconnectTimer = setTimeout(() => this.connectSocket(), wait);
+    }
+
+    /**
+     * Handles one WebSocket text message of the AP.
+     *
+     * @param text - raw message
+     */
+    public handleMessage(text: string): void {
+        let message: WsMessage;
+        try {
+            message = JSON.parse(text) as WsMessage;
+        } catch {
+            return;
+        }
+        if (message.sys) {
+            if (typeof message.sys.runstate === 'number') {
+                this.runstate = message.sys.runstate;
+            }
+            this.emit('sys', message.sys);
+        }
+        if (Array.isArray(message.tags)) {
+            for (const tag of message.tags) {
+                this.emit('tag', tag);
+            }
+        }
+        if (typeof message.logMsg === 'string') {
+            this.emit('log', message.logMsg);
+        }
+        if (typeof message.errMsg === 'string') {
+            this.emit('apError', message.errMsg);
+        }
+        if (message.apitem) {
+            this.emit('apitem', message.apitem);
+        }
+    }
+}
+
+async function defaultFetchJson(url: string): Promise<unknown> {
+    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
+}
