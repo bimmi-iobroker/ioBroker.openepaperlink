@@ -743,7 +743,7 @@ class Openepaperlink extends utils.Adapter {
             this.setTimeout(() => {
                 this.apWriteTimers.set(key, undefined);
                 void this.flushApSettings(key);
-            }, 300),
+            }, 1000),
         );
     }
 
@@ -902,7 +902,7 @@ class Openepaperlink extends utils.Adapter {
             case 'setTagConfig':
                 return this.setTagConfigMessage(mac, message);
             case 'render':
-                return this.content.render(mac, message);
+                return { ...(await this.content.render(mac, message)) };
             case 'help':
                 return {
                     ok: true,

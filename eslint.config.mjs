@@ -5,6 +5,7 @@ export default [
     {
         ignores: [
             '.dev-server/',
+            'docs/',
             '.vscode/',
             '*.test.js',
             'test/**/*.js',
