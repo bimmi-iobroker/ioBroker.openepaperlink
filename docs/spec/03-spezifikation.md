@@ -77,27 +77,34 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
 - **Ein Adapter, alle APs.** Die Instanz kennt beliebig viele APs (Liste in der Instanzkonfiguration, Ergänzung per
   Suche). Ein Etikett erscheint einmal, egal wie viele APs es kennen.
 - **ApClient:** eine HTTP-Warteschlange je AP (ein Auftrag gleichzeitig, 1 s Abstand nach Uploads, Timeout 30 s, drei
-  Versuche mit Backoff 2/4/8 s, 409 "come back later" = später erneut). WebSocket mit Neuverbindung (5 s, dann bis 60 s),
+  Versuche mit Backoff 2/4/8 s, 409 "come back later" = später erneut). Wiederholt werden nur GET-Aufrufe und Antworten 409,
+  bei Uploads höchstens einmal; ein POST nach Timeout oder Abbruch nicht, weil offen ist, ob der AP ihn ausgeführt hat (D2,
+  Etappe 1). Jeder Aufruf auf einem eigenen Socket (doppelte Antwort von `/save_cfg`, 01, 1.3). WebSocket mit Neuverbindung (5 s, dann bis 60 s),
   nach jeder Neuverbindung voller Abgleich über `get_db`. Verbindungsart: WebSocket dauerhaft (E1); die Batterie schont
   nicht die Trennung, sondern `stopsleep` 0 mit `maxsleep` größer 1 am AP. "Abfrage" (alle 60 s `get_db`) bleibt als
   Rückfall, falls ein AP keinen WebSocket annimmt. AP-Einstellungen liest der Adapter nach jeder Neuverbindung und alle
   15 min; steht ein AP auf `stopsleep` 1 oder `maxsleep` unter 2, setzt er `aps.<apKey>.info.sleepWarning`
   (`indicator.maintenance`) und zeigt einen Hinweis im Reiter. Er stellt nicht still zurück: AP-Einstellungen schreibt er
-  nur nach Zustimmung im Reiter.
+  nur nach Zustimmung im Reiter bzw. auf ausdrücklichen Schreibbefehl (State mit `ack=false`), in einem Aufruf je AP mit genau
+  den geänderten Schlüsseln (Sammelfenster 1 s) und Rücklesen.
 - **TagRegistry:** führt je Etikett den Datensatz jedes APs zusammen: Messwerte vom verbindenden AP, Einstellungen vom
-  zeichnenden AP, `drawingAp` = AP mit Inhaltsart nicht 0 und nicht 12, sonst leer ("keiner zeichnet"). Das eigene Display
-  eines AP (Typ 0xE0, Inhaltsart 21, `RSSI` 100) ist kein Etikett: es wird unter `aps.<apKey>.display` geführt, ohne
-  Batterie-, Offline- und device-watcher-Datenpunkte.
+  zeichnenden AP, `drawingAp` = AP mit Inhaltsart nicht 0 und nicht 12, sonst leer ("keiner zeichnet"); ohne zeichnenden AP
+  Einstellungen vom verbindenden AP, der Alias dann vom ersten AP mit einem nicht leeren Wert (D11, im Bestand haben sieben
+  Etiketten ihren Alias nur am AP mit Inhaltsart 12). Das eigene Display eines AP (Typ 0xE0, am eigenen AP Inhaltsart 21) ist
+  kein Etikett: Entscheidung je MAC über alle APs (am anderen AP steht es mit Inhaltsart 12 und echtem RSSI), geführt unter
+  `aps.<apKey>.display` des AP mit Inhaltsart 21, ohne Batterie-, Offline- und device-watcher-Datenpunkte.
 - **Schreibregel:** Einstellungen (`/save_cfg`) und Inhalte (`/jsonupload`, `/imgupload`) gehen **nur an den zeichnenden AP**;
   gibt es keinen, an den verbindenden AP (E5), der damit zeichnend wird. Grund: Ein Schreiben an einen AP mit Inhaltsart 12
   wird nicht verteilt, ein Inhalt an einen anderen AP verschiebt stillschweigend die Zuständigkeit (01, 1.3). Ein Wechsel des
   zeichnenden AP ist ein eigener, ausdrücklicher Vorgang (`settings.drawingAp`).
 - **Konfliktregel:** Ändert jemand an der AP-Oberfläche die Inhaltsart eines Etiketts mit `content.source = layout` auf etwas
   anderes als 19 bzw. 24, übernimmt der Adapter das: `content.source = ap`, keine weiteren Sendungen, Hinweis im Log und im
-  Reiter. Zurück zu "Layout" nur durch den Nutzer.
+  Reiter. Zurück zu "Layout" nur durch den Nutzer. Ausgewertet wird nur die Inhaltsart am zeichnenden AP (12 an einem anderen
+  AP ist kein Konflikt); während eigener Schreib- und Sendevorgänge ruht die Regel bis zum Rücklesen, danach wird der Stand
+  geprüft (D10). Vorgabe `content.source = ap`.
 - **Erstsuche:** ohne bekannte Adresse sendet der Adapter selbst eine AP-Listenanfrage per UDP (Gruppe `239.10.0.1:16033`
-  und Broadcast) und sammelt die Antworten (Folgerung aus 01, 1.7, in Etappe 1 zu prüfen); mit einem bekannten AP zusätzlich
-  über `apitem`. Manuelle Eingabe bleibt möglich.
+  und Broadcast) und sammelt die Antworten (01, 1.7; belegt am 30.11.2026 gegen zwei APs mit `discovery` 1); dafür bindet er Port 16033, ist der belegt, einen freien Port (dann
+  antworten nur APs mit `discovery` 0). Mit einem bekannten AP zusätzlich über `apitem`. Manuelle Eingabe bleibt möglich.
 - **Beide Richtungen:** Änderungen an der AP-Oberfläche kommen über WS `tags` und werden in die States geschrieben
   (`ack=true`). Schreibt der Nutzer einen State (`ack=false`), schreibt der Adapter an den AP, liest per `get_db?mac=` zurück
   und bestätigt erst dann mit `ack=true` (wegen der unzuverlässigen Antwort von `/save_cfg`).
@@ -130,7 +137,8 @@ openepaperlink.0
     info.sleepWarning                indicator.maintenance   stopsleep 1 oder maxsleep unter 2 (3.9)
     info.fonts                       json   Schriften im Dateisystem mit Größe
     settings.<schlüssel>             level/switch/text, schreibbar   Schlüssel von /save_apcfg (01, 1.4); repo und env nur
-                                     lesbar; channel und ble nur über den Reiter mit Rückfrage
+                                     lesbar; channel, subghzchannel, ble, discovery und wifipower nicht per State,
+                                     nur über den Reiter mit Rückfrage (D9, Funk- bzw. Erkennungswirkung)
     display.*                        eigenes Display des AP (Inhaltsart, Vorschau), falls vorhanden
     cmd.reboot, cmd.discover         button
   tags.<MAC>                         device   name = Alias
@@ -233,8 +241,10 @@ Renderzeit und beim Bildweg die JPEG-Größe.
 Abbildung auf den JSON-Weg im Einzelnen:
 - Koordinaten in Pixeln des Etiketts in logischer Lage (Breite x Höhe laut Tagtype); die Drehung macht der AP über das
   Etikett-`rotate`. Kein `rotate`-Element im Template (würde den Puffer umdrehen).
-- Text-`y` ist die Oberkante `hhea.ascent` der Schrift; der Compiler rechnet aus der Editor-Position (Oberkante der
-  Glyphen) um, damit beide Wege gleich aussehen.
+- Text-`y` im Layout ist bei TrueType die Oberkante `hhea.ascent` der Schrift, wie beim AP; der Compiler rechnet nicht um,
+  Renderer, Editor und VIS-Import übernehmen dieselbe Regel (D6, Korrektur Etappe 1). Breiten rechnet der Compiler wie der AP
+  (Vorschub `floor(advanceWidth * size / unitsPerEm)` je Zeichen, Leerzeichen `size/4`, `hmtx` ohne `numberOfHMetrics`,
+  `AP/src/truetype.cpp:462-475`, `:903-960`). VLW-Schriften: ohne Breitenrechnung und Kürzen, `y` wie angegeben.
 - Farben: Die JSON-Farben der Firmware sind **feste RGB-Werte, keine Indizes** in die Tagtype-Palette (0 weiß, 1 schwarz,
   2 rot, 3 gelb, ...; `AP/src/contentmanager.cpp:2973-2991`). Der Compiler bildet jede Palettenfarbe über ihren RGB-Wert ab:
   die feste Konstante, wenn sie nach RGB565 genau diese Farbe ergibt, sonst `#rrggbb` mit dem exakten Palettenwert. Beispiel:

@@ -61,7 +61,7 @@ Felder eines Etiketts (`AP/src/tag_db.cpp:93-125`):
 | `pending` | Zahl ausstehender Aufträge | `AP/src/newproto.cpp:1017` |
 | `alias`, `contentMode`, `modecfgjson` (String mit JSON) | Einstellungen | `AP/src/web.cpp:352-369`, `AP/src/tag_db.cpp:115` |
 | `rotate` 0-3, `lut` 0-3, `invert` 0/1 | Anzeige; `lut` 0 = Teil-Update, voll beim ersten Update nach 03:00 UTC, 1 = immer voll, 2/3 schnell | `AP/src/contentmanager.cpp:225-250`, `:246-248` |
-| `LQI`, `RSSI`, `temperature`, `batteryMv` | Messwerte; `batteryMv` 0 und 1337 = unbekannt, unter 2400 = schwach; `RSSI` 100 = eigenes Display des AP | `AP/src/newproto.cpp:595-598`, `AP/wwwroot/main.js:408-416`, `:536`, `AP/src/tag_db.cpp:289` |
+| `LQI`, `RSSI`, `temperature`, `batteryMv` | Messwerte; `batteryMv` 0 und 1337 = unbekannt, unter 2400 = schwach; `RSSI` 100 = eigenes Display des AP (laut Oberfläche; gemessen nicht beobachtet, Erkennung über `hwType` 0xE0) | `AP/src/newproto.cpp:595-598`, `AP/wwwroot/main.js:408-416`, `:536`, `AP/src/tag_db.cpp:289` |
 | `hwType` | Tagtype, Datei `/tagtypes/%02X.json` | `AP/src/tag_db.cpp:389` |
 | `wakeupReason` | Weckgrund, siehe 1.8 | `AP/src/newproto.cpp:601` |
 | `capabilities` | Bitmaske 0x01 LED, 0x02 Kompression, 0x04 eigene LUT, 0x10 externe Versorgung, 0x20 Weck-Taste, 0x40 NFC; Bit 0x100 (BLE) geht verloren (8 Bit) | `oepl-definitions.h:105-113`, `AP/include/tag_db.h:36` |
@@ -113,8 +113,11 @@ des Adapters bildet diese Liste ab, **ohne "auto update"** (Risiko, ein Etikett 
 `sleeptime1`/`sleeptime2` (Stunde, "No updates between"; sperrt das Rendern auf dem AP, `AP/src/contentmanager.cpp:69`), `wifipower`, `timezone` (POSIX-TZ), `discovery` (0 Multicast,
 1 Broadcast; erst nach Neuverbindung wirksam, Folgerung), `showtimestamp`, `repo`, `env`. Die Oberfläche speichert alle
 Schlüssel außer `repo` und `env` zusammen (`AP/wwwroot/main.js:904-923`; `repo`/`env` nur im Update-Reiter,
-`AP/wwwroot/ota.js:545-556`). Jeder Aufruf ruft `setAPchannel()` auf, bei `channel` 0 mit UDP-Suche
-(`AP/src/newproto.cpp:660-667`); ein Kanalwechsel lässt alle Etiketten neu suchen (Folgerung). `ble` wirkt erst nach Neustart.
+`AP/wwwroot/ota.js:545-556`). Jeder Aufruf schreibt `apconfig.json` mit allen Werten neu (`AP/src/tag_db.cpp:354-381`) und
+ruft `setAPchannel()` auf: bei `channel` 0 mit UDP-Suche, sonst schickt es nur dann einen Befehl an das Funkmodul, wenn
+`channel` oder `subghzchannel` vom laufenden Wert abweicht (`AP/src/newproto.cpp:660-688`; Korrektur Etappe 1). Ein Aufruf
+nur mit `stopsleep` und `maxsleep` ändert also weder Kanal noch Funk. Ein Kanalwechsel lässt alle Etiketten neu suchen
+(Folgerung). `ble` wirkt erst nach Neustart.
 
 Falle: `sleeptime1` ohne `sleeptime2` dereferenziert einen Nullzeiger (`AP/src/web.cpp:621-623`, Folgerung: Absturz).
 Der Adapter sendet beide immer zusammen.
@@ -226,12 +229,15 @@ gemessen sind beide `.raw` byte-gleich.
   man speichert am gewünschten AP einen Inhalt per `/save_cfg`, der andere wechselt auf 12. Der Adapter macht genau das.
 - **Erkennung:** `GET /get_ap_config` sendet eine UDP-Anfrage; eigener Eintrag und jede Antwort kommen als WS
   `{"apitem":{ip, alias, count, channel, version}}` (`AP/src/web.cpp:209-225`, `AP/src/udp.cpp:90-114,156-173`). Eine
-  HTTP-Liste der APs gibt es nicht. Ein AP mit TFT hat ein eigenes "Etikett" (Typ 0xE0 bzw. 224, Inhaltsart 21, `RSSI` 100).
-- **Erstsuche ohne bekannte Adresse:** Eine `PKT_APLIST_REQ` an die Gruppe bzw. per Broadcast beantworten die APs unicast an den
-  Absender (`AP/src/udp.cpp:90-103`; Folgerung: auch ein Adapter kann so fragen). Der DHCP-Hostname der APs ist
+  HTTP-Liste der APs gibt es nicht. Ein AP mit TFT hat ein eigenes "Etikett" (Typ 0xE0 bzw. 224, am eigenen AP Inhaltsart 21;
+  gemessen: der andere AP führt es mit Inhaltsart 12 und echtem RSSI, `RSSI` 100 kam nicht vor; erkannt wird es am Typ).
+- **Erstsuche ohne bekannte Adresse:** Eine `PKT_APLIST_REQ` an die Gruppe bzw. per Broadcast beantworten die APs mit
+  `PKT_APLIST_REPLY` an den Absender, ohne sonst etwas zu ändern (`AP/src/udp.cpp:90-103`). Bei `discovery` 1 nimmt ein AP nur
+  Broadcast-Pakete an und sendet auch die Antwort per Broadcast an Port 16033 (`AP/src/udp.cpp:43-50`, `:213-215`); der Frager
+  muss dann auf 16033 hören, und der andere AP sieht die Antwort als `apitem` (Korrektur Etappe 1). Der DHCP-Hostname der APs ist
   `OpenEpaperLink-<2 Byte MAC>` (`AP/src/wifimanager.cpp:209`, `:275-281`).
   Der Adapter kann die UDP-Gruppe auch selbst abhören (gleiches Netz vorausgesetzt), das Paketformat
-  (`AP/include/commstructs.h:19-48`) ist aber an die Firmware gebunden; Etappe 1 nutzt nur den Weg über `apitem`.
+  (`AP/include/commstructs.h:19-48`) ist aber an die Firmware gebunden. Etappe 1 nutzt die Listenanfrage und `apitem`.
 - **Gemessen:** Nach einer Wiederherstellung per `/save_cfg` kamen zwei Übertragungen desselben Inhalts; der verbindende AP
   zeigte danach einen Hash aus uninitialisierten Bytes (Firmware-Befund `AP/src/newproto.cpp:443-466`).
 

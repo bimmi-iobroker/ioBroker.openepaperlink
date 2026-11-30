@@ -9,7 +9,6 @@
                 "aps": {
                     "type": "table",
                     "label": "Access points",
-                    "newLineInsert": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
