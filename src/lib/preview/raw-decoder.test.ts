@@ -1,4 +1,6 @@
 import { expect } from 'chai';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 import type { TagType } from '../ap/types';
 import { crc32, encodePng } from './png';
@@ -90,6 +92,24 @@ describe('Preview decoder', () => {
             invert: false,
         });
         expect([0, 1, 2, 3].map(x => pixel(image, x, 0)[0])).to.deep.equal([0, 10, 20, 30]);
+    });
+
+    it('decodes a real AP preview like an independent reference decoder', () => {
+        const dir = path.join(__dirname, '..', '..', '..', 'test', 'fixtures');
+        const tagType = JSON.parse(fs.readFileSync(path.join(dir, 'tagtypes', '33.json'), 'utf8')) as TagType;
+        const raw = fs.readFileSync(path.join(dir, 'preview', 'layout-bwr-384x168.raw'));
+        const ppm = fs.readFileSync(path.join(dir, 'preview', 'layout-bwr-384x168.ppm'));
+        const header = /^P6\s+(\d+)\s+(\d+)\s+255\s/.exec(ppm.subarray(0, 32).toString('latin1'))!;
+        const expected = ppm.subarray(header[0].length);
+        const image = decodePreview(raw, { tagType, tagFirmware: 41, rotate: 2, invert: false });
+        expect([image.width, image.height]).to.deep.equal([Number(header[1]), Number(header[2])]);
+        let differing = 0;
+        for (let i = 0; i < expected.length; i++) {
+            if (expected[i] !== image.rgb[i]) {
+                differing++;
+            }
+        }
+        expect(differing).to.equal(0);
     });
 
     it('refuses G5 previews', () => {

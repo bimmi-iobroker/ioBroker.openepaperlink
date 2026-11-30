@@ -238,6 +238,11 @@ gemessen sind beide `.raw` byte-gleich.
   `OpenEpaperLink-<2 Byte MAC>` (`AP/src/wifimanager.cpp:209`, `:275-281`).
   Der Adapter kann die UDP-Gruppe auch selbst abhören (gleiches Netz vorausgesetzt), das Paketformat
   (`AP/include/commstructs.h:19-48`) ist aber an die Firmware gebunden. Etappe 1 nutzt die Listenanfrage und `apitem`.
+- **Gemessen (Etappe 1):** Die Benachrichtigung `PKT_AVAIL_DATA_REQ` an den verbindenden AP geht genau einmal per UDP
+  (`AP/src/newproto.cpp:156-159`, `:255-260`); eine Wiederholung gibt es nicht. Am 30.11.2026 ging sie nach einem `/save_cfg` an
+  den zeichnenden AP einmal verloren: das neue Bild lag dort mit `pending` 1, der verbindende AP holte es über zwei Check-ins
+  nicht ab. Ein erneutes `/save_cfg` löste es. Folgerung für den Adapter: bleibt `pending` am zeichnenden AP über einen
+  Check-in des Etiketts hinaus stehen, ohne dass der verbindende AP `pending` zeigt, die Sendung erneut auslösen (Etappe 3/5).
 - **Gemessen:** Nach einer Wiederherstellung per `/save_cfg` kamen zwei Übertragungen desselben Inhalts; der verbindende AP
   zeigte danach einen Hash aus uninitialisierten Bytes (Firmware-Befund `AP/src/newproto.cpp:443-466`).
 
