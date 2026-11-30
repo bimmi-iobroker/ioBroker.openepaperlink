@@ -1,0 +1,57 @@
+[
+    {"rotate": 1},
+
+    {"comment": "=== WETTER HEADER (rot) ==="},
+    {"box": [0, 0, 480, 120, 2]},
+    {"text": [240, 8, "Mittwoch, 18. März 2026", "fonts/bahnschrift20", 0, 1]},
+    {"text": [240, 35, "18°C", "fonts/bahnschrift70", 0, 1]},
+    {"text": [240, 95, "Teilweise bewölkt  |  H:21°  T:12°", "fonts/bahnschrift20", 0, 1]},
+
+    {"comment": "=== TRENNLINIE ==="},
+    {"line": [0, 120, 480, 120, 1]},
+
+    {"comment": "=== SENSOREN ==="},
+    {"text": [10, 128, "SENSOREN", "fonts/bahnschrift20", 2]},
+    {"line": [10, 150, 470, 150, 1]},
+    {"text": [15, 158, "Wohnzimmer", "fonts/bahnschrift20", 1]},
+    {"text": [465, 158, "21.5°C", "fonts/bahnschrift20", 1, 2]},
+    {"text": [15, 183, "Aussen", "fonts/bahnschrift20", 1]},
+    {"text": [465, 183, "12.3°C", "fonts/bahnschrift20", 1, 2]},
+    {"text": [15, 208, "Luftfeuchte", "fonts/bahnschrift20", 1]},
+    {"text": [465, 208, "58%", "fonts/bahnschrift20", 1, 2]},
+
+    {"comment": "=== TRENNLINIE ==="},
+    {"line": [10, 235, 470, 235, 1]},
+
+    {"comment": "=== KALENDER ==="},
+    {"text": [10, 243, "KALENDER", "fonts/bahnschrift20", 2]},
+    {"line": [10, 265, 470, 265, 1]},
+    {"text": [15, 273, "09:00", "fonts/bahnschrift20", 1]},
+    {"text": [80, 273, "Team Meeting", "fonts/bahnschrift20", 1]},
+    {"text": [15, 298, "12:00", "fonts/bahnschrift20", 1]},
+    {"text": [80, 298, "Mittagessen", "fonts/bahnschrift20", 1]},
+    {"text": [15, 323, "15:00", "fonts/bahnschrift20", 1]},
+    {"text": [80, 323, "Kundencall", "fonts/bahnschrift20", 1]},
+
+    {"comment": "=== TRENNLINIE ==="},
+    {"line": [10, 350, 470, 350, 1]},
+
+    {"comment": "=== TODO ==="},
+    {"text": [10, 358, "TODO", "fonts/bahnschrift20", 2]},
+    {"line": [10, 380, 470, 380, 1]},
+    {"text": [15, 388, "[ ] Einkaufen", "fonts/bahnschrift20", 1]},
+    {"text": [15, 413, "[ ] Arzt anrufen", "fonts/bahnschrift20", 1]},
+    {"text": [15, 438, "[x] Post abholen", "fonts/bahnschrift20", 1]},
+
+    {"comment": "=== TRENNLINIE ==="},
+    {"line": [10, 465, 470, 465, 1]},
+
+    {"comment": "=== TOP NEWS ==="},
+    {"text": [10, 473, "TOP NEWS", "fonts/bahnschrift20", 2]},
+    {"line": [10, 495, 470, 495, 1]},
+    {"text": [15, 503, "1. Bundestag beschliesst neues Klimagesetz", "fonts/bahnschrift20", 1]},
+    {"text": [15, 528, "2. FC Bayern gewinnt Champions League", "fonts/bahnschrift20", 1]},
+    {"text": [15, 553, "3. Tesla eroeffnet neues Werk in Berlin", "fonts/bahnschrift20", 1]},
+    {"text": [15, 578, "4. Rekord-Hitzewelle in Suedeuropa", "fonts/bahnschrift20", 1]},
+    {"text": [15, 603, "5. Neuer iPhone-Leak aufgetaucht", "fonts/bahnschrift20", 1]}
+]

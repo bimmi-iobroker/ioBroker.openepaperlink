@@ -1,0 +1,49 @@
+# 04 Etappenplan
+
+Jede Etappe endet mit einer prüfbaren Abnahme, einem Commit und einer kurzen Rückmeldung. Geschrieben wird an APs nur an das
+Test-Etikett, solange nicht ausdrücklich anders freigegeben; das ioBroker-Produktivsystem bleibt bis Etappe 7 lesend,
+entwickelt wird im `dev-server`. Der Aufwand ist ein Vorschlag; die Werkzeug- und Modellwahl je Etappe ist intern festgehalten.
+
+| Etappe | Inhalt | Abnahme | Aufwand |
+|---|---|---|---|
+| **0** (erledigt) | Recherche, Probe am Etikett, Spec | Spec mit belegtem API-Bestand, Probe dokumentiert, Etikett wieder auf Datum | hoch |
+| **1 Kern** | Gerüst nach 3.17 (create-adapter, TypeScript, jsonConfig, Tests, Actions, Release-Skript); ApClient (HTTP-Warteschlange, WS mit Neuverbindung, Paginierung `get_db`, Tagtypes vom AP mit GitHub-Rückfall, `sysinfo`, `get_ap_config`), Erstsuche per UDP-Listenanfrage und Suche über `apitem`; TagRegistry mit verbindendem und zeichnendem AP; Objekte nach 3.3 (aps, tags, status, settings, cmd); Einstellungen beider Richtungen (`save_cfg`, `save_apcfg` mit Rücklesen) mit Schreib- und Konfliktregel (3.2); Befehle `tag_cmd`; Layout-Compiler für `text`, `value`, `box`, `line`, `circle`, `polygon` und JSON-Push an den zeichnenden AP; Vorschau-Dekoder `.raw` (zlib, roh); Mock-AP | Im dev-server gegen beide echten APs: alle Etiketten mit richtigen Werten und Funkweg; eine Änderung an der AP-Oberfläche erscheint innerhalb von 10 s im State; eine Alias-Änderung im State steht danach im AP; ein einfaches Layout erscheint am Test-Etikett (Sendung über `sendTo('render')`), AP-Vorschau als PNG im Datei-Speicher; Test-Etikett danach wieder auf Datum. Testfälle für Schreibregel (nur zeichnender AP), Konfliktregel und Erstsuche; Messung der Batteriewirkung von `stopsleep` (E1) an einem Etikett. Unit-, Package- und Integrationstests lokal grün; der Adapter-Checker läuft gegen öffentliche Repos, gegen das private Repo ist das nicht belegt, daher Checker-Lauf spätestens in Etappe 8 | hoch |
+| **2 Admin-Reiter Bedienung** | Reiter-Gerüst (Vite, React 19, MUI 9, gui-components), Etikettenliste als Kacheln, Einstellungen je Etikett wie im AP (Inhaltsarten aus `content_cards.json` des AP), AP-Einstellungen je AP, Zuweisen (Layout, Parameter, Auslöser-Platzhalter), "Probe senden", Status; mobil; Übersetzungen de/en; Forum-Absprache adminTab | Bedienung am PC und am Handy (schmale Ansicht) durchgespielt mit Bildschirmfotos; jede Einstellung des AP-Dialogs ist im Reiter vorhanden und schreibt korrekt (Rücklesen); keine Konsole-Fehler | mittel |
+| **3 Bildweg und Renderer** | gemeinsamer Renderer (`packages/render`), AP-gleicher Textsatz, Formen, Paletten aller Tagtypes, JPEG q100 4:4:4 (sharp, Rückfall jpeg-js), PNG-Vorschau, Ampel-Regel und Grenzen nach 3.4, automatischer Selbsttest `preview.pixelMatch`, Neusenden nach Hash-Reset beim Bildweg, Messung der JSON-Grenzen (Größe, Elemente, Renderzeit) | Referenzbilder-Tests; am Test-Etikett ein Layout mit rotem Element per Bildweg: `pixelMatch` true; gleiches Layout per JSON: Abweichung unter 3 % nur an Glyphkanten; Laufzeit Rendern 296x128 unter 50 ms auf dem Host; nach `tag_cmd refresh` eines Bild-Inhalts sendet der Adapter selbst neu; Farbtests für Schwarz/Weiß/Rot, Schwarz/Weiß/Gelb und Vier-Farben-Paletten | hoch |
+| **4 Editor** | Baukasten-Kacheln in AP-Optik, freie Ebene (Ziehen, Größe, Einrasten, Ebenen, Rückgängig), Elemente aus 3.4 inklusive `symbol`, `trend`, `bar`, Objektbrowser, "sichtbar wenn", Farbe nach Schwellwert, Ampel und Größenanzeige, Vorschau mit Live- und Testwerten, Schriftauswahl nur bei Vorhandensein auf allen APs, Speichern in `openepaperlink.0.layouts`; Symbole: Weather Icons und Formen-Ersatz sofort, MDI-Teilmenge (3.8) mit Schrift-Upload nach Rückfrage (Entscheidung 7) in dieser Etappe, weil Entscheidung 4 Symbole in der ersten nutzbaren Version verlangt | Beispielansicht der Probe im Editor nachgebaut, Ampel grün, Größe wie in der Probe; Vorschau im Editor pixelgleich zum Renderer im Adapter; Senden ans Test-Etikett | hoch |
+| **5 Auslöser, Kurven, Vorlagen** | TriggerScheduler (Änderung gebremst, Takt, Befehl, Ruhezeit, Tagesgrenze, Ergebnisvergleich), `chart` mit History-Abfrage, Vorlagen mit Parametern, mitgelieferte Bibliothek, Export/Import | Testfälle für jede Bremse (Sammelpause, Mindestabstand, gleiches Ergebnis, Ruhezeit); Kurve aus `influxdb.0` am Test-Etikett; eine Vorlage für vier gleiche Ansichten mit vier Parametersätzen | mittel |
+| **6 Zusätze** | LED (Einheiten am Test-Etikett messen), Tasten-Ereignisse, Seiten mit Zeitplan und Taste, Hinweisseite, Überwachung mit Telegram, sendTo vollständig und Blockly-Blöcke, Schriften: Liste, Abgleich beider APs, weitere Ersatzschriften | Jede Funktion einmal am Test-Etikett ausgelöst und belegt; Blockly-Blöcke erzeugen lauffähigen Code; Abgleich zeigt Unterschiede zwischen den APs | hoch |
+| **7 Umzug** | VIS-Importer, Import aller bestehenden Ansichten, Vorlagen bilden, Zuweisung, Parallelbetrieb mit "nur per Befehl", danach nach Ja: Altbestand sichern, deaktivieren, Probezeit, löschen; Zuständigkeit für Etiketten ohne zeichnenden AP | Alle Ansichten laufen über den Adapter; Altbestand gesichert und deaktiviert (Beleg); nach Probezeit gelöscht nach zweitem Ja | mittel |
+| **8 Veröffentlichung** | Repo öffentlich, README en und de, Lizenzdateien, npm, Forum, PR latest, PR device-watcher, später stable | Adapter-Checker ohne Errors und Warnings, npm veröffentlicht, PR an `ioBroker.repositories` und an `device-watcher` eingereicht (Annahme durch Dritte ist Folgeschritt) | mittel |
+
+Abhängigkeiten: 1 vor allem; 3 vor 4 (Editor nutzt den Renderer); 2 und 3 können parallel laufen; 5 und 6 nach 4; 7 nach 5;
+8 nach 7 (erste Version läuft beim Nutzer).
+
+## Zuordnung der Anforderungen zu Etappen
+
+| Anforderung | Etappe |
+|---|---|
+| A1 JSON zuerst, Layoutmodell, JSON-Push | 1 (Grundformen), 4 (alle Elemente) |
+| A1 Bild als Notweg, pixelgenau, Pixelvergleich | 3 |
+| A2 Admin-Reiter, Einstellungen je Etikett und je AP | 2 |
+| A3 AP wählen oder finden, alles vom AP holen, beide Richtungen, zeichnender AP | 1 (Daten), 2 (Bedienung) |
+| A4 Text, Werte, Formen, Linien, Füllstand | 4 |
+| A4 Symbole und Trendpfeile | 4 (inklusive MDI-Teilmenge) |
+| A4 Kurven aus dem Verlauf | 5 |
+| A5 Auslöser und Bremsen | 5 (Platzhalter "nur per Befehl" ab 1) |
+| A6 LED, Tasten-Ereignisse, sendTo und Blockly | 6 |
+| A6 Vorschau als Datenpunkt | 1 (AP-Vorschau), 3 (eigene Vorschau) |
+| A7 Schriften hochladen nach Rückfrage | 4 (MDI-Teilmenge, Ersatzschrift), 6 (Abgleich) |
+| A8 Umzug, Import, Ablösung | 7 |
+| A9 Etikettenliste, Klick auf Einstellungen, Zuweisen, Senden, Status, mobil | 2 |
+| A9 Filter und Suche in der Liste | 2 |
+| A9 Editor (Baukasten, frei, Objektbrowser, sichtbar wenn, Ampel, Größe, Vorschau, Schriften) | 4 |
+| A10 Vorlagen, Bibliothek, Export/Import | 5 |
+| A10 Seiten, Hinweisseite | 6 |
+| A10 Überwachung, device-watcher, Telegram | 6 (Datenpunkte ab 1), 8 (Eintrag device-watcher) |
+| Geister vermeiden (Frist, Entfernen per Knopf), eigenes AP-Display | 1 (Datenmodell), 2 (Knopf) |
+| A11 Repo privat, später öffentlich, offizielles Repository | 1 (privat), 8 |
+| A12 Sprache, Übersetzungen | ab 1 (en/de), 8 (deutsche README) |
+| A13 nichts zu Werkzeugen und keine persönlichen Daten im Repo | jede Etappe (Prüfung vor jedem Commit) |
+
+("A1" bis "A13" sind die Anforderungen 1 bis 13 aus [README.md](README.md); die offenen Entscheidungen E1 bis E9 stehen in 03, 3.19.)
