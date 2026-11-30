@@ -1,20 +1,984 @@
 import * as utils from '@iobroker/adapter-core';
+import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
+import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
+import {
+    CONTENT_MODE_EXTERNAL_IMAGE,
+    CONTENT_MODE_JSON_TEMPLATE,
+    isDrawingContentMode,
+    type ApConfig,
+    type ApItem,
+    type SysInfo,
+    type SysStatus,
+    type TagRecord,
+    type TagType,
+} from './lib/ap/types';
+import { createWriteGuard, type WriteGuard } from './lib/ap/write-guard';
+import { ContentService } from './lib/content/content-service';
+import {
+    AP_SETTINGS,
+    CHANNEL_NAMES,
+    apStateDefs,
+    tagStateDefs,
+    toIdPart,
+    type StateDef,
+} from './lib/objects/object-defs';
+import { PreviewService } from './lib/preview/preview-service';
+import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
+
+interface ApEntry {
+    host: string;
+    key: string;
+}
+
+const TAG_FIELD_MAP: Record<string, 'alias' | 'contentmode' | 'modecfgjson' | 'rotate' | 'lut' | 'invert'> = {
+    alias: 'alias',
+    contentMode: 'contentmode',
+    modeConfig: 'modecfgjson',
+    rotate: 'rotate',
+    lut: 'lut',
+    invert: 'invert',
+};
+const RECORD_FIELD: Record<string, keyof TagRecord> = {
+    alias: 'alias',
+    contentmode: 'contentMode',
+    modecfgjson: 'modecfgjson',
+    rotate: 'rotate',
+    lut: 'lut',
+    invert: 'invert',
+};
+const CMD_MAP: Record<string, TagCommand> = {
+    refresh: 'refresh',
+    clear: 'clear',
+    reboot: 'reboot',
+    scan: 'scan',
+    deepSleep: 'deepsleep',
+};
 
 class Openepaperlink extends utils.Adapter {
+    public readonly clients = new Map<string, ApClient>();
+    public readonly registry = new TagRegistry();
+    public guard: WriteGuard = createWriteGuard();
+    public content!: ContentService;
+    public previews!: PreviewService;
+    private readonly createdTags = new Set<string>();
+    private readonly createdAps = new Set<string>();
+    private readonly writingTags = new Map<string, number>();
+    private readonly apWriteBuffer = new Map<string, Record<string, ioBroker.StateValue>>();
+    private readonly apWriteTimers = new Map<string, ioBroker.Timeout | undefined>();
+    private readonly apItems = new Map<string, ApItem[]>();
+    private contentModes: Record<string, string> = {};
+    private tickTimer: ioBroker.Interval | undefined;
+    private initialSyncs = new Set<string>();
+
     public constructor(options: Partial<utils.AdapterOptions> = {}) {
         super({ ...options, name: 'openepaperlink' });
         this.on('ready', this.onReady.bind(this));
+        this.on('stateChange', this.onStateChange.bind(this));
+        this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
 
     private async onReady(): Promise<void> {
         await this.setState('info.connection', false, true);
+        this.guard = createWriteGuard();
+        if (this.guard.active) {
+            this.log.warn('Development write guard active (OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW)');
+        }
+        this.content = new ContentService(this);
+        this.previews = new PreviewService(this);
+        await this.content.init();
+        const aps = this.configuredAps();
+        this.registry.setApOrder(aps.map(ap => ap.key));
+        if (aps.length === 0) {
+            this.log.warn('No access point configured');
+        }
+        for (const ap of aps) {
+            await this.ensureApObjects(ap);
+            this.startClient(ap);
+        }
+        await this.subscribeStatesAsync('tags.*.settings.*');
+        await this.subscribeStatesAsync('tags.*.cmd.*');
+        await this.subscribeStatesAsync('tags.*.content.layout');
+        await this.subscribeStatesAsync('tags.*.content.params');
+        await this.subscribeStatesAsync('aps.*.settings.*');
+        await this.subscribeStatesAsync('aps.*.cmd.*');
+        this.tickTimer = this.setInterval(() => void this.tick(), 60_000);
+    }
+
+    private configuredAps(): ApEntry[] {
+        const raw = (this.config.aps ?? []) as unknown as Partial<ApEntry>[];
+        const used = new Set<string>();
+        const result: ApEntry[] = [];
+        for (const entry of raw) {
+            const host = String(entry.host ?? '').trim();
+            if (!host) {
+                continue;
+            }
+            let key = toIdPart(String(entry.key ?? '') || host);
+            while (used.has(key)) {
+                key = `${key}_2`;
+            }
+            used.add(key);
+            result.push({ host, key });
+        }
+        return result;
+    }
+
+    private startClient(ap: ApEntry): void {
+        const client = new ApClient(ap.key, ap.host, {
+            mode: this.config.connectionMode === 'poll' ? 'poll' : 'ws',
+            pollIntervalMs: Math.max(10, Number(this.config.pollInterval) || 60) * 1000,
+            guard: this.guard,
+            onAttempt: attempt => this.content.onAttempt(ap.key, attempt),
+        });
+        this.clients.set(ap.key, client);
+        client.on('fullSync', tags => void this.onFullSync(ap.key, tags));
+        client.on('tag', tag => void this.onTag(ap.key, tag));
+        client.on('sys', sys => void this.onSys(ap.key, sys));
+        client.on('apConfig', config => void this.onApConfig(ap.key, config));
+        client.on('online', online => void this.onOnline(ap.key, online));
+        client.on('log', text => void this.onApLog(ap.key, text));
+        client.on('apError', text => void this.onApError(ap.key, text));
+        client.on('apitem', item => this.apItems.get(ap.key)?.push(item));
+        client.on('warning', text => this.log.warn(text));
+        client.start();
+        void this.readApInfo(ap.key, client);
+    }
+
+    private async readApInfo(key: string, client: ApClient): Promise<void> {
+        try {
+            const info: SysInfo = await client.getSysInfo();
+            await this.setStateChangedAsync(`aps.${key}.info.alias`, String(info.alias ?? ''), true);
+            await this.setStateChangedAsync(`aps.${key}.info.firmware`, String(info.buildversion ?? ''), true);
+            await this.setStateChangedAsync(`aps.${key}.info.sha`, String(info.sha ?? ''), true);
+            await this.setStateChangedAsync(`aps.${key}.info.env`, String(info.env ?? ''), true);
+            if (typeof info.ap_version === 'number') {
+                await this.setStateChangedAsync(`aps.${key}.info.radioVersion`, info.ap_version, true);
+            }
+            if (info.alias) {
+                await this.extendObjectAsync(`aps.${key}`, { common: { name: String(info.alias) } });
+            }
+        } catch (error) {
+            this.log.warn(`AP ${key}: /sysinfo failed: ${(error as Error).message}`);
+        }
+        try {
+            if (Object.keys(this.contentModes).length === 0) {
+                const cards = await client.getContentCards();
+                this.contentModes = Object.fromEntries(
+                    cards.map(card => [
+                        String(card.id),
+                        card.name || (card.id === 0 ? 'not configured' : String(card.id)),
+                    ]),
+                );
+                for (const mac of this.createdTags) {
+                    await this.extendObjectAsync(`tags.${mac}.settings.contentMode`, {
+                        common: { states: this.contentModes },
+                    });
+                }
+            }
+        } catch (error) {
+            this.log.warn(`AP ${key}: content modes not readable: ${(error as Error).message}`);
+        }
+        try {
+            const fonts = await client.listFiles('/fonts');
+            await this.setStateChangedAsync(
+                `aps.${key}.info.fonts`,
+                JSON.stringify(fonts.filter(f => f.type === 'file').map(f => ({ name: f.name, size: f.size }))),
+                true,
+            );
+        } catch (error) {
+            this.log.debug(`AP ${key}: font list not readable: ${(error as Error).message}`);
+        }
+    }
+
+    private async onFullSync(apKey: string, tags: TagRecord[]): Promise<void> {
+        const affected = this.registry.replaceAll(apKey, tags);
+        for (const mac of affected) {
+            await this.publishTag(mac);
+        }
+        await this.setStateChangedAsync(`aps.${apKey}.info.tagCount`, tags.length, true);
+        if (!this.initialSyncs.has(apKey)) {
+            this.initialSyncs.add(apKey);
+            if (this.initialSyncs.size === this.clients.size) {
+                await this.markUnknownTags();
+            }
+        }
+    }
+
+    private async onTag(apKey: string, record: TagRecord): Promise<void> {
+        const before = this.registry.get(record.mac);
+        const previousMode = before?.drawingAp ? before.entries.get(before.drawingAp)?.contentMode : undefined;
+        const previousDrawing = before?.drawingAp;
+        const merged = this.registry.update(apKey, record);
+        await this.publishTag(merged.mac);
+        if (!merged.isApDisplay) {
+            await this.checkConflict(merged, previousDrawing, previousMode);
+            await this.content.onTagUpdate(merged, apKey, record);
+        }
+    }
+
+    private async checkConflict(
+        merged: MergedTag,
+        previousDrawing: string | undefined,
+        previousMode: number | undefined,
+    ): Promise<void> {
+        if (this.writingTags.has(merged.mac) || this.content.isSending(merged.mac)) {
+            return;
+        }
+        const drawing = merged.drawingAp;
+        if (!drawing) {
+            return;
+        }
+        const mode = merged.entries.get(drawing)?.contentMode;
+        if (drawing === previousDrawing && mode === previousMode) {
+            return;
+        }
+        if (mode === CONTENT_MODE_JSON_TEMPLATE || mode === CONTENT_MODE_EXTERNAL_IMAGE) {
+            return;
+        }
+        const source = await this.getStateAsync(`tags.${merged.mac}.content.source`);
+        if (source?.val === 'layout') {
+            await this.setState(`tags.${merged.mac}.content.source`, 'ap', true);
+            this.log.warn(
+                `Tag ${merged.mac}: content mode changed to ${mode} on the AP, switching content source to "ap" (no further sends)`,
+            );
+        }
+    }
+
+    private async markUnknownTags(): Promise<void> {
+        const devices = await this.getDevicesAsync();
+        for (const device of devices) {
+            const parts = device._id.split('.');
+            if (parts[2] !== 'tags') {
+                continue;
+            }
+            const mac = parts[3];
+            if (!this.registry.get(mac)) {
+                await this.setStateChangedAsync(`tags.${mac}.status.available`, false, true);
+            }
+        }
+    }
+
+    private async tick(): Promise<void> {
+        const now = Math.floor(Date.now() / 1000);
+        const grace = Math.max(1, Number(this.config.offlineGraceMin) || 10) * 60;
+        for (const tag of this.registry.tags()) {
+            const state = availability(tag, now, grace);
+            await this.setStateChangedAsync(`tags.${tag.mac}.status.available`, state.available, true);
+        }
+        await this.content.tick();
+    }
+
+    /**
+     * Writes all states of one merged tag (or AP display).
+     *
+     * @param mac - tag MAC
+     */
+    public async publishTag(mac: string): Promise<void> {
+        const merged = this.registry.get(mac);
+        if (!merged) {
+            return;
+        }
+        if (merged.isApDisplay) {
+            const key = merged.displayOf;
+            if (!key || !this.createdAps.has(key)) {
+                return;
+            }
+            const own = merged.entries.get(key) ?? merged.measurement;
+            await this.setStateChangedAsync(`aps.${key}.display.mac`, merged.mac, true);
+            await this.setStateChangedAsync(`aps.${key}.display.alias`, merged.alias, true);
+            await this.setStateChangedAsync(`aps.${key}.display.contentMode`, own.contentMode, true);
+            const seen = toMs(own.lastseen);
+            if (seen !== undefined) {
+                await this.setStateChangedAsync(`aps.${key}.display.lastSeen`, seen, true);
+            }
+            return;
+        }
+        await this.ensureTagObjects(merged);
+        const m = merged.measurement;
+        const s = merged.settings;
+        const base = `tags.${merged.mac}`;
+        const grace = Math.max(1, Number(this.config.offlineGraceMin) || 10) * 60;
+        const avail = availability(merged, Math.floor(Date.now() / 1000), grace);
+        const lowBatV = Number(this.config.lowBatVoltage) || 2.4;
+        const voltage = m.batteryMv && m.batteryMv !== 1337 ? m.batteryMv / 1000 : null;
+        const values: Record<string, ioBroker.StateValue> = {
+            'info.mac': merged.mac,
+            'info.hwType': m.hwType,
+            'info.firmware': m.ver !== undefined ? String(m.ver) : null,
+            'info.hasNfc': (m.capabilities & 0x40) !== 0,
+            'status.available': avail.available,
+            'status.lastSeen': avail.lastSeen !== undefined ? avail.lastSeen * 1000 : null,
+            'status.nextCheckin': toMs(m.nextcheckin) ?? null,
+            'status.nextUpdate': toMs(s.nextupdate) ?? null,
+            'status.battery': batteryPercent(m.batteryMv) ?? null,
+            'status.batteryVoltage': voltage,
+            'status.lowBat': voltage !== null ? voltage < lowBatV : false,
+            'status.rssi': m.RSSI,
+            'status.lqi': m.LQI,
+            'status.temperature': m.temperature,
+            'status.pending': Math.max(...[...merged.entries.values()].map(r => r.pending ?? 0)),
+            'status.updateCount': Math.max(...[...merged.entries.values()].map(r => r.updatecount ?? 0)),
+            'status.wakeupReason': m.wakeupReason,
+            'status.linkAp': merged.linkAp ?? '',
+            'status.drawingAp': merged.drawingAp ?? '',
+        };
+        if (!this.writingTags.has(merged.mac)) {
+            Object.assign(values, {
+                'settings.alias': merged.alias,
+                'settings.contentMode': s.contentMode,
+                'settings.modeConfig': s.modecfgjson ?? '',
+                'settings.rotate': s.rotate,
+                'settings.lut': s.lut,
+                'settings.invert': s.invert === 1,
+                'settings.drawingAp': merged.drawingAp ?? '',
+            });
+        }
+        for (const [id, val] of Object.entries(values)) {
+            await this.setStateChangedAsync(`${base}.${id}`, val, true);
+        }
+        await this.extendObjectAsync(base, { common: { name: merged.alias || merged.mac } });
+        await this.updateTagType(merged);
+    }
+
+    private async updateTagType(merged: MergedTag): Promise<void> {
+        const type = await this.tagType(merged.measurement.hwType, merged.linkAp ?? merged.drawingAp);
+        if (!type) {
+            return;
+        }
+        const base = `tags.${merged.mac}`;
+        await this.setStateChangedAsync(`${base}.info.model`, String(type.name ?? ''), true);
+        await this.setStateChangedAsync(`${base}.info.width`, type.width, true);
+        await this.setStateChangedAsync(`${base}.info.height`, type.height, true);
+        await this.setStateChangedAsync(`${base}.info.palette`, JSON.stringify(type.colortable ?? {}), true);
+        await this.setStateChangedAsync(`${base}.info.hasLed`, (type.options ?? []).includes('led'), true);
+        await this.setStateChangedAsync(`${base}.info.hasButton`, (type.options ?? []).includes('button'), true);
+    }
+
+    /**
+     * Returns the tag type, read from the given AP or any other.
+     *
+     * @param hwType - hardware type
+     * @param preferredAp - AP to ask first
+     */
+    public async tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined> {
+        const order = [preferredAp, ...this.clients.keys()].filter((key): key is string => !!key);
+        for (const key of order) {
+            const type = await this.clients.get(key)?.getTagType(hwType);
+            if (type) {
+                return type;
+            }
+        }
+        return undefined;
+    }
+
+    private async ensureApObjects(ap: ApEntry): Promise<void> {
+        const base = `aps.${ap.key}`;
+        await this.extendObjectAsync(base, { type: 'device', common: { name: ap.key }, native: { host: ap.host } });
+        await this.createStates(base, apStateDefs());
+        await this.setStateChangedAsync(`${base}.info.host`, ap.host, true);
+        this.createdAps.add(ap.key);
+        this.apItems.set(ap.key, []);
+    }
+
+    private async ensureTagObjects(merged: MergedTag): Promise<void> {
+        if (this.createdTags.has(merged.mac)) {
+            return;
+        }
+        const base = `tags.${merged.mac}`;
+        await this.extendObjectAsync(base, {
+            type: 'device',
+            common: { name: merged.alias || merged.mac },
+            native: { mac: merged.mac },
+        });
+        await this.createStates(base, tagStateDefs([...this.clients.keys()], this.contentModes));
+        this.createdTags.add(merged.mac);
+    }
+
+    private async createStates(base: string, defs: StateDef[]): Promise<void> {
+        const channels = new Set(defs.map(def => def.id.split('.')[0]));
+        for (const channel of channels) {
+            await this.extendObjectAsync(`${base}.${channel}`, {
+                type: 'channel',
+                common: { name: CHANNEL_NAMES[channel] ?? channel },
+                native: {},
+            });
+        }
+        for (const def of defs) {
+            const common: ioBroker.StateCommon = {
+                name: def.name,
+                type: def.type,
+                role: def.role,
+                read: def.read ?? true,
+                write: def.write ?? false,
+            };
+            if (def.unit) {
+                common.unit = def.unit;
+            }
+            if (def.states) {
+                common.states = def.states;
+            }
+            if (def.def !== undefined) {
+                common.def = def.def;
+            }
+            await this.extendObjectAsync(`${base}.${def.id}`, { type: 'state', common, native: {} });
+        }
+    }
+
+    private async onSys(apKey: string, sys: SysStatus): Promise<void> {
+        const base = `aps.${apKey}.info`;
+        const map: [string, unknown][] = [
+            ['heap', sys.heap],
+            ['fsFree', sys.littlefsfree],
+            ['psFree', sys.psfree],
+            ['uptime', sys.uptime],
+            ['wifiRssi', sys.rssi],
+            ['apState', sys.apstate],
+            ['runState', sys.runstate],
+            ['lowBatteryCount', sys.lowbattcount],
+            ['timeoutCount', sys.timeoutcount],
+            ['tagCount', sys.recordcount],
+        ];
+        for (const [id, value] of map) {
+            if (typeof value === 'number') {
+                await this.setStateChangedAsync(`${base}.${id}`, value, true);
+            }
+        }
+        await this.setState(`${base}.lastSeen`, Date.now(), true);
+    }
+
+    private async onApConfig(apKey: string, config: ApConfig): Promise<void> {
+        for (const setting of AP_SETTINGS) {
+            const raw = config[setting.key];
+            if (raw === undefined) {
+                continue;
+            }
+            const value =
+                setting.kind === 'switch' ? Number(raw) === 1 : setting.kind === 'text' ? String(raw) : Number(raw);
+            await this.setStateChangedAsync(`aps.${apKey}.settings.${setting.key}`, value, true);
+        }
+        if (config.stopsleep !== undefined || config.maxsleep !== undefined) {
+            const warning = Number(config.stopsleep) === 1 || Number(config.maxsleep) < 2;
+            const previous = await this.getStateAsync(`aps.${apKey}.info.sleepWarning`);
+            await this.setStateChangedAsync(`aps.${apKey}.info.sleepWarning`, warning, true);
+            if (warning && previous?.val !== true) {
+                this.log.warn(
+                    `AP ${apKey}: stopsleep=${config.stopsleep}, maxsleep=${config.maxsleep} keeps tags awake and drains their batteries; recommended: stopsleep 0, maxsleep 10`,
+                );
+            }
+        }
+        if (typeof config.apstate === 'string' || typeof config.apstate === 'number') {
+            await this.setStateChangedAsync(`aps.${apKey}.info.apState`, Number(config.apstate), true);
+        }
+    }
+
+    private async onOnline(apKey: string, online: boolean): Promise<void> {
+        await this.setStateChangedAsync(`aps.${apKey}.info.online`, online, true);
+        const all = [...this.clients.values()].every(client => client.isOnline);
+        await this.setStateChangedAsync('info.connection', this.clients.size > 0 && all, true);
+    }
+
+    private async onApLog(apKey: string, text: string): Promise<void> {
+        this.log.debug(`AP ${apKey}: ${text}`);
+        const match = /^([0-9A-F]{16}) reports xfer complete/.exec(text);
+        if (match) {
+            await this.content.onTransferComplete(match[1], apKey);
+            await this.previews.onTransferComplete(match[1]);
+        }
+    }
+
+    private async onApError(apKey: string, text: string): Promise<void> {
+        this.log.info(`AP ${apKey} error: ${text}`);
+        const match = /([0-9A-F]{16}) xfer timeout/.exec(text);
+        if (match) {
+            await this.content.onTransferTimeout(match[1]);
+        }
+    }
+
+    private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
+        if (!state || state.ack) {
+            return;
+        }
+        const parts = id.split('.');
+        if (parts[2] === 'tags') {
+            const mac = parts[3];
+            if (parts[4] === 'settings') {
+                await this.writeTagSetting(mac, parts[5], state.val, id);
+            } else if (parts[4] === 'cmd' && state.val) {
+                await this.runTagCommand(mac, parts[5], id);
+            } else if (parts[4] === 'content') {
+                await this.setState(id, state.val, true);
+            }
+        } else if (parts[2] === 'aps') {
+            const key = parts[3];
+            if (parts[4] === 'settings') {
+                this.queueApSetting(key, parts[5], state.val, id);
+            } else if (parts[4] === 'cmd' && state.val) {
+                await this.runApCommand(key, parts[5], id);
+            }
+        }
+    }
+
+    /**
+     * Target AP for writes to a tag: the drawing AP, without one the linked AP (rule of 3.2, E5).
+     *
+     * @param merged - merged tag
+     */
+    public writeTarget(merged: MergedTag): string | undefined {
+        return merged.drawingAp ?? merged.linkAp ?? [...merged.entries.keys()][0];
+    }
+
+    /**
+     * Writes tag settings to the AP that draws the tag, reads them back and acknowledges.
+     *
+     * @param mac - tag MAC
+     * @param fields - settings in `/save_cfg` notation
+     */
+    public async writeTagConfig(
+        mac: string,
+        fields: Partial<Record<'alias' | 'contentmode' | 'modecfgjson' | 'rotate' | 'lut' | 'invert', string | number>>,
+    ): Promise<{ ok: boolean; ap?: string; mismatch?: string[]; record?: TagRecord; error?: string }> {
+        const merged = this.registry.get(mac);
+        if (!merged || merged.isApDisplay) {
+            return { ok: false, error: `unknown tag ${mac}` };
+        }
+        const target = this.writeTarget(merged);
+        const client = target ? this.clients.get(target) : undefined;
+        if (!target || !client) {
+            return { ok: false, error: `no AP for tag ${mac}` };
+        }
+        this.writingTags.set(mac, (this.writingTags.get(mac) ?? 0) + 1);
+        try {
+            await client.saveCfg(mac, fields);
+            const record = await client.getTag(mac);
+            if (!record) {
+                return { ok: false, ap: target, error: 'tag not found after writing' };
+            }
+            this.registry.update(target, record);
+            const mismatch = Object.entries(fields)
+                .filter(([field, value]) => String(record[RECORD_FIELD[field]]) !== String(value))
+                .map(([field]) => field);
+            return { ok: mismatch.length === 0, ap: target, mismatch, record };
+        } catch (error) {
+            return { ok: false, ap: target, error: (error as Error).message };
+        } finally {
+            const count = (this.writingTags.get(mac) ?? 1) - 1;
+            if (count <= 0) {
+                this.writingTags.delete(mac);
+            } else {
+                this.writingTags.set(mac, count);
+            }
+            await this.publishTag(mac);
+        }
+    }
+
+    private async writeTagSetting(mac: string, setting: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        if (setting === 'drawingAp') {
+            const result = await this.changeDrawingAp(mac, String(value ?? ''));
+            if (!result.ok) {
+                this.log.warn(`Tag ${mac}: changing the drawing AP failed: ${result.error}`);
+                await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);
+            }
+            await this.publishTag(mac);
+            return;
+        }
+        const field = TAG_FIELD_MAP[setting];
+        if (!field) {
+            return;
+        }
+        let formValue: string | number;
+        if (field === 'invert') {
+            formValue = value ? 1 : 0;
+        } else if (field === 'modecfgjson' || field === 'alias') {
+            formValue = String(value ?? '');
+        } else {
+            formValue = Number(value);
+        }
+        const result = await this.writeTagConfig(mac, { [field]: formValue });
+        if (result.ok) {
+            this.log.info(`Tag ${mac}: ${setting} written to AP ${result.ap} and read back`);
+        } else {
+            const reason =
+                result.error ?? `AP ${result.ap} reports a different value for ${result.mismatch?.join(', ')}`;
+            this.log.warn(`Tag ${mac}: writing ${setting} failed: ${reason}`);
+            await this.setState(`tags.${mac}.content.lastError`, reason, true);
+            const merged = this.registry.get(mac);
+            if (merged) {
+                await this.setState(id, this.settingValue(merged, setting), true);
+            }
+        }
+    }
+
+    private settingValue(merged: MergedTag, setting: string): ioBroker.StateValue {
+        const s = merged.settings;
+        switch (setting) {
+            case 'alias':
+                return merged.alias;
+            case 'contentMode':
+                return s.contentMode;
+            case 'modeConfig':
+                return s.modecfgjson ?? '';
+            case 'invert':
+                return s.invert === 1;
+            default:
+                return (s as unknown as Record<string, ioBroker.StateValue>)[setting] ?? null;
+        }
+    }
+
+    /**
+     * Makes another AP the drawing AP: the settings of the current drawing AP are saved there (or the last sent
+     * JSON is uploaded there when the content comes from a layout).
+     *
+     * @param mac - tag MAC
+     * @param target - AP key
+     */
+    public async changeDrawingAp(mac: string, target: string): Promise<{ ok: boolean; error?: string }> {
+        const merged = this.registry.get(mac);
+        const client = this.clients.get(target);
+        if (!merged || !client || !merged.entries.has(target)) {
+            return { ok: false, error: `AP ${target} does not know tag ${mac}` };
+        }
+        if (merged.drawingAp === target) {
+            return { ok: true };
+        }
+        const source = merged.settings;
+        this.writingTags.set(mac, (this.writingTags.get(mac) ?? 0) + 1);
+        try {
+            const layoutJson = await this.content.lastSentJson(mac);
+            const sourceState = await this.getStateAsync(`tags.${mac}.content.source`);
+            if (sourceState?.val === 'layout' && layoutJson) {
+                await this.content.uploadTo(mac, target, layoutJson);
+            } else {
+                const mode = isDrawingContentMode(source.contentMode) ? source.contentMode : 1;
+                await client.saveCfg(mac, {
+                    contentmode: mode,
+                    modecfgjson: source.modecfgjson ?? '',
+                    rotate: source.rotate,
+                    lut: source.lut,
+                    invert: source.invert,
+                });
+            }
+            for (const [key, apClient] of this.clients) {
+                const record = await apClient.getTag(mac).catch(() => undefined);
+                if (record) {
+                    this.registry.update(key, record);
+                }
+            }
+            const after = this.registry.get(mac);
+            return after?.drawingAp === target
+                ? { ok: true }
+                : { ok: false, error: `drawing AP is ${after?.drawingAp ?? 'none'} after writing` };
+        } catch (error) {
+            return { ok: false, error: (error as Error).message };
+        } finally {
+            const count = (this.writingTags.get(mac) ?? 1) - 1;
+            if (count <= 0) {
+                this.writingTags.delete(mac);
+            } else {
+                this.writingTags.set(mac, count);
+            }
+        }
+    }
+
+    /**
+     * Runs a tag command at the right AP: refresh at the drawing AP, the others at the linked AP.
+     *
+     * @param mac - tag MAC
+     * @param command - command name of the state (`refresh`, `clear`, `reboot`, `scan`, `deepSleep`)
+     */
+    public async tagCommand(mac: string, command: string): Promise<{ ok: boolean; ap?: string; error?: string }> {
+        const merged = this.registry.get(mac);
+        if (!merged || merged.isApDisplay) {
+            return { ok: false, error: `unknown tag ${mac}` };
+        }
+        const cmd = CMD_MAP[command] ?? (TAG_COMMANDS as readonly string[]).find(c => c === command);
+        if (!cmd) {
+            return { ok: false, error: `unknown command ${command}` };
+        }
+        const target = cmd === 'refresh' ? this.writeTarget(merged) : (merged.linkAp ?? this.writeTarget(merged));
+        const client = target ? this.clients.get(target) : undefined;
+        if (!client) {
+            return { ok: false, error: 'no AP available' };
+        }
+        if ((cmd === 'reboot' || cmd === 'scan') && !merged.linkAp) {
+            return { ok: false, error: `${cmd} needs a locally connected tag` };
+        }
+        try {
+            await client.tagCmd(mac, cmd);
+            return { ok: true, ap: target };
+        } catch (error) {
+            return { ok: false, ap: target, error: (error as Error).message };
+        }
+    }
+
+    private async runTagCommand(mac: string, command: string, id: string): Promise<void> {
+        let result: { ok: boolean; error?: string };
+        if (command === 'send') {
+            result = await this.content.sendAssigned(mac);
+        } else {
+            result = await this.tagCommand(mac, command);
+        }
+        if (!result.ok) {
+            this.log.warn(`Tag ${mac}: command ${command} failed: ${result.error}`);
+            await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);
+        }
+        await this.setState(id, false, true);
+    }
+
+    private queueApSetting(key: string, setting: string, value: ioBroker.StateValue, id: string): void {
+        const def = AP_SETTINGS.find(s => s.key === setting);
+        if (!def || !def.writable) {
+            this.log.warn(`AP ${key}: setting ${setting} is not writable via states`);
+            void this.restoreApSetting(key, setting, id);
+            return;
+        }
+        const buffer = this.apWriteBuffer.get(key) ?? {};
+        buffer[setting] = value;
+        this.apWriteBuffer.set(key, buffer);
+        if (this.apWriteTimers.get(key)) {
+            this.clearTimeout(this.apWriteTimers.get(key));
+        }
+        this.apWriteTimers.set(
+            key,
+            this.setTimeout(() => {
+                this.apWriteTimers.set(key, undefined);
+                void this.flushApSettings(key);
+            }, 300),
+        );
+    }
+
+    private async restoreApSetting(key: string, setting: string, id: string): Promise<void> {
+        const raw = this.clients.get(key)?.lastApConfig?.[setting];
+        if (raw !== undefined) {
+            const def = AP_SETTINGS.find(s => s.key === setting);
+            const value = def?.kind === 'switch' ? Number(raw) === 1 : def?.kind === 'text' ? String(raw) : Number(raw);
+            await this.setState(id, value, true);
+        }
+    }
+
+    /**
+     * Writes buffered AP settings in one `/save_apcfg` call, reads back and acknowledges.
+     *
+     * @param key - AP key
+     */
+    public async flushApSettings(
+        key: string,
+    ): Promise<{ ok: boolean; written?: Record<string, string | number>; mismatch?: string[]; error?: string }> {
+        const buffer = this.apWriteBuffer.get(key) ?? {};
+        this.apWriteBuffer.delete(key);
+        const client = this.clients.get(key);
+        if (!client || Object.keys(buffer).length === 0) {
+            return { ok: false, error: 'nothing to write' };
+        }
+        const fields: Record<string, string | number> = {};
+        for (const [setting, value] of Object.entries(buffer)) {
+            const def = AP_SETTINGS.find(s => s.key === setting)!;
+            fields[setting] =
+                def.kind === 'switch' ? (value ? 1 : 0) : def.kind === 'text' ? String(value ?? '') : Number(value);
+        }
+        if ('sleeptime1' in fields !== 'sleeptime2' in fields) {
+            const other = 'sleeptime1' in fields ? 'sleeptime2' : 'sleeptime1';
+            const current = client.lastApConfig?.[other];
+            if (current === undefined) {
+                this.log.warn(`AP ${key}: ${other} unknown, sleep time not written`);
+                await this.onApConfig(key, client.lastApConfig ?? {});
+                return { ok: false, error: `${other} unknown` };
+            }
+            fields[other] = Number(current);
+        }
+        try {
+            this.log.info(`AP ${key}: writing settings ${JSON.stringify(fields)}`);
+            await client.saveApCfg(fields);
+            const after = await client.getApConfig();
+            const mismatch = Object.entries(fields)
+                .filter(([setting, value]) => String(after[setting]) !== String(value))
+                .map(([setting]) => setting);
+            if (mismatch.length > 0) {
+                this.log.warn(`AP ${key}: read back differs for ${mismatch.join(', ')}`);
+            } else {
+                this.log.info(`AP ${key}: settings written and read back`);
+            }
+            return { ok: mismatch.length === 0, written: fields, mismatch };
+        } catch (error) {
+            const message = error instanceof WriteBlockedError ? error.message : (error as Error).message;
+            this.log.warn(`AP ${key}: writing settings failed: ${message}`);
+            if (client.lastApConfig) {
+                await this.onApConfig(key, client.lastApConfig);
+            }
+            for (const setting of Object.keys(fields)) {
+                await this.restoreApSetting(key, setting, `aps.${key}.settings.${setting}`);
+            }
+            return { ok: false, error: message };
+        }
+    }
+
+    private async runApCommand(key: string, command: string, id: string): Promise<void> {
+        if (command === 'discover') {
+            const found = await this.discover();
+            this.log.info(`AP search: ${found.map(ap => `${ap.ip} (${ap.alias})`).join(', ') || 'nothing found'}`);
+        } else if (command === 'reboot') {
+            if (this.guard.active && !this.guard.allowApConfig(['reboot'])) {
+                this.log.warn(`AP ${key}: reboot blocked by the development write guard`);
+            } else {
+                const client = this.clients.get(key);
+                try {
+                    await client?.queue.enqueue({ method: 'POST', path: '/reboot' });
+                    this.log.info(`AP ${key}: reboot requested`);
+                } catch (error) {
+                    this.log.warn(`AP ${key}: reboot failed: ${(error as Error).message}`);
+                }
+            }
+        }
+        await this.setState(id, false, true);
+    }
+
+    /** Searches APs by UDP list request and by `apitem` messages of the configured APs. */
+    public async discover(): Promise<DiscoveredAp[]> {
+        for (const items of this.apItems.values()) {
+            items.length = 0;
+        }
+        const viaAps = Promise.all([...this.clients.values()].map(client => client.refreshApConfig()));
+        const timeoutMs = Math.max(1, Number(this.config.discoveryTimeout) || 3) * 1000;
+        const udp = await discoverByUdp({ port: Number(this.config.discoveryPort) || 16033, timeoutMs }, text =>
+            this.log.info(text),
+        ).catch(error => {
+            this.log.warn(`UDP search failed: ${(error as Error).message}`);
+            return [] as DiscoveredAp[];
+        });
+        await viaAps;
+        const items = [...this.apItems.values()].flat().map(fromApItem);
+        return mergeDiscovered(udp, items);
+    }
+
+    private async onMessage(obj: ioBroker.Message): Promise<void> {
+        if (typeof obj !== 'object' || !obj.command) {
+            return;
+        }
+        let answer: Record<string, unknown>;
+        try {
+            answer = await this.handleCommand(obj.command, (obj.message ?? {}) as Record<string, unknown>);
+        } catch (error) {
+            answer = { ok: false, error: (error as Error).message };
+        }
+        if (obj.callback) {
+            this.sendTo(obj.from, obj.command, answer, obj.callback);
+        }
+    }
+
+    private async handleCommand(command: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
+        const mac = typeof message.mac === 'string' ? message.mac.toUpperCase() : '';
+        switch (command) {
+            case 'discover': {
+                const found = await this.discover();
+                const configured = new Set([...this.clients.values()].map(c => c.address.split(':')[0]));
+                const list = found.map(ap => ({ ...ap, configured: configured.has(ap.ip) }));
+                return { ok: true, aps: list, result: list.map(ap => `${ap.ip} ${ap.alias}`).join(', ') || '-' };
+            }
+            case 'getTags':
+                return {
+                    ok: true,
+                    tags: this.registry.tags().map(tag => ({
+                        mac: tag.mac,
+                        alias: tag.alias,
+                        linkAp: tag.linkAp ?? null,
+                        drawingAp: tag.drawingAp ?? null,
+                        hwType: tag.measurement.hwType,
+                        contentMode: tag.settings.contentMode,
+                        lastseen: tag.measurement.lastseen,
+                    })),
+                };
+            case 'getAps':
+                return {
+                    ok: true,
+                    aps: [...this.clients.values()].map(client => ({
+                        key: client.key,
+                        host: client.address,
+                        online: client.isOnline,
+                        config: client.lastApConfig ?? null,
+                    })),
+                };
+            case 'tagCmd':
+                return this.tagCommand(mac, typeof message.cmd === 'string' ? message.cmd : '');
+            case 'setTagConfig':
+                return this.setTagConfigMessage(mac, message);
+            case 'render':
+                return this.content.render(mac, message);
+            case 'help':
+                return {
+                    ok: true,
+                    help: 'OpenEPaperLink adapter commands',
+                    commands: [
+                        { command: 'render', write: true },
+                        { command: 'tagCmd', write: true },
+                        { command: 'setTagConfig', write: true },
+                        { command: 'getTags', write: false },
+                        { command: 'getAps', write: false },
+                        { command: 'discover', write: false },
+                        { command: 'help', write: false },
+                    ],
+                };
+            default:
+                return { ok: false, error: 'not implemented' };
+        }
+    }
+
+    private async setTagConfigMessage(mac: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
+        if (typeof message.drawingAp === 'string') {
+            const result = await this.changeDrawingAp(mac, message.drawingAp);
+            if (!result.ok) {
+                return result;
+            }
+        }
+        const fields: Partial<
+            Record<'alias' | 'contentmode' | 'modecfgjson' | 'rotate' | 'lut' | 'invert', string | number>
+        > = {};
+        if (typeof message.alias === 'string') {
+            fields.alias = message.alias;
+        }
+        if (message.contentMode !== undefined) {
+            fields.contentmode = Number(message.contentMode);
+        }
+        if (message.modeConfig !== undefined) {
+            fields.modecfgjson =
+                typeof message.modeConfig === 'string' ? message.modeConfig : JSON.stringify(message.modeConfig);
+        }
+        for (const key of ['rotate', 'lut'] as const) {
+            if (message[key] !== undefined) {
+                fields[key] = Number(message[key]);
+            }
+        }
+        if (message.invert !== undefined) {
+            fields.invert = message.invert ? 1 : 0;
+        }
+        if (Object.keys(fields).length === 0) {
+            return { ok: true };
+        }
+        const result = await this.writeTagConfig(mac, fields);
+        return { ok: result.ok, ap: result.ap, mismatch: result.mismatch, error: result.error };
     }
 
     private onUnload(callback: () => void): void {
-        callback();
+        try {
+            if (this.tickTimer) {
+                this.clearInterval(this.tickTimer);
+            }
+            for (const timer of this.apWriteTimers.values()) {
+                if (timer) {
+                    this.clearTimeout(timer);
+                }
+            }
+            for (const client of this.clients.values()) {
+                client.stop();
+            }
+            this.content?.stop();
+            callback();
+        } catch {
+            callback();
+        }
     }
 }
+
+export type { Openepaperlink };
 
 if (require.main !== module) {
     module.exports = (options: Partial<utils.AdapterOptions> | undefined) => new Openepaperlink(options);

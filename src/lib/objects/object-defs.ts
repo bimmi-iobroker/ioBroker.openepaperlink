@@ -1,0 +1,415 @@
+export type Translated = { en: string; de: string };
+
+export interface StateDef {
+    id: string;
+    name: Translated;
+    type: ioBroker.CommonType;
+    role: string;
+    write?: boolean;
+    read?: boolean;
+    unit?: string;
+    states?: Record<string, string>;
+    def?: ioBroker.StateValue;
+}
+
+const t = (en: string, de: string): Translated => ({ en, de });
+
+export const AP_SETTING_STATES: Record<string, Record<string, string>> = {
+    maxsleep: { 0: 'shortest (40 s)', 5: '5 min', 10: '10 min', 30: '30 min', 60: '60 min' },
+    lock: { 0: 'off', 1: 'locked', 2: 'learning' },
+    language: {
+        0: 'EN',
+        1: 'NL',
+        2: 'DE',
+        3: 'NO',
+        4: 'FR',
+        5: 'CZ',
+        6: 'SK',
+        7: 'PL',
+        8: 'ES',
+        9: 'SV',
+        10: 'DK',
+        11: 'ET',
+    },
+};
+
+export interface ApSettingDef {
+    key: string;
+    kind: 'number' | 'switch' | 'text';
+    writable: boolean;
+    name: Translated;
+}
+
+/** AP settings as offered by the AP web interface (`/save_apcfg`), with writability for states (D9). */
+export const AP_SETTINGS: ApSettingDef[] = [
+    { key: 'alias', kind: 'text', writable: true, name: t('Name', 'Name') },
+    { key: 'channel', kind: 'number', writable: false, name: t('IEEE 802.15.4 channel', 'IEEE-802.15.4-Kanal') },
+    { key: 'subghzchannel', kind: 'number', writable: false, name: t('Sub-GHz channel', 'Sub-GHz-Kanal') },
+    { key: 'led', kind: 'number', writable: true, name: t('LED brightness', 'LED-Helligkeit') },
+    { key: 'tft', kind: 'number', writable: true, name: t('TFT brightness', 'TFT-Helligkeit') },
+    { key: 'language', kind: 'number', writable: true, name: t('Content language', 'Sprache der Inhalte') },
+    { key: 'maxsleep', kind: 'number', writable: true, name: t('Maximum sleep (min)', 'Längste Schlafzeit (min)') },
+    {
+        key: 'stopsleep',
+        kind: 'switch',
+        writable: true,
+        name: t('Shorten latency during config', 'Kurze Wartezeit bei offener Konfiguration'),
+    },
+    { key: 'preview', kind: 'switch', writable: true, name: t('Keep preview images', 'Vorschaubilder behalten') },
+    { key: 'nightlyreboot', kind: 'switch', writable: true, name: t('Nightly reboot', 'Nächtlicher Neustart') },
+    { key: 'lock', kind: 'number', writable: true, name: t('Lock tag inventory', 'Etikettenliste sperren') },
+    { key: 'ble', kind: 'switch', writable: false, name: t('Bluetooth', 'Bluetooth') },
+    {
+        key: 'sleeptime1',
+        kind: 'number',
+        writable: true,
+        name: t('No updates from (hour)', 'Keine Updates ab (Stunde)'),
+    },
+    {
+        key: 'sleeptime2',
+        kind: 'number',
+        writable: true,
+        name: t('No updates until (hour)', 'Keine Updates bis (Stunde)'),
+    },
+    { key: 'wifipower', kind: 'number', writable: false, name: t('Wi-Fi power', 'WLAN-Sendeleistung') },
+    { key: 'timezone', kind: 'text', writable: true, name: t('Time zone', 'Zeitzone') },
+    { key: 'discovery', kind: 'number', writable: false, name: t('AP discovery mode', 'AP-Erkennung') },
+    { key: 'showtimestamp', kind: 'switch', writable: true, name: t('Show time stamp', 'Zeitstempel anzeigen') },
+    { key: 'repo', kind: 'text', writable: false, name: t('Update repository', 'Update-Repository') },
+    { key: 'env', kind: 'text', writable: false, name: t('Update environment', 'Update-Umgebung') },
+];
+
+/**
+ * State definitions below `aps.<apKey>`.
+ */
+export function apStateDefs(): StateDef[] {
+    const defs: StateDef[] = [
+        { id: 'info.host', name: t('Address', 'Adresse'), type: 'string', role: 'info.ip' },
+        { id: 'info.alias', name: t('Name', 'Name'), type: 'string', role: 'info.name' },
+        { id: 'info.firmware', name: t('Firmware', 'Firmware'), type: 'string', role: 'info.firmware' },
+        { id: 'info.sha', name: t('Firmware commit', 'Firmware-Commit'), type: 'string', role: 'text' },
+        { id: 'info.env', name: t('Build environment', 'Build-Umgebung'), type: 'string', role: 'text' },
+        { id: 'info.radioVersion', name: t('Radio firmware', 'Funkmodul-Firmware'), type: 'number', role: 'value' },
+        { id: 'info.online', name: t('Reachable', 'Erreichbar'), type: 'boolean', role: 'indicator.reachable' },
+        { id: 'info.lastSeen', name: t('Last message', 'Letzte Meldung'), type: 'number', role: 'date' },
+        { id: 'info.heap', name: t('Free heap', 'Freier Heap'), type: 'number', role: 'value', unit: 'B' },
+        {
+            id: 'info.fsFree',
+            name: t('Free file system', 'Freier Dateispeicher'),
+            type: 'number',
+            role: 'value',
+            unit: 'B',
+        },
+        { id: 'info.psFree', name: t('Free PSRAM', 'Freies PSRAM'), type: 'number', role: 'value', unit: 'B' },
+        { id: 'info.uptime', name: t('Uptime', 'Laufzeit'), type: 'number', role: 'value', unit: 's' },
+        {
+            id: 'info.wifiRssi',
+            name: t('Wi-Fi signal', 'WLAN-Signal'),
+            type: 'number',
+            role: 'value.rssi',
+            unit: 'dBm',
+        },
+        { id: 'info.tagCount', name: t('Tags', 'Etiketten'), type: 'number', role: 'value' },
+        {
+            id: 'info.lowBatteryCount',
+            name: t('Tags with low battery', 'Etiketten mit schwacher Batterie'),
+            type: 'number',
+            role: 'value',
+        },
+        { id: 'info.timeoutCount', name: t('Tags timed out', 'Etiketten ohne Meldung'), type: 'number', role: 'value' },
+        {
+            id: 'info.apState',
+            name: t('Radio state', 'Funkmodul-Zustand'),
+            type: 'number',
+            role: 'value',
+            states: {
+                0: 'offline',
+                1: 'online',
+                2: 'flashing',
+                3: 'wait for reset',
+                4: 'requires power cycle',
+                5: 'failed',
+                6: 'coming online',
+                7: 'no radio',
+            },
+        },
+        {
+            id: 'info.runState',
+            name: t('Run state', 'Betriebszustand'),
+            type: 'number',
+            role: 'value',
+            states: { 0: 'stop', 1: 'pause', 2: 'run', 3: 'init' },
+        },
+        {
+            id: 'info.sleepWarning',
+            name: t('Tags kept awake (battery)', 'Etiketten werden wach gehalten (Batterie)'),
+            type: 'boolean',
+            role: 'indicator.maintenance',
+        },
+        { id: 'info.fonts', name: t('Fonts on the AP', 'Schriften auf dem AP'), type: 'string', role: 'json' },
+        { id: 'display.mac', name: t('Display MAC', 'MAC des Displays'), type: 'string', role: 'info.mac' },
+        { id: 'display.alias', name: t('Display name', 'Name des Displays'), type: 'string', role: 'info.name' },
+        { id: 'display.contentMode', name: t('Display content', 'Inhalt des Displays'), type: 'number', role: 'value' },
+        {
+            id: 'display.lastSeen',
+            name: t('Display last seen', 'Display zuletzt gesehen'),
+            type: 'number',
+            role: 'date',
+        },
+        {
+            id: 'cmd.reboot',
+            name: t('Reboot AP', 'AP neu starten'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        {
+            id: 'cmd.discover',
+            name: t('Search APs', 'APs suchen'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+    ];
+    for (const setting of AP_SETTINGS) {
+        defs.push({
+            id: `settings.${setting.key}`,
+            name: setting.name,
+            type: setting.kind === 'switch' ? 'boolean' : setting.kind === 'text' ? 'string' : 'number',
+            role: setting.kind === 'switch' ? 'switch' : setting.kind === 'text' ? 'text' : 'level',
+            write: setting.writable,
+            states: AP_SETTING_STATES[setting.key],
+        });
+    }
+    return defs;
+}
+
+export const CONTENT_STATES: Record<string, string> = {
+    waiting: 'waiting',
+    sent: 'sent',
+    shown: 'shown',
+    error: 'error',
+};
+
+/**
+ * State definitions below `tags.<MAC>`.
+ *
+ * @param apKeys - configured AP keys (states of `settings.drawingAp`)
+ * @param contentModes - content modes of the AP web interface (states of `settings.contentMode`)
+ */
+export function tagStateDefs(apKeys: string[], contentModes: Record<string, string>): StateDef[] {
+    const aps = Object.fromEntries(apKeys.map(key => [key, key]));
+    return [
+        { id: 'info.mac', name: t('MAC', 'MAC'), type: 'string', role: 'info.mac' },
+        { id: 'info.hwType', name: t('Hardware type', 'Hardware-Typ'), type: 'number', role: 'value' },
+        { id: 'info.model', name: t('Model', 'Modell'), type: 'string', role: 'info.model' },
+        { id: 'info.width', name: t('Width', 'Breite'), type: 'number', role: 'value', unit: 'px' },
+        { id: 'info.height', name: t('Height', 'Höhe'), type: 'number', role: 'value', unit: 'px' },
+        { id: 'info.palette', name: t('Colour palette', 'Farbpalette'), type: 'string', role: 'json' },
+        { id: 'info.hasLed', name: t('Has LED', 'Hat LED'), type: 'boolean', role: 'indicator' },
+        { id: 'info.hasButton', name: t('Has button', 'Hat Taste'), type: 'boolean', role: 'indicator' },
+        { id: 'info.hasNfc', name: t('Has NFC', 'Hat NFC'), type: 'boolean', role: 'indicator' },
+        { id: 'info.firmware', name: t('Tag firmware', 'Etikett-Firmware'), type: 'string', role: 'info.firmware' },
+        { id: 'status.available', name: t('Reachable', 'Erreichbar'), type: 'boolean', role: 'indicator.reachable' },
+        { id: 'status.lastSeen', name: t('Last check-in', 'Letzter Check-in'), type: 'number', role: 'date' },
+        { id: 'status.nextCheckin', name: t('Next check-in', 'Nächster Check-in'), type: 'number', role: 'date' },
+        { id: 'status.nextUpdate', name: t('Next update', 'Nächstes Update'), type: 'number', role: 'date' },
+        { id: 'status.battery', name: t('Battery', 'Batterie'), type: 'number', role: 'value.battery', unit: '%' },
+        {
+            id: 'status.batteryVoltage',
+            name: t('Battery voltage', 'Batteriespannung'),
+            type: 'number',
+            role: 'value.voltage',
+            unit: 'V',
+        },
+        { id: 'status.lowBat', name: t('Low battery', 'Batterie schwach'), type: 'boolean', role: 'indicator.lowbat' },
+        { id: 'status.rssi', name: t('Signal', 'Signal'), type: 'number', role: 'value.rssi', unit: 'dBm' },
+        { id: 'status.lqi', name: t('Link quality', 'Verbindungsqualität'), type: 'number', role: 'value' },
+        {
+            id: 'status.temperature',
+            name: t('Temperature', 'Temperatur'),
+            type: 'number',
+            role: 'value.temperature',
+            unit: '°C',
+        },
+        { id: 'status.pending', name: t('Pending jobs', 'Ausstehende Aufträge'), type: 'number', role: 'value' },
+        { id: 'status.updateCount', name: t('Transfers', 'Übertragungen'), type: 'number', role: 'value' },
+        { id: 'status.wakeupReason', name: t('Wake-up reason', 'Weckgrund'), type: 'number', role: 'value' },
+        { id: 'status.linkAp', name: t('Linked AP', 'Verbindender AP'), type: 'string', role: 'text' },
+        { id: 'status.drawingAp', name: t('Drawing AP', 'Zeichnender AP'), type: 'string', role: 'text' },
+        { id: 'settings.alias', name: t('Name', 'Name'), type: 'string', role: 'text', write: true },
+        {
+            id: 'settings.contentMode',
+            name: t('Content', 'Inhaltsart'),
+            type: 'number',
+            role: 'level',
+            write: true,
+            states: contentModes,
+        },
+        {
+            id: 'settings.modeConfig',
+            name: t('Content parameters', 'Inhaltsparameter'),
+            type: 'string',
+            role: 'json',
+            write: true,
+        },
+        {
+            id: 'settings.rotate',
+            name: t('Rotation', 'Drehung'),
+            type: 'number',
+            role: 'level',
+            write: true,
+            states: { 0: '0°', 1: '90°', 2: '180°', 3: '270°' },
+        },
+        {
+            id: 'settings.lut',
+            name: t('Refresh mode', 'Aktualisierungsart'),
+            type: 'number',
+            role: 'level',
+            write: true,
+            states: { 0: 'auto', 1: 'always full', 2: 'fast', 3: 'fast (no reds)' },
+        },
+        {
+            id: 'settings.invert',
+            name: t('Invert colours', 'Farben umkehren'),
+            type: 'boolean',
+            role: 'switch',
+            write: true,
+        },
+        {
+            id: 'settings.drawingAp',
+            name: t('Drawing AP', 'Zeichnender AP'),
+            type: 'string',
+            role: 'text',
+            write: true,
+            states: aps,
+        },
+        {
+            id: 'content.source',
+            name: t('Content source', 'Herkunft des Inhalts'),
+            type: 'string',
+            role: 'text',
+            states: { ap: 'AP content', layout: 'Layout from ioBroker' },
+            def: 'ap',
+        },
+        { id: 'content.layout', name: t('Layout', 'Layout'), type: 'string', role: 'text', write: true },
+        {
+            id: 'content.params',
+            name: t('Layout parameters', 'Layout-Parameter'),
+            type: 'string',
+            role: 'json',
+            write: true,
+        },
+        {
+            id: 'content.state',
+            name: t('Content state', 'Zustand des Inhalts'),
+            type: 'string',
+            role: 'text',
+            states: CONTENT_STATES,
+        },
+        {
+            id: 'content.path',
+            name: t('Transfer path', 'Übertragungsweg'),
+            type: 'string',
+            role: 'text',
+            states: { json: 'JSON', image: 'image' },
+        },
+        { id: 'content.bytes', name: t('Content size', 'Größe des Inhalts'), type: 'number', role: 'value', unit: 'B' },
+        { id: 'content.elements', name: t('Elements', 'Elemente'), type: 'number', role: 'value' },
+        {
+            id: 'content.renderEstimate',
+            name: t('Estimated render time', 'Geschätzte Renderzeit'),
+            type: 'number',
+            role: 'value',
+            unit: 's',
+        },
+        { id: 'content.sendsToday', name: t('Sends today', 'Sendungen heute'), type: 'number', role: 'value' },
+        { id: 'content.lastSent', name: t('Last sent', 'Zuletzt gesendet'), type: 'number', role: 'date' },
+        { id: 'content.lastShown', name: t('Last shown', 'Zuletzt angezeigt'), type: 'number', role: 'date' },
+        {
+            id: 'content.expectedAt',
+            name: t('Expected display time', 'Erwartete Anzeige'),
+            type: 'number',
+            role: 'date',
+        },
+        { id: 'content.lastError', name: t('Last error', 'Letzter Fehler'), type: 'string', role: 'text' },
+        {
+            id: 'cmd.send',
+            name: t('Render and send now', 'Jetzt rendern und senden'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        {
+            id: 'cmd.refresh',
+            name: t('Force refresh', 'Neu zeichnen'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        {
+            id: 'cmd.clear',
+            name: t('Clear pending', 'Warteschlange leeren'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        {
+            id: 'cmd.reboot',
+            name: t('Reboot tag', 'Etikett neu starten'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        {
+            id: 'cmd.scan',
+            name: t('Scan channels', 'Kanäle suchen'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        {
+            id: 'cmd.deepSleep',
+            name: t('Deep sleep', 'Tiefschlaf'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        { id: 'preview.apUrl', name: t('AP preview image', 'Vorschaubild des AP'), type: 'string', role: 'text.url' },
+    ];
+}
+
+export const CHANNEL_NAMES: Record<string, Translated> = {
+    info: t('Information', 'Information'),
+    status: t('Status', 'Status'),
+    settings: t('Settings', 'Einstellungen'),
+    content: t('Content', 'Inhalt'),
+    cmd: t('Commands', 'Befehle'),
+    preview: t('Preview', 'Vorschau'),
+    display: t('Own display', 'Eigenes Display'),
+};
+
+/**
+ * Makes an ioBroker id part from a free text (lower case, `a-z0-9_`).
+ *
+ * @param text - e.g. the AP alias
+ */
+export function toIdPart(text: string): string {
+    const cleaned = text
+        .toLowerCase()
+        .replace(/ä/g, 'ae')
+        .replace(/ö/g, 'oe')
+        .replace(/ü/g, 'ue')
+        .replace(/ß/g, 'ss')
+        .replace(/[^a-z0-9_]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    return cleaned || 'ap';
+}

@@ -1,3 +1,18 @@
 {
-    "openepaperlink adapter settings": "Adaptereinstellungen für openepaperlink"
+    "Access points": "Access Points",
+    "Address (host or host:port)": "Adresse (Host oder Host:Port)",
+    "Key (a-z, 0-9, _)": "Schlüssel (a-z, 0-9, _)",
+    "Search access points": "Access Points suchen",
+    "The search lists access points in the log and as answer; add them to the table yourself.": "Gefundene Access Points erscheinen im Log und als Antwort; in die Tabelle werden sie von Hand eingetragen.",
+    "Connection": "Verbindung",
+    "Connection type": "Verbindungsart",
+    "WebSocket (recommended)": "WebSocket (empfohlen)",
+    "Polling": "Abfrage",
+    "Polling interval (s)": "Abfrageintervall (s)",
+    "Tag offline after overdue check-in (min)": "Etikett offline nach überfälligem Check-in (min)",
+    "Mark tags unknown to all APs after (days)": "Etiketten, die kein AP mehr kennt, markieren nach (Tagen)",
+    "Low battery below (V)": "Batterie schwach unter (V)",
+    "Protection limits": "Schutzgrenzen",
+    "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Mindestabstand automatischer Sendungen (min, 0 = maxsleep des AP)",
+    "Automatic sends per tag and day": "Automatische Sendungen je Etikett und Tag"
 }

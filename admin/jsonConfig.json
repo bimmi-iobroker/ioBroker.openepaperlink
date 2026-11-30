@@ -1,5 +1,161 @@
 {
     "i18n": true,
-    "type": "panel",
-    "items": {}
+    "type": "tabs",
+    "items": {
+        "_aps": {
+            "type": "panel",
+            "label": "Access points",
+            "items": {
+                "aps": {
+                    "type": "table",
+                    "label": "Access points",
+                    "newLineInsert": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "items": [
+                        {
+                            "type": "text",
+                            "attr": "host",
+                            "title": "Address (host or host:port)",
+                            "width": "50%",
+                            "filter": false,
+                            "sort": false
+                        },
+                        {
+                            "type": "text",
+                            "attr": "key",
+                            "title": "Key (a-z, 0-9, _)",
+                            "width": "50%",
+                            "filter": false,
+                            "sort": false
+                        }
+                    ]
+                },
+                "_discover": {
+                    "type": "sendTo",
+                    "label": "Search access points",
+                    "command": "discover",
+                    "showProcess": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_discoverHint": {
+                    "type": "staticText",
+                    "text": "The search lists access points in the log and as answer; add them to the table yourself.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "_connection": {
+            "type": "panel",
+            "label": "Connection",
+            "items": {
+                "connectionMode": {
+                    "type": "select",
+                    "label": "Connection type",
+                    "options": [
+                        {
+                            "label": "WebSocket (recommended)",
+                            "value": "ws"
+                        },
+                        {
+                            "label": "Polling",
+                            "value": "poll"
+                        }
+                    ],
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "pollInterval": {
+                    "type": "number",
+                    "label": "Polling interval (s)",
+                    "min": 10,
+                    "max": 3600,
+                    "hidden": "data.connectionMode !== 'poll'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "offlineGraceMin": {
+                    "type": "number",
+                    "label": "Tag offline after overdue check-in (min)",
+                    "min": 1,
+                    "max": 1440,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "ghostDays": {
+                    "type": "number",
+                    "label": "Mark tags unknown to all APs after (days)",
+                    "min": 1,
+                    "max": 365,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "lowBatVoltage": {
+                    "type": "number",
+                    "label": "Low battery below (V)",
+                    "min": 1.8,
+                    "max": 3.6,
+                    "step": 0.05,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                }
+            }
+        },
+        "_limits": {
+            "type": "panel",
+            "label": "Protection limits",
+            "items": {
+                "minInterval": {
+                    "type": "number",
+                    "label": "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)",
+                    "min": 0,
+                    "max": 1440,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "maxSendsPerDay": {
+                    "type": "number",
+                    "label": "Automatic sends per tag and day",
+                    "min": 1,
+                    "max": 500,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                }
+            }
+        }
+    }
 }
