@@ -1,0 +1,178 @@
+{
+    "common": {
+        "name": "openepaperlink",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial version",
+                "de": "Erste Version",
+                "ru": "initial version",
+                "pt": "initial version",
+                "nl": "initial version",
+                "fr": "initial version",
+                "it": "initial version",
+                "es": "initial version",
+                "pl": "initial version",
+                "uk": "initial version",
+                "zh-cn": "initial version"
+            }
+        },
+        "titleLang": {
+            "en": "OpenEPaperLink",
+            "de": "OpenEPaperLink",
+            "ru": "OpenEPaperLink",
+            "pt": "OpenEPaperLink",
+            "nl": "OpenEPaperLink",
+            "fr": "OpenEPaperLink",
+            "it": "OpenEPaperLink",
+            "es": "OpenEPaperLink",
+            "pl": "OpenEPaperLink",
+            "uk": "OpenEPaperLink",
+            "zh-cn": "OpenEPaperLink"
+        },
+        "desc": {
+            "en": "Connects OpenEPaperLink access points and e-paper tags",
+            "de": "Verbindet OpenEPaperLink-Access-Points und E-Paper-Etiketten",
+            "ru": "Соединяет точки доступа OpenEPaperLink и теги электронной бумаги.",
+            "pt": "Conecta pontos de acesso OpenEPaperLink e etiquetas de papel eletrônico",
+            "nl": "Verbindt OpenEPaperLink-toegangspunten en e-paper-tags",
+            "fr": "Connecte les points d'accès OpenEPaperLink et les balises e-paper",
+            "it": "Collega punti di accesso OpenEPaperLink e tag e-paper",
+            "es": "Conecta puntos de acceso OpenEPaperLink y etiquetas de papel electrónico",
+            "pl": "Łączy punkty dostępowe OpenEPaperLink i znaczniki e-papierowe",
+            "uk": "Підключає точки доступу OpenEPaperLink і теги електронного паперу",
+            "zh-cn": "连接 OpenEPaperLink 接入点和电子纸标签"
+        },
+        "authors": [
+            "bimmi <3323812+slimline33@users.noreply.github.com>"
+        ],
+        "keywords": [
+            "openepaperlink",
+            "epaper",
+            "e-paper",
+            "esl",
+            "display"
+        ],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "openepaperlink.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/slimline33/ioBroker.openepaperlink/main/admin/openepaperlink.png",
+        "readme": "https://github.com/slimline33/ioBroker.openepaperlink/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "hardware",
+        "compact": true,
+        "connectionType": "local",
+        "dataSource": "push",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.6.17"
+            }
+        ],
+        "messagebox": true,
+        "supportedMessages": {
+            "custom": true
+        }
+    },
+    "native": {
+        "aps": [],
+        "connectionMode": "ws",
+        "pollInterval": 60,
+        "minInterval": 0,
+        "maxSendsPerDay": 48,
+        "lowBatVoltage": 2.4,
+        "offlineGraceMin": 10,
+        "ghostDays": 30,
+        "discoveryPort": 16033,
+        "discoveryTimeout": 3
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Information",
+                    "de": "Information"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": {
+                    "en": "All access points reachable",
+                    "de": "Alle Access Points erreichbar"
+                },
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "aps",
+            "type": "folder",
+            "common": {
+                "name": {
+                    "en": "Access points",
+                    "de": "Access Points"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "tags",
+            "type": "folder",
+            "common": {
+                "name": {
+                    "en": "Tags",
+                    "de": "Etiketten"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "layouts",
+            "type": "meta",
+            "common": {
+                "name": {
+                    "en": "Layouts and templates",
+                    "de": "Layouts und Vorlagen"
+                },
+                "type": "meta.user"
+            },
+            "native": {}
+        },
+        {
+            "_id": "previews",
+            "type": "meta",
+            "common": {
+                "name": {
+                    "en": "Preview images",
+                    "de": "Vorschaubilder"
+                },
+                "type": "meta.folder"
+            },
+            "native": {}
+        }
+    ]
+}

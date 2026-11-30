@@ -1,0 +1,47 @@
+{
+    "cli": true,
+    "target": "directory",
+    "adapterName": "openepaperlink",
+    "title": "OpenEPaperLink",
+    "description": "Connects OpenEPaperLink access points and e-paper tags",
+    "keywords": [
+        "openepaperlink",
+        "epaper",
+        "e-paper",
+        "esl",
+        "display"
+    ],
+    "expert": "yes",
+    "features": [
+        "adapter"
+    ],
+    "adminFeatures": [],
+    "type": "hardware",
+    "startMode": "daemon",
+    "connectionType": "local",
+    "dataSource": "push",
+    "connectionIndicator": "yes",
+    "language": "TypeScript",
+    "nodeVersion": "22",
+    "adminUi": "json",
+    "tools": [
+        "ESLint",
+        "type checking"
+    ],
+    "eslintConfig": "official",
+    "releaseScript": "yes",
+    "devServer": "local",
+    "devServerPort": 8081,
+    "indentation": "Space (4)",
+    "quotes": "single",
+    "authorName": "bimmi",
+    "authorGithub": "slimline33",
+    "authorEmail": "3323812+slimline33@users.noreply.github.com",
+    "gitRemoteProtocol": "SSH",
+    "gitCommit": "no",
+    "defaultBranch": "main",
+    "license": "MIT License",
+    "dependabot": "no",
+    "adapterSettings": [],
+    "creatorVersion": "3.1.5"
+}

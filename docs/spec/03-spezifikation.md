@@ -491,6 +491,9 @@ ioBroker.openepaperlink/
   den Stand des Adapter-Checkers heben (repochecker 5.24.4: `lib/M0000_PackageJson.js:23-25`, `lib/M1000_IOPackageJson.js:33-37`,
   `lib/config.js:431-449`): Node >= 22, js-controller >= 6.0.11, admin >= 7.6.17, `testing-action-check@v2`, Matrix 22/24/26 auf
   Ubuntu, Windows, macOS, Deploy mit Node 24 und Trusted Publishing. Reiter nach dem Muster von `ioBroker.devices`.
+  Freigegebene Abweichung bis Etappe 8 (30.11.2026): Solange das Repo privat ist, laufen die Actions nur auf `ubuntu-latest`
+  mit Node 22 (private Repos verbrauchen Freiminuten, Windows zählt doppelt, macOS zehnfach). Die volle Matrix 22/24/26 auf
+  Ubuntu, Windows und macOS kommt in Etappe 8 vor dem Checker-Lauf, ebenso Dependabot.
 - `io-package.json`: `common.messagebox`/`supportedMessages`, `common.blockly`, `adminTab`, `adminUI.config: "json"`,
   `instanceObjects` mit `info.connection`.
 - **Mock-AP** für Tests: kleiner HTTP- und WS-Server, der die Endpunkte aus 01 mit aufgezeichneten Antworten nachbildet
