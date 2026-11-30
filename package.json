@@ -62,12 +62,15 @@
     "test:ts": "mocha --config test/mocharc.custom.json \"src/**/*.test.ts\" --exit",
     "test:package": "mocha test/package --exit",
     "test:integration": "mocha --config test/mocharc.custom.json test/integration.ts --exit",
-    "test": "npm run test:ts && npm run test:package",
+    "test": "npm run test:ts && npm run test:admin && npm run test:package",
     "check": "tsc --noEmit",
     "lint": "eslint -c eslint.config.mjs .",
     "translate": "translate-adapter",
     "release": "release-script",
-    "dev-server": "dev-server"
+    "dev-server": "dev-server",
+    "test:admin": "mocha --config test/mocharc.custom.json \"src-admin/components/logic/**/*.test.ts\" --exit",
+    "build:admin": "npm --prefix src-admin run build",
+    "check:admin": "npm --prefix src-admin run check"
   },
   "bugs": {
     "url": "https://github.com/slimline33/ioBroker.openepaperlink/issues"

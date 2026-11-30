@@ -17,6 +17,12 @@ export default [
             'admin/blockly.js',
             '**/adapter-config.d.ts',
             'widgets/**/*.js',
+            'admin/tab/',
+            'admin/tab.html',
+            'admin/custom/',
+            'src-admin/node_modules/',
+            'src-admin/copy.mjs',
+            '**/.__mf__temp/',
         ],
     },
     {
@@ -25,7 +31,7 @@ export default [
         },
     },
     {
-        files: ['test/**/*.ts', 'src/**/*.test.ts'],
+        files: ['test/**/*.ts', 'src/**/*.test.ts', 'src-admin/**/*.test.ts'],
         rules: {
             'jsdoc/require-jsdoc': 'off',
             'jsdoc/require-param': 'off',

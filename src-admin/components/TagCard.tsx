@@ -1,0 +1,186 @@
+import type React from 'react';
+import { Box, Card, CardActionArea, CardContent, Chip, Stack, Tooltip, Typography } from '@mui/material';
+import type { ApView, TagView } from '../../src/lib/ui/ui-types';
+import { batteryInfo } from './logic/battery';
+import { STATUS_LABELS, roomName, tagStatus, type TagStatus } from './logic/filter';
+import TimeText from './TimeText';
+import type { UiContext } from './types';
+
+const STATUS_COLORS: Record<TagStatus, 'default' | 'info' | 'success' | 'error' | 'warning'> = {
+    waiting: 'info',
+    shown: 'success',
+    error: 'error',
+    offline: 'warning',
+    ghost: 'default',
+};
+
+/**
+ * AP alias for a key.
+ *
+ * @param aps known access points
+ * @param key AP key or null
+ * @returns alias, key or an empty string
+ */
+export function apName(aps: ApView[], key: string | null): string {
+    if (!key) {
+        return '';
+    }
+    return aps.find(ap => ap.key === key)?.alias || key;
+}
+
+function Preview(props: { tag: TagView }): React.JSX.Element {
+    const { tag } = props;
+    const ratio = tag.width > 0 && tag.height > 0 ? `${tag.width} / ${tag.height}` : '2 / 1';
+    return (
+        <Box
+            sx={{
+                aspectRatio: ratio,
+                maxHeight: 180,
+                width: '100%',
+                bgcolor: 'action.hover',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                borderRadius: 1,
+            }}
+        >
+            {tag.previewUrl ? (
+                <Box
+                    component="img"
+                    src={tag.previewUrl}
+                    alt={tag.alias || tag.mac}
+                    loading="lazy"
+                    sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                />
+            ) : (
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                >
+                    {tag.width} x {tag.height}
+                </Typography>
+            )}
+        </Box>
+    );
+}
+
+function Line(props: { label: string; children: React.ReactNode; color?: string }): React.JSX.Element {
+    return (
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, minWidth: 0 }}>
+            <Typography
+                variant="body2"
+                color="text.secondary"
+                noWrap
+            >
+                {props.label}
+            </Typography>
+            <Typography
+                variant="body2"
+                color={props.color}
+                noWrap
+                sx={{ textAlign: 'right' }}
+            >
+                {props.children}
+            </Typography>
+        </Box>
+    );
+}
+
+/**
+ * Tile of one tag in the list.
+ *
+ * @param props tag, APs and click handler
+ * @param props.ctx UI context
+ * @param props.tag the tag
+ * @param props.aps known access points
+ * @param props.maxSendsPerDay daily send limit, 0 without limit
+ * @param props.now current time
+ * @param props.onOpen called on click
+ * @returns the card
+ */
+export default function TagCard(props: {
+    ctx: UiContext;
+    tag: TagView;
+    aps: ApView[];
+    maxSendsPerDay: number;
+    now: number;
+    onOpen: (mac: string) => void;
+}): React.JSX.Element {
+    const { ctx, tag, aps } = props;
+    const battery = batteryInfo(tag, ctx.lang);
+    const room = roomName(tag, ctx.lang);
+    const sends = props.maxSendsPerDay > 0 ? `${tag.sendsToday} / ${props.maxSendsPerDay}` : String(tag.sendsToday);
+    return (
+        <Card
+            variant="outlined"
+            sx={{ height: '100%', opacity: tag.available ? 1 : 0.75 }}
+        >
+            <CardActionArea
+                onClick={() => props.onOpen(tag.mac)}
+                disabled={tag.knownAt.length === 0}
+                sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
+            >
+                <Box sx={{ p: 1 }}>
+                    <Preview tag={tag} />
+                </Box>
+                <CardContent sx={{ pt: 0, flexGrow: 1 }}>
+                    <Typography
+                        variant="subtitle1"
+                        noWrap
+                        title={tag.alias || tag.mac}
+                    >
+                        {tag.alias || tag.mac}
+                    </Typography>
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        component="div"
+                        noWrap
+                    >
+                        {room || ctx.t('No room')} | {tag.mac}
+                    </Typography>
+                    <Stack
+                        spacing={0.25}
+                        sx={{ mt: 1 }}
+                    >
+                        <Line
+                            label={ctx.t('Battery')}
+                            color={battery.level === 'low' ? 'error.main' : undefined}
+                        >
+                            {battery.text || ctx.t('unknown')}
+                        </Line>
+                        <Line label={ctx.t('Last seen')}>
+                            <TimeText
+                                ctx={ctx}
+                                ts={tag.lastSeen}
+                                now={props.now}
+                            />
+                        </Line>
+                        <Line label={ctx.t('Linked AP')}>{apName(aps, tag.linkAp) || ctx.t('None')}</Line>
+                        <Line label={ctx.t('Drawing AP')}>{apName(aps, tag.drawingAp) || ctx.t('None')}</Line>
+                        <Line label={ctx.t('Sends today')}>{sends}</Line>
+                    </Stack>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
+                        {tagStatus(tag).map(status => (
+                            <Tooltip
+                                key={status}
+                                title={status === 'error' ? tag.lastError : ''}
+                            >
+                                <Chip
+                                    size="small"
+                                    color={STATUS_COLORS[status]}
+                                    label={
+                                        status === 'waiting' && tag.pending > 0
+                                            ? `${ctx.t(STATUS_LABELS[status])} (${tag.pending})`
+                                            : ctx.t(STATUS_LABELS[status])
+                                    }
+                                />
+                            </Tooltip>
+                        ))}
+                    </Box>
+                </CardContent>
+            </CardActionArea>
+        </Card>
+    );
+}

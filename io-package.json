@@ -70,7 +70,15 @@
         "connectionType": "local",
         "dataSource": "push",
         "adminUI": {
-            "config": "json"
+            "config": "json",
+            "tab": "html"
+        },
+        "adminTab": {
+            "name": {
+                "en": "E-paper tags",
+                "de": "E-Paper-Etiketten"
+            },
+            "singleton": false
         },
         "dependencies": [
             {

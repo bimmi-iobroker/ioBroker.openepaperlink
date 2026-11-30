@@ -1,0 +1,167 @@
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    CardActionArea,
+    CardContent,
+    Chip,
+    Grid,
+    LinearProgress,
+    Stack,
+    Typography,
+} from '@mui/material';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import type { GetTagsAnswer } from '../../src/lib/ui/ui-types';
+import { request } from './api';
+import ApSettingsDialog from './ApSettingsDialog';
+import { useInterval, useLatest } from './hooks';
+import type { UiContext } from './types';
+
+const RELOAD_MS = 30_000;
+
+/**
+ * Access points as tiles; a click opens the AP settings.
+ *
+ * @param props context from the shell
+ * @param props.ctx UI context
+ * @returns the list
+ */
+export default function ApList(props: { ctx: UiContext }): React.JSX.Element {
+    const ctxRef = useLatest(props.ctx);
+    const { ctx } = props;
+    const [data, setData] = useState<GetTagsAnswer | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const [openAp, setOpenAp] = useState<string | null>(null);
+
+    const load = useCallback(async (): Promise<void> => {
+        setLoading(true);
+        const answer = await request<GetTagsAnswer>(ctxRef.current, 'getTags');
+        setLoading(false);
+        if (answer.ok) {
+            setData(answer);
+            setError('');
+        } else {
+            setError(answer.error ?? ctxRef.current.t('Unknown error'));
+        }
+    }, [ctxRef]);
+
+    useEffect(() => {
+        void load();
+    }, [load, ctx.instance]);
+
+    const intervalLoad = useCallback(() => void load(), [load]);
+    useInterval(intervalLoad, RELOAD_MS);
+
+    const aps = data?.aps ?? [];
+    return (
+        <Box>
+            <Box sx={{ height: 4, mb: 1 }}>{loading ? <LinearProgress /> : null}</Box>
+            {error ? (
+                <Alert
+                    severity="error"
+                    sx={{ mb: 2 }}
+                >
+                    {error}
+                </Alert>
+            ) : null}
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+                <Button
+                    startIcon={<RefreshIcon />}
+                    onClick={() => void load()}
+                    disabled={loading}
+                    sx={{ minHeight: 44 }}
+                >
+                    {ctx.t('Reload')}
+                </Button>
+            </Box>
+            {data && !aps.length ? (
+                <Typography
+                    color="text.secondary"
+                    sx={{ py: 4, textAlign: 'center' }}
+                >
+                    {ctx.t('No access points configured')}
+                </Typography>
+            ) : null}
+            <Grid
+                container
+                spacing={2}
+            >
+                {aps.map(ap => (
+                    <Grid
+                        key={ap.key}
+                        size={{ xs: 12, sm: 6, md: 4, lg: 3, xl: 2 }}
+                    >
+                        <Card
+                            variant="outlined"
+                            sx={{ height: '100%' }}
+                        >
+                            <CardActionArea
+                                onClick={() => setOpenAp(ap.key)}
+                                sx={{ height: '100%', minHeight: 44 }}
+                            >
+                                <CardContent>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                                        <Typography
+                                            variant="subtitle1"
+                                            noWrap
+                                            sx={{ flexGrow: 1 }}
+                                        >
+                                            {ap.alias || ap.key}
+                                        </Typography>
+                                        <Chip
+                                            size="small"
+                                            color={ap.online ? 'success' : 'error'}
+                                            label={ap.online ? ctx.t('online') : ctx.t('offline')}
+                                        />
+                                    </Box>
+                                    <Stack spacing={0.25}>
+                                        <Typography
+                                            variant="body2"
+                                            color="text.secondary"
+                                            noWrap
+                                        >
+                                            {ap.key} | {ap.host}
+                                        </Typography>
+                                        <Typography variant="body2">
+                                            {ctx.t('Firmware')}: {ap.firmware || '?'}
+                                        </Typography>
+                                        <Typography variant="body2">
+                                            {ctx.t('Channel')}: {ap.channel ?? '?'}
+                                        </Typography>
+                                        <Typography variant="body2">
+                                            {ctx.t('Tags')}: {ap.tagCount}
+                                        </Typography>
+                                    </Stack>
+                                    {ap.sleepWarning ? (
+                                        <Alert
+                                            severity="warning"
+                                            sx={{ mt: 1 }}
+                                        >
+                                            {ctx.t('stopsleep/maxsleep keep the tags awake')}
+                                        </Alert>
+                                    ) : null}
+                                </CardContent>
+                            </CardActionArea>
+                        </Card>
+                    </Grid>
+                ))}
+            </Grid>
+            {openAp ? (
+                <ApSettingsDialog
+                    ctx={ctx}
+                    apKey={openAp}
+                    onClose={changed => {
+                        setOpenAp(null);
+                        if (changed) {
+                            void load();
+                        }
+                    }}
+                />
+            ) : null}
+        </Box>
+    );
+}

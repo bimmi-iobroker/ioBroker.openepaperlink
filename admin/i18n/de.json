@@ -14,5 +14,6 @@
     "Low battery below (V)": "Batterie schwach unter (V)",
     "Protection limits": "Schutzgrenzen",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Mindestabstand automatischer Sendungen (min, 0 = maxsleep des AP)",
-    "Automatic sends per tag and day": "Automatische Sendungen je Etikett und Tag"
+    "Automatic sends per tag and day": "Automatische Sendungen je Etikett und Tag",
+    "Tags": "Etiketten"
 }

@@ -14,5 +14,6 @@
     "Low battery below (V)": "Low battery below (V)",
     "Protection limits": "Protection limits",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)",
-    "Automatic sends per tag and day": "Automatic sends per tag and day"
+    "Automatic sends per tag and day": "Automatic sends per tag and day",
+    "Tags": "Tags"
 }
