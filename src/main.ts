@@ -54,6 +54,40 @@ const CMD_MAP: Record<string, TagCommand> = {
     deepSleep: 'deepsleep',
 };
 
+/**
+ * Checks a tag setting before it goes to the AP and converts it to the `/save_cfg` form value.
+ *
+ * @param field - field in `/save_cfg` notation
+ * @param value - value from a state or a message
+ */
+function validateTagField(field: string, value: ioBroker.StateValue): string | number | { error: string } {
+    if (field === 'invert') {
+        return value ? 1 : 0;
+    }
+    if (field === 'alias') {
+        const text = typeof value === 'string' ? value : value === null ? '' : String(value);
+        return text.length > 64 ? { error: 'alias longer than 64 characters' } : text;
+    }
+    if (field === 'modecfgjson') {
+        const text = typeof value === 'string' ? value : '';
+        if (text.trim() !== '' && text !== 'null') {
+            try {
+                JSON.parse(text);
+            } catch {
+                return { error: 'content parameters are not valid JSON' };
+            }
+        }
+        return text;
+    }
+    const number =
+        typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+    const max = field === 'contentmode' ? 254 : 3;
+    if (!Number.isInteger(number) || number < 0 || number > max) {
+        return { error: `value must be an integer from 0 to ${max}` };
+    }
+    return number;
+}
+
 class Openepaperlink extends utils.Adapter {
     public readonly clients = new Map<string, ApClient>();
     public readonly registry = new TagRegistry();
@@ -73,8 +107,8 @@ class Openepaperlink extends utils.Adapter {
     public constructor(options: Partial<utils.AdapterOptions> = {}) {
         super({ ...options, name: 'openepaperlink' });
         this.on('ready', this.onReady.bind(this));
-        this.on('stateChange', this.onStateChange.bind(this));
-        this.on('message', this.onMessage.bind(this));
+        this.on('stateChange', (id, state) => this.safe('state change', this.onStateChange(id, state)));
+        this.on('message', obj => this.safe('message', this.onMessage(obj)));
         this.on('unload', this.onUnload.bind(this));
     }
 
@@ -102,7 +136,7 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('tags.*.content.params');
         await this.subscribeStatesAsync('aps.*.settings.*');
         await this.subscribeStatesAsync('aps.*.cmd.*');
-        this.tickTimer = this.setInterval(() => void this.tick(), 60_000);
+        this.tickTimer = this.setInterval(() => this.safe('tick', this.tick()), 60_000);
     }
 
     private configuredAps(): ApEntry[] {
@@ -132,17 +166,31 @@ class Openepaperlink extends utils.Adapter {
             onAttempt: attempt => this.content.onAttempt(ap.key, attempt),
         });
         this.clients.set(ap.key, client);
-        client.on('fullSync', tags => void this.onFullSync(ap.key, tags));
-        client.on('tag', tag => void this.onTag(ap.key, tag));
-        client.on('sys', sys => void this.onSys(ap.key, sys));
-        client.on('apConfig', config => void this.onApConfig(ap.key, config));
-        client.on('online', online => void this.onOnline(ap.key, online));
-        client.on('log', text => void this.onApLog(ap.key, text));
-        client.on('apError', text => void this.onApError(ap.key, text));
+        client.on('fullSync', tags => this.safe('full sync', this.onFullSync(ap.key, tags)));
+        client.on('tag', tag => this.safe('tag update', this.onTag(ap.key, tag)));
+        client.on('sys', sys => this.safe('AP status', this.onSys(ap.key, sys)));
+        client.on('apConfig', config => this.safe('AP settings', this.onApConfig(ap.key, config)));
+        client.on('online', online => {
+            this.safe('AP online', this.onOnline(ap.key, online));
+            if (online) {
+                this.safe('AP info', this.readApInfo(ap.key, client));
+            }
+        });
+        client.on('log', text => this.safe('AP log', this.onApLog(ap.key, text)));
+        client.on('apError', text => this.safe('AP error', this.onApError(ap.key, text)));
         client.on('apitem', item => this.apItems.get(ap.key)?.push(item));
         client.on('warning', text => this.log.warn(text));
         client.start();
-        void this.readApInfo(ap.key, client);
+    }
+
+    /**
+     * Runs an event handler and logs instead of leaving the rejection unhandled.
+     *
+     * @param what - short description for the log
+     * @param task - running handler
+     */
+    public safe(what: string, task: Promise<unknown>): void {
+        task.catch(error => this.log.error(`${what} failed: ${(error as Error).message}`));
     }
 
     private async readApInfo(key: string, client: ApClient): Promise<void> {
@@ -192,9 +240,37 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async onFullSync(apKey: string, tags: TagRecord[]): Promise<void> {
+        const before = new Map(
+            tags.map(tag => {
+                const merged = this.registry.get(tag.mac);
+                return [
+                    tag.mac.toUpperCase(),
+                    {
+                        drawing: merged?.drawingAp,
+                        mode: merged?.drawingAp ? merged.entries.get(merged.drawingAp)?.contentMode : undefined,
+                        updates: merged?.entries.get(apKey)?.updatecount,
+                    },
+                ];
+            }),
+        );
         const affected = this.registry.replaceAll(apKey, tags);
         for (const mac of affected) {
-            await this.publishTag(mac);
+            try {
+                await this.publishTag(mac);
+            } catch (error) {
+                this.log.warn(`Tag ${mac}: states not written: ${(error as Error).message}`);
+            }
+            const merged = this.registry.get(mac);
+            const previous = before.get(mac);
+            if (!merged || merged.isApDisplay || !previous) {
+                continue;
+            }
+            await this.checkConflict(merged, previous.drawing, previous.mode);
+            const updates = merged.entries.get(apKey)?.updatecount;
+            if (previous.updates !== undefined && updates !== undefined && updates > previous.updates) {
+                await this.content.onTransferComplete(mac, apKey);
+                await this.previews.onTransferComplete(mac);
+            }
         }
         await this.setStateChangedAsync(`aps.${apKey}.info.tagCount`, tags.length, true);
         if (!this.initialSyncs.has(apKey)) {
@@ -437,7 +513,6 @@ class Openepaperlink extends utils.Adapter {
             ['runState', sys.runstate],
             ['lowBatteryCount', sys.lowbattcount],
             ['timeoutCount', sys.timeoutcount],
-            ['tagCount', sys.recordcount],
         ];
         for (const [id, value] of map) {
             if (typeof value === 'number') {
@@ -525,7 +600,7 @@ class Openepaperlink extends utils.Adapter {
      * @param merged - merged tag
      */
     public writeTarget(merged: MergedTag): string | undefined {
-        return merged.drawingAp ?? merged.linkAp ?? [...merged.entries.keys()][0];
+        return merged.drawingAp ?? merged.linkAp;
     }
 
     /**
@@ -547,6 +622,8 @@ class Openepaperlink extends utils.Adapter {
         if (!target || !client) {
             return { ok: false, error: `no AP for tag ${mac}` };
         }
+        const previousDrawing = merged.drawingAp;
+        const previousMode = previousDrawing ? merged.entries.get(previousDrawing)?.contentMode : undefined;
         this.writingTags.set(mac, (this.writingTags.get(mac) ?? 0) + 1);
         try {
             await client.saveCfg(mac, fields);
@@ -569,6 +646,10 @@ class Openepaperlink extends utils.Adapter {
                 this.writingTags.set(mac, count);
             }
             await this.publishTag(mac);
+            const after = this.registry.get(mac);
+            if (after && count <= 0) {
+                await this.checkConflict(after, previousDrawing, previousMode);
+            }
         }
     }
 
@@ -586,15 +667,16 @@ class Openepaperlink extends utils.Adapter {
         if (!field) {
             return;
         }
-        let formValue: string | number;
-        if (field === 'invert') {
-            formValue = value ? 1 : 0;
-        } else if (field === 'modecfgjson' || field === 'alias') {
-            formValue = String(value ?? '');
-        } else {
-            formValue = Number(value);
+        const checked = validateTagField(field, value);
+        if (typeof checked === 'object') {
+            this.log.warn(`Tag ${mac}: ${setting} not written: ${checked.error}`);
+            const merged = this.registry.get(mac);
+            if (merged) {
+                await this.setState(id, this.settingValue(merged, setting), true);
+            }
+            return;
         }
-        const result = await this.writeTagConfig(mac, { [field]: formValue });
+        const result = await this.writeTagConfig(mac, { [field]: checked });
         if (result.ok) {
             this.log.info(`Tag ${mac}: ${setting} written to AP ${result.ap} and read back`);
         } else {
@@ -642,16 +724,21 @@ class Openepaperlink extends utils.Adapter {
             return { ok: true };
         }
         const source = merged.settings;
+        const previousDrawing = merged.drawingAp;
+        const previousMode = previousDrawing ? merged.entries.get(previousDrawing)?.contentMode : undefined;
+        const layoutJson = await this.content.lastSentJson(mac);
+        const sourceState = await this.getStateAsync(`tags.${mac}.content.source`);
+        const useLayout = sourceState?.val === 'layout' && !!layoutJson;
+        if (!useLayout && !isDrawingContentMode(source.contentMode)) {
+            return { ok: false, error: 'no AP draws this tag yet; choose a content mode first' };
+        }
         this.writingTags.set(mac, (this.writingTags.get(mac) ?? 0) + 1);
         try {
-            const layoutJson = await this.content.lastSentJson(mac);
-            const sourceState = await this.getStateAsync(`tags.${mac}.content.source`);
-            if (sourceState?.val === 'layout' && layoutJson) {
+            if (useLayout) {
                 await this.content.uploadTo(mac, target, layoutJson);
             } else {
-                const mode = isDrawingContentMode(source.contentMode) ? source.contentMode : 1;
                 await client.saveCfg(mac, {
-                    contentmode: mode,
+                    contentmode: source.contentMode,
                     modecfgjson: source.modecfgjson ?? '',
                     rotate: source.rotate,
                     lut: source.lut,
@@ -676,6 +763,10 @@ class Openepaperlink extends utils.Adapter {
                 this.writingTags.delete(mac);
             } else {
                 this.writingTags.set(mac, count);
+            }
+            const after = this.registry.get(mac);
+            if (after && count <= 0) {
+                await this.checkConflict(after, previousDrawing, previousMode);
             }
         }
     }
@@ -712,17 +803,22 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async runTagCommand(mac: string, command: string, id: string): Promise<void> {
-        let result: { ok: boolean; error?: string };
-        if (command === 'send') {
-            result = await this.content.sendAssigned(mac);
-        } else {
-            result = await this.tagCommand(mac, command);
+        try {
+            let result: { ok: boolean; error?: string };
+            if (command === 'send') {
+                result = await this.content.sendAssigned(mac);
+            } else {
+                result = await this.tagCommand(mac, command);
+            }
+            if (!result.ok) {
+                this.log.warn(`Tag ${mac}: command ${command} failed: ${result.error}`);
+                await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);
+            }
+        } catch (error) {
+            this.log.warn(`Tag ${mac}: command ${command} failed: ${(error as Error).message}`);
+        } finally {
+            await this.setState(id, false, true);
         }
-        if (!result.ok) {
-            this.log.warn(`Tag ${mac}: command ${command} failed: ${result.error}`);
-            await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);
-        }
-        await this.setState(id, false, true);
     }
 
     private queueApSetting(key: string, setting: string, value: ioBroker.StateValue, id: string): void {
@@ -851,7 +947,13 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async onMessage(obj: ioBroker.Message): Promise<void> {
-        if (typeof obj !== 'object' || !obj.command) {
+        if (typeof obj !== 'object' || obj === null) {
+            return;
+        }
+        if (!obj.command) {
+            if (obj.callback) {
+                this.sendTo(obj.from, '', { ok: false, error: 'no command' }, obj.callback);
+            }
             return;
         }
         let answer: Record<string, unknown>;
@@ -932,23 +1034,28 @@ class Openepaperlink extends utils.Adapter {
         const fields: Partial<
             Record<'alias' | 'contentmode' | 'modecfgjson' | 'rotate' | 'lut' | 'invert', string | number>
         > = {};
-        if (typeof message.alias === 'string') {
-            fields.alias = message.alias;
-        }
-        if (message.contentMode !== undefined) {
-            fields.contentmode = Number(message.contentMode);
-        }
-        if (message.modeConfig !== undefined) {
-            fields.modecfgjson =
-                typeof message.modeConfig === 'string' ? message.modeConfig : JSON.stringify(message.modeConfig);
-        }
-        for (const key of ['rotate', 'lut'] as const) {
-            if (message[key] !== undefined) {
-                fields[key] = Number(message[key]);
+        const input: [keyof typeof fields, unknown][] = [
+            ['alias', message.alias],
+            ['contentmode', message.contentMode],
+            [
+                'modecfgjson',
+                message.modeConfig === undefined || typeof message.modeConfig === 'string'
+                    ? message.modeConfig
+                    : JSON.stringify(message.modeConfig),
+            ],
+            ['rotate', message.rotate],
+            ['lut', message.lut],
+            ['invert', message.invert],
+        ];
+        for (const [field, raw] of input) {
+            if (raw === undefined) {
+                continue;
             }
-        }
-        if (message.invert !== undefined) {
-            fields.invert = message.invert ? 1 : 0;
+            const checked = validateTagField(field, raw as ioBroker.StateValue);
+            if (typeof checked === 'object') {
+                return { ok: false, error: `${field}: ${checked.error}` };
+            }
+            fields[field] = checked;
         }
         if (Object.keys(fields).length === 0) {
             return { ok: true };

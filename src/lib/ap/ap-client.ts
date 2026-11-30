@@ -46,6 +46,7 @@ export interface ApClientOptions {
     configIntervalMs: number;
     reconnectMinMs: number;
     reconnectMaxMs: number;
+    silenceMs: number;
     timing?: Partial<QueueTiming>;
     guard?: WriteGuard;
     transport?: Transport;
@@ -59,6 +60,7 @@ export const DEFAULT_CLIENT_OPTIONS: ApClientOptions = {
     configIntervalMs: 15 * 60_000,
     reconnectMinMs: 5_000,
     reconnectMaxMs: 60_000,
+    silenceMs: 90_000,
 };
 
 export class WriteBlockedError extends Error {
@@ -96,6 +98,8 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     private pollTimer: NodeJS.Timeout | undefined;
     private configTimer: NodeJS.Timeout | undefined;
     private stopped = true;
+    private lastMessageAt = 0;
+    private watchdogTimer: NodeJS.Timeout | undefined;
     private readonly tagTypes = new Map<number, Promise<TagType | undefined>>();
 
     /**
@@ -119,6 +123,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         this.stopped = false;
         if (this.options.mode === 'ws') {
             this.connectSocket();
+            this.watchdogTimer = setInterval(() => this.checkSilence(), Math.max(1000, this.options.silenceMs / 3));
         } else {
             void this.pollOnce();
             this.pollTimer = setInterval(() => void this.pollOnce(), this.options.pollIntervalMs);
@@ -132,10 +137,25 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         clearTimeout(this.reconnectTimer);
         clearInterval(this.pollTimer);
         clearInterval(this.configTimer);
+        clearInterval(this.watchdogTimer);
+        this.queue.close();
         if (this.socket) {
             this.socket.onclose = null;
+            this.socket.onmessage = null;
             this.socket.close();
             this.socket = undefined;
+        }
+        this.removeAllListeners();
+    }
+
+    private checkSilence(): void {
+        if (this.socket && this.isOnline && Date.now() - this.lastMessageAt > this.options.silenceMs) {
+            this.emit(
+                'warning',
+                `AP ${this.key}: no WebSocket message for ${this.options.silenceMs / 1000} s, reconnecting`,
+            );
+            this.socket.close();
+            this.handleClose();
         }
     }
 
@@ -197,7 +217,14 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         if (!cached) {
             cached = this.loadTagType(hwType);
             this.tagTypes.set(hwType, cached);
-            cached.catch(() => this.tagTypes.delete(hwType));
+            cached.then(
+                type => {
+                    if (!type) {
+                        this.tagTypes.delete(hwType);
+                    }
+                },
+                () => this.tagTypes.delete(hwType),
+            );
         }
         return cached;
     }
@@ -339,8 +366,15 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     }
 
     private assertWritable(): void {
-        if (this.runstate !== undefined && this.runstate !== RUNSTATE_RUN) {
-            throw new WriteBlockedError(`AP ${this.key} is not in run state (${this.runstate})`);
+        if (this.runstate !== undefined) {
+            if (this.runstate !== RUNSTATE_RUN) {
+                throw new WriteBlockedError(`AP ${this.key} is not in run state (${this.runstate})`);
+            }
+            return;
+        }
+        const apstate = this.lastApConfig?.apstate;
+        if (apstate === undefined || String(apstate) !== '1') {
+            throw new WriteBlockedError(`AP ${this.key}: state unknown or radio not online, not writing`);
         }
     }
 
@@ -400,24 +434,38 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         }
         this.socket = socket;
         socket.onopen = () => {
-            this.reconnectDelay = this.options.reconnectMinMs;
+            this.lastMessageAt = Date.now();
             void this.afterConnect();
         };
-        socket.onmessage = event => this.handleMessage(String(event.data));
-        socket.onerror = () => undefined;
-        socket.onclose = () => {
-            this.socket = undefined;
-            this.setOnline(false);
-            this.scheduleReconnect();
+        socket.onmessage = event => {
+            this.lastMessageAt = Date.now();
+            this.handleMessage(String(event.data));
         };
+        socket.onerror = () => undefined;
+        socket.onclose = () => this.handleClose();
+    }
+
+    private handleClose(): void {
+        if (this.socket) {
+            this.socket.onclose = null;
+            this.socket.onmessage = null;
+        }
+        this.socket = undefined;
+        this.runstate = undefined;
+        this.setOnline(false);
+        this.scheduleReconnect();
     }
 
     private async afterConnect(): Promise<void> {
         try {
             await this.fullSync();
             await this.getApConfig();
+            this.reconnectDelay = this.options.reconnectMinMs;
             this.setOnline(true);
         } catch (error) {
+            if (this.stopped) {
+                return;
+            }
             this.emit('warning', `AP ${this.key}: synchronisation failed: ${(error as Error).message}`);
             this.socket?.close();
         }

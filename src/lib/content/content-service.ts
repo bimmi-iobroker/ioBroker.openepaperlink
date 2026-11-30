@@ -26,7 +26,8 @@ interface TagContent {
     lastTarget?: string;
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
-    queued?: { json: string; result: CompileResult };
+    queued?: { json: string; result: CompileResult; since: number };
+    counterLoaded?: boolean;
     completedWhileSending?: boolean;
     sendsToday: number;
     day: string;
@@ -49,6 +50,7 @@ export interface RenderAnswer {
 }
 
 const SHOWN_GRACE_MS = 2 * 60_000;
+const QUEUED_TIMEOUT_MS = 30 * 60_000;
 
 /**
  * Renders layouts to firmware JSON and sends them to the drawing AP, with result comparison, send lock while
@@ -163,6 +165,26 @@ export class ContentService {
                 content.sendsToday = 0;
                 await this.host.setState(`tags.${mac}.content.sendsToday`, 0, true);
             }
+            if (content.queued) {
+                const merged = this.host.registry.get(mac);
+                const pending = merged ? Math.max(...[...merged.entries.values()].map(r => r.pending ?? 0)) : 0;
+                if (merged && pending === 0) {
+                    const queued = content.queued;
+                    content.queued = undefined;
+                    if (queued.json !== content.lastJson) {
+                        await this.send(merged, queued.result, true);
+                    }
+                } else if (now - content.queued.since > QUEUED_TIMEOUT_MS) {
+                    content.queued = undefined;
+                    content.state = 'error';
+                    await this.host.setState(`tags.${mac}.content.state`, 'error', true);
+                    await this.host.setState(
+                        `tags.${mac}.content.lastError`,
+                        'a transfer stayed pending too long, the newer result was dropped',
+                        true,
+                    );
+                }
+            }
             if (content.state === 'sent' && content.expectedAt && now > content.expectedAt + SHOWN_GRACE_MS) {
                 content.state = 'error';
                 await this.host.setState(`tags.${mac}.content.state`, 'error', true);
@@ -196,13 +218,18 @@ export class ContentService {
         if (!client) {
             throw new Error(`unknown AP ${apKey}`);
         }
+        const content = await this.loadedContent(mac);
         this.sending.add(mac);
         this.uploadMac = mac;
         try {
+            content.sendsToday++;
             await client.jsonUpload(mac, json);
+            content.lastJson = json;
+            content.lastTarget = apKey;
         } finally {
             this.uploadMac = undefined;
             this.sending.delete(mac);
+            await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
         }
     }
 
@@ -256,13 +283,13 @@ export class ContentService {
             );
             return { ...failed, level: result.level, reasons: result.reasons, reports: result.reports };
         }
-        const content = this.content(mac);
+        const content = await this.loadedContent(mac);
         if (!message.force && content.lastJson === result.json) {
             return { ok: true, skipped: 'unchanged', bytes: result.bytes, elements: result.elements };
         }
         const pending = Math.max(...[...merged.entries.values()].map(r => r.pending ?? 0));
         if (pending > 0) {
-            content.queued = { json: result.json, result };
+            content.queued = { json: result.json, result, since: Date.now() };
             await this.host.setState(`tags.${mac}.content.state`, 'waiting', true);
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ok: true, queued: true, bytes: result.bytes, elements: result.elements };
@@ -308,7 +335,7 @@ export class ContentService {
             this.host.registry.update(target, record);
         }
         content.sendsToday++;
-        content.lastJson = result.json;
+        content.lastJson = record ? result.json : undefined;
         content.lastTarget = target;
         const shown = this.takeCompleted(content);
         content.state = shown ? 'shown' : 'sent';
@@ -333,7 +360,11 @@ export class ContentService {
         }
         await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
         await this.host.setState(`tags.${mac}.content.expectedAt`, content.expectedAt ?? null, true);
-        await this.host.setState(`tags.${mac}.content.lastError`, '', true);
+        await this.host.setState(
+            `tags.${mac}.content.lastError`,
+            record ? '' : `sent, but AP ${target} could not be read back`,
+            true,
+        );
         if (record && record.contentMode !== CONTENT_MODE_JSON_TEMPLATE) {
             this.host.log.warn(`Tag ${mac}: AP ${target} reports content mode ${record.contentMode} after the upload`);
         }
@@ -476,6 +507,18 @@ export class ContentService {
         await this.host.setState(`tags.${mac}.content.lastError`, error, true);
         this.host.log.warn(`Tag ${mac}: ${error}`);
         return { ok: false, error };
+    }
+
+    private async loadedContent(mac: string): Promise<TagContent> {
+        const content = this.content(mac);
+        if (!content.counterLoaded) {
+            content.counterLoaded = true;
+            const state = await this.host.getStateAsync(`tags.${mac}.content.sendsToday`);
+            if (state && typeof state.val === 'number' && dayKey(new Date(state.ts)) === content.day) {
+                content.sendsToday = Math.max(content.sendsToday, state.val);
+            }
+        }
+        return content;
     }
 
     private content(mac: string): TagContent {

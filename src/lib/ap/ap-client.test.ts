@@ -38,6 +38,8 @@ describe('ApClient against mock AP', () => {
             reconnectMaxMs: 200,
             onAttempt: attempt => attempts.push(attempt),
         });
+        await client.getApConfig();
+        attempts = [];
     });
 
     afterEach(async () => {
@@ -135,15 +137,32 @@ describe('ApClient against mock AP', () => {
                 OEPL_APCFG_ALLOW: 'stopsleep,maxsleep',
             }),
         });
+        await guarded.getApConfig();
         await expect(guarded.saveCfg('0000AA0000000002', { alias: 'x' })).to.be.rejectedWith(WriteBlockedError);
         await expect(guarded.saveApCfg({ led: 0 })).to.be.rejectedWith(WriteBlockedError);
         await guarded.saveCfg('0000AA000000000E', { alias: 'ok' });
         expect(ap1.callsTo('/save_cfg')).to.have.length(1);
     });
 
-    it('blocks writes while the AP is not running', async () => {
+    it('blocks writes while the AP is not running or its state is unknown', async () => {
         client.runstate = 0;
         await expect(client.saveCfg('0000AA000000000E', { alias: 'x' })).to.be.rejectedWith(WriteBlockedError);
+        const fresh = new ApClient('ap1', ap1.address, { timing: FAST });
+        await expect(fresh.saveCfg('0000AA000000000E', { alias: 'x' })).to.be.rejectedWith(/state unknown/);
+        expect(ap1.callsTo('/save_cfg')).to.have.length(0);
+    });
+
+    it('reconnects when the WebSocket stays silent', async () => {
+        const quiet = new ApClient('ap1', ap1.address, {
+            timing: FAST,
+            reconnectMinMs: 20,
+            silenceMs: 150,
+        });
+        let syncs = 0;
+        quiet.on('fullSync', () => syncs++);
+        quiet.start();
+        await waitFor(() => syncs >= 2, 3000);
+        quiet.stop();
     });
 
     it('connects the WebSocket, resyncs after a reconnect and emits tag updates', async () => {

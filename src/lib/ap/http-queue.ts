@@ -38,6 +38,7 @@ export type Transport = (address: string, options: HttpRequestOptions) => Promis
  */
 export class HttpQueue {
     private tail: Promise<unknown> = Promise.resolve();
+    private closed = false;
     private readonly timing: QueueTiming;
 
     /**
@@ -61,6 +62,9 @@ export class HttpQueue {
      * @param request - request description
      */
     public enqueue(request: QueuedRequest): Promise<HttpResponse> {
+        if (this.closed) {
+            return Promise.reject(new Error('queue closed'));
+        }
         const run = this.tail.then(() => this.execute(request));
         this.tail = run.then(
             () => this.pauseAfter(request),
@@ -69,8 +73,13 @@ export class HttpQueue {
         return run;
     }
 
+    /** Stops the queue: no new requests, no further retries. */
+    public close(): void {
+        this.closed = true;
+    }
+
     private async pauseAfter(request: QueuedRequest): Promise<void> {
-        if (request.upload) {
+        if (request.upload && !this.closed) {
             await delay(this.timing.uploadGapMs);
         }
     }
@@ -80,6 +89,9 @@ export class HttpQueue {
         let conflicts = 0;
         let failures = 0;
         for (let attempt = 1; ; attempt++) {
+            if (this.closed) {
+                throw new Error('queue closed');
+            }
             try {
                 const response = await this.transport(this.address, {
                     method: request.method,

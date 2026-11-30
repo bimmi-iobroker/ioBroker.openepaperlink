@@ -93,6 +93,7 @@ export async function discoverByUdp(
             await bindSocket(socket, 0, opts.bindAddress);
         });
         socket.on('message', onMessage);
+        socket.on('error', error => warn(`UDP socket error: ${error.message}`));
         socket.setBroadcast(true);
         const request = buildApListRequest();
         for (const target of opts.targets) {
