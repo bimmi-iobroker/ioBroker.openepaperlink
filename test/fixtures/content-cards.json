@@ -1,6 +1,8 @@
 [
     {"id": 0, "name": "", "param": []},
     {"id": 1, "name": "Current date", "param": [{"key": "location", "name": "Location", "type": "text"}]},
+    {"id": 4, "name": "Weather test", "desc": "Synthetic card for tests", "param": [{"key": "location", "name": "Place", "desc": "Place name", "type": "geoselect"}, {"key": "units", "name": "Units", "desc": "Unit system", "type": "select", "options": {"0": "-Metric", "1": "Imperial"}}, {"key": "interval", "name": "Interval", "desc": "Minutes", "type": "int"}, {"key": "#lat", "name": "Lat", "desc": "Filled by the AP", "type": "ro"}]},
+    {"id": 5, "name": "LED test", "desc": "Synthetic card that needs an LED", "capabilities": 1, "param": []},
     {"id": 12, "name": "Remote content", "param": []},
     {"id": 19, "name": "Json template", "param": [{"key": "filename", "name": "File", "type": "text"}]},
     {"id": 21, "name": "Access point info", "param": []},

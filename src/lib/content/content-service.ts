@@ -238,7 +238,7 @@ export class ContentService {
      *
      * @param mac - tag MAC
      */
-    public async sendAssigned(mac: string): Promise<{ ok: boolean; error?: string }> {
+    public async sendAssigned(mac: string): Promise<RenderAnswer> {
         const layoutState = await this.host.getStateAsync(`tags.${mac}.content.layout`);
         const paramsState = await this.host.getStateAsync(`tags.${mac}.content.params`);
         if (!layoutState?.val) {

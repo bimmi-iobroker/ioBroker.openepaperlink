@@ -190,7 +190,9 @@ openepaperlink.0
   zu dessen Auswertung; der Adapter muss dort aber per PR in `lib/adapterArray.js` und `io-package.json` (`native.tableDevices`)
   eingetragen werden (Quelle: Repo `iobroker-community-adapters/ioBroker.device-watcher` 2.15.19, `README.md:144`; Etappe 8).
 - **Geister vermeiden:** Etiketten, die kein AP mehr kennt, werden nach einstellbarer Frist (Vorgabe 30 Tage) als
-  `status.available=false` markiert und nur auf Knopfdruck entfernt.
+  `status.available=false` markiert und nur auf Knopfdruck entfernt. Die Geister-Liste der Oberfläche zeigt zusätzlich
+  AP-Einträge, deren `lastseen` älter als die Frist ist oder fehlt (Fehleinträge); Entfernen mit Rückfrage per `del` an
+  den betroffenen AP.
 
 ## 3.4 Layoutmodell und Abbildung auf JSON und Bild
 
@@ -308,15 +310,21 @@ Handy nicht bedienbar sein.
 - **Klick öffnet die Etikett-Einstellungen wie im AP** (01, 1.3): Alias, Inhaltsart mit den Parametern aus
   `content_cards.json` des AP, Rotate, LUT, Invert, Befehle; zusätzlich Inhaltsart **"Layout aus ioBroker"** mit Layout oder
   Vorlage, Parametern, Seiten, Auslöser, Ruhezeit, "Probe senden", Zuständigkeit (zeichnender AP).
-- **AP-Einstellungen** je AP wie im AP-Reiter "Konfiguration" (01, 1.4), immer als Ganzes gespeichert, `sleeptime1/2`
-  zusammen; Neustart mit Rückfrage. Dazu Schriften und Platz (3.8).
+- **AP-Einstellungen** je AP wie im AP-Reiter "Konfiguration" (01, 1.4): Der Dialog zeigt und prüft alle Felder als
+  Ganzes, gesendet werden nur die geänderten Schlüssel (3.2), dazu immer das Paar `sleeptime1/2`. Grund: Ein mitgesendeter
+  Kanal löst je nach Wert einen Kanalwechsel oder eine Suche aus (01, 1.4). Funk- und Erkennungsfelder nur mit eigener
+  Rückfrage; Neustart mit Rückfrage. Dazu Schriften und Platz (3.8), in Etappe 2 nur lesend.
+- **Befehle im Etikett-Dialog** wie im AP (01, 1.3), dazu `reset` und Löschen (`del`) je mit Rückfrage. "Delete all inactive"
+  (`purge`) bietet der Adapter nicht an (löscht ohne Einzelauswahl an allen APs); stattdessen listet er Geister zur Auswahl
+  (3.3).
 - **Instanzkonfiguration (jsonConfig):** AP-Liste (Host, Schlüssel), "APs suchen" (sendTo, nutzt `apitem`), Verbindungsart
   (WebSocket oder Abfrage, E1), Abfrageintervall, Schutzgrenzen (Mindestabstand, Sendungen je Tag), Batterie-Schwelle,
   Offline-Frist, Telegram-Instanz für Meldungen. Alle Elemente mit `xs` bis `xl`.
 - Reiter-Hinweis: Das ioBroker-Repository verlangt für `adminTab` eine Absprache mit dem Core-Team ("Do not use an adminTab
   unless functionality cannot be provided otherwise. Discuss with core team", `ioBroker.repositories/README.md:71`).
   Forum-Beiträge und Issues schreibt der Betreiber selbst (sie erscheinen unter seinem Namen); Etappe 2 liefert dafür einen
-  Textentwurf in den internen Unterlagen, der Zeitpunkt wird vor Etappe 2 festgelegt.
+  Textentwurf in den internen Unterlagen. Der Betreiber postet ihn nach Abschluss von Etappe 2 mit Bildschirmfotos der
+  fertigen Bedienung; die Antwort soll vor Beginn von Etappe 4 vorliegen (festgelegt am 30.11.2026).
 - **Rückfallweg, falls der Reiter abgelehnt wird:** dieselbe Oberfläche als eigene Komponente in den Instanzeinstellungen,
   jsonConfig-Element `custom` (ab Admin 7.5 auch als TypeScript-Modul, `bundlerType: "module"`;
   `ioBroker.admin/packages/jsonConfig/README.md:963-990`), geladen per Module Federation mit `mf-manifest.json`

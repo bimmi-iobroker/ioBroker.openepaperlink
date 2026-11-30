@@ -1,5 +1,6 @@
 import * as utils from '@iobroker/adapter-core';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
+import { checkDevMode, type DevMode } from './lib/ap/dev-mode';
 import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
 import {
     CONTENT_MODE_EXTERNAL_IMAGE,
@@ -24,6 +25,7 @@ import {
 } from './lib/objects/object-defs';
 import { PreviewService } from './lib/preview/preview-service';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
+import { UiApi } from './lib/ui/ui-api';
 
 interface ApEntry {
     host: string;
@@ -93,6 +95,8 @@ class Openepaperlink extends utils.Adapter {
     public readonly registry = new TagRegistry();
     public guard: WriteGuard = createWriteGuard();
     public content!: ContentService;
+    public devMode: DevMode = { mode: 'off' };
+    private readonly ui = new UiApi(this);
     public previews!: PreviewService;
     private readonly createdTags = new Set<string>();
     private readonly createdAps = new Set<string>();
@@ -122,6 +126,17 @@ class Openepaperlink extends utils.Adapter {
         this.previews = new PreviewService(this);
         await this.content.init();
         const aps = this.configuredAps();
+        this.devMode = checkDevMode(
+            process.env,
+            aps.map(ap => ap.host),
+        );
+        if (this.devMode.error) {
+            this.log.error(`Development start mode: ${this.devMode.error}; no access point is contacted`);
+            return;
+        }
+        if (this.devMode.mode !== 'off') {
+            this.log.warn(`Development start mode: ${this.devMode.mode}`);
+        }
         this.registry.setApOrder(aps.map(ap => ap.key));
         if (aps.length === 0) {
             this.log.warn('No access point configured');
@@ -239,7 +254,13 @@ class Openepaperlink extends utils.Adapter {
         }
     }
 
-    private async onFullSync(apKey: string, tags: TagRecord[]): Promise<void> {
+    /**
+     * Takes over the full tag list of one AP.
+     *
+     * @param apKey - AP key
+     * @param tags - all records of the AP
+     */
+    public async onFullSync(apKey: string, tags: TagRecord[]): Promise<void> {
         const before = new Map(
             tags.map(tag => {
                 const merged = this.registry.get(tag.mac);
@@ -930,6 +951,9 @@ class Openepaperlink extends utils.Adapter {
 
     /** Searches APs by UDP list request and by `apitem` messages of the configured APs. */
     public async discover(): Promise<DiscoveredAp[]> {
+        if (this.devMode.mode === 'mock') {
+            throw new Error('AP search is disabled in mock mode');
+        }
         for (const items of this.apItems.values()) {
             items.length = 0;
         }
@@ -969,6 +993,10 @@ class Openepaperlink extends utils.Adapter {
 
     private async handleCommand(command: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
         const mac = typeof message.mac === 'string' ? message.mac.toUpperCase() : '';
+        const ui = await this.ui.handle(command, message);
+        if (ui) {
+            return ui;
+        }
         switch (command) {
             case 'discover': {
                 const found = await this.discover();
@@ -976,19 +1004,6 @@ class Openepaperlink extends utils.Adapter {
                 const list = found.map(ap => ({ ...ap, configured: configured.has(ap.ip) }));
                 return { ok: true, aps: list, result: list.map(ap => `${ap.ip} ${ap.alias}`).join(', ') || '-' };
             }
-            case 'getTags':
-                return {
-                    ok: true,
-                    tags: this.registry.tags().map(tag => ({
-                        mac: tag.mac,
-                        alias: tag.alias,
-                        linkAp: tag.linkAp ?? null,
-                        drawingAp: tag.drawingAp ?? null,
-                        hwType: tag.measurement.hwType,
-                        contentMode: tag.settings.contentMode,
-                        lastseen: tag.measurement.lastseen,
-                    })),
-                };
             case 'getAps':
                 return {
                     ok: true,
@@ -1001,8 +1016,6 @@ class Openepaperlink extends utils.Adapter {
                 };
             case 'tagCmd':
                 return this.tagCommand(mac, typeof message.cmd === 'string' ? message.cmd : '');
-            case 'setTagConfig':
-                return this.setTagConfigMessage(mac, message);
             case 'render':
                 return { ...(await this.content.render(mac, message)) };
             case 'help':
@@ -1014,6 +1027,17 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'tagCmd', write: true },
                         { command: 'setTagConfig', write: true },
                         { command: 'getTags', write: false },
+                        { command: 'getTag', write: false },
+                        { command: 'getContentCards', write: false },
+                        { command: 'getApConfig', write: false },
+                        { command: 'setApConfig', write: true },
+                        { command: 'rebootAp', write: true },
+                        { command: 'tagCommand', write: true },
+                        { command: 'sendProbe', write: true },
+                        { command: 'setAssignment', write: true },
+                        { command: 'getLayouts', write: false },
+                        { command: 'getGhosts', write: false },
+                        { command: 'removeGhosts', write: true },
                         { command: 'getAps', write: false },
                         { command: 'discover', write: false },
                         { command: 'help', write: false },
@@ -1024,7 +1048,27 @@ class Openepaperlink extends utils.Adapter {
         }
     }
 
-    private async setTagConfigMessage(mac: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
+    /**
+     * Forgets that the objects of a tag exist (after they were deleted).
+     *
+     * @param mac - tag MAC
+     */
+    public forgetTag(mac: string): void {
+        this.createdTags.delete(mac);
+    }
+
+    /** Names of the content modes from the AP web interface. */
+    public contentModeNames(): Record<string, string> {
+        return this.contentModes;
+    }
+
+    /**
+     * `setTagConfig`: writes tag settings (and the drawing AP) with the rules of 3.2.
+     *
+     * @param mac - tag MAC
+     * @param message - settings
+     */
+    public async setTagConfigMessage(mac: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
         if (typeof message.drawingAp === 'string') {
             const result = await this.changeDrawingAp(mac, message.drawingAp);
             if (!result.ok) {

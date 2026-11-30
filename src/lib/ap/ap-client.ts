@@ -36,6 +36,19 @@ export const AP_CONFIG_WRITABLE = [
     'showtimestamp',
 ] as const;
 
+export const AP_CONFIG_UI_WRITABLE = [
+    ...AP_CONFIG_WRITABLE,
+    'channel',
+    'subghzchannel',
+    'ble',
+    'wifipower',
+    'discovery',
+] as const;
+
+export const UI_TAG_COMMANDS = [...TAG_COMMANDS, 'reset', 'ledflash', 'ledflash_long', 'ledflash_stop'] as const;
+export type UiTagCommandName = (typeof UI_TAG_COMMANDS)[number];
+const CONFIRMED_TAG_COMMANDS: readonly string[] = ['reset'];
+
 const GET_DB_PAGE_WARN = 200;
 const TAGTYPE_FALLBACK_URL =
     'https://raw.githubusercontent.com/OpenEPaperLink/OpenEPaperLink/master/resources/tagtypes/';
@@ -91,6 +104,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public runstate: number | undefined;
     public isOnline = false;
     public lastApConfig: ApConfig | undefined;
+    public lastApConfigAt: number | undefined;
     private readonly options: ApClientOptions;
     private socket: WebSocket | undefined;
     private reconnectDelay: number;
@@ -198,6 +212,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public async getApConfig(): Promise<ApConfig> {
         const config = (await this.getJson('/get_ap_config')) as ApConfig;
         this.lastApConfig = config;
+        this.lastApConfigAt = Date.now();
         this.emit('apConfig', config);
         return config;
     }
@@ -309,6 +324,86 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             throw new WriteBlockedError(`AP setting(s) ${keys.join(', ')} blocked by OEPL_APCFG_ALLOW`);
         }
         return (await this.queue.enqueue({ method: 'POST', path: '/save_apcfg', form: fields })).body.toString('utf8');
+    }
+
+    /**
+     * Writes AP settings from the admin dialog (`/save_apcfg`). Besides the state keys it accepts the radio and
+     * discovery fields of the AP configuration tab (the dialog asks before they change); never `repo` or `env`.
+     * `sleeptime1` and `sleeptime2` always together. The development guard applies.
+     *
+     * @param fields - changed settings
+     */
+    public async saveApCfgUi(fields: Record<string, string | number>): Promise<string> {
+        this.assertWritable();
+        const keys = Object.keys(fields);
+        const forbidden = keys.filter(key => !(AP_CONFIG_UI_WRITABLE as readonly string[]).includes(key));
+        if (forbidden.length > 0) {
+            throw new WriteBlockedError(`AP setting(s) not writable: ${forbidden.join(', ')}`);
+        }
+        if ('sleeptime1' in fields !== 'sleeptime2' in fields) {
+            throw new WriteBlockedError('sleeptime1 and sleeptime2 must be written together');
+        }
+        if (keys.length === 0) {
+            throw new Error('no AP settings given');
+        }
+        if (this.options.guard && !this.options.guard.allowApConfig(keys)) {
+            throw new WriteBlockedError(`AP setting(s) ${keys.join(', ')} blocked by OEPL_APCFG_ALLOW`);
+        }
+        return (await this.queue.enqueue({ method: 'POST', path: '/save_apcfg', form: fields })).body.toString('utf8');
+    }
+
+    /** Restarts the AP (`/reboot`). The development guard treats it like the AP setting `reboot`. */
+    public async rebootAp(): Promise<void> {
+        if (this.options.guard && !this.options.guard.allowApConfig(['reboot'])) {
+            throw new WriteBlockedError(`AP ${this.key}: reboot blocked by OEPL_APCFG_ALLOW`);
+        }
+        await this.queue.enqueue({ method: 'POST', path: '/reboot' });
+    }
+
+    /**
+     * Deletes a tag entry (`tag_cmd del`); the AP removes it on all APs by UDP (01 1.5). Only after a
+     * confirmation in the admin dialog.
+     *
+     * @param mac - tag MAC
+     * @param options - confirmation of the user
+     * @param options.confirmed - the user confirmed the deletion
+     */
+    public async deleteTag(mac: string, options: { confirmed: boolean }): Promise<string> {
+        if (!options.confirmed) {
+            throw new WriteBlockedError(`deleting tag ${mac} needs a confirmation`);
+        }
+        this.assertWritable();
+        if (this.options.guard && !this.options.guard.allowTag(mac)) {
+            throw new WriteBlockedError(`deleting tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+        }
+        return (
+            await this.queue.enqueue({ method: 'POST', path: '/tag_cmd', form: { mac, cmd: 'del' } })
+        ).body.toString('utf8');
+    }
+
+    /**
+     * Sends a command of the tag dialog: the state commands plus `reset` (confirmation needed) and the LED
+     * patterns. Never `del` (see `deleteTag`) or `purge`.
+     *
+     * @param mac - tag MAC
+     * @param cmd - command
+     * @param options - confirmation of the user
+     * @param options.confirmed - the user confirmed the command
+     */
+    public async tagCmdUi(mac: string, cmd: UiTagCommandName, options: { confirmed: boolean }): Promise<string> {
+        if (!(UI_TAG_COMMANDS as readonly string[]).includes(cmd)) {
+            throw new WriteBlockedError(`tag command not allowed: ${String(cmd)}`);
+        }
+        if (CONFIRMED_TAG_COMMANDS.includes(cmd) && !options.confirmed) {
+            throw new WriteBlockedError(`${cmd} needs a confirmation`);
+        }
+        this.assertWritable();
+        if (this.options.guard && !this.options.guard.allowTag(mac)) {
+            throw new WriteBlockedError(`command to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+        }
+        return (await this.queue.enqueue({ method: 'POST', path: '/tag_cmd', form: { mac, cmd } })).body.toString(
+            'utf8',
+        );
     }
 
     /**

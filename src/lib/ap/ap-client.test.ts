@@ -144,6 +144,76 @@ describe('ApClient against mock AP', () => {
         expect(ap1.callsTo('/save_cfg')).to.have.length(1);
     });
 
+    describe('writes from the admin dialogs', () => {
+        it('writes radio fields only from the dialog path, with sleep times together', async () => {
+            await client.saveApCfgUi({ channel: 15, wifipower: 78 });
+            expect(ap1.callsTo('/save_apcfg')[0].form).to.deep.equal({ channel: '15', wifipower: '78' });
+            await expect(client.saveApCfgUi({ sleeptime2: 5 })).to.be.rejectedWith(WriteBlockedError);
+            await expect(client.saveApCfgUi({ repo: 'x/y' })).to.be.rejectedWith(WriteBlockedError);
+            await expect(client.saveApCfgUi({ env: 'x' })).to.be.rejectedWith(WriteBlockedError);
+            expect(ap1.callsTo('/save_apcfg')).to.have.length(1);
+        });
+
+        it('refuses every AP setting when OEPL_APCFG_ALLOW is set and empty', async () => {
+            const guarded = new ApClient('ap1', ap1.address, {
+                timing: FAST,
+                guard: createWriteGuard({ OEPL_WRITE_ALLOWLIST: '0000AA000000000E', OEPL_APCFG_ALLOW: '' }),
+            });
+            await guarded.getApConfig();
+            await expect(guarded.saveApCfgUi({ alias: 'x' })).to.be.rejectedWith(WriteBlockedError);
+            await expect(guarded.rebootAp()).to.be.rejectedWith(WriteBlockedError);
+            expect(ap1.callsTo('/save_apcfg')).to.have.length(0);
+            expect(ap1.callsTo('/reboot')).to.have.length(0);
+        });
+
+        it('reboots the AP', async () => {
+            await client.rebootAp();
+            expect(ap1.callsTo('/reboot')).to.have.length(1);
+            expect(ap1.reboots).to.equal(1);
+        });
+
+        it('deletes a tag only with confirmation and the AP removes it on all APs', async () => {
+            await expect(client.deleteTag('0000AA000000000F', { confirmed: false })).to.be.rejectedWith(
+                WriteBlockedError,
+            );
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+            await client.deleteTag('0000AA0000000002', { confirmed: true });
+            expect(ap1.callsTo('/tag_cmd')[0].form).to.deep.equal({ mac: '0000AA0000000002', cmd: 'del' });
+            expect(ap1.tags.has('0000AA0000000002')).to.equal(false);
+            expect(ap2.tags.has('0000AA0000000002')).to.equal(false);
+        });
+
+        it('sends reset only with confirmation, LED commands without, never purge', async () => {
+            await expect(client.tagCmdUi('0000AA000000000E', 'reset', { confirmed: false })).to.be.rejectedWith(
+                WriteBlockedError,
+            );
+            await client.tagCmdUi('0000AA000000000E', 'reset', { confirmed: true });
+            await client.tagCmdUi('0000AA000000000E', 'ledflash', { confirmed: false });
+            await expect(client.tagCmdUi('0000AA000000000E', 'purge' as never, { confirmed: true })).to.be.rejectedWith(
+                WriteBlockedError,
+            );
+            await expect(client.tagCmdUi('0000AA000000000E', 'del' as never, { confirmed: true })).to.be.rejectedWith(
+                WriteBlockedError,
+            );
+            expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['reset', 'ledflash']);
+        });
+
+        it('applies the tag allow list to delete and dialog commands', async () => {
+            const guarded = new ApClient('ap1', ap1.address, {
+                timing: FAST,
+                guard: createWriteGuard({ OEPL_WRITE_ALLOWLIST: '0000AA000000000E', OEPL_APCFG_ALLOW: '' }),
+            });
+            await guarded.getApConfig();
+            await expect(guarded.deleteTag('0000AA0000000002', { confirmed: true })).to.be.rejectedWith(
+                WriteBlockedError,
+            );
+            await expect(guarded.tagCmdUi('0000AA0000000002', 'reset', { confirmed: true })).to.be.rejectedWith(
+                WriteBlockedError,
+            );
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+        });
+    });
+
     it('blocks writes while the AP is not running or its state is unknown', async () => {
         client.runstate = 0;
         await expect(client.saveCfg('0000AA000000000E', { alias: 'x' })).to.be.rejectedWith(WriteBlockedError);

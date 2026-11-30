@@ -236,6 +236,221 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(ips).to.include.members(['192.0.2.10', '192.0.2.11']);
             });
 
+            describe('admin UI commands', () => {
+                type Rec = Record<string, any>;
+
+                it('lists tags with APs, room, status and the AP list', async () => {
+                    const answer = (await sendTo('getTags', {})) as Rec;
+                    expect(answer.ok).to.equal(true);
+                    const tag = (answer.tags as Rec[]).find(t => t.mac === TEST_TAG)!;
+                    expect(tag.linkAp).to.equal('ap2');
+                    expect(tag.drawingAp).to.equal('ap1');
+                    expect(tag.knownAt).to.have.members(['ap1', 'ap2']);
+                    expect(tag.width).to.equal(384);
+                    expect(tag).to.include.keys('batteryPercent', 'lastSeen', 'sendsToday', 'contentState', 'room');
+                    expect((answer.tags as Rec[]).map(t => t.mac)).not.to.include('0000AA0000000D01');
+                    expect((answer.aps as Rec[]).map(a => a.key)).to.deep.equal(['ap1', 'ap2']);
+                });
+
+                it('reads one tag with commands, rotations and the settings at every AP', async () => {
+                    const answer = (await sendTo('getTag', { mac: TEST_TAG })) as Rec;
+                    expect(answer.ok).to.equal(true);
+                    expect(answer.writeAp).to.equal('ap1');
+                    expect(Object.keys(answer.perAp)).to.have.members(['ap1', 'ap2']);
+                    expect(answer.perAp.ap2.contentMode).to.equal(12);
+                    expect(answer.rotations).to.deep.equal([0, 2]);
+                    expect(answer.hasLed).to.equal(true);
+                    expect(answer.commands).to.include.members(['reset', 'del', 'ledflash', 'reboot']);
+                    expect(answer.commands).not.to.include('purge');
+                    expect(answer.confirmCommands).to.deep.equal(['reset', 'del']);
+                });
+
+                it('offers the content cards of the tag type', async () => {
+                    const answer = (await sendTo('getContentCards', { mac: TEST_TAG })) as Rec;
+                    expect(answer.ok).to.equal(true);
+                    expect((answer.cards as Rec[]).map(c => c.id)).to.deep.equal([1, 4, 5, 19, 24]);
+                    const weather = (answer.cards as Rec[]).find(c => c.id === 4)!;
+                    expect(weather.param.map((p: Rec) => p.type)).to.deep.equal(['geoselect', 'select', 'int', 'ro']);
+                    const plain = (await sendTo('getContentCards', { mac: UNDRAWN_TAG })) as Rec;
+                    expect((plain.cards as Rec[]).map(c => c.id)).not.to.include(5);
+                });
+
+                it('writes tag settings from the dialog to the drawing AP and reads back at both APs', async () => {
+                    const before2 = ap2.callsTo('/save_cfg').length;
+                    const answer = (await sendTo('setTagConfig', { mac: TEST_TAG, alias: 'Dialog', invert: 1 })) as Rec;
+                    expect(answer.ok, String(answer.error)).to.equal(true);
+                    expect(answer.ap).to.equal('ap1');
+                    expect(ap1.callsTo('/save_cfg').at(-1)?.form).to.deep.equal({
+                        mac: TEST_TAG,
+                        alias: 'Dialog',
+                        invert: '1',
+                    });
+                    expect(ap2.callsTo('/save_cfg').length).to.equal(before2);
+                    expect(answer.perAp.ap1.invert).to.equal(1);
+                    expect(answer.perAp.ap2.alias).to.equal('Dialog');
+                });
+
+                it('answers AP settings from the cache without starting an AP search', async () => {
+                    const reads = ap1.callsTo('/get_ap_config').length;
+                    const answer = (await sendTo('getApConfig', { ap: 'ap1' })) as Rec;
+                    expect(answer.ok).to.equal(true);
+                    expect(ap1.callsTo('/get_ap_config').length).to.equal(reads);
+                    const keys = (answer.schema as Rec[]).map(f => f.key);
+                    expect(keys).not.to.include.members(['repo']);
+                    expect(keys).not.to.include('env');
+                    expect(answer.values.channel).to.equal(ap1.apConfig.channel);
+                    expect(answer.build.hasBLE).to.equal('1');
+                    expect(answer.readAt).to.be.a('number');
+                });
+
+                it('sends only changed AP settings and never an unchanged channel', async () => {
+                    const current = ((await sendTo('getApConfig', { ap: 'ap1' })) as Rec).values as Rec;
+                    const calls = ap1.callsTo('/save_apcfg').length;
+                    const answer = (await sendTo('setApConfig', {
+                        ap: 'ap1',
+                        values: { ...current, maxsleep: 30 },
+                    })) as Rec;
+                    expect(answer.ok, String(answer.error)).to.equal(true);
+                    expect(answer.sent).to.deep.equal(['maxsleep']);
+                    expect(answer.values).to.include({ maxsleep: 30, channel: current.channel, alias: current.alias });
+                    const call = ap1.callsTo('/save_apcfg').at(-1)!;
+                    expect(ap1.callsTo('/save_apcfg').length).to.equal(calls + 1);
+                    expect(call.form).to.deep.equal({ maxsleep: '30' });
+                    expect(call.form).not.to.have.property('channel');
+                });
+
+                it('asks before radio fields change and writes them after confirmation', async () => {
+                    const calls = ap1.callsTo('/save_apcfg').length;
+                    const refused = (await sendTo('setApConfig', { ap: 'ap1', values: { channel: 15 } })) as Rec;
+                    expect(refused.code).to.equal('confirm');
+                    expect(refused.needConfirm).to.deep.equal(['channel']);
+                    expect(ap1.callsTo('/save_apcfg').length).to.equal(calls);
+                    const answer = (await sendTo('setApConfig', {
+                        ap: 'ap1',
+                        values: { channel: 15 },
+                        confirm: ['channel'],
+                    })) as Rec;
+                    expect(answer.ok, String(answer.error)).to.equal(true);
+                    expect(ap1.apConfig.channel).to.equal(15);
+                });
+
+                it('writes and reads back every AP field one by one', async () => {
+                    const config = (await sendTo('getApConfig', { ap: 'ap1' })) as Rec;
+                    for (const field of config.schema as Rec[]) {
+                        const current = ap1.apConfig[field.key];
+                        let value: string | number;
+                        if (field.kind === 'text') {
+                            value = `AP ${field.key}`.slice(0, 31);
+                        } else if (field.kind === 'timezone') {
+                            value = 'EST5EDT';
+                        } else if (field.kind === 'hour') {
+                            value = (Number(current) + 1) % 24;
+                        } else {
+                            value = (field.options as number[]).find(o => String(o) !== String(current))!;
+                        }
+                        const answer = (await sendTo('setApConfig', {
+                            ap: 'ap1',
+                            values: { [field.key]: value },
+                            confirm: field.radio ? [field.key] : [],
+                        })) as Rec;
+                        expect(answer.ok, `${field.key}: ${answer.error}`).to.equal(true);
+                        expect(answer.mismatch, field.key).to.deep.equal([]);
+                        expect(String(ap1.apConfig[field.key]), field.key).to.equal(String(value));
+                        if (field.key.startsWith('sleeptime')) {
+                            expect(ap1.callsTo('/save_apcfg').at(-1)?.form).to.have.keys('sleeptime1', 'sleeptime2');
+                        }
+                    }
+                });
+
+                it('rejects invalid AP values and reboots only after confirmation', async () => {
+                    const invalid = (await sendTo('setApConfig', { ap: 'ap1', values: { language: 42 } })) as Rec;
+                    expect(invalid.code).to.equal('invalid');
+                    expect(invalid.invalid).to.have.property('language');
+                    expect(((await sendTo('rebootAp', { ap: 'ap1' })) as Rec).code).to.equal('confirm');
+                    expect(ap1.reboots).to.equal(0);
+                    const answer = (await sendTo('rebootAp', { ap: 'ap1', confirm: true })) as Rec;
+                    expect(answer.ok, String(answer.error)).to.equal(true);
+                    expect(ap1.reboots).to.equal(1);
+                });
+
+                it('assigns a layout and sends a probe', async () => {
+                    await harness.objects.writeFileAsync(
+                        `${NS}.layouts`,
+                        'probe.json',
+                        JSON.stringify({
+                            ...SHAPES,
+                            name: 'Probe',
+                            size: { w: 384, h: 168 },
+                        }),
+                    );
+                    const layouts = (await sendTo('getLayouts', {})) as Rec;
+                    const probeLayout = (layouts.layouts as Rec[]).find(l => l.id === 'probe')!;
+                    expect(probeLayout).to.include({ name: 'Probe', width: 384, height: 168 });
+                    const wrong = (await sendTo('setAssignment', { mac: TEST_TAG, params: '[1]' })) as Rec;
+                    expect(wrong.code).to.equal('invalid');
+                    const assigned = (await sendTo('setAssignment', {
+                        mac: TEST_TAG,
+                        source: 'layout',
+                        layout: 'probe',
+                        params: '{"n": 7}',
+                    })) as Rec;
+                    expect(assigned.ok).to.equal(true);
+                    const uploads = ap1.callsTo('/jsonupload').length;
+                    const probe = (await sendTo('sendProbe', { mac: TEST_TAG })) as Rec;
+                    expect(probe.ok, String(probe.error)).to.equal(true);
+                    expect(probe.ap).to.equal('ap1');
+                    expect(ap1.callsTo('/jsonupload').length).to.equal(uploads + 1);
+                    expect(ap1.files.get(`/current/${TEST_TAG}.json`)?.toString()).to.include('Test 7');
+                });
+
+                it('sends reset only after confirmation', async () => {
+                    const calls = ap2.callsTo('/tag_cmd').length;
+                    expect(((await sendTo('tagCommand', { mac: TEST_TAG, cmd: 'reset' })) as Rec).code).to.equal(
+                        'confirm',
+                    );
+                    expect(
+                        ((await sendTo('tagCommand', { mac: TEST_TAG, cmd: 'purge', confirm: true })) as Rec).code,
+                    ).to.equal('invalid');
+                    const answer = (await sendTo('tagCommand', { mac: TEST_TAG, cmd: 'reset', confirm: true })) as Rec;
+                    expect(answer.ok, String(answer.error)).to.equal(true);
+                    expect(answer.ap).to.equal('ap2');
+                    expect(ap2.callsTo('/tag_cmd').length).to.equal(calls + 1);
+                });
+
+                it('lists ghost entries and removes them only after confirmation', async () => {
+                    const ghosts = (await sendTo('getGhosts', {})) as Rec;
+                    expect(ghosts.ghostDays).to.equal(30);
+                    const entries = (ghosts.apEntries as Rec[]).filter(e => FAULTY.includes(e.mac));
+                    expect(entries.map(e => `${e.ap}:${e.mac}`)).to.have.members(FAULTY.map(mac => `ap1:${mac}`));
+                    const refused = (await sendTo('removeGhosts', { apEntries: entries })) as Rec;
+                    expect(refused.code).to.equal('confirm');
+                    expect(ap1.callsTo('/tag_cmd').filter(c => c.form.cmd === 'del')).to.have.length(0);
+                    const removed = (await sendTo('removeGhosts', { apEntries: entries, confirm: true })) as Rec;
+                    expect(removed.ok, JSON.stringify(removed.failed)).to.equal(true);
+                    expect(ap1.callsTo('/tag_cmd').filter(c => c.form.cmd === 'del')).to.have.length(2);
+                    for (const mac of FAULTY) {
+                        expect(ap1.tags.has(mac)).to.equal(false);
+                    }
+                    const after = (await sendTo('getGhosts', {})) as Rec;
+                    expect((after.objects as Rec[]).map(o => o.mac)).to.include.members(FAULTY);
+                    const objects = (await sendTo('removeGhosts', { objects: FAULTY, confirm: true })) as Rec;
+                    expect(objects.removedObjects).to.have.members(FAULTY);
+                    for (const mac of FAULTY) {
+                        expect(await harness.objects.getObjectAsync(`${NS}.tags.${mac}`)).to.equal(null);
+                    }
+                });
+
+                it('deletes a tag from the dialog only after confirmation', async () => {
+                    const mac = '0000AA0000000001';
+                    expect(((await sendTo('tagCommand', { mac, cmd: 'del' })) as Rec).code).to.equal('confirm');
+                    expect(ap1.tags.has(mac)).to.equal(true);
+                    const answer = (await sendTo('tagCommand', { mac, cmd: 'del', confirm: true })) as Rec;
+                    expect(answer.ok, String(answer.error)).to.equal(true);
+                    expect(ap1.tags.has(mac) || ap2.tags.has(mac)).to.equal(false);
+                    expect(await harness.objects.getObjectAsync(`${NS}.tags.${mac}`)).to.equal(null);
+                });
+            });
+
             it('answers unknown commands', async () => {
                 const answer = await sendTo('notice', {});
                 expect(answer).to.deep.equal({ ok: false, error: 'not implemented' });

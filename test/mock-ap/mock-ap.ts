@@ -49,6 +49,7 @@ export class MockAp {
     public port = 0;
     public udpPort = 0;
     public runstate = 2;
+    public reboots = 0;
     private server: http.Server | undefined;
     private udp: dgram.Socket | undefined;
     private readonly sockets = new Set<Socket>();
@@ -78,7 +79,7 @@ export class MockAp {
         return this.clients.size;
     }
 
-    public async start(): Promise<void> {
+    public async start(port = 0): Promise<void> {
         this.server = http.createServer((req, res) => void this.handle(req, res));
         this.server.on('connection', socket => {
             this.sockets.add(socket);
@@ -103,7 +104,7 @@ export class MockAp {
                 });
             }
         });
-        await new Promise<void>(resolve => this.server!.listen(0, '127.0.0.1', resolve));
+        await new Promise<void>(resolve => this.server!.listen(port, '127.0.0.1', resolve));
         this.port = (this.server.address() as AddressInfo).port;
         this.udp = dgram.createSocket('udp4');
         this.udp.on('message', (msg, rinfo) => this.onUdp(msg, rinfo));
@@ -264,6 +265,13 @@ export class MockAp {
                 return;
             }
             const tag = this.tags.get(form.mac);
+            if (tag && form.cmd === 'del') {
+                if (this.network) {
+                    this.network.deleteEverywhere(form.mac);
+                } else {
+                    this.tags.delete(form.mac);
+                }
+            }
             if (tag && form.cmd === 'clear') {
                 tag.pending = 0;
             }
@@ -272,6 +280,11 @@ export class MockAp {
                 tag.nextupdate = 0;
             }
             reply(res, 200, 'Ok, done');
+            return;
+        }
+        if (p === '/reboot') {
+            this.reboots++;
+            reply(res, 200, 'OK Reboot');
             return;
         }
         if (p === '/jsonupload') {
@@ -398,6 +411,13 @@ export class MockNetwork {
         }
     }
 
+    /** Firmware rule: `tag_cmd del` removes the entry at every AP (UDP delete). */
+    public deleteEverywhere(mac: string): void {
+        for (const ap of this.aps) {
+            ap.tags.delete(mac);
+        }
+    }
+
     public announceAps(source: MockAp): void {
         for (const ap of this.aps) {
             source.send({
@@ -468,8 +488,12 @@ export class MockNetwork {
  * Creates two linked mock APs from the anonymised fixtures.
  *
  * @param pageSize - entries per `/get_db` page
+ * @param ports - fixed HTTP ports (0: any free port)
  */
-export async function startMockPair(pageSize = 5): Promise<{ ap1: MockAp; ap2: MockAp; network: MockNetwork }> {
+export async function startMockPair(
+    pageSize = 5,
+    ports: [number, number] = [0, 0],
+): Promise<{ ap1: MockAp; ap2: MockAp; network: MockNetwork }> {
     const load = (file: string): unknown => JSON.parse(fs.readFileSync(path.join(FIXTURES, file), 'utf8'));
     const ap1 = new MockAp({
         name: 'ap1',
@@ -489,8 +513,8 @@ export async function startMockPair(pageSize = 5): Promise<{ ap1: MockAp; ap2: M
     });
     const network = new MockNetwork();
     network.add(ap1, ap2);
-    await ap1.start();
-    await ap2.start();
+    await ap1.start(ports[0]);
+    await ap2.start(ports[1]);
     return { ap1, ap2, network };
 }
 
