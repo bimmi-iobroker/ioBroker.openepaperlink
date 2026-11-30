@@ -1,6 +1,8 @@
 import { inflateSync } from 'node:zlib';
 import type { TagType } from '../ap/types';
 
+const MAX_SIDE = 4096;
+
 export interface DecodedImage {
     width: number;
     height: number;
@@ -40,6 +42,9 @@ export function decodePreview(raw: Buffer, options: DecodeOptions): DecodedImage
     if (g5 !== undefined && options.tagFirmware >= g5) {
         throw new Error('G5 compressed previews are not supported');
     }
+    if (!(type.width > 0 && type.height > 0 && type.width <= MAX_SIDE && type.height <= MAX_SIDE)) {
+        throw new Error(`implausible tag size ${type.width}x${type.height}`);
+    }
     const rotatebuffer = Number(type.rotatebuffer ?? 0);
     const rasterW = rotatebuffer % 2 === 1 ? type.height : type.width;
     const rasterH = rotatebuffer % 2 === 1 ? type.width : type.height;
@@ -49,7 +54,7 @@ export function decodePreview(raw: Buffer, options: DecodeOptions): DecodedImage
     let planes: number | undefined;
     const zlib = compressionThreshold(type.zlib_compression);
     if (zlib !== undefined && options.tagFirmware >= zlib) {
-        const inflated = inflateSync(raw.subarray(4));
+        const inflated = inflateSync(raw.subarray(4), { maxOutputLength: 64 + pixels * 2 });
         const headerSize = inflated[0];
         planes = headerSize >= 6 ? inflated[5] : undefined;
         data = inflated.subarray(headerSize);

@@ -1,6 +1,6 @@
 import type { ApClient } from '../ap/ap-client';
 import type { RequestAttempt } from '../ap/http-queue';
-import { CONTENT_MODE_JSON_TEMPLATE, type TagRecord, type TagType } from '../ap/types';
+import { CONTENT_MODE_EXTERNAL_IMAGE, CONTENT_MODE_JSON_TEMPLATE, type TagRecord, type TagType } from '../ap/types';
 import type { Rgb } from '../layout/colors';
 import { collectStateIds, compileLayout, type CompileResult } from '../layout/compiler';
 import type { Layout, StateSnapshot } from '../layout/model';
@@ -27,6 +27,7 @@ interface TagContent {
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
     queued?: { json: string; result: CompileResult };
+    completedWhileSending?: boolean;
     sendsToday: number;
     day: string;
 }
@@ -117,6 +118,10 @@ export class ContentService {
      */
     public async onTransferComplete(mac: string, _apKey: string): Promise<void> {
         const content = this.content(mac);
+        if (this.sending.has(mac)) {
+            content.completedWhileSending = true;
+            return;
+        }
         if (content.state === 'sent' || content.state === 'waiting') {
             content.state = 'shown';
             await this.host.setState(`tags.${mac}.content.state`, 'shown', true);
@@ -286,6 +291,7 @@ export class ContentService {
         }
         this.sending.add(mac);
         this.uploadMac = mac;
+        content.completedWhileSending = false;
         let record: TagRecord | undefined;
         try {
             await client.jsonUpload(mac, result.json);
@@ -304,13 +310,27 @@ export class ContentService {
         content.sendsToday++;
         content.lastJson = result.json;
         content.lastTarget = target;
-        content.state = 'sent';
+        const shown = this.takeCompleted(content);
+        content.state = shown ? 'shown' : 'sent';
         content.expectedAt =
             record && record.nextcheckin > 0 && record.nextcheckin < 3216153600 ? record.nextcheckin * 1000 : undefined;
+        const drawingMode = this.host.registry.get(mac)?.settings.contentMode;
+        const changedMeanwhile =
+            drawingMode !== undefined &&
+            drawingMode !== CONTENT_MODE_JSON_TEMPLATE &&
+            drawingMode !== CONTENT_MODE_EXTERNAL_IMAGE;
         await this.writeResultStates(mac, result);
-        await this.host.setState(`tags.${mac}.content.source`, 'layout', true);
-        await this.host.setState(`tags.${mac}.content.state`, 'sent', true);
+        await this.host.setState(`tags.${mac}.content.source`, changedMeanwhile ? 'ap' : 'layout', true);
+        if (changedMeanwhile) {
+            this.host.log.warn(
+                `Tag ${mac}: content mode changed to ${drawingMode} on the AP during the upload, switching content source to "ap"`,
+            );
+        }
+        await this.host.setState(`tags.${mac}.content.state`, content.state, true);
         await this.host.setState(`tags.${mac}.content.lastSent`, Date.now(), true);
+        if (shown) {
+            await this.host.setState(`tags.${mac}.content.lastShown`, Date.now(), true);
+        }
         await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
         await this.host.setState(`tags.${mac}.content.expectedAt`, content.expectedAt ?? null, true);
         await this.host.setState(`tags.${mac}.content.lastError`, '', true);
@@ -331,6 +351,12 @@ export class ContentService {
             contentMode: record?.contentMode,
             expectedAt: content.expectedAt,
         };
+    }
+
+    private takeCompleted(content: TagContent): boolean {
+        const completed = content.completedWhileSending === true;
+        content.completedWhileSending = false;
+        return completed;
     }
 
     private sleepTimeBlock(client: ApClient): string | undefined {
