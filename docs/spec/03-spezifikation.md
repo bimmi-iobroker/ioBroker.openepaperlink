@@ -418,8 +418,9 @@ bleibt ein Rest, der mit jedem weiteren Verlust wächst; die Sendesperre hielte 
 verbindenden AP ist eine Kopie aus der Statusmeldung des zeichnenden AP (`AP/src/web.cpp:179-201`, `newproto.cpp:808`) und
 taugt nicht als Signal. Regel des Adapters:
 - Signal "angekommen": Nach `new image: /current/<MAC>_...` am zeichnenden AP meldet der verbindende AP
-  `prepareExternalDataAvail GET .../getdata?mac=<MAC>` (gemessen 0,15 bis 0,2 s später). Bis "xfer complete" gilt die Abholung
-  als laufend.
+  `prepareExternalDataAvail GET .../getdata?mac=<MAC>` (gemessen 0,15 bis 0,2 s später; kommt die Abholmeldung bis 5 s vor
+  "new image" an, zählt sie trotzdem). Bis "xfer complete" gilt die Abholung als laufend, höchstens bis zum nächsten Check-in
+  plus Toleranz; danach wird sie wie eine verlorene Benachrichtigung behandelt.
 - **Hängend** ist ein Etikett, wenn am zeichnenden AP `pending` größer 0 ist, seit der letzten Aufbereitung (ersatzweise der
   ersten Beobachtung) weder Abholung noch "xfer complete" kam und danach ein Check-in (`lastseen`, an beiden APs gleich; nicht
   das veraltete `nextcheckin` des zeichnenden AP) plus **60 s Toleranz** verstrich. Nach einer WebSocket-Neuverbindung beginnt
@@ -432,8 +433,10 @@ taugt nicht als Signal. Regel des Adapters:
   Grund; die Sperre bleibt bis zum nächsten Tag.
 - **Ausnahmen:** ein AP allein, Tiefschlaf, offline, AP nicht in RUN, Ruhezeit `sleeptime1/2` des AP, weniger als 31 000 Bytes
   frei, Bild-Inhaltsarten bei `content.source = ap` (3.2), Option `retriggerStuckPending` aus.
-- Geht statt der Benachrichtigung die Rückmeldung "xfer complete" verloren, sieht das gleich aus; das Neu-Auslösen kostet dann
-  eine überflüssige Übertragung desselben Inhalts.
+- **Verlorene Rückmeldung** (gemessen am 01.12.2026 07:19:48: "xfer complete" nur am verbindenden AP, der zeichnende AP behielt
+  `pending` 1): Meldet der verbindende AP "xfer complete" und hält der zeichnende AP danach über die Toleranz hinaus noch einen
+  Eintrag, ist das Etikett aktuell; der Adapter schickt dann nur `tag_cmd clear` an den zeichnenden AP (keine neue Übertragung).
+  Zählt wie ein Neu-Auslösen gegen die Obergrenze.
 - Das Neu-Auslösen zählt nicht gegen die Tagesgrenze; jede Anfrage steht im Log (`Command attempt`, `Upload attempt`).
 
 **Anzeige der Wartezeit:** Bei "wartet" und nach "Probe senden" zeigen Reiter und `content.expectedAt` die erwartete

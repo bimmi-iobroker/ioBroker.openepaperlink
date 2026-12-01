@@ -216,7 +216,7 @@ tests.integration(path.join(__dirname, '..'), {
                 });
                 expect(answer.ok, String(answer.error)).to.equal(true);
                 expect(answer.path).to.equal('image');
-                expect(ap1.callsTo('/imgupload')).to.have.length(1);
+                await waitFor(() => Promise.resolve(ap1.callsTo('/imgupload').length === 1));
                 expect(ap1.tags.get(TEST_TAG)?.contentMode).to.equal(24);
                 await waitFor(async () => (await state(`tags.${TEST_TAG}.preview.pixelMatch`)) === true);
                 expect(await state(`tags.${TEST_TAG}.content.path`)).to.equal('image');

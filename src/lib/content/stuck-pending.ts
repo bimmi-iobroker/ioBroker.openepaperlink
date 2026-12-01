@@ -8,29 +8,36 @@ export interface StuckObservation {
     lastseen: number;
 }
 
-export type StuckDecision = 'none' | 'retrigger' | 'limit';
+export type StuckDecision = 'none' | 'retrigger' | 'clear' | 'limit';
+
+/** Window in which a fetch message counts for an image announced at about the same time (two WebSockets). */
+const FETCH_ORDER_WINDOW_MS = 5_000;
 
 interface WatchState {
     since?: number;
     inFlight: boolean;
+    fetchedAt?: number;
+    linkCompletedAt?: number;
     day: string;
     retriggers: number;
     limitReported: boolean;
 }
 
 /**
- * Detects a transfer that hangs at the drawing AP because the UDP notification to the AP the tag talks to was lost.
- * Signals: "new image" at the drawing AP starts the watch, the fetch message of the connecting AP
- * (`prepareExternalDataAvail GET`) or "xfer complete" ends it. A tag counts as stuck when the drawing AP still
- * reports pending after a check-in that happened after the start, plus a tolerance. At most one re-trigger per
- * check-in (the watch restarts with every re-trigger) and at most three per tag and day.
+ * Detects a transfer that hangs at the drawing AP. Two causes: the UDP notification to the AP the tag talks to was
+ * lost (no fetch message `prepareExternalDataAvail GET` from the connecting AP), or the "xfer complete" report of the
+ * connecting AP did not reach the drawing AP (the tag is up to date, only the queue entry remains). The first case
+ * counts as stuck when the drawing AP still reports pending after a check-in that happened after the start, plus a
+ * tolerance; it needs a re-trigger. The second case counts after the tolerance following the report of the
+ * connecting AP; a `clear` is enough. At most one action per check-in (the watch restarts with every action) and at
+ * most three per tag and day. A fetch without "xfer complete" expires after a check-in plus tolerance.
  */
 export class StuckPendingWatcher {
     private readonly tags = new Map<string, WatchState>();
 
     /**
      * @param toleranceMs - time after the check-in before the tag counts as stuck
-     * @param maxPerDay - re-triggers per tag and day
+     * @param maxPerDay - actions per tag and day
      */
     public constructor(
         private readonly toleranceMs = STUCK_TOLERANCE_MS,
@@ -46,33 +53,57 @@ export class StuckPendingWatcher {
     public onNewImage(mac: string, now: number): void {
         const state = this.state(mac, now);
         state.since = now;
-        state.inFlight = false;
+        state.linkCompletedAt = undefined;
+        if (!(
+            state.inFlight &&
+            state.fetchedAt !== undefined &&
+            Math.abs(now - state.fetchedAt) < FETCH_ORDER_WINDOW_MS
+        )) {
+            state.inFlight = false;
+            state.fetchedAt = undefined;
+        }
     }
 
     /**
      * The connecting AP fetched the image from the drawing AP; the notification arrived.
      *
      * @param mac - tag MAC
+     * @param now - time in ms
      */
-    public onFetched(mac: string): void {
-        const state = this.tags.get(mac);
-        if (state) {
-            state.inFlight = true;
+    public onFetched(mac: string, now: number): void {
+        const state = this.state(mac, now);
+        state.inFlight = true;
+        state.fetchedAt = now;
+    }
+
+    /**
+     * "xfer complete" was reported; a remaining pending at the drawing AP is watched from now on.
+     *
+     * @param mac - tag MAC
+     * @param now - time in ms
+     * @param fromLink - reported by the connecting AP (the drawing AP may not have got the report)
+     */
+    public onTransferComplete(mac: string, now: number, fromLink: boolean): void {
+        const state = this.state(mac, now);
+        state.inFlight = false;
+        state.fetchedAt = undefined;
+        state.since = now;
+        if (fromLink) {
+            state.linkCompletedAt = now;
         }
     }
 
     /**
-     * The tag reported "xfer complete"; a remaining pending at the drawing AP is watched from now on.
+     * The AP reported a failed transfer ("xfer timeout").
      *
      * @param mac - tag MAC
      * @param now - time in ms
      */
-    public onTransferComplete(mac: string, now: number): void {
-        const state = this.tags.get(mac);
-        if (state) {
-            state.inFlight = false;
-            state.since = now;
-        }
+    public onTransferTimeout(mac: string, now: number): void {
+        const state = this.state(mac, now);
+        state.inFlight = false;
+        state.fetchedAt = undefined;
+        state.since = now;
     }
 
     /**
@@ -84,6 +115,8 @@ export class StuckPendingWatcher {
         for (const state of this.tags.values()) {
             state.since = now;
             state.inFlight = false;
+            state.fetchedAt = undefined;
+            state.linkCompletedAt = undefined;
         }
     }
 
@@ -97,7 +130,7 @@ export class StuckPendingWatcher {
     }
 
     /**
-     * Number of re-triggers today.
+     * Number of actions today.
      *
      * @param mac - tag MAC
      * @param now - time in ms
@@ -107,7 +140,7 @@ export class StuckPendingWatcher {
     }
 
     /**
-     * Forgets a tag (no drawing AP besides the connecting AP any more).
+     * Forgets a tag (removed, or no drawing AP besides the connecting AP any more).
      *
      * @param mac - tag MAC
      */
@@ -116,8 +149,8 @@ export class StuckPendingWatcher {
     }
 
     /**
-     * Decides for one tag whose drawing AP differs from the connecting AP. `retrigger` is counted at once; the caller
-     * must send `clear` and the content. `limit` is returned once per day when the limit is reached.
+     * Decides for one tag whose drawing AP differs from the connecting AP. `retrigger` (send again) and `clear`
+     * (only drop the leftover entry) are counted at once; `limit` is returned once per day when the limit is reached.
      *
      * @param mac - tag MAC
      * @param observation - pending at the drawing AP and last check-in
@@ -128,18 +161,35 @@ export class StuckPendingWatcher {
         if (observation.drawingPending <= 0) {
             state.since = undefined;
             state.inFlight = false;
+            state.fetchedAt = undefined;
+            state.linkCompletedAt = undefined;
             return 'none';
         }
+        const checkIn = observation.lastseen * 1000;
         if (state.inFlight) {
-            return 'none';
+            const fetchedAt = state.fetchedAt ?? now;
+            if (!(checkIn > fetchedAt) || now < checkIn + this.toleranceMs) {
+                return 'none';
+            }
+            state.inFlight = false;
+            state.fetchedAt = undefined;
+            state.since = fetchedAt;
         }
         if (state.since === undefined) {
             state.since = now;
             return 'none';
         }
-        const checkIn = observation.lastseen * 1000;
-        if (!(checkIn > state.since) || now < checkIn + this.toleranceMs) {
-            return 'none';
+        let decision: StuckDecision;
+        if (state.linkCompletedAt !== undefined && state.linkCompletedAt >= state.since) {
+            if (now < state.linkCompletedAt + this.toleranceMs) {
+                return 'none';
+            }
+            decision = 'clear';
+        } else {
+            if (!(checkIn > state.since) || now < checkIn + this.toleranceMs) {
+                return 'none';
+            }
+            decision = 'retrigger';
         }
         if (state.retriggers >= this.maxPerDay) {
             if (state.limitReported) {
@@ -150,7 +200,8 @@ export class StuckPendingWatcher {
         }
         state.retriggers++;
         state.since = now;
-        return 'retrigger';
+        state.linkCompletedAt = undefined;
+        return decision;
     }
 
     /**

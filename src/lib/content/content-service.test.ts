@@ -506,5 +506,133 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 guarded.stop();
             }
         });
+
+        describe('exceptions and limits of the rules', () => {
+            async function stuckDate(): Promise<void> {
+                network.dropNotifications = 1;
+                await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            }
+
+            it('clears only, without a new transfer, when the "xfer complete" report to the drawing AP got lost', async () => {
+                network.dropTransferReports = 1;
+                await h.content.render(TAG, { layout: SHAPES });
+                await waitFor(() => network.transfers.length === 1);
+                await delay(100);
+                expect(ap1.tags.get(TAG)?.pending).to.equal(1);
+                const transfers = network.transfers.length;
+                h.offset += 61_000;
+                await h.content.tick();
+                await waitFor(() => ap1.callsTo('/tag_cmd').length === 1);
+                await delay(150);
+                expect(ap1.callsTo('/tag_cmd').map(c => c.form.cmd)).to.deep.equal(['clear']);
+                expect(network.transfers.length).to.equal(transfers);
+                expect(ap1.tags.get(TAG)?.pending).to.equal(0);
+                expect(h.count('report lost')).to.equal(1);
+            });
+
+            it('does not re-trigger a tag in deep sleep', async () => {
+                await stuckDate();
+                h.checkIn(network);
+                await delay(60);
+                ap2.tags.get(TAG)!.nextcheckin = 3216153600;
+                ap2.emitTag(TAG);
+                await delay(60);
+                h.offset += 61_000;
+                await h.content.tick();
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+            });
+
+            it('does not re-trigger an offline tag', async () => {
+                await stuckDate();
+                h.checkIn(network);
+                await delay(60);
+                h.offset += 2 * 3_600_000;
+                await h.content.tick();
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+            });
+
+            it('does not re-trigger while the drawing AP is not running, sleeps or lacks space', async () => {
+                await stuckDate();
+                const hour = new Date(Date.now() + h.offset).getHours();
+                for (const block of ['runstate', 'sleeptime', 'littlefsfree'] as const) {
+                    if (block === 'runstate') {
+                        ap1.send({ sys: { runstate: 1 } });
+                    } else if (block === 'sleeptime') {
+                        ap1.send({ sys: { runstate: 2 } });
+                        ap1.apConfig.sleeptime1 = hour;
+                        ap1.apConfig.sleeptime2 = (hour + 2) % 24;
+                        await h.clients.get('ap1')!.refreshApConfig();
+                    } else {
+                        ap1.apConfig.sleeptime1 = 0;
+                        ap1.apConfig.sleeptime2 = 0;
+                        await h.clients.get('ap1')!.refreshApConfig();
+                        ap1.send({ sys: { littlefsfree: 1000 } });
+                    }
+                    await delay(60);
+                    await h.checkInAndWait(network);
+                    expect(ap1.callsTo('/tag_cmd'), block).to.have.length(0);
+                }
+            });
+
+            it('sends nothing after a failed "clear"', async () => {
+                await stuckDate();
+                ap1.hangPaths.add('/tag_cmd');
+                await h.checkInAndWait(network);
+                await waitFor(() => h.count('"clear" failed') === 1, 3000);
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(1);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(0);
+            });
+
+            it('drops a held back result when the conflict rule switches to the AP content', async () => {
+                network.autoTransfer = false;
+                await h.content.render(TAG, { layout: variant(1) });
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+                const held = await h.content.render(TAG, { layout: variant(2) });
+                expect(held.queued).to.equal(true);
+                h.content.dropQueued(TAG);
+                network.autoTransfer = true;
+                network.completeTransfer(ap1, TAG);
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                await h.content.tick();
+                await delay(150);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            });
+
+            it('does not re-send an image when the content source is the AP', async () => {
+                h.states.set(`tags.${TAG}.content.source`, 'layout');
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+                await waitFor(() => h.state('content.state') === 'shown');
+                h.states.set(`tags.${TAG}.content.source`, 'ap');
+                await h.clients.get('ap1')!.tagCmd(TAG, 'refresh');
+                await delay(300);
+                expect(ap1.callsTo('/imgupload')).to.have.length(1);
+            });
+
+            it('leaves pixelMatch empty for tags with G5 previews', async () => {
+                const g5 = '0000AA000000000D';
+                ap1.tags.get(g5)!.pending = 0;
+                ap1.emitTag(g5);
+                await waitFor(() => h.registry.get(g5)?.entries.get('ap1')?.pending === 0);
+                await h.content.render(g5, {
+                    layout: { schema: 1, elements: SHAPES.elements.slice(0, 2) },
+                    forceImage: true,
+                });
+                await waitFor(() => h.count('pixel match not evaluated') === 1);
+                expect(h.states.get(`tags.${g5}.preview.pixelMatch`)).to.equal(null);
+            });
+
+            it('refuses the image way when a font is not available as TrueType', async () => {
+                const answer = await h.content.render(TAG, {
+                    layout: {
+                        schema: 1,
+                        elements: [{ type: 'text', x: 4, y: 4, text: 'Hello', font: 'Missing.ttf', size: 20 }],
+                    },
+                });
+                expect(answer.ok).to.equal(false);
+                expect(answer.error).to.include('not available as TrueType');
+                expect(ap1.callsTo('/imgupload')).to.have.length(0);
+            });
+        });
     });
 });

@@ -94,8 +94,10 @@ export class Painter {
     }
 
     /**
-     * One pixel line including both end points (Bresenham, stepping along the longer axis from the lower end,
-     * error term starting at half the long distance).
+     * One pixel line including both end points. The axis with the larger distance is walked pixel by pixel,
+     * starting at the end point with the lower coordinate on that axis (on equal distances the x axis); after k
+     * steps the other coordinate has moved by k * short / long rounded to the nearest integer, halves rounded
+     * back towards the start point.
      *
      * @param x1 - start column
      * @param y1 - start row
@@ -103,34 +105,30 @@ export class Painter {
      * @param y2 - end row
      */
     public line(x1: number, y1: number, x2: number, y2: number): void {
-        const steep = Math.abs(y2 - y1) > Math.abs(x2 - x1);
-        let [a0, b0, a1, b1] = steep ? [y1, x1, y2, x2] : [x1, y1, x2, y2];
-        if (a0 > a1) {
-            [a0, a1] = [a1, a0];
-            [b0, b1] = [b1, b0];
-        }
-        const longSpan = a1 - a0;
-        const shortSpan = Math.abs(b1 - b0);
-        const step = b0 < b1 ? 1 : -1;
-        let error = longSpan >> 1;
-        let b = b0;
-        for (let a = a0; a <= a1; a++) {
-            if (steep) {
-                this.pixel(b, a);
+        const alongRows = Math.abs(y2 - y1) > Math.abs(x2 - x1);
+        const toMajor = (x: number, y: number): [number, number] => (alongRows ? [y, x] : [x, y]);
+        const ends = [toMajor(x1, y1), toMajor(x2, y2)];
+        const [origin, target] = ends[0][0] > ends[1][0] ? [ends[1], ends[0]] : ends;
+        const longDistance = target[0] - origin[0];
+        const shortDistance = Math.abs(target[1] - origin[1]);
+        const direction = target[1] < origin[1] ? -1 : 1;
+        for (let k = 0; k <= longDistance; k++) {
+            const shift = roundedRatio(k * shortDistance, longDistance);
+            const major = origin[0] + k;
+            const minor = origin[1] + direction * shift;
+            if (alongRows) {
+                this.pixel(minor, major);
             } else {
-                this.pixel(a, b);
-            }
-            error -= shortSpan;
-            if (error < 0) {
-                b += step;
-                error += longSpan;
+                this.pixel(major, minor);
             }
         }
     }
 
     /**
-     * Filled triangle: corners sorted by row (stable), each row spans between the edges with x interpolated in
-     * integers and truncated towards zero; the middle row belongs to the lower half unless the bottom is flat.
+     * Filled triangle. Every row from the topmost to the lowest corner spans between the edge joining these two
+     * corners and the edge through the middle corner on that row (the middle corner itself on its own row); x
+     * positions on an edge are interpolated in integers and truncated towards zero. A triangle on a single row
+     * covers all of its corners.
      *
      * @param coords - x1, y1, x2, y2, x3, y3
      */
@@ -140,54 +138,73 @@ export class Painter {
             [coords[2], coords[3]],
             [coords[4], coords[5]],
         ];
-        const [p0, p1, p2] = stableSortByRow(corners);
-        if (p0[1] === p2[1]) {
-            const left = Math.min(p0[0], p1[0], p2[0]);
-            const right = Math.max(p0[0], p1[0], p2[0]);
-            this.hline(left, p0[1], right - left + 1);
+        const [highest, middle, lowest] = [...corners].sort((a, b) => a[1] - b[1]);
+        if (highest[1] === lowest[1]) {
+            const xs = corners.map(corner => corner[0]);
+            this.span(Math.min(...xs), Math.max(...xs), highest[1]);
             return;
         }
-        const lastUpper = p1[1] === p2[1] ? p1[1] : p1[1] - 1;
-        let y = p0[1];
-        for (; y <= lastUpper; y++) {
-            this.span(edgeAt(p0, p1, y), edgeAt(p0, p2, y), y);
-        }
-        for (; y <= p2[1]; y++) {
-            this.span(edgeAt(p1, p2, y), edgeAt(p0, p2, y), y);
+        for (let y = highest[1]; y <= lowest[1]; y++) {
+            const longEdge = edgeAt(highest, lowest, y);
+            let shortEdge = middle[0];
+            if (y < middle[1]) {
+                shortEdge = edgeAt(highest, middle, y);
+            } else if (y > middle[1]) {
+                shortEdge = edgeAt(middle, lowest, y);
+            }
+            this.span(longEdge, shortEdge, y);
         }
     }
 
     /**
-     * Filled circle with the midpoint rule of the AP (decision term starting at minus half the radius).
+     * Filled circle as drawn by the AP: a pixel at offset (dx, dy) from the centre is set when
+     * dx^2 + dy^2 - max(|dx|, |dy|) <= radius^2 - ceil(radius / 2); radius 0 is the centre pixel alone.
      *
      * @param cx - centre column
      * @param cy - centre row
      * @param radius - radius in pixels
      */
     public fillCircle(cx: number, cy: number, radius: number): void {
-        for (const [row, half] of filledCircleRows(radius)) {
-            this.hline(cx - half, cy + row, 2 * half + 1);
-            if (row !== 0) {
-                this.hline(cx - half, cy - row, 2 * half + 1);
+        if (radius < 0) {
+            return;
+        }
+        const limit = radius === 0 ? 0 : radius * radius - Math.ceil(radius / 2);
+        for (let dy = 0; dy <= radius; dy++) {
+            const half = radius === 0 ? 0 : widestHalf(dy, limit);
+            this.hline(cx - half, cy + dy, 2 * half + 1);
+            if (dy !== 0) {
+                this.hline(cx - half, cy - dy, 2 * half + 1);
             }
         }
     }
 
     /**
-     * One pixel circle outline as drawn by the AP.
+     * One pixel circle outline as drawn by the AP: for every column offset c the row offset r with
+     * r(r - 1) < radius^2 - c^2 <= r(r + 1), as long as r(2r + 1) >= radius^2, mirrored into all eight octants.
      *
      * @param cx - centre column
      * @param cy - centre row
      * @param radius - radius in pixels
      */
     public strokeCircle(cx: number, cy: number, radius: number): void {
-        for (const [dx, dy] of circleOutline(radius)) {
-            this.pixel(cx + dx, cy + dy);
+        const squared = radius * radius;
+        for (const [c, r] of arcPoints(radius, 0, row => row * (2 * row + 1) >= squared)) {
+            for (const [dx, dy] of [
+                [c, r],
+                [r, c],
+            ]) {
+                this.pixel(cx + dx, cy + dy);
+                this.pixel(cx - dx, cy + dy);
+                this.pixel(cx + dx, cy - dy);
+                this.pixel(cx - dx, cy - dy);
+            }
         }
     }
 
     /**
-     * Filled rectangle with rounded corners.
+     * Filled rectangle with rounded corners. Rows inside the straight part cover the full width; a row that lies
+     * `offset` rows beyond it is indented by the radius minus the corner half width, where the half width is the
+     * largest h with h^2 + offset^2 - max(h, offset) < radius^2.
      *
      * @param x - left
      * @param y - top
@@ -197,17 +214,19 @@ export class Painter {
      */
     public fillRoundRect(x: number, y: number, w: number, h: number, radius: number): void {
         this.fillRect(x, y + radius, w, h - 2 * radius);
-        const inner = w - 2 * radius;
-        const top = y + radius;
-        const bottom = y + h - radius - 1;
-        for (const [offset, half] of cornerRows(radius)) {
-            this.hline(x + radius - half, bottom + offset, 2 * half + inner);
-            this.hline(x + radius - half, top - offset, 2 * half + inner);
+        const limit = radius * radius - 1;
+        const firstStraight = y + radius;
+        const lastStraight = y + h - radius - 1;
+        for (let offset = 1; offset <= radius; offset++) {
+            const indent = radius - widestHalf(offset, limit);
+            this.hline(x + indent, lastStraight + offset, w - 2 * indent);
+            this.hline(x + indent, firstStraight - offset, w - 2 * indent);
         }
     }
 
     /**
-     * One pixel outline of a rectangle with rounded corners.
+     * One pixel outline of a rectangle with rounded corners. Each corner uses the columns c >= 1 with their row r
+     * from r(r - 1) < radius^2 - c^2 <= r(r + 1), as long as (r + 1)(2r + 1) >= radius^2, in both orientations.
      *
      * @param x - left
      * @param y - top
@@ -227,15 +246,17 @@ export class Painter {
         const right = x + w - radius - 1;
         const top = y + radius;
         const bottom = y + h - radius - 1;
-        for (const [t, row] of cornerOutline(radius)) {
-            this.pixel(left - t, top - row);
-            this.pixel(left - row, top - t);
-            this.pixel(right + row, top - t);
-            this.pixel(right + t, top - row);
-            this.pixel(right + t, bottom + row);
-            this.pixel(right + row, bottom + t);
-            this.pixel(left - row, bottom + t);
-            this.pixel(left - t, bottom + row);
+        const squared = radius * radius;
+        for (const [c, r] of arcPoints(radius, 1, row => (row + 1) * (2 * row + 1) >= squared)) {
+            for (const [dx, dy] of [
+                [c, r],
+                [r, c],
+            ]) {
+                this.pixel(left - dx, top - dy);
+                this.pixel(right + dx, top - dy);
+                this.pixel(left - dx, bottom + dy);
+                this.pixel(right + dx, bottom + dy);
+            }
         }
     }
 
@@ -245,129 +266,48 @@ export class Painter {
     }
 }
 
-function stableSortByRow(points: [number, number][]): [number, number][] {
-    return points
-        .map((point, order) => ({ point, order }))
-        .sort((a, b) => a.point[1] - b.point[1] || a.order - b.order)
-        .map(entry => entry.point);
+function roundedRatio(numerator: number, denominator: number): number {
+    if (denominator === 0) {
+        return 0;
+    }
+    return Math.floor((2 * numerator + denominator - 1) / (2 * denominator));
 }
 
 function edgeAt(from: [number, number], to: [number, number], y: number): number {
     return from[0] + Math.trunc(((to[0] - from[0]) * (y - from[1])) / (to[1] - from[1]));
 }
 
-function filledCircleRows(radius: number): [number, number][] {
-    const rows = new Map<number, number>();
-    const widen = (row: number, half: number): void => {
-        rows.set(row, Math.max(rows.get(row) ?? -1, half));
-    };
-    let r = radius;
-    let x = 0;
-    let decision = -(radius >> 1);
-    widen(0, r);
-    while (x < r) {
-        if (decision >= 0) {
-            widen(r, x);
-            decision -= 2 * r - 2;
-            r--;
-        }
-        decision += 2 * x + 3;
-        x++;
-        widen(x, r);
-    }
-    return [...rows.entries()];
+function squareCost(a: number, b: number): number {
+    return a * a + b * b - Math.max(a, b);
 }
 
-function cornerRows(radius: number): [number, number][] {
-    const rows: [number, number][] = [];
-    let r = radius;
-    let row = 0;
-    let decision = 1 - radius;
-    let stepY = -2 * radius;
-    let stepX = 1;
-    while (row < r) {
-        if (decision >= 0) {
-            rows.push([r, row]);
-            r--;
-            stepY += 2;
-            decision += stepY;
-        }
+function widestHalf(row: number, limit: number): number {
+    let half = Math.floor(Math.sqrt(Math.max(0, limit - row * row + row))) + 1;
+    while (half >= 0 && squareCost(half, row) > limit) {
+        half--;
+    }
+    return half;
+}
+
+function bandRow(remaining: number): number {
+    let row = Math.max(1, Math.round(Math.sqrt(remaining)));
+    while (row * (row + 1) < remaining) {
         row++;
-        stepX += 2;
-        decision += stepX;
-        rows.push([row, r]);
     }
-    return rows;
+    while (row > 1 && (row - 1) * row >= remaining) {
+        row--;
+    }
+    return row;
 }
 
-function circleOutline(radius: number): [number, number][] {
+function arcPoints(radius: number, firstColumn: number, keepsRow: (row: number) => boolean): [number, number][] {
     const points: [number, number][] = [];
-    if (radius <= 0) {
-        return points;
+    for (let column = firstColumn; column < radius; column++) {
+        const row = bandRow(radius * radius - column * column);
+        if (!keepsRow(row)) {
+            break;
+        }
+        points.push([column, row]);
     }
-    let r = radius;
-    let decision = 1 - r;
-    let stepY = -2 * r;
-    let stepX = 1;
-    let start = -1;
-    let end = 0;
-    let first = true;
-    const run = (from: number, to: number, mirrorFrom: number, mirrorTo: number): void => {
-        for (let t = from; t <= to; t++) {
-            points.push([t, r], [t, -r], [r, t], [-r, t]);
-        }
-        for (let t = mirrorFrom; t <= mirrorTo; t++) {
-            points.push([t, r], [t, -r], [r, t], [-r, t]);
-        }
-    };
-    do {
-        while (decision < 0) {
-            end++;
-            stepX += 2;
-            decision += stepX;
-        }
-        stepY += 2;
-        decision += stepY;
-        if (end - start > 1) {
-            if (first) {
-                const length = 2 * (end - start) - 1;
-                for (let t = -end; t < -end + length; t++) {
-                    points.push([t, r], [t, -r], [r, t], [-r, t]);
-                }
-                first = false;
-            } else {
-                run(start + 1, end, -end, -start - 1);
-            }
-        } else {
-            start++;
-            points.push([-end, r], [-end, -r], [start, -r], [start, r]);
-            points.push([r, start], [r, -end], [-r, -end], [-r, start]);
-        }
-        start = end;
-    } while (end < --r);
-    return points;
-}
-
-function cornerOutline(radius: number): [number, number][] {
-    const points: [number, number][] = [];
-    let row = radius;
-    let decision = 1 - row;
-    let stepY = -2 * row;
-    let stepX = 1;
-    let start = 0;
-    let end = 0;
-    do {
-        while (decision < 0) {
-            end++;
-            stepX += 2;
-            decision += stepX;
-        }
-        stepY += 2;
-        decision += stepY;
-        for (let t = start + 1; t <= end; t++) {
-            points.push([t, row]);
-        }
-        start = end;
-    } while (end < row--);
     return points;
 }

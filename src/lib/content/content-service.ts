@@ -91,6 +91,7 @@ interface TagContent {
     lastResendAt?: number;
     lastResendSeen?: number;
     lastWakeSeen?: number;
+    resendAfter?: string;
 }
 
 export interface RenderAnswer {
@@ -205,10 +206,11 @@ export class ContentService {
             return;
         }
         if (parsed.kind === 'fetched') {
-            this.watcher.onFetched(parsed.mac);
+            this.watcher.onFetched(parsed.mac, now);
             return;
         }
-        this.watcher.onTransferComplete(parsed.mac, now);
+        const fromLink = !!merged && apKey === merged.linkAp && apKey !== this.drawingOf(merged);
+        this.watcher.onTransferComplete(parsed.mac, now, fromLink);
         await this.onTransferComplete(parsed.mac, apKey);
     }
 
@@ -223,6 +225,7 @@ export class ContentService {
         if (!parsed) {
             const timeout = /([0-9A-F]{16}) xfer timeout/.exec(text);
             if (timeout) {
+                this.watcher.onTransferTimeout(timeout[1], this.now());
                 await this.onTransferTimeout(timeout[1]);
             }
             return;
@@ -236,8 +239,54 @@ export class ContentService {
             return;
         }
         const merged = this.host.registry.get(parsed.mac);
-        if (merged && apKey === this.drawingOf(merged)) {
-            await this.resendImage(merged, `AP ${apKey}: ${text}`);
+        if (!merged || apKey !== this.drawingOf(merged)) {
+            return;
+        }
+        const configured = configuredFile(merged.entries.get(apKey)?.modecfgjson);
+        if (configured !== undefined && configured !== parsed.file) {
+            this.host.log.debug(`Tag ${parsed.mac}: "Not found" for ${parsed.file}, configured is ${configured}`);
+            return;
+        }
+        if (this.retriggering.has(parsed.mac) || this.sending.has(parsed.mac)) {
+            this.content(parsed.mac).resendAfter = `AP ${apKey}: ${text}`;
+            return;
+        }
+        await this.resendImage(merged, `AP ${apKey}: ${text}`);
+    }
+
+    /**
+     * The conflict rule switched the tag to the content of the AP: a held back result must not be sent any more.
+     *
+     * @param mac - tag MAC
+     */
+    public dropQueued(mac: string): void {
+        const content = this.tags.get(mac);
+        if (content?.queued) {
+            content.queued = undefined;
+            this.host.log.info(`Tag ${mac}: held back result dropped, the AP content is used now`);
+        }
+    }
+
+    /**
+     * Forgets a removed tag.
+     *
+     * @param mac - tag MAC
+     */
+    public forget(mac: string): void {
+        this.tags.delete(mac);
+        this.watcher.forget(mac);
+    }
+
+    /**
+     * The font list of an AP changed: cached fonts of this AP are read again on the next use.
+     *
+     * @param apKey - AP key
+     */
+    public clearFonts(apKey: string): void {
+        for (const key of [...this.fonts.keys()]) {
+            if (key.startsWith(`${apKey}|`)) {
+                this.fonts.delete(key);
+            }
         }
     }
 
@@ -264,13 +313,8 @@ export class ContentService {
             content.lastWakeSeen = record.lastseen;
             await this.resendImage(merged, `tag restarted (wakeup reason 0x${record.wakeupReason.toString(16)})`);
         }
-        const queued = content.queued;
         const current = this.host.registry.get(merged.mac) ?? merged;
-        if (queued && !this.sending.has(merged.mac) && !this.retriggering.has(merged.mac) && !this.blocked(current)) {
-            content.queued = undefined;
-            if (queued.prepared.key !== content.lastKey) {
-                await this.send(current, queued.prepared, true);
-            }
+        if (await this.sendQueued(current)) {
             return;
         }
         await this.checkStuck(current);
@@ -293,14 +337,23 @@ export class ContentService {
             await this.host.setState(`tags.${mac}.content.state`, 'shown', true);
             await this.host.setState(`tags.${mac}.content.lastShown`, this.now(), true);
         }
-        const queued = content.queued;
         const merged = this.host.registry.get(mac);
-        if (queued && merged && !this.blocked(merged)) {
-            content.queued = undefined;
-            if (queued.prepared.key !== content.lastKey) {
-                await this.send(merged, queued.prepared, true);
-            }
+        if (merged) {
+            await this.sendQueued(merged);
         }
+    }
+
+    private async sendQueued(merged: MergedTag): Promise<boolean> {
+        const content = this.content(merged.mac);
+        const queued = content.queued;
+        if (!queued || this.blocked(merged)) {
+            return false;
+        }
+        content.queued = undefined;
+        if (queued.prepared.key !== content.lastKey) {
+            await this.send(merged, queued.prepared, true);
+        }
+        return true;
     }
 
     /**
@@ -385,12 +438,8 @@ export class ContentService {
             }
             if (content.queued) {
                 const merged = this.host.registry.get(mac);
-                if (merged && !this.blocked(merged)) {
-                    const queued = content.queued;
-                    content.queued = undefined;
-                    if (queued.prepared.key !== content.lastKey) {
-                        await this.send(merged, queued.prepared, true);
-                    }
+                if (merged && (await this.sendQueued(merged))) {
+                    continue;
                 } else if (now - content.queued.since > QUEUED_TIMEOUT_MS && !this.watcher.limitReached(mac, now)) {
                     content.queued = undefined;
                     content.state = 'error';
@@ -508,6 +557,9 @@ export class ContentService {
         if (!message.force && content.lastKey === prepared.key) {
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
+        if (message.resend === true) {
+            return this.send(merged, prepared, true, false, true);
+        }
         if (this.blocked(merged)) {
             content.queued = { prepared, since: this.now() };
             await this.host.setState(`tags.${mac}.content.state`, 'waiting', true);
@@ -536,14 +588,15 @@ export class ContentService {
     }
 
     private blocked(merged: MergedTag): boolean {
-        if (this.watcher.inFlight(merged.mac)) {
+        if (this.sending.has(merged.mac) || this.retriggering.has(merged.mac) || this.watcher.inFlight(merged.mac)) {
             return true;
         }
-        const drawing = this.drawingOf(merged);
-        if (drawing && merged.linkAp && drawing !== merged.linkAp) {
-            return (merged.entries.get(drawing)?.pending ?? 0) > 0;
+        const target = this.drawingOf(merged);
+        const record = target ? merged.entries.get(target) : undefined;
+        if (record) {
+            return (record.pending ?? 0) > 0;
         }
-        return Math.max(...[...merged.entries.values()].map(r => r.pending ?? 0)) > 0;
+        return Math.max(0, ...[...merged.entries.values()].map(r => r.pending ?? 0)) > 0;
     }
 
     private lastSeen(merged: MergedTag): number {
@@ -588,12 +641,29 @@ export class ContentService {
         );
         if (decision === 'retrigger') {
             await this.retrigger(merged, drawing, client, own);
+        } else if (decision === 'clear') {
+            await this.clearLeftover(merged, drawing, client);
         } else if (decision === 'limit') {
             const reason = `pending stuck at drawing AP ${drawing}, re-triggered 3 times today`;
             this.host.log.warn(`Tag ${mac}: ${reason}`);
             this.content(mac).state = 'error';
             await this.host.setState(`tags.${mac}.content.state`, 'error', true);
             await this.host.setState(`tags.${mac}.content.lastError`, reason, true);
+        }
+    }
+
+    private async clearLeftover(merged: MergedTag, drawing: string, client: ApClient): Promise<void> {
+        const mac = merged.mac;
+        this.retriggering.add(mac);
+        this.host.log.warn(
+            `Tag ${mac}: AP ${merged.linkAp} reported "xfer complete", but drawing AP ${drawing} still holds an entry (report lost), clearing it (${this.watcher.retriggersToday(mac, this.now())} today)`,
+        );
+        try {
+            await client.tagCmd(mac, 'clear');
+        } catch (error) {
+            this.host.log.warn(`Tag ${mac}: "clear" failed: ${(error as Error).message}`);
+        } finally {
+            this.retriggering.delete(mac);
         }
     }
 
@@ -628,6 +698,11 @@ export class ContentService {
             }
         } finally {
             this.retriggering.delete(mac);
+        }
+        const reason = content.resendAfter;
+        if (reason) {
+            content.resendAfter = undefined;
+            await this.resendImage(this.host.registry.get(mac) ?? merged, reason);
         }
     }
 
@@ -688,7 +763,7 @@ export class ContentService {
         if (content.lastPrepared?.path === 'image' && content.lastPrepared.jpeg) {
             await this.send(merged, content.lastPrepared, true, false, true);
         } else {
-            await this.sendAssigned(mac, { force: true, forceImage: true });
+            await this.sendAssigned(mac, { force: true, forceImage: true, resend: true });
         }
     }
 
@@ -723,13 +798,16 @@ export class ContentService {
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;
         content.awaitingPreview = false;
-        content.sameImageCheckUntil = retrigger ? this.now() + SAME_IMAGE_WINDOW_MS : undefined;
+        content.sameImageCheckUntil = undefined;
         let record: TagRecord | undefined;
         try {
             if (prepared.path === 'image' && prepared.jpeg) {
                 await client.imgUpload(mac, prepared.jpeg);
             } else {
                 await client.jsonUpload(mac, prepared.json);
+            }
+            if (retrigger) {
+                content.sameImageCheckUntil = this.now() + SAME_IMAGE_WINDOW_MS;
             }
             record = await client.getTag(mac).catch(() => undefined);
         } catch (error) {
@@ -751,6 +829,9 @@ export class ContentService {
         content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
         content.lastPrepared = prepared;
         content.lastTarget = target;
+        if (prepared.raster) {
+            await this.writePreview(mac, prepared.raster);
+        }
         content.awaitingPreview = prepared.path === 'image';
         const shown = this.takeCompleted(content);
         content.state = shown ? 'shown' : 'sent';
@@ -793,6 +874,9 @@ export class ContentService {
         this.host.log.info(
             `Tag ${mac}: ${what}${retrigger ? ' as re-trigger' : ''}${resend ? ' as re-send' : ''}, content mode ${record?.contentMode ?? '?'}`,
         );
+        if (content.queued) {
+            await this.sendQueued(this.host.registry.get(mac) ?? current);
+        }
         return {
             ...this.describe(prepared),
             ok: true,
@@ -856,16 +940,16 @@ export class ContentService {
             layout.elements.filter(e => e.type === 'text' || e.type === 'value').map(e => (e as { font: string }).font),
         );
         for (const name of names) {
-            if (!(await this.fontOnAllAps(merged, name))) {
-                continue;
-            }
+            const onAll = await this.fontOnAllAps(merged, name);
             if (name.toLowerCase().endsWith('.ttf')) {
-                const font = target ? await this.font(target, name) : undefined;
+                const font = target && (await this.fontOnAp(target, name)) ? await this.font(target, name) : undefined;
                 if (font) {
-                    fonts[name] = font.metrics;
                     renderFonts[name] = font;
+                    if (onAll) {
+                        fonts[name] = font.metrics;
+                    }
                 }
-            } else {
+            } else if (onAll) {
                 fonts[name] = 'vlw';
             }
         }
@@ -883,10 +967,16 @@ export class ContentService {
             states,
             limits: this.limits(),
             renderFonts,
+            bpp: Number(type?.bpp ?? 0) || undefined,
         });
-        await this.writePreview(merged.mac, raster);
         if (compile.ok && !forceImage) {
             return { path: 'json', key: `json:${compile.json}`, json: compile.json, raster, result: compile };
+        }
+        const missing = [...names].filter(name => !renderFonts[name]);
+        if (missing.length > 0) {
+            throw new Error(
+                `the layout needs the image way, but font(s) ${missing.join(', ')} are not available as TrueType at AP ${target ?? '?'}`,
+            );
         }
         return {
             path: 'image',
@@ -910,6 +1000,14 @@ export class ContentService {
         } catch (error) {
             this.host.log.debug(`Tag ${mac}: own preview not stored: ${(error as Error).message}`);
         }
+    }
+
+    private async fontOnAp(apKey: string, name: string): Promise<boolean> {
+        const state = await this.host.getStateAsync(`aps.${apKey}.info.fonts`);
+        if (typeof state?.val !== 'string') {
+            return false;
+        }
+        return (JSON.parse(state.val) as { name: string }[]).some(entry => entry.name === name);
     }
 
     private async fontOnAllAps(merged: MergedTag, name: string): Promise<boolean> {
@@ -1004,6 +1102,18 @@ export class ContentService {
             this.tags.set(mac, content);
         }
         return content;
+    }
+}
+
+function configuredFile(modecfgjson: string | undefined): string | undefined {
+    if (!modecfgjson) {
+        return undefined;
+    }
+    try {
+        const file = (JSON.parse(modecfgjson) as { filename?: unknown }).filename;
+        return typeof file === 'string' ? (file.startsWith('/') ? file : `/${file}`) : undefined;
+    } catch {
+        return undefined;
     }
 }
 

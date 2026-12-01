@@ -250,11 +250,14 @@ class Openepaperlink extends utils.Adapter {
         }
         try {
             const fonts = await client.listFiles('/fonts');
-            await this.setStateChangedAsync(
-                `aps.${key}.info.fonts`,
-                JSON.stringify(fonts.filter(f => f.type === 'file').map(f => ({ name: f.name, size: f.size }))),
-                true,
+            const list = JSON.stringify(
+                fonts.filter(f => f.type === 'file').map(f => ({ name: f.name, size: f.size })),
             );
+            const previous = await this.getStateAsync(`aps.${key}.info.fonts`);
+            if (previous?.val !== list) {
+                this.content.clearFonts(key);
+            }
+            await this.setStateChangedAsync(`aps.${key}.info.fonts`, list, true);
         } catch (error) {
             this.log.debug(`AP ${key}: font list not readable: ${(error as Error).message}`);
         }
@@ -341,6 +344,7 @@ class Openepaperlink extends utils.Adapter {
         }
         const source = await this.getStateAsync(`tags.${merged.mac}.content.source`);
         if (source?.val === 'layout') {
+            this.content.dropQueued(merged.mac);
             await this.setState(`tags.${merged.mac}.content.source`, 'ap', true);
             this.log.warn(
                 `Tag ${merged.mac}: content mode changed to ${mode} on the AP, switching content source to "ap" (no further sends)`,
@@ -1086,6 +1090,7 @@ class Openepaperlink extends utils.Adapter {
      */
     public forgetTag(mac: string): void {
         this.createdTags.delete(mac);
+        this.content.forget(mac);
     }
 
     /** Names of the content modes from the AP web interface. */

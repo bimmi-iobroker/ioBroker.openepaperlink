@@ -32,9 +32,14 @@ async function main(): Promise<void> {
         }
         ap.apConfig.stopsleep = 0;
         ap.apConfig.maxsleep = 10;
-        const font = path.join(__dirname, '..', '..', 'fonts', 'barlow', 'Barlow-Regular.ttf');
-        if (fs.existsSync(font)) {
-            ap.files.set('/fonts/Barlow-Regular.ttf', fs.readFileSync(font));
+        const fonts: [string, string][] = [
+            ['/fonts/Barlow-Regular.ttf', path.join(__dirname, '..', '..', 'fonts', 'barlow', 'Barlow-Regular.ttf')],
+            ['/fonts/Signika-SB.ttf', path.join(__dirname, '..', 'fixtures', 'fonts', 'signika', 'Signika-SB.ttf')],
+        ];
+        for (const [name, file] of fonts) {
+            if (fs.existsSync(file)) {
+                ap.files.set(name, fs.readFileSync(file));
+            }
         }
         ap.previews.set(
             TEST_TAG,

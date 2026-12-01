@@ -9,12 +9,12 @@ describe('StuckPendingWatcher', () => {
     it('does nothing in the normal flow (fetched by the connecting AP)', () => {
         const watcher = new StuckPendingWatcher();
         watcher.onNewImage(MAC, T0);
-        watcher.onFetched(MAC);
-        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(T0 + 600_000) }, T0 + 700_000)).to.equal(
+        watcher.onFetched(MAC, T0 + 200);
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(T0 + 600_000) }, T0 + 610_000)).to.equal(
             'none',
         );
         expect(watcher.inFlight(MAC)).to.equal(true);
-        watcher.onTransferComplete(MAC, T0 + 600_000);
+        watcher.onTransferComplete(MAC, T0 + 600_000, true);
         expect(watcher.evaluate(MAC, { drawingPending: 0, lastseen: sec(T0 + 600_000) }, T0 + 700_000)).to.equal(
             'none',
         );
@@ -47,12 +47,56 @@ describe('StuckPendingWatcher', () => {
         );
     });
 
-    it('watches a remainder left after "xfer complete"', () => {
+    it('only clears when the report of the connecting AP did not reach the drawing AP', () => {
         const watcher = new StuckPendingWatcher();
         watcher.onNewImage(MAC, T0);
-        watcher.onFetched(MAC);
-        watcher.onTransferComplete(MAC, T0 + 100_000);
-        const checkIn = T0 + 700_000;
+        watcher.onFetched(MAC, T0 + 200);
+        const done = T0 + 300_000;
+        watcher.onTransferComplete(MAC, done, true);
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(done) }, done + 30_000)).to.equal('none');
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(done) }, done + 61_000)).to.equal('clear');
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(done) }, done + 120_000)).to.equal('none');
+    });
+
+    it('treats a remainder after a report of the drawing AP like a lost notification', () => {
+        const watcher = new StuckPendingWatcher();
+        watcher.onTransferComplete(MAC, T0, false);
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(T0) }, T0 + 61_000)).to.equal('none');
+        const checkIn = T0 + 600_000;
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(checkIn) }, checkIn + 61_000)).to.equal(
+            'retrigger',
+        );
+    });
+
+    it('ends a fetch without "xfer complete" after a check-in plus tolerance', () => {
+        const watcher = new StuckPendingWatcher();
+        watcher.onNewImage(MAC, T0);
+        watcher.onFetched(MAC, T0 + 200);
+        const checkIn = T0 + 600_000;
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(checkIn) }, checkIn + 30_000)).to.equal('none');
+        expect(watcher.inFlight(MAC)).to.equal(true);
+        expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(checkIn) }, checkIn + 61_000)).to.equal(
+            'retrigger',
+        );
+        expect(watcher.inFlight(MAC)).to.equal(false);
+    });
+
+    it('keeps a fetch message that arrived just before "new image" (two WebSockets)', () => {
+        const watcher = new StuckPendingWatcher();
+        watcher.onFetched(MAC, T0);
+        watcher.onNewImage(MAC, T0 + 150);
+        expect(watcher.inFlight(MAC)).to.equal(true);
+        watcher.onNewImage(MAC, T0 + 60_000);
+        expect(watcher.inFlight(MAC)).to.equal(false);
+    });
+
+    it('starts again after "xfer timeout"', () => {
+        const watcher = new StuckPendingWatcher();
+        watcher.onNewImage(MAC, T0);
+        watcher.onFetched(MAC, T0 + 200);
+        watcher.onTransferTimeout(MAC, T0 + 500_000);
+        expect(watcher.inFlight(MAC)).to.equal(false);
+        const checkIn = T0 + 600_000;
         expect(watcher.evaluate(MAC, { drawingPending: 1, lastseen: sec(checkIn) }, checkIn + 61_000)).to.equal(
             'retrigger',
         );
