@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Layout, RenderSetup, RgbImageLike } from '../../../packages/render/src/index';
+import { ParamError, type Layout, type RenderSetup, type RgbImageLike } from '../../../packages/render/src/index';
 import type { PreviewResult } from '../content/content-service';
 import { packageRoot } from '../content/render-input';
+import type { SymbolCatalog } from '../content/template';
 import type { MergedTag, TagRegistry } from '../tags/tag-registry';
 import { checkLayout } from './layout-api';
 
@@ -13,6 +14,32 @@ export const SYMBOL_FONTS: Record<string, string> = {
     'oepl-mdi.ttf': 'fonts/mdi/symbols.json',
     'weathericons.ttf': 'fonts/weathericons/symbols.json',
 };
+
+let symbolCatalog: Promise<SymbolCatalog> | undefined;
+
+/**
+ * Symbol name lists of the shipped symbol fonts (code point by font file and name), read once; a list that cannot be
+ * read is empty.
+ */
+export function loadSymbolCatalog(): Promise<SymbolCatalog> {
+    if (!symbolCatalog) {
+        symbolCatalog = (async () => {
+            const result: SymbolCatalog = {};
+            for (const [font, file] of Object.entries(SYMBOL_FONTS)) {
+                try {
+                    result[font] = JSON.parse(await readFile(join(packageRoot(), file), 'utf8')) as Record<
+                        string,
+                        number
+                    >;
+                } catch {
+                    result[font] = {};
+                }
+            }
+            return result;
+        })();
+    }
+    return symbolCatalog;
+}
 
 /** Adapter functions the editor commands use. */
 export interface EditorHost {
@@ -40,8 +67,6 @@ export interface EditorHost {
  * files exactly as the renderer uses them, and the symbol name lists.
  */
 export class EditorApi {
-    private symbols?: Promise<Record<string, Record<string, number>>>;
-
     /**
      * @param host - the adapter
      */
@@ -109,6 +134,14 @@ export class EditorApi {
                 indices: raster ? Buffer.from(raster.indices).toString('base64') : undefined,
             };
         } catch (error) {
+            if (error instanceof ParamError) {
+                return {
+                    ok: false,
+                    code: 'params',
+                    error: `parameters not usable: ${error.message}`,
+                    problems: error.problems,
+                };
+            }
             return { ok: false, error: (error as Error).message };
         }
     }
@@ -159,23 +192,7 @@ export class EditorApi {
         return { ok: true, name, source: file.source, data: Buffer.from(file.data).toString('base64') };
     }
 
-    private loadSymbols(): Promise<Record<string, Record<string, number>>> {
-        if (!this.symbols) {
-            this.symbols = (async () => {
-                const result: Record<string, Record<string, number>> = {};
-                for (const [font, file] of Object.entries(SYMBOL_FONTS)) {
-                    try {
-                        result[font] = JSON.parse(await readFile(join(packageRoot(), file), 'utf8')) as Record<
-                            string,
-                            number
-                        >;
-                    } catch {
-                        result[font] = {};
-                    }
-                }
-                return result;
-            })();
-        }
-        return this.symbols;
+    private loadSymbols(): Promise<SymbolCatalog> {
+        return loadSymbolCatalog();
     }
 }

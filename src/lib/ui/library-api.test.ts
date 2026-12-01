@@ -1,0 +1,262 @@
+import { expect } from 'chai';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import type { Rgb } from '../../../packages/render/src/colors';
+import { compileLayout } from '../../../packages/render/src/compiler';
+import { EXPORT_FORMAT, exportLayout } from '../../../packages/render/src/exchange';
+import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
+import { instantiate } from '../../../packages/render/src/params';
+import { readFontMetrics } from '../../../packages/render/src/ttf';
+import { checkLayout } from './layout-api';
+import {
+    FALLBACK_FONT,
+    handleLibraryMessage,
+    LIBRARY_FONT,
+    libraryFont,
+    PREFERRED_FONT,
+    replaceLibraryFont,
+    type LibraryHost,
+    type LibraryIndexEntry,
+    type LibraryItem,
+} from './library-api';
+
+const ROOT = path.join(__dirname, '..', '..', '..');
+const LIBRARY = path.join(ROOT, 'lib', 'library');
+const DIR = 'openepaperlink.0.layouts';
+const INDEX = JSON.parse(fs.readFileSync(path.join(LIBRARY, 'index.json'), 'utf8')) as LibraryIndexEntry[];
+const SIGNIKA = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'signika', 'Signika-SB.ttf')));
+const BARLOW = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'barlow', 'Barlow-SemiBold.ttf')));
+const BWR: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
+
+function fakeHost(): LibraryHost & { files: Map<string, string> } {
+    const files = new Map<string, string>();
+    return {
+        namespace: 'openepaperlink.0',
+        files,
+        readFileAsync: (adapter, file) => {
+            const content = files.get(`${adapter}/${file}`);
+            return content === undefined ? Promise.reject(new Error('Not exists')) : Promise.resolve({ file: content });
+        },
+        writeFileAsync: (adapter, file, data) => {
+            files.set(`${adapter}/${file}`, data.toString());
+            return Promise.resolve();
+        },
+    };
+}
+
+function template(entry: LibraryIndexEntry): Layout {
+    return JSON.parse(fs.readFileSync(path.join(LIBRARY, entry.file), 'utf8')) as Layout;
+}
+
+function stored(host: { files: Map<string, string> }, id: string): Layout {
+    return JSON.parse(host.files.get(`${DIR}/${id}.json`) ?? 'null') as Layout;
+}
+
+function strings(value: unknown, key = '', found: [string, string][] = []): [string, string][] {
+    if (typeof value === 'string') {
+        found.push([key, value]);
+    } else if (Array.isArray(value)) {
+        value.forEach(item => strings(item, key, found));
+    } else if (value && typeof value === 'object') {
+        for (const [name, item] of Object.entries(value)) {
+            strings(item, name, found);
+        }
+    }
+    return found;
+}
+
+describe('template library files', () => {
+    it('has 7 kinds in 296x128 and 384x168 with unique ids and translation keys', () => {
+        expect(INDEX).to.have.length(14);
+        expect(new Set(INDEX.map(item => item.id)).size).to.equal(14);
+        expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(
+            new Set(['date', 'valueTrend', 'field2', 'field4', 'level', 'chart', 'notice']),
+        );
+        for (const kind of new Set(INDEX.map(item => item.kind))) {
+            const sizes = INDEX.filter(item => item.kind === kind).map(item => `${item.size.w}x${item.size.h}`);
+            expect(sizes, kind).to.deep.equal(['296x128', '384x168']);
+        }
+        for (const entry of INDEX) {
+            expect(entry.nameKey).to.match(/^library_[a-z0-9_]+$/);
+            expect(entry.name).to.match(/^[A-Z][A-Za-z0-9 ]+$/);
+            expect(template(entry).id).to.equal(entry.id);
+            expect(template(entry).size).to.deep.equal(entry.size);
+        }
+    });
+
+    it('binds states only through parameters without default and uses the placeholder font', () => {
+        for (const entry of INDEX) {
+            const layout = template(entry);
+            const required = new Set((layout.params ?? []).filter(p => p.default === undefined).map(p => p.key));
+            for (const def of layout.params ?? []) {
+                if (def.type === 'state') {
+                    expect(def, entry.id).not.to.have.property('default');
+                }
+            }
+            const found = strings(layout.elements);
+            const states = found.filter(([key]) => key === 'state');
+            expect(states.length > 0, entry.id).to.equal(entry.kind !== 'notice');
+            for (const [, state] of states) {
+                const match = /^\{\{param\.([a-zA-Z0-9_]+)\}\}$/.exec(state);
+                expect(match, `${entry.id}: ${state}`).not.to.equal(null);
+                expect(required.has(match![1]), `${entry.id}: ${state}`).to.equal(true);
+            }
+            for (const [, font] of found.filter(([key]) => key === 'font')) {
+                expect(font, entry.id).to.equal(LIBRARY_FONT);
+            }
+            expect(JSON.stringify(exportLayout(layout).layout), entry.id).to.equal(
+                JSON.stringify(exportLayout(exportLayout(layout).layout).layout),
+            );
+        }
+    });
+
+    it('passes the layout check', () => {
+        for (const entry of INDEX) {
+            expect(checkLayout(template(entry)), entry.id).to.deep.equal([]);
+        }
+    });
+
+    it('compiles every non-chart template with invented values in both fonts without red elements', () => {
+        const overLimit: string[] = [];
+        for (const entry of INDEX.filter(item => item.kind !== 'chart')) {
+            for (const font of [FALLBACK_FONT, PREFERRED_FONT]) {
+                const layout = replaceLibraryFont(template(entry), font);
+                const bindings: Record<string, string> = {};
+                const states: Record<string, StateSnapshot> = {};
+                for (const def of layout.params ?? []) {
+                    if (def.type === 'state') {
+                        bindings[def.key] = `0_userdata.0.example.${def.key}`;
+                        states[bindings[def.key]] = { val: Number(layout.testValues?.[`param.${def.key}`] ?? 1) };
+                    }
+                }
+                const result = compileLayout(instantiate(layout, bindings), {
+                    width: entry.size.w,
+                    height: entry.size.h,
+                    palette: BWR,
+                    fonts: { [FALLBACK_FONT]: SIGNIKA, [PREFERRED_FONT]: BARLOW },
+                    states,
+                });
+                for (const report of result.reports) {
+                    expect(report.level, `${entry.id} ${font}: ${report.reasons.join(', ')}`).not.to.equal('red');
+                }
+                for (const reason of result.reasons) {
+                    expect(reason, `${entry.id} ${font}`).to.match(/^estimated render time/);
+                    overLimit.push(entry.id);
+                }
+            }
+        }
+        expect([...new Set(overLimit)]).to.deep.equal(['field4-296x128', 'field4-384x168']);
+    });
+});
+
+describe('library commands', () => {
+    it('picks Barlow only when it is on all APs and approved', () => {
+        expect(libraryFont(['Barlow-SemiBold.ttf', 'Signika-SB.ttf'], true)).to.equal('Barlow-SemiBold.ttf');
+        expect(libraryFont(['Barlow-SemiBold.ttf'], false)).to.equal('Signika-SB.ttf');
+        expect(libraryFont(['Signika-SB.ttf'], true)).to.equal('Signika-SB.ttf');
+    });
+
+    it('lists the library with parameters', async () => {
+        const answer = await handleLibraryMessage('getLibrary', {}, fakeHost());
+        expect(answer?.ok).to.equal(true);
+        const items = answer?.items as LibraryItem[];
+        expect(items).to.have.length(14);
+        const trend = items.find(item => item.id === 'value-trend-296x128');
+        expect(trend).to.include({ name: 'Value with trend', nameKey: 'library_value_trend', kind: 'valueTrend' });
+        expect(trend?.size).to.deep.equal({ w: 296, h: 128 });
+        expect(trend?.params).to.deep.include({ key: 'value', type: 'state' });
+    });
+
+    it('copies a template as new layout with the resolved font and never overwrites', async () => {
+        const host = fakeHost();
+        const message = { libraryId: 'field2-296x128', fontsOnAllAps: [PREFERRED_FONT], barlowApproved: true };
+        const first = await handleLibraryMessage('copyFromLibrary', message, host);
+        expect(first).to.deep.include({ ok: true, id: 'field2-296x128', font: PREFERRED_FONT });
+        const layout = stored(host, 'field2-296x128');
+        expect(layout.version).to.equal(1);
+        expect(layout.name).to.equal('Two fields 296x128');
+        expect(JSON.stringify(layout)).not.to.contain(LIBRARY_FONT);
+        expect(JSON.stringify(layout)).to.contain(PREFERRED_FONT);
+
+        const second = await handleLibraryMessage('copyFromLibrary', { ...message, barlowApproved: false }, host);
+        expect(second).to.deep.include({ ok: true, id: 'field2-296x128-2', font: FALLBACK_FONT });
+        expect(JSON.stringify(stored(host, 'field2-296x128-2'))).to.contain(FALLBACK_FONT);
+        expect(stored(host, 'field2-296x128').version).to.equal(1);
+
+        const named = await handleLibraryMessage(
+            'copyFromLibrary',
+            { libraryId: 'notice-384x168', id: 'hall', name: 'Hall', fontsOnAllAps: [], barlowApproved: true },
+            host,
+        );
+        expect(named).to.deep.include({ ok: true, id: 'hall', font: FALLBACK_FONT });
+        expect(stored(host, 'hall').name).to.equal('Hall');
+        const taken = await handleLibraryMessage('copyFromLibrary', { libraryId: 'notice-384x168', id: 'hall' }, host);
+        expect(taken).to.deep.include({ ok: false, code: 'exists' });
+        expect(await handleLibraryMessage('copyFromLibrary', { libraryId: 'nope' }, host)).to.deep.include({
+            ok: false,
+            code: 'notFound',
+        });
+        expect(
+            await handleLibraryMessage('copyFromLibrary', { libraryId: 'notice-384x168', id: 'Bad Id' }, host),
+        ).to.deep.include({ ok: false, code: 'invalid' });
+    });
+
+    it('exports a stored layout with its bindings', async () => {
+        const host = fakeHost();
+        const layout: Layout = {
+            schema: 1,
+            id: 'kitchen',
+            version: 4,
+            elements: [
+                {
+                    id: 'temp',
+                    type: 'value',
+                    x: 0,
+                    y: 0,
+                    font: FALLBACK_FONT,
+                    size: 20,
+                    source: { state: '0_userdata.0.example.temperature' },
+                },
+            ],
+        };
+        host.files.set(`${DIR}/kitchen.json`, JSON.stringify(layout));
+        const answer = await handleLibraryMessage('exportLayout', { id: 'kitchen' }, host);
+        expect(answer).to.deep.include({ ok: true, filename: 'kitchen.layout.json' });
+        expect(answer?.bindings).to.deep.equal({ temp: '0_userdata.0.example.temperature' });
+        expect(answer?.file).to.deep.equal(exportLayout(layout));
+        expect(JSON.stringify(answer?.file)).not.to.contain('0_userdata');
+        expect(await handleLibraryMessage('exportLayout', { id: 'missing' }, host)).to.deep.include({
+            ok: false,
+            code: 'notFound',
+        });
+    });
+
+    it('imports a file as new layout, renames on a collision and rejects invalid files', async () => {
+        const host = fakeHost();
+        const file = {
+            format: EXPORT_FORMAT,
+            schema: 1,
+            layout: { schema: 1, id: 'shared', elements: [{ type: 'box', x: 0, y: 0, w: 5, h: 5 }] },
+        };
+        expect(await handleLibraryMessage('importLayout', { file }, host)).to.deep.equal({
+            ok: true,
+            id: 'shared',
+            renamed: false,
+        });
+        expect(await handleLibraryMessage('importLayout', { file: JSON.stringify(file) }, host)).to.deep.equal({
+            ok: true,
+            id: 'shared-2',
+            renamed: true,
+        });
+        expect(await handleLibraryMessage('importLayout', { file }, host)).to.deep.include({ id: 'shared-3' });
+        expect(stored(host, 'shared-2').id).to.equal('shared-2');
+        expect(stored(host, 'shared').version).to.equal(1);
+        const bad = await handleLibraryMessage('importLayout', { file: { format: 'x' } }, host);
+        expect(bad).to.deep.include({ ok: false, code: 'invalid' });
+        expect(host.files.size).to.equal(3);
+    });
+
+    it('ignores other commands', async () => {
+        expect(await handleLibraryMessage('saveLayout', {}, fakeHost())).to.equal(undefined);
+    });
+});

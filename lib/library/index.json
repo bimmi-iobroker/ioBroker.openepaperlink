@@ -1,0 +1,156 @@
+[
+    {
+        "id": "date-296x128",
+        "name": "Date",
+        "nameKey": "library_date",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "date",
+        "file": "date-296x128.json"
+    },
+    {
+        "id": "date-384x168",
+        "name": "Date",
+        "nameKey": "library_date",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "date",
+        "file": "date-384x168.json"
+    },
+    {
+        "id": "value-trend-296x128",
+        "name": "Value with trend",
+        "nameKey": "library_value_trend",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "valueTrend",
+        "file": "value-trend-296x128.json"
+    },
+    {
+        "id": "value-trend-384x168",
+        "name": "Value with trend",
+        "nameKey": "library_value_trend",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "valueTrend",
+        "file": "value-trend-384x168.json"
+    },
+    {
+        "id": "field2-296x128",
+        "name": "Two fields",
+        "nameKey": "library_field2",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "field2",
+        "file": "field2-296x128.json"
+    },
+    {
+        "id": "field2-384x168",
+        "name": "Two fields",
+        "nameKey": "library_field2",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "field2",
+        "file": "field2-384x168.json"
+    },
+    {
+        "id": "field4-296x128",
+        "name": "Four fields",
+        "nameKey": "library_field4",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "field4",
+        "file": "field4-296x128.json"
+    },
+    {
+        "id": "field4-384x168",
+        "name": "Four fields",
+        "nameKey": "library_field4",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "field4",
+        "file": "field4-384x168.json"
+    },
+    {
+        "id": "level-296x128",
+        "name": "Fill level",
+        "nameKey": "library_level",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "level",
+        "file": "level-296x128.json"
+    },
+    {
+        "id": "level-384x168",
+        "name": "Fill level",
+        "nameKey": "library_level",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "level",
+        "file": "level-384x168.json"
+    },
+    {
+        "id": "chart-296x128",
+        "name": "Chart",
+        "nameKey": "library_chart",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "chart",
+        "file": "chart-296x128.json"
+    },
+    {
+        "id": "chart-384x168",
+        "name": "Chart",
+        "nameKey": "library_chart",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "chart",
+        "file": "chart-384x168.json"
+    },
+    {
+        "id": "notice-296x128",
+        "name": "Notice",
+        "nameKey": "library_notice",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "notice",
+        "file": "notice-296x128.json"
+    },
+    {
+        "id": "notice-384x168",
+        "name": "Notice",
+        "nameKey": "library_notice",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "notice",
+        "file": "notice-384x168.json"
+    }
+]

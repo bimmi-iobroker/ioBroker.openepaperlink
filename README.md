@@ -32,6 +32,20 @@ The specification (German) is in [docs/spec](docs/spec/README.md).
   point. The adapter detects this after the next check-in of the tag and re-triggers it (`clear` plus `refresh` or the
   newest content), at most once per check-in and three times per tag and day. The option can be switched off.
 
+### Triggers, charts and templates
+
+- Per tag trigger in `content.trigger`: on change of the states used by the layout, in an interval or by cron, or only by
+  command. Battery protection for automatic sends: collect pause (default 10 s), minimum interval (default `maxsleep` of
+  the drawing access point, settings may only make it longer), same result is not sent again (also after a restart),
+  quiet time per tag (caught up afterwards), daily limit, no send while a transfer is pending. Time values alone do not
+  cause a send unless chosen.
+- `chart` element: history of one or two states from `history`, `influxdb` or `sql` (average, min/max or last value per
+  pixel column), drawn as lines in the JSON way. `trend` can compare with the value some minutes ago from the history.
+- Layouts with parameters (`{{param.key}}` in texts and state ids) work as templates; a tag stores the template and its
+  values. A library of templates ships with the adapter (date, value with trend, 2 and 4 fields, fill level, chart, notice
+  for 296x128 and 384x168). Export and import as JSON file; state ids become parameters without default, so the file holds
+  no private paths.
+
 Not related to the archived package `iobroker.open-epaper-link`.
 
 ## Changelog
@@ -43,6 +57,7 @@ Not related to the archived package `iobroker.open-epaper-link`.
 ### **WORK IN PROGRESS**
 * (bimmi) initial version
 * (bimmi) image way with own renderer, self test against the access point preview, re-trigger of stuck transfers
+* (bimmi) triggers with battery protection, history charts, trend from history, templates, library, export and import
 
 ## License
 MIT License

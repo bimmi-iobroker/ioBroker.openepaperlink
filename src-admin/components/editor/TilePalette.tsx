@@ -34,7 +34,7 @@ export function tileLabel(ctx: UiContext, kind: TileKind): string {
         case 'level':
             return ctx.t('Fill level');
         case 'chart':
-            return ctx.t('Chart (stage 5)');
+            return ctx.t('Chart');
     }
 }
 
@@ -67,6 +67,8 @@ export function typeLabel(ctx: UiContext, type: string): string {
             return ctx.t('Fill level');
         case 'image':
             return ctx.t('Image');
+        case 'chart':
+            return ctx.t('Chart');
         case 'group':
             return ctx.t('Group');
         default:

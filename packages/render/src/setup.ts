@@ -1,7 +1,7 @@
 import type { Rgb } from './colors';
 import type { CompileLimits, TrendMemory } from './compiler';
 import type { RenderFont } from './font';
-import type { Layout, StateSnapshot } from './model';
+import type { ChartPoint, Layout, StateSnapshot } from './model';
 import type { RgbImageLike } from './raster';
 import { renderLayout, type RenderResult } from './render';
 
@@ -29,6 +29,12 @@ export interface RenderInput {
     states?: Record<string, StateSnapshot | undefined>;
     forceImage?: boolean;
     images?: Record<string, RgbImageLike>;
+    /** History points of `chart` elements by element id, one list per series. */
+    series?: Record<string, ChartPoint[][]>;
+    /** Values before the window of `trend` elements with mode `history`, by element id. */
+    historyValues?: Record<string, number | null>;
+    /** End of the chart time ranges in ms. */
+    now?: number;
 }
 
 /**
@@ -62,5 +68,8 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
         sharpTextBelowPx: setup.sharpTextBelowPx,
         previous: setup.previous,
         images: input.images,
+        series: input.series,
+        historyValues: input.historyValues,
+        now: input.now,
     });
 }

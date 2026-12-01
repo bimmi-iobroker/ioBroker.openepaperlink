@@ -1,0 +1,186 @@
+import { expect } from 'chai';
+import { ParamError } from '../../../packages/render/src/params';
+import { BARLOW_JSON_APPROVED } from './font-policy';
+import { UiApi, type UiHost } from './ui-api';
+
+const MAC = '0000AA000000000E';
+
+function fakeHost(): { host: UiHost; states: Map<string, ioBroker.StateValue>; sends: string[] } {
+    const states = new Map<string, ioBroker.StateValue>();
+    const sends: string[] = [];
+    const host = {
+        namespace: 'openepaperlink.0',
+        registry: { get: (mac: string) => (mac === MAC ? { mac, isApDisplay: false } : undefined) },
+        content: {
+            sendAssigned: (mac: string) => {
+                sends.push(mac);
+                return Promise.resolve({ ok: true });
+            },
+        },
+        setState: (id: string, value: ioBroker.StateValue) => {
+            states.set(id, value);
+        },
+    } as unknown as UiHost;
+    return { host, states, sends };
+}
+
+describe('UI API: assignment and trigger', () => {
+    it('setAssignment stores a checked and normalized trigger (object or JSON text) without sending', async () => {
+        const { host, states, sends } = fakeHost();
+        const api = new UiApi(host);
+        const answer = await api.handle('setAssignment', {
+            mac: MAC,
+            layout: 'main',
+            trigger: { mode: 'change', debounceSec: 5, timeOnly: false },
+        });
+        expect(answer?.ok, answer?.error).to.equal(true);
+        expect(states.get(`tags.${MAC}.content.trigger`)).to.equal('{"mode":"change","debounceSec":5}');
+        expect(states.get(`tags.${MAC}.content.layout`)).to.equal('main');
+        await api.handle('setAssignment', { mac: MAC, trigger: '{"mode":"interval","cron":"0 * * * *"}' });
+        expect(states.get(`tags.${MAC}.content.trigger`)).to.equal('{"mode":"interval","cron":"0 * * * *"}');
+        expect(sends).to.deep.equal([]);
+    });
+
+    it('rejects an invalid trigger and then writes nothing', async () => {
+        const { host, states } = fakeHost();
+        const answer = await new UiApi(host).handle('setAssignment', {
+            mac: MAC,
+            layout: 'main',
+            trigger: { mode: 'interval' },
+        });
+        expect(answer).to.include({ ok: false, code: 'invalid' });
+        expect(answer?.error).to.include('trigger');
+        expect(states.size).to.equal(0);
+    });
+
+    it('setLayout takes a layout object or id, parameters and trigger, and does not send', async () => {
+        const { host, states, sends } = fakeHost();
+        const api = new UiApi(host);
+        const layout = { schema: 1, elements: [] };
+        const answer = await api.handle('setLayout', {
+            mac: MAC.toLowerCase(),
+            layout,
+            params: { room: 'Kitchen' },
+            trigger: { mode: 'command' },
+        });
+        expect(answer?.ok, answer?.error).to.equal(true);
+        expect(JSON.parse(String(states.get(`tags.${MAC}.content.layout`)))).to.deep.equal(layout);
+        expect(states.get(`tags.${MAC}.content.params`)).to.equal('{"room":"Kitchen"}');
+        expect(states.get(`tags.${MAC}.content.trigger`)).to.equal('{"mode":"command"}');
+        expect((await api.handle('setLayout', { mac: MAC, layout: { elements: 'x' } }))?.ok).to.equal(false);
+        const invalid = await api.handle('setLayout', {
+            mac: MAC,
+            layout: { schema: 1, elements: [{ type: 'rocket', x: 0, y: 0 }] },
+        });
+        expect(invalid).to.include({ ok: false, code: 'invalid' });
+        expect(invalid?.error).to.include('unknown type');
+        const badSize = await api.handle('setLayout', { mac: MAC, layout: { schema: 2, elements: [] } });
+        expect(badSize).to.include({ ok: false, code: 'invalid' });
+        expect(JSON.parse(String(states.get(`tags.${MAC}.content.layout`)))).to.deep.equal(layout);
+        expect((await api.handle('setLayout', { mac: 'FFFF', layout: 'main' }))?.code).to.equal('unknown');
+        expect(sends).to.deep.equal([]);
+    });
+});
+
+describe('UI API: library, export/import and chart data', () => {
+    function libraryHost(): {
+        host: UiHost;
+        files: Map<string, string>;
+        chartCalls: unknown[];
+    } {
+        const files = new Map<string, string>();
+        const chartCalls: unknown[] = [];
+        const host = {
+            namespace: 'openepaperlink.0',
+            readFileAsync: (adapter: string, file: string) => {
+                const content = files.get(`${adapter}/${file}`);
+                return content === undefined
+                    ? Promise.reject(new Error('Not exists'))
+                    : Promise.resolve({ file: content });
+            },
+            writeFileAsync: (adapter: string, file: string, data: string | Buffer) => {
+                files.set(`${adapter}/${file}`, data.toString());
+                return Promise.resolve();
+            },
+            fontsOnAllAps: () => Promise.resolve(['Barlow-SemiBold.ttf', 'Signika-SB.ttf']),
+            content: {
+                chartData: (input: { layout: unknown; params?: Record<string, unknown> }) => {
+                    chartCalls.push(input);
+                    if ((input.params as { fail?: boolean } | undefined)?.fail) {
+                        return Promise.reject(new ParamError([{ key: 'src', reason: 'missing' }]));
+                    }
+                    return Promise.resolve({
+                        now: 5,
+                        series: { c: [[{ ts: 1, val: 2 }]] },
+                        historyValues: { t: null },
+                        errors: { x: 'timeout' },
+                    });
+                },
+            },
+        } as unknown as UiHost;
+        return { host, files, chartCalls };
+    }
+
+    it('getLibrary lists the shipped templates', async () => {
+        const { host } = libraryHost();
+        const answer = await new UiApi(host).handle('getLibrary', {});
+        expect(answer?.ok, answer?.error).to.equal(true);
+        expect((answer?.items as unknown[]).length).to.be.greaterThan(10);
+    });
+
+    it('copyFromLibrary takes the fonts of all APs from the adapter and Barlow only when approved', async () => {
+        const { host, files } = libraryHost();
+        const answer = await new UiApi(host).handle('copyFromLibrary', {
+            libraryId: 'date-296x128',
+            fontsOnAllAps: [],
+            barlowApproved: true,
+        });
+        expect(answer?.ok, answer?.error).to.equal(true);
+        expect(answer?.font).to.equal(BARLOW_JSON_APPROVED ? 'Barlow-SemiBold.ttf' : 'Signika-SB.ttf');
+        expect(files.has(`openepaperlink.0.layouts/${String(answer?.id)}.json`)).to.equal(true);
+    });
+
+    it('exportLayout and importLayout go through the library commands', async () => {
+        const { host } = libraryHost();
+        const api = new UiApi(host);
+        const copied = await api.handle('copyFromLibrary', { libraryId: 'date-296x128', id: 'own' });
+        expect(copied?.ok, copied?.error).to.equal(true);
+        const exported = await api.handle('exportLayout', { id: 'own' });
+        expect(exported?.ok, exported?.error).to.equal(true);
+        const imported = await api.handle('importLayout', { file: exported?.file });
+        expect(imported).to.include({ ok: true, renamed: true });
+    });
+
+    it('getChartData answers the history data of the content service', async () => {
+        const { host, chartCalls } = libraryHost();
+        const api = new UiApi(host);
+        const answer = await api.handle('getChartData', { layout: 'main', params: { src: 'a.b' } });
+        expect(answer).to.deep.equal({
+            ok: true,
+            now: 5,
+            series: { c: [[{ ts: 1, val: 2 }]] },
+            historyValues: { t: null },
+            errors: { x: 'timeout' },
+        });
+        expect(chartCalls).to.deep.equal([{ layout: 'main', params: { src: 'a.b' } }]);
+        await api.handle('getChartData', { layout: { schema: 1, elements: [] } });
+        expect(chartCalls[1]).to.deep.equal({ layout: { schema: 1, elements: [] }, params: undefined });
+    });
+
+    it('getChartData reports parameter errors and a missing layout', async () => {
+        const { host } = libraryHost();
+        const api = new UiApi(host);
+        const failed = await api.handle('getChartData', { layout: 'main', params: { fail: true } });
+        expect(failed).to.include({ ok: false, code: 'params' });
+        expect(failed?.problems).to.deep.equal([{ key: 'src', reason: 'missing' }]);
+        expect(await api.handle('getChartData', {})).to.include({ ok: false, code: 'invalid' });
+        expect(await api.handle('getChartData', { layout: 'x', params: 'y' })).to.include({
+            ok: false,
+            code: 'invalid',
+        });
+        for (const id of ['../secret', 'Main', 'a/b', 'x'.repeat(41)]) {
+            expect(await api.handle('getChartData', { layout: id }), id).to.include({ ok: false, code: 'invalid' });
+        }
+        expect((await api.handle('getChartData', { layout: '{"schema":1,"elements":[]}' }))?.ok).to.equal(true);
+    });
+});

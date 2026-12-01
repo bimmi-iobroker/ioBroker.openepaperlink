@@ -3,10 +3,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Rgb } from './colors';
 import type { FirmwareElement } from './compiler';
-import type { Layout } from './model';
+import type { ChartPoint, Layout } from './model';
 import { decodePng, encodePng } from './node/png';
 import { compareImages, rasterToRgb, type Raster } from './raster';
-import { renderLayout } from './render';
+import { renderFirmwareElements, renderLayout } from './render';
 import { BW, BWR, BWR_GREY, BWRY, BWY, draw, RENDER_FIXTURES, SEVEN, signikaFont } from './support.test';
 
 const FONT = 'Signika-SB.ttf';
@@ -64,7 +64,132 @@ function swatchElements(): FirmwareElement[] {
     return elements;
 }
 
+const HOUR = 3_600_000;
+const CHART_NOW = 24 * HOUR;
+
+function chartSeries(count: number, phase: number, gapFrom = -1, gapTo = -1): ChartPoint[] {
+    const points: ChartPoint[] = [];
+    for (let i = 0; i < count; i++) {
+        const ts = CHART_NOW - 24 * HOUR + ((i + 0.5) * 24 * HOUR) / count;
+        const val = i >= gapFrom && i < gapTo ? null : 18 + 4 * Math.sin(i / 9 + phase) + ((i * 7) % 5) / 4;
+        points.push({ ts, val: val === null ? null : Math.round(val * 100) / 100 });
+    }
+    return points;
+}
+
+function chartLayout(labels: boolean): Layout {
+    const label = labels ? { font: FONT, size: 16 } : undefined;
+    return {
+        schema: 1,
+        elements: [
+            {
+                type: 'chart',
+                id: 'day',
+                x: 4,
+                y: 4,
+                w: 288,
+                h: 64,
+                hours: 24,
+                aggregate: 'average',
+                grid: { lines: 3, color: 'black' },
+                labels: label,
+                series: [
+                    { source: { state: 'test.0.a' } },
+                    { source: { state: 'test.0.b' }, color: 'red', style: 'step' },
+                ],
+            },
+            {
+                type: 'chart',
+                id: 'span',
+                x: 4,
+                y: 74,
+                w: 140,
+                h: 50,
+                hours: 24,
+                aggregate: 'minmax',
+                min: 10,
+                max: 26,
+                labels: label ? { ...label, decimals: 1, color: 'red' } : undefined,
+                series: [{ source: { state: 'test.0.a' }, width: 2 }],
+            },
+            {
+                type: 'chart',
+                id: 'empty',
+                x: 150,
+                y: 74,
+                w: 142,
+                h: 50,
+                hours: 6,
+                aggregate: 'last',
+                grid: { lines: 1 },
+                labels: label,
+                series: [{ source: { state: 'test.0.c' } }],
+            },
+        ],
+    };
+}
+
+function chartSeriesData(): Record<string, ChartPoint[][]> {
+    const minmax = chartSeries(140, 0, 60, 70).flatMap(point =>
+        point.val === null
+            ? [point]
+            : [
+                  { ts: point.ts - 1000, val: point.val - 1.5 },
+                  { ts: point.ts + 1000, val: point.val + 1.5 },
+              ],
+    );
+    return {
+        day: [chartSeries(144, 0, 50, 56), chartSeries(48, 2)],
+        span: [minmax],
+        empty: [[]],
+    };
+}
+
+function renderChart(labels: boolean, forceImage = false): ReturnType<typeof renderLayout> {
+    const font = signikaFont();
+    return renderLayout(chartLayout(labels), {
+        width: 296,
+        height: 128,
+        palette: BWR,
+        fonts: { [FONT]: font.metrics },
+        renderFonts: { [FONT]: font },
+        sharpTextBelowPx: 0,
+        series: chartSeriesData(),
+        now: CHART_NOW,
+        forceImage,
+    });
+}
+
 describe('Renderer reference images (frozen PNG, pixel exact)', () => {
+    it('chart: lines, steps, spans, gaps, grid and labels (JSON way equals image way)', () => {
+        const result = renderChart(true);
+        expect(result.compile.path).to.equal('json');
+        expect(result.compile.elements).to.be.within(400, 1200);
+        expect(result.compile.reports.map(report => report.level)).to.deep.equal(['green', 'green', 'yellow']);
+        expect(JSON.stringify(result.compile.draw)).to.equal(result.compile.json);
+        const fromJson = renderFirmwareElements(JSON.parse(result.compile.json) as FirmwareElement[], {
+            width: 296,
+            height: 128,
+            palette: BWR,
+            renderFonts: { [FONT]: signikaFont() },
+        });
+        const compared = compareImages(
+            { width: 296, height: 128, rgb: rasterToRgb(fromJson) },
+            { width: 296, height: 128, rgb: rasterToRgb(result.raster) },
+        );
+        expect(compared.differing).to.equal(0);
+        expectReference('chart-296x128', result.raster);
+
+        const lines = renderChart(false);
+        const image = renderChart(false, true);
+        expect(image.compile.path).to.equal('image');
+        const imageCompared = compareImages(
+            { width: 296, height: 128, rgb: rasterToRgb(image.raster) },
+            { width: 296, height: 128, rgb: rasterToRgb(lines.raster) },
+        );
+        expect(imageCompared.differing).to.equal(0);
+    });
+
     it('ref-384x168 (BWR)', () => {
         expectReference('ref-384x168', renderReference('ref-384x168', 384, 168, BWR));
     });

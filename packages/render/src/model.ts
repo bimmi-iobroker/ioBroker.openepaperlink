@@ -149,7 +149,9 @@ export interface SymbolElement extends ElementBase {
 /**
  * Trend indicator inside the box `x, y, w, h`. Source `bool`: true = rising, false = falling, other = steady.
  * Source `previous`: compares with the value of the last send (kept in memory by the adapter; none after a restart =
- * steady), `tolerance` is the change still treated as steady.
+ * steady), `tolerance` is the change still treated as steady. Source `history`: compares with the last value logged
+ * before `windowMin` minutes (default 60) by the history instance `instance` (default: the system default history);
+ * the element needs an `id`, without a value it is steady.
  */
 export interface TrendElement extends ElementBase {
     type: 'trend';
@@ -158,11 +160,52 @@ export interface TrendElement extends ElementBase {
     w: number;
     h: number;
     source: StateBinding;
-    mode: 'bool' | 'previous';
+    mode: 'bool' | 'previous' | 'history';
     tolerance?: number;
+    windowMin?: number;
+    instance?: string;
     style: 'arrow' | 'diamond';
     color?: string;
     background?: string;
+}
+
+/** One line of a `chart`. */
+export interface ChartSeries {
+    source: StateBinding;
+    color?: string;
+    /** Line width in pixels (1 to 3), drawn as parallel lines. */
+    width?: 1 | 2 | 3;
+    /** `line` connects the points directly, `step` horizontally first, then vertically. */
+    style?: 'line' | 'step';
+}
+
+/**
+ * Curve from the history of one or two states inside the box `x, y, w, h`, over the last `hours`, at most one point
+ * per pixel column. `aggregate` is the aggregation per pixel column (`last` = last logged value). The axis runs from
+ * `min` to `max`; a missing bound comes from the data with a small margin. `grid.lines` horizontal lines divide the
+ * box evenly; `labels` writes the axis bounds at the top and bottom left. The data comes from the history instance
+ * `instance` (default: the system default history) and needs an element `id`.
+ */
+export interface ChartElement extends ElementBase {
+    type: 'chart';
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    series: ChartSeries[];
+    hours: number;
+    aggregate: 'average' | 'minmax' | 'last';
+    min?: number;
+    max?: number;
+    grid?: { lines: number; color?: string };
+    labels?: { font: string; size: number; color?: string; decimals?: number };
+    instance?: string;
+}
+
+/** One point of a chart series; `val` null is a gap. */
+export interface ChartPoint {
+    ts: number;
+    val: number | null;
 }
 
 /** Fill level bar: value between `min` and `max`, filled from the start side given by `direction`. */
@@ -216,6 +259,7 @@ export type LayoutElement =
     | SymbolElement
     | TrendElement
     | BarElement
+    | ChartElement
     | ImageElement
     | GroupElement;
 

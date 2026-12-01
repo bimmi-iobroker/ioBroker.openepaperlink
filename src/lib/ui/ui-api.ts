@@ -2,8 +2,14 @@ import { WriteBlockedError, type ApClient, type UiTagCommandName } from '../ap/a
 import type { ApConfig, TagRecord, TagType } from '../ap/types';
 import type { TagRegistry, MergedTag } from '../tags/tag-registry';
 import { planApWrite, schemaFor } from './ap-fields';
+import { ParamError } from '../../../packages/render/src/params';
+import type { HistoryData } from '../content/content-service';
+import { BARLOW_JSON_APPROVED } from './font-policy';
+import { checkLayout, isLayoutId } from './layout-api';
 import { findGhosts } from './ghosts';
+import { handleLibraryMessage, LIBRARY_COMMANDS } from './library-api';
 import { filterContentCards, rotationsFor, tagCommandsFor } from './tag-helpers';
+import { parseTrigger } from '../trigger/trigger-config';
 import type {
     ApView,
     ContentCardView,
@@ -34,7 +40,11 @@ export interface UiHost {
     readonly log: ioBroker.Logger;
     readonly content: {
         sendAssigned(mac: string, extra?: Record<string, unknown>): Promise<{ ok: boolean; error?: string }>;
+        chartData(input: { layout: unknown; params?: Record<string, unknown> }): Promise<HistoryData>;
     };
+    /** Font files present on every AP (as `getFonts` answers them in `onAllAps`). */
+    fontsOnAllAps(): Promise<string[]>;
+    writeFileAsync(adapter: string, path: string, data: Buffer | string): Promise<void>;
     getStatesAsync(pattern: string): Promise<Record<string, ioBroker.State>>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     setState(id: string, value: ioBroker.StateValue, ack: boolean): unknown;
@@ -128,6 +138,8 @@ export class UiApi {
                 return this.sendProbe(mac, message.forceImage === true);
             case 'setAssignment':
                 return this.setAssignment(mac, message);
+            case 'setLayout':
+                return this.setLayout(mac, message);
             case 'getLayouts':
             case 'listLayouts':
                 return this.getLayouts();
@@ -135,8 +147,59 @@ export class UiApi {
                 return this.getGhosts();
             case 'removeGhosts':
                 return this.removeGhosts(message);
+            case 'getChartData':
+                return this.getChartData(message);
+            case 'copyFromLibrary':
+                return this.library(command, {
+                    ...message,
+                    fontsOnAllAps: await this.host.fontsOnAllAps(),
+                    barlowApproved: BARLOW_JSON_APPROVED,
+                });
             default:
-                return undefined;
+                return LIBRARY_COMMANDS.has(command) ? this.library(command, message) : undefined;
+        }
+    }
+
+    private async library(command: string, message: Record<string, unknown>): Promise<Answer> {
+        const answer = await handleLibraryMessage(command, message, this.host);
+        return (answer ?? { ok: false, error: 'not a library command' }) as Answer;
+    }
+
+    private async getChartData(message: Record<string, unknown>): Promise<Answer> {
+        const layout = message.layout;
+        const isObject = (value: unknown): boolean =>
+            typeof value === 'object' && value !== null && !Array.isArray(value);
+        if (!(typeof layout === 'string' && layout.trim() !== '') && !isObject(layout)) {
+            return { ok: false, code: 'invalid', error: 'layout (object or layout id) is missing' };
+        }
+        if (typeof layout === 'string' && !layout.trim().startsWith('{') && !isLayoutId(layout.trim())) {
+            return { ok: false, code: 'invalid', error: 'invalid layout id' };
+        }
+        if (message.params !== undefined && !isObject(message.params)) {
+            return { ok: false, code: 'invalid', error: 'params must be an object' };
+        }
+        try {
+            const data = await this.host.content.chartData({
+                layout,
+                params: message.params as Record<string, unknown> | undefined,
+            });
+            return {
+                ok: true,
+                now: data.now,
+                series: data.series,
+                historyValues: data.historyValues,
+                errors: data.errors,
+            };
+        } catch (error) {
+            if (error instanceof ParamError) {
+                return {
+                    ok: false,
+                    code: 'params',
+                    error: `parameters not usable: ${error.message}`,
+                    problems: error.problems,
+                } as unknown as Answer;
+            }
+            return { ok: false, error: (error as Error).message };
         }
     }
 
@@ -550,16 +613,47 @@ export class UiApi {
         if (message.layout !== undefined && typeof message.layout !== 'string') {
             return { ok: false, code: 'invalid', error: 'layout must be the id of a layout file' };
         }
+        let trigger: string | undefined;
+        if (message.trigger !== undefined) {
+            const parsed = parseTrigger(message.trigger);
+            if (!parsed.ok) {
+                return { ok: false, code: 'invalid', error: `trigger: ${parsed.error}` };
+            }
+            trigger = JSON.stringify(parsed.trigger);
+        }
         if (typeof message.layout === 'string') {
             await this.host.setState(`tags.${mac}.content.layout`, message.layout, true);
         }
         if (params !== undefined) {
             await this.host.setState(`tags.${mac}.content.params`, params, true);
         }
+        if (trigger !== undefined) {
+            await this.host.setState(`tags.${mac}.content.trigger`, trigger, true);
+        }
         if (message.source !== undefined) {
             await this.host.setState(`tags.${mac}.content.source`, message.source, true);
         }
         return { ok: true };
+    }
+
+    private setLayout(mac: string, message: Record<string, unknown>): Promise<Answer> {
+        const layout = message.layout;
+        if (layout !== undefined && typeof layout !== 'string') {
+            if (!layout || typeof layout !== 'object' || !Array.isArray((layout as { elements?: unknown }).elements)) {
+                return Promise.resolve({
+                    ok: false,
+                    code: 'invalid',
+                    error: 'layout must be a layout file id or a layout object with "elements"',
+                });
+            }
+            const candidate = layout as { id?: unknown };
+            const problems = checkLayout(candidate.id === undefined ? { ...candidate, id: 'inline' } : candidate);
+            if (problems.length > 0) {
+                return Promise.resolve({ ok: false, code: 'invalid', error: problems.join('; '), problems });
+            }
+            return this.setAssignment(mac, { ...message, layout: JSON.stringify(layout) });
+        }
+        return this.setAssignment(mac, message);
     }
 
     private async getLayouts(): Promise<Answer> {

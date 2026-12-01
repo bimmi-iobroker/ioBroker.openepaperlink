@@ -470,6 +470,44 @@ tests.integration(path.join(__dirname, '..'), {
                 });
             });
 
+            it('lists and answers the template, export and chart data commands', async () => {
+                type Rec = Record<string, any>;
+                const help = (await sendTo('help', {})) as Rec;
+                const names = (help.commands as Rec[]).map(entry => entry.command);
+                expect(names).to.include.members([
+                    'getChartData',
+                    'getLibrary',
+                    'copyFromLibrary',
+                    'exportLayout',
+                    'importLayout',
+                ]);
+                const library = (await sendTo('getLibrary', {})) as Rec;
+                expect(library.ok, String(library.error)).to.equal(true);
+                const layout = {
+                    schema: 1,
+                    params: [{ key: 'src', type: 'state' }],
+                    elements: [
+                        {
+                            id: 'c',
+                            type: 'chart',
+                            x: 0,
+                            y: 0,
+                            w: 50,
+                            h: 20,
+                            series: [{ source: { state: '{{param.src}}' } }],
+                            hours: 1,
+                            aggregate: 'average',
+                        },
+                    ],
+                };
+                const data = (await sendTo('getChartData', { layout, params: { src: 'test.0.value' } })) as Rec;
+                expect(data.ok, String(data.error)).to.equal(true);
+                expect(data.series).to.deep.equal({});
+                expect((data.errors as Rec).c).to.include('no history instance');
+                const missing = (await sendTo('getChartData', { layout })) as Rec;
+                expect(missing).to.include({ ok: false, code: 'params' });
+            });
+
             it('answers unknown commands', async () => {
                 const answer = await sendTo('notice', {});
                 expect(answer).to.deep.equal({ ok: false, error: 'not implemented' });

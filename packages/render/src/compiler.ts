@@ -1,10 +1,13 @@
 import { arrowShapes, diamondShapes, symbolShapes, type ArrowDirection } from './arrows';
+import { drawChart } from './chart';
 import { firmwareColor, type Rgb } from './colors';
 import { evaluateCondition, type ConditionContext } from './conditions';
 import { applyParams, formatValue, snapshotValue, thresholdColor } from './format';
 import type {
     BarElement,
     BoxElement,
+    ChartElement,
+    ChartPoint,
     CircleElement,
     ImageElement,
     Layout,
@@ -71,6 +74,12 @@ export interface CompileContext {
     previous?: Record<string, number | TrendMemory>;
     /** Images of `image` elements by `<adapter>/<path>`, decoded to RGB. */
     images?: Record<string, RgbImageLike>;
+    /** History points of `chart` elements by element id, one list per series (`val` null = gap). */
+    series?: Record<string, ChartPoint[][]>;
+    /** Values of `trend` elements with mode `history` by element id: the last value before the window. */
+    historyValues?: Record<string, number | null>;
+    /** End of the chart time ranges in ms (now); without it a chart ends just after its newest point. */
+    now?: number;
 }
 
 /** Why a layout goes its way: JSON, or image because of small text, a red element, a limit or by request. */
@@ -135,7 +144,8 @@ interface Session {
 
 /**
  * Lists the state ids a layout reads (sources of `value`, `trend` and `bar`, conditions of `visibleIf`, `colorIf`
- * and symbol variants, also inside groups), so they can be fetched before compiling.
+ * and symbol variants, also inside groups), so they can be fetched before compiling. The series of `chart` elements
+ * are not listed: their history comes through `collectHistoryRequests`, and a new raw value does not redraw them.
  *
  * @param layout - layout
  */
@@ -289,44 +299,17 @@ function compileElement(element: LeafElement, id: string, session: Session, flag
 
     switch (element.type) {
         case 'text':
-        case 'value': {
-            const text =
-                element.type === 'text' ? applyParams(element.text, session.params) : valueText(element, context);
-            const textColor =
-                element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
-            const font = context.fonts[element.font];
-            if (!font) {
-                flag('red', `font ${element.font} is missing on at least one AP`);
-            } else if (font !== 'vlw' && (font.unsafeComposites ?? 0) > 0) {
-                flag('red', unsafeFontReason(element.font, font.unsafeComposites!));
-            }
-            const items = compileText(element, text, font, color(textColor), context.width, flag);
-            if (font === 'vlw' || isVlwName(element.font)) {
-                session.vlwText = session.vlwText || items.length > 0;
-            }
-            if (font === 'vlw') {
-                session.vlwTexts += items.length;
-            } else {
-                session.ttfTexts += items.length;
-            }
-            if (
-                items.length > 0 &&
-                font !== 'vlw' &&
-                !isVlwName(element.font) &&
-                session.sharpBelow > 0 &&
-                element.size < session.sharpBelow
-            ) {
-                session.sharpText = true;
-                flag('green', SMALL_TEXT_HINT);
-            }
-            out.push(...items);
+        case 'value':
+            compileTextElement(element, session, flag, color);
             break;
-        }
         case 'symbol':
             compileSymbol(element, session, flag, color);
             break;
         case 'trend':
-            shapes(compileTrend(element, id, session, color));
+            shapes(compileTrend(element, id, session, flag, color));
+            break;
+        case 'chart':
+            compileChart(element, session, flag, color, shapes);
             break;
         case 'bar':
             shapes(compileBar(element, context, flag, color));
@@ -348,6 +331,67 @@ function compileElement(element: LeafElement, id: string, session: Session, flag
             break;
         default:
             flag('red', `element type ${(element as LayoutElement).type} is not supported in the JSON way`);
+    }
+}
+
+function compileTextElement(element: TextElement | ValueElement, session: Session, flag: Flag, color: ColorOf): void {
+    const { context } = session;
+    const text = element.type === 'text' ? applyParams(element.text, session.params) : valueText(element, context);
+    const textColor = element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
+    const font = context.fonts[element.font];
+    if (!font) {
+        flag('red', `font ${element.font} is missing on at least one AP`);
+    } else if (font !== 'vlw' && (font.unsafeComposites ?? 0) > 0) {
+        flag('red', unsafeFontReason(element.font, font.unsafeComposites!));
+    }
+    const items = compileText(element, text, font, color(textColor), context.width, flag);
+    if (font === 'vlw' || isVlwName(element.font)) {
+        session.vlwText = session.vlwText || items.length > 0;
+    }
+    if (font === 'vlw') {
+        session.vlwTexts += items.length;
+    } else {
+        session.ttfTexts += items.length;
+    }
+    if (
+        items.length > 0 &&
+        font !== 'vlw' &&
+        !isVlwName(element.font) &&
+        session.sharpBelow > 0 &&
+        element.size < session.sharpBelow
+    ) {
+        session.sharpText = true;
+        flag('green', SMALL_TEXT_HINT);
+    }
+    session.out.push(...items);
+}
+
+function compileChart(
+    element: ChartElement,
+    session: Session,
+    flag: Flag,
+    color: ColorOf,
+    shapes: (items: FirmwareElement[]) => void,
+): void {
+    if (!Array.isArray(element.series) || element.series.length < 1 || element.series.length > 2) {
+        flag('red', 'chart needs 1 or 2 series');
+        return;
+    }
+    if (!(element.hours > 0)) {
+        flag('red', 'chart needs a time range above 0 hours');
+        return;
+    }
+    if (!element.id) {
+        flag('yellow', 'chart has no id, no history data can be assigned (no id)');
+    }
+    const data = element.id ? session.context.series?.[element.id] : undefined;
+    const drawing = drawChart(element, element.id ? data : undefined, session.context.now, color);
+    for (const warning of element.id ? drawing.warnings : []) {
+        flag('yellow', warning);
+    }
+    shapes(drawing.lines);
+    for (const text of drawing.texts) {
+        compileTextElement(text, session, flag, color);
     }
 }
 
@@ -420,13 +464,25 @@ function compileSymbol(element: SymbolElement, session: Session, flag: Flag, col
     }
 }
 
-function trendDirection(element: TrendElement, id: string, session: Session): ArrowDirection {
+function trendDirection(element: TrendElement, id: string, session: Session, flag: Flag): ArrowDirection {
     const raw = snapshotValue(session.context.states?.[element.source.state], element.source.use);
     if (element.mode === 'bool') {
         if (raw === true || raw === 'true') {
             return 'up';
         }
         return raw === false || raw === 'false' ? 'down' : 'right';
+    }
+    if (element.mode === 'history') {
+        if (!element.id) {
+            flag('yellow', 'trend from the history has no id, no history value can be assigned (no id)');
+            return 'right';
+        }
+        const current = numeric(raw);
+        const before = session.context.historyValues?.[element.id];
+        if (current === undefined || typeof before !== 'number' || !Number.isFinite(before)) {
+            return 'right';
+        }
+        return compareTrend(current - before, element.tolerance);
     }
     const current = numeric(raw);
     if (current === undefined) {
@@ -444,15 +500,24 @@ function trendDirection(element: TrendElement, id: string, session: Session): Ar
     if (typeof reference !== 'number' || !Number.isFinite(reference)) {
         return 'right';
     }
-    const change = current - reference;
-    if (Math.abs(change) <= tolerance) {
+    return compareTrend(current - reference, element.tolerance);
+}
+
+function compareTrend(change: number, tolerance: number | undefined): ArrowDirection {
+    if (Math.abs(change) <= Math.max(0, tolerance ?? 0)) {
         return 'right';
     }
     return change > 0 ? 'up' : 'down';
 }
 
-function compileTrend(element: TrendElement, id: string, session: Session, color: ColorOf): FirmwareElement[] {
-    const direction = trendDirection(element, id, session);
+function compileTrend(
+    element: TrendElement,
+    id: string,
+    session: Session,
+    flag: Flag,
+    color: ColorOf,
+): FirmwareElement[] {
+    const direction = trendDirection(element, id, session, flag);
     const [x, y, w, h] = [element.x, element.y, element.w, element.h].map(Math.round);
     const foreground = color(element.color);
     const arrow = arrowShapes(x, y, w, h, direction, foreground);

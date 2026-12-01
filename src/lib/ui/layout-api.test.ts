@@ -45,6 +45,78 @@ const layout = {
 };
 
 describe('layout commands', () => {
+    it('accepts charts and history trends and names their problems', () => {
+        const chart = {
+            type: 'chart',
+            id: 'c',
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 40,
+            hours: 24,
+            aggregate: 'average',
+            series: [{ source: { state: 'test.0.a' }, width: 2, style: 'step' }],
+            grid: { lines: 3 },
+            labels: { font: 'Signika-SB.ttf', size: 12 },
+        };
+        const trend = {
+            type: 'trend',
+            id: 't',
+            x: 0,
+            y: 0,
+            w: 10,
+            h: 10,
+            source: { state: 'test.0.a' },
+            mode: 'history',
+            windowMin: 30,
+            style: 'arrow',
+        };
+        expect(checkLayout({ ...layout, elements: [chart, trend] })).to.deep.equal([]);
+        expect(checkLayout({ ...layout, elements: [{ type: 'group', x: 0, y: 0, elements: [chart] }] })).to.deep.equal(
+            [],
+        );
+        expect(
+            checkLayout({ ...layout, elements: [{ ...chart, series: [], hours: 0, aggregate: 'sum' }] }),
+        ).to.deep.equal([
+            'elements[0].hours must be above 0',
+            'elements[0].aggregate must be average, minmax or last',
+            'elements[0].series must have 1 or 2 entries',
+        ]);
+        expect(checkLayout({ ...layout, elements: [{ ...chart, series: [{}] }] })).to.deep.equal([
+            'elements[0].series[0].source needs a state',
+        ]);
+        for (const instance of ['history.0', 'influxdb.12', 'sql.1']) {
+            expect(
+                checkLayout({
+                    ...layout,
+                    elements: [
+                        { ...chart, instance },
+                        { ...trend, instance },
+                    ],
+                }),
+            ).to.deep.equal([]);
+        }
+        for (const instance of ['admin.0', 'history', 'history.0.x', 'system.adapter.history.0', 'javascript.0', 5]) {
+            expect(
+                checkLayout({
+                    ...layout,
+                    elements: [
+                        { ...chart, instance },
+                        { ...trend, instance },
+                    ],
+                }),
+                String(instance),
+            ).to.deep.equal([
+                'elements[0].instance must be history.N, influxdb.N or sql.N',
+                'elements[1].instance must be history.N, influxdb.N or sql.N',
+            ]);
+        }
+        expect(checkLayout({ ...layout, elements: [{ ...trend, mode: 'later', windowMin: 0 }] })).to.deep.equal([
+            'elements[0].mode must be bool, previous or history',
+            'elements[0].windowMin must be above 0',
+        ]);
+    });
+
     it('accepts a valid layout and names the problems of invalid ones', () => {
         expect(checkLayout(layout)).to.deep.equal([]);
         expect(checkLayout({ ...layout, schema: 2 })).to.include('schema must be 1');

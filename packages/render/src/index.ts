@@ -1,10 +1,13 @@
 export * from './arrows';
+export * from './chart';
 export * from './colors';
 export * from './conditions';
 export * from './compiler';
+export * from './exchange';
 export * from './font';
 export * from './format';
 export type * from './model';
+export * from './params';
 export * from './raster';
 export * from './render';
 export * from './resolve';

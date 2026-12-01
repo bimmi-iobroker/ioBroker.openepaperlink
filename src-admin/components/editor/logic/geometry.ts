@@ -179,6 +179,7 @@ export function elementBounds(element: LayoutElement, options: MeasureOptions = 
         case 'box':
         case 'bar':
         case 'trend':
+        case 'chart':
         case 'image':
             return { x: element.x, y: element.y, w: element.w, h: element.h };
         case 'line':
@@ -445,6 +446,7 @@ export function fitElement<T extends LayoutElement>(
         case 'box':
         case 'bar':
         case 'trend':
+        case 'chart':
         case 'image':
             result = { ...el, x: to.x, y: to.y, w: to.w, h: to.h };
             break;

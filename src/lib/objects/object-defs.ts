@@ -303,6 +303,14 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             write: true,
         },
         {
+            id: 'content.trigger',
+            name: t('Trigger', 'Auslöser'),
+            type: 'string',
+            role: 'json',
+            write: true,
+            def: '{"mode":"command"}',
+        },
+        {
             id: 'content.state',
             name: t('Content state', 'Zustand des Inhalts'),
             type: 'string',

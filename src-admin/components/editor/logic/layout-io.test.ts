@@ -47,6 +47,37 @@ const valid = (): Layout => ({
         { type: 'bar', id: 'ba', x: 0, y: 0, w: 50, h: 6, source: { value: null }, min: 0, max: 100 },
         { type: 'image', id: 'i', x: 0, y: 0, w: 10, h: 10, adapter: 'test.0', path: 'pic.jpg' },
         { type: 'group', id: 'g', x: 0, y: 0, elements: [{ type: 'box', id: 'gb', x: 0, y: 0, w: 1, h: 1 }] },
+        {
+            type: 'chart',
+            id: 'ch',
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 40,
+            series: [
+                { source: { state: 'test.0.a' }, color: 'red', width: 2, style: 'step' },
+                { source: { state: '{{param.b}}' } },
+            ],
+            hours: 24,
+            aggregate: 'minmax',
+            min: 0,
+            grid: { lines: 3, color: 'black' },
+            labels: { font: 'Signika-SB.ttf', size: 10, decimals: 1 },
+            instance: 'history.0',
+        },
+        {
+            type: 'trend',
+            id: 'th',
+            x: 0,
+            y: 0,
+            w: 8,
+            h: 8,
+            source: { state: 'test.0.a' },
+            mode: 'history',
+            windowMin: 30,
+            instance: 'influxdb.0',
+            style: 'arrow',
+        },
     ],
 });
 
@@ -90,7 +121,7 @@ describe('editor layout check', () => {
     });
 
     it('rejects unknown types and bad elements with a path', () => {
-        const layout = { ...valid(), elements: [{ type: 'chart', x: 0 }, 5] };
+        const layout = { ...valid(), elements: [{ type: 'pie', x: 0 }, 5] };
         expect(validateLayout(layout)).to.deep.equal([
             { key: 'editor_error_unknown_type', path: 'elements[0].type' },
             { key: 'editor_error_bad_element', path: 'elements[1]' },
@@ -179,6 +210,64 @@ describe('editor layout check', () => {
             'editor_error_bad_option',
             'editor_error_missing_field',
         ]);
+    });
+
+    it('checks the fields of a chart', () => {
+        const chart = (patch: Record<string, unknown>): Layout => ({
+            ...valid(),
+            elements: [{ ...valid().elements[11], ...patch }],
+        });
+        expect(validateLayout(chart({}))).to.deep.equal([]);
+        expect(validateLayout(chart({ hours: undefined }))).to.deep.equal([
+            { key: 'editor_error_missing_field', path: 'elements[0].hours' },
+        ]);
+        expect(keys(validateLayout(chart({ hours: 0 })))).to.deep.equal(['editor_error_bad_number']);
+        expect(keys(validateLayout(chart({ aggregate: 'median' })))).to.deep.equal(['editor_error_bad_option']);
+        expect(keys(validateLayout(chart({ aggregate: undefined })))).to.deep.equal(['editor_error_missing_field']);
+        expect(validateLayout(chart({ series: [] }))).to.deep.equal([
+            { key: 'editor_error_bad_element', path: 'elements[0].series' },
+        ]);
+        const three = { source: { state: 'a.0.b' } };
+        expect(keys(validateLayout(chart({ series: [three, three, three] })))).to.deep.equal([
+            'editor_error_bad_element',
+        ]);
+        expect(
+            validateLayout(
+                chart({
+                    series: [{ source: {}, color: 'violet', width: 4, style: 'curve' }],
+                }),
+            ),
+        ).to.deep.equal([
+            { key: 'editor_error_missing_field', path: 'elements[0].series[0].source' },
+            { key: 'editor_error_bad_color', path: 'elements[0].series[0].color' },
+            { key: 'editor_error_bad_option', path: 'elements[0].series[0].width' },
+            { key: 'editor_error_bad_option', path: 'elements[0].series[0].style' },
+        ]);
+        expect(validateLayout(chart({ min: 10, max: 5 }))).to.deep.equal([
+            { key: 'editor_error_bad_number', path: 'elements[0].max' },
+        ]);
+        expect(validateLayout(chart({ grid: { color: 'violet' } }))).to.deep.equal([
+            { key: 'editor_error_missing_field', path: 'elements[0].grid.lines' },
+            { key: 'editor_error_bad_color', path: 'elements[0].grid.color' },
+        ]);
+        expect(validateLayout(chart({ labels: { size: 10, color: 'violet' } }))).to.deep.equal([
+            { key: 'editor_error_missing_field', path: 'elements[0].labels.font' },
+            { key: 'editor_error_bad_color', path: 'elements[0].labels.color' },
+        ]);
+        expect(keys(validateLayout(chart({ instance: 5 })))).to.deep.equal(['editor_error_bad_option']);
+    });
+
+    it('accepts a trend from the history and checks its window', () => {
+        const trend = (patch: Record<string, unknown>): Layout => ({
+            ...valid(),
+            elements: [{ ...valid().elements[12], ...patch }],
+        });
+        expect(validateLayout(trend({}))).to.deep.equal([]);
+        expect(validateLayout(trend({ windowMin: 0 }))).to.deep.equal([
+            { key: 'editor_error_bad_number', path: 'elements[0].windowMin' },
+        ]);
+        expect(keys(validateLayout(trend({ mode: 'later' })))).to.deep.equal(['editor_error_bad_option']);
+        expect(keys(validateLayout(trend({ instance: '' })))).to.deep.equal(['editor_error_bad_option']);
     });
 
     it('exports all used translation keys', () => {

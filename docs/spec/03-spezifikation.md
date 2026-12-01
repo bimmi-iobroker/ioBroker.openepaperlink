@@ -455,6 +455,11 @@ damit sich die Frage später noch stellen lässt.
   | `Barlow-Regular.ttf` | 158 172 Bytes (Quelle 104 068) | ja | ja (694) | `glyf`, keine zusammengesetzten Glyphen | ASCII, Umlaute, ß, °, €, µ, ², ³, ½ vorhanden |
   | `Barlow-SemiBold.ttf` | 165 900 Bytes (Quelle 108 348) | ja | ja (694) | `glyf`, keine zusammengesetzten Glyphen | wie Regular |
 
+  **Prüfsendung im JSON-Weg (Etappe 5, 01.12.2026):** "ÄÖÜ äöü ß" in SemiBold und Regular, je 13 und 32 px, in einem
+  Layout an das Test-Etikett (entschachtelte Fassung, MD5 an beiden APs gleich der Paketdatei): Renderzeit am AP 2 s,
+  "xfer complete" ohne Neustart eines AP (Laufzeit beider APs vorher und nachher ohne Rücksprung), AP-Vorschau gegen die
+  eigene Vorschau des Adapters 0 von 64 512 Pixeln abweichend. Barlow ist damit im JSON-Weg erprobt und darf Vorgabe für
+  echte Ansichten sein (die Bibliothek nimmt Barlow SemiBold, wenn sie auf allen APs liegt).
   Zusammen 324 072 Bytes je AP. Bezug `google/fonts`, Ordner `ofl/barlow/`; die Quelle erfüllt cmap- und `hmtx`-Regeln,
   baut aber Umlaute aus verschachtelten zusammengesetzten Glyphen. Im Paket liegt deshalb eine geänderte Fassung: alle
   zusammengesetzten Glyphen aufgelöst (`scripts/decompose-font.py`, Umrisse, Vorschübe und cmap gleich, OFL erlaubt das
@@ -503,6 +508,15 @@ Operator-Vorrang-Fehler, `AP/src/newproto.cpp:1005`, Folgerung), zusätzliche Se
 kosten. Deshalb gilt außerdem eine **Sendesperre**: Solange für ein Etikett `pending` am zeichnenden AP größer 0 ist oder
 eine Abholung läuft (siehe unten), sendet der Adapter nicht, sondern merkt sich nur das neueste Ergebnis und sendet es nach
 "xfer complete", wenn es sich vom angezeigten unterscheidet.
+Einstellung (Etappe 5, freigegeben 01.12.2026): Instanzwert `minInterval` (0 = `maxsleep` des zeichnenden AP, bei
+`maxsleep` 0 der Grundtakt 1 min) und je Etikett `content.trigger.minIntervalMin` dürfen den Abstand nur verlängern; ein
+Instanzwert unter `maxsleep` erzeugt eine Warnung. "Nur per Befehl" achtet Sendesperre und Ergebnisvergleich, nicht
+Sammelpause, Mindestabstand, Ruhezeit und Tagesgrenze (über der Grenze mit Warnung). Der Vergleichsschlüssel übersteht
+einen Neustart (Datei `previews/<MAC>.key`). Im Entwicklungsmodus mit echten APs senden Auslöser nur mit eigenem Schalter.
+Auslöser senden nicht, wenn der Verlauf einer Kurve oder eines Trends gerade nicht lesbar ist (nachgeholt beim nächsten
+Takt), wenn `content.source` inzwischen `ap` ist, und während `sleeptime1/2` des AP (nachgeholt danach); auch ein
+gescheiterter Versuch zählt für den Mindestabstand. Ein zurückgehaltenes Ergebnis eines Auslösers wird in der Ruhezeit
+nicht nachgesendet, sondern danach nachgeholt.
 
 **Hängende Übertragung (Etappe 3, Entscheidung 1 vom 01.12.2026).** Befund im Quelltext: Für ein Etikett, das über einen
 anderen AP funkt, legt der zeichnende AP jede Aufbereitung in seine Warteschlange (`pending` = deren Länge,
@@ -552,6 +566,19 @@ erzeugen keine Sendung, solange sich nur die Uhrzeit ändert, außer der Nutzer 
 Min/Max, Letzter) auf höchstens so viele Punkte wie Pixel der Kurvenbreite. Neuzeichnen im Takt der Aggregation, nicht bei
 jedem Rohwert. JSON-Weg mit `line`-Folgen (gemessen: 226 Linien in 6,5 kB), bei Überschreitung der Grenzen Bildweg.
 
+Modell (Etappe 5): `{type: "chart", x, y, w, h, series: [{source, color?, width?: 1 bis 3, style?: "line" | "step"}]`
+(1 oder 2 Reihen), `hours`, `aggregate: "average" | "minmax" | "last"`, `min?`/`max?` (leer = automatisch), `grid?: {lines,
+color?}`, `labels?: {font, size, color?, decimals?}`, `instance?}`. "Mittel" und "Min/Max" nutzen die Aggregation der
+History-Instanz, "Letzter" liest roh mit Paging über den ganzen Zeitraum und nimmt den letzten Wert je Eimer (leere Eimer
+übernehmen den letzten Wert, nur `null` unterbricht die Linie). Ohne Daten zeichnet die Kurve nur Gitter und "no data",
+Ampel gelb. Erlaubte Instanzen: `history.N`, `influxdb.N`, `sql.N`; eine nicht laufende Instanz (`alive`) gilt sofort als Fehler, ein Fehler wird je Instanz und Datenpunkt mindestens 60 s gemerkt. Der Compiler bleibt synchron: Der Adapter liest den Verlauf vor dem Rendern (`HistoryReader`, Timeout 20 s, Cache
+für eine Eimerdauer) und übergibt die Punkte samt gemeinsamem `now`. Die Datenpunkte einer Kurve lösen bei "bei Änderung"
+nichts aus; gezeichnet wird im Takt der kleinsten Eimerdauer, mindestens im Mindestabstand.
+`trend` mit Quelle Verlauf (`mode: "history"`, `windowMin`, `instance?`) vergleicht den aktuellen Wert mit dem letzten
+Rohwert vor `windowMin` Minuten (`aggregate: "none"`, `count: 1`, `returnNewestEntries`), `tolerance` wie beim Vorwert.
+Beleg Etappe 5: Kurve am Test-Etikett mit echten Werten aus `influxdb.0`, die im dev-server über eine Kopie in `history.0`
+gelesen wurden (das Produktivsystem bleibt lesend; Abfrageformat von `influxdb` und `sql` per Unit-Test).
+
 ## 3.11 LED-Benachrichtigung
 
 `cmd.led` nimmt `{color: "#rrggbb" | [3 Farben], count, speed, pause, repeats}` (ein Helligkeitsfeld gibt es in der Struktur
@@ -577,6 +604,13 @@ Optional: Taste blättert die Seiten (3.13). Inhaltsart 26 des AP wird nicht ben
   Vorlage plus Werte. Beispiel: vier gleich aufgebaute Ansichten werden eine Vorlage mit Parametern Name, Datenpunkte und
   Symbol. Mitgelieferte Bibliothek (Datum, Wert mit Trend, 2/4 Felder, Füllstand, Kurve, Hinweis).
   Export/Import als JSON-Datei (Datenpunkt-Bindungen als Parameter, damit Vorlagen ohne private Pfade teilbar sind).
+  Umsetzung (Etappe 5): Platzhalter `{{param.key}}` wirken in allen Zeichenketten eines Layouts (Texte, Datenpunkt-IDs
+  aller Elemente und Bedingungen, Farben, Symbolname); **Zahlenfelder (Koordinaten, Bereiche, Schwellen) nehmen keine
+  Parameter**. Ein Parameter ohne `default` ist Pflicht. Exportformat `{format: "openepaperlink-layout", schema: 1,
+  layout}`: jede feste Datenpunkt-Bindung wird ein Parameter vom Typ `state` ohne Vorgabe, Bildpfade werden Parameter,
+  `instance`, Testwerte und Versionszähler entfallen; der Import vergibt bei Namensgleichheit eine neue ID und überschreibt
+  nie. Die Bibliothek liegt im Paket unter `lib/library/` (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve,
+  Hinweis, je 296x128 und 384x168); die Schrift wird beim Kopieren nach 3.8 gewählt.
 
 ## 3.14 Überwachung
 
@@ -601,6 +635,8 @@ dazu `supportedMessages.help`.
 | `setTagConfig` | `{mac, alias?, contentMode?, modeConfig?, rotate?, lut?, invert?, drawingAp?}` | Einstellungen |
 | `getTags`, `getAps`, `getLayouts` | - | Listen für Skripte und die Oberfläche |
 | `getLayout`, `saveLayout`, `copyLayout`, `deleteLayout`, `renderPreview`, `getFonts`, `getFont`, `getSymbols`, `planFontUpload`, `uploadFont` | je Befehl | Befehle des Editors und des Schrift-Uploads (Etappe 4; `saveLayout` mit Versionszähler, `deleteLayout` und `uploadFont` nur bestätigt) |
+| `setAssignment` | `{mac, layout?, params?, source?, trigger?}` | Zuweisung aus der Oberfläche (wie `setLayout`, Etappe 5) |
+| `getLibrary`, `copyFromLibrary`, `exportLayout`, `importLayout`, `getChartData` | je Befehl | Bibliothek, Export/Import und Verlaufsdaten der Editor-Vorschau (Etappe 5) |
 | `discover` | - | AP-Suche |
 | `help` | - | Befehlsliste (`supportedMessages.help`) |
 

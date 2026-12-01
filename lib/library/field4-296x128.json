@@ -1,0 +1,253 @@
+{
+    "schema": 1,
+    "id": "field4-296x128",
+    "name": "Four fields 296x128",
+    "size": {
+        "w": 296,
+        "h": 128
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Overview"
+        },
+        {
+            "key": "label1",
+            "type": "string",
+            "default": "Label 1"
+        },
+        {
+            "key": "value1",
+            "type": "state"
+        },
+        {
+            "key": "unit1",
+            "type": "string",
+            "default": " °C"
+        },
+        {
+            "key": "label2",
+            "type": "string",
+            "default": "Label 2"
+        },
+        {
+            "key": "value2",
+            "type": "state"
+        },
+        {
+            "key": "unit2",
+            "type": "string",
+            "default": " %"
+        },
+        {
+            "key": "label3",
+            "type": "string",
+            "default": "Label 3"
+        },
+        {
+            "key": "value3",
+            "type": "state"
+        },
+        {
+            "key": "unit3",
+            "type": "string",
+            "default": " °C"
+        },
+        {
+            "key": "label4",
+            "type": "string",
+            "default": "Label 4"
+        },
+        {
+            "key": "value4",
+            "type": "state"
+        },
+        {
+            "key": "unit4",
+            "type": "string",
+            "default": " %"
+        }
+    ],
+    "elements": [
+        {
+            "type": "group",
+            "x": 0,
+            "y": 0,
+            "w": 296,
+            "h": 26,
+            "tile": "header",
+            "elements": [
+                {
+                    "type": "box",
+                    "x": 0,
+                    "y": 0,
+                    "w": 296,
+                    "h": 26,
+                    "fill": "black",
+                    "id": "header-1"
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.title}}",
+                    "font": "@default",
+                    "size": 22,
+                    "color": "white",
+                    "id": "title"
+                }
+            ],
+            "id": "header"
+        },
+        {
+            "type": "group",
+            "x": 0,
+            "y": 26,
+            "w": 296,
+            "h": 102,
+            "tile": "field4",
+            "elements": [
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.label1}}",
+                    "font": "@default",
+                    "size": 10,
+                    "color": "black",
+                    "id": "label1"
+                },
+                {
+                    "type": "value",
+                    "x": 74,
+                    "y": 14,
+                    "font": "@default",
+                    "size": 33,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value1}}"
+                    },
+                    "fallback": "--",
+                    "id": "value1",
+                    "format": {
+                        "decimals": 1,
+                        "unit": "{{param.unit1}}"
+                    }
+                },
+                {
+                    "type": "text",
+                    "x": 153,
+                    "y": 2,
+                    "text": "{{param.label2}}",
+                    "font": "@default",
+                    "size": 10,
+                    "color": "black",
+                    "id": "label2"
+                },
+                {
+                    "type": "value",
+                    "x": 222,
+                    "y": 14,
+                    "font": "@default",
+                    "size": 33,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value2}}"
+                    },
+                    "fallback": "--",
+                    "id": "value2",
+                    "format": {
+                        "decimals": 1,
+                        "unit": "{{param.unit2}}"
+                    }
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 54,
+                    "text": "{{param.label3}}",
+                    "font": "@default",
+                    "size": 10,
+                    "color": "black",
+                    "id": "label3"
+                },
+                {
+                    "type": "value",
+                    "x": 74,
+                    "y": 66,
+                    "font": "@default",
+                    "size": 32,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value3}}"
+                    },
+                    "fallback": "--",
+                    "id": "value3",
+                    "format": {
+                        "decimals": 1,
+                        "unit": "{{param.unit3}}"
+                    }
+                },
+                {
+                    "type": "text",
+                    "x": 153,
+                    "y": 54,
+                    "text": "{{param.label4}}",
+                    "font": "@default",
+                    "size": 10,
+                    "color": "black",
+                    "id": "label4"
+                },
+                {
+                    "type": "value",
+                    "x": 222,
+                    "y": 66,
+                    "font": "@default",
+                    "size": 32,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value4}}"
+                    },
+                    "fallback": "--",
+                    "id": "value4",
+                    "format": {
+                        "decimals": 1,
+                        "unit": "{{param.unit4}}"
+                    }
+                },
+                {
+                    "type": "line",
+                    "x1": 148,
+                    "y1": 0,
+                    "x2": 148,
+                    "y2": 101,
+                    "color": "black",
+                    "width": 1,
+                    "id": "fields-9"
+                },
+                {
+                    "type": "line",
+                    "x1": 0,
+                    "y1": 51,
+                    "x2": 295,
+                    "y2": 51,
+                    "color": "black",
+                    "width": 1,
+                    "id": "fields-10"
+                }
+            ],
+            "id": "fields"
+        }
+    ],
+    "testValues": {
+        "param.value1": 21.4,
+        "param.value2": 54,
+        "param.value3": 7.8,
+        "param.value4": 81
+    }
+}

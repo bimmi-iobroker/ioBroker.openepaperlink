@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { checkDevMode } from './dev-mode';
+import { checkDevMode, devTriggersEnabled } from './dev-mode';
 
 describe('development start mode', () => {
     it('is off without OEPL_DEV_MODE', () => {
@@ -51,5 +51,18 @@ describe('development start mode', () => {
             checkDevMode({ OEPL_DEV_MODE: 'mock', OEPL_DEV_NO_LAYOUT_LIMITS: '1' }, ['127.0.0.1:18081']).error,
         ).to.be.a('string');
         expect(checkDevMode({ OEPL_DEV_NO_LAYOUT_LIMITS: '1' }, ['192.0.2.70']).error).to.be.a('string');
+    });
+
+    it('runs triggers in real mode only with OEPL_DEV_TRIGGERS=1, in mock mode and without development mode always', () => {
+        const real = { OEPL_DEV_MODE: 'echt', OEPL_WRITE_ALLOWLIST: '0000AA000000000E', OEPL_APCFG_ALLOW: '' };
+        const hosts = ['192.0.2.70'];
+        expect(devTriggersEnabled(checkDevMode(real, hosts), real)).to.equal(false);
+        expect(devTriggersEnabled(checkDevMode(real, hosts), { ...real, OEPL_DEV_TRIGGERS: '0' })).to.equal(false);
+        expect(devTriggersEnabled(checkDevMode(real, hosts), { ...real, OEPL_DEV_TRIGGERS: 'yes' })).to.equal(false);
+        expect(devTriggersEnabled(checkDevMode(real, hosts), { ...real, OEPL_DEV_TRIGGERS: '1' })).to.equal(true);
+        const mock = { OEPL_DEV_MODE: 'mock' };
+        expect(devTriggersEnabled(checkDevMode(mock, ['127.0.0.1:18081']), mock)).to.equal(true);
+        expect(devTriggersEnabled(checkDevMode({}, hosts), {})).to.equal(true);
+        expect(devTriggersEnabled(checkDevMode({}, hosts), { OEPL_DEV_TRIGGERS: '0' })).to.equal(true);
     });
 });

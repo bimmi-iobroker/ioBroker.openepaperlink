@@ -1,0 +1,119 @@
+{
+    "schema": 1,
+    "id": "value-trend-384x168",
+    "name": "Value with trend 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Temperature"
+        },
+        {
+            "key": "label",
+            "type": "string",
+            "default": "Living room"
+        },
+        {
+            "key": "value",
+            "type": "state"
+        },
+        {
+            "key": "unit",
+            "type": "string",
+            "default": " °C"
+        }
+    ],
+    "elements": [
+        {
+            "type": "group",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 34,
+            "tile": "header",
+            "elements": [
+                {
+                    "type": "box",
+                    "x": 0,
+                    "y": 0,
+                    "w": 384,
+                    "h": 34,
+                    "fill": "black",
+                    "id": "header-1"
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.title}}",
+                    "font": "@default",
+                    "size": 30,
+                    "color": "white",
+                    "id": "title"
+                }
+            ],
+            "id": "header"
+        },
+        {
+            "type": "group",
+            "x": 0,
+            "y": 34,
+            "w": 384,
+            "h": 134,
+            "tile": "valueTrend",
+            "elements": [
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.label}}",
+                    "font": "@default",
+                    "size": 18,
+                    "color": "black",
+                    "id": "label"
+                },
+                {
+                    "type": "value",
+                    "x": 166,
+                    "y": 44,
+                    "font": "@default",
+                    "size": 64,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value}}"
+                    },
+                    "fallback": "--",
+                    "id": "value",
+                    "format": {
+                        "decimals": 1,
+                        "unit": "{{param.unit}}"
+                    }
+                },
+                {
+                    "type": "trend",
+                    "x": 332,
+                    "y": 54,
+                    "w": 48,
+                    "h": 48,
+                    "source": {
+                        "state": "{{param.value}}"
+                    },
+                    "mode": "previous",
+                    "style": "diamond",
+                    "color": "black",
+                    "id": "trend",
+                    "tolerance": 0.1
+                }
+            ],
+            "id": "value-trend"
+        }
+    ],
+    "testValues": {
+        "param.value": 21.4
+    }
+}

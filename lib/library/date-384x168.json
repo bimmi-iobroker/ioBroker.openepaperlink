@@ -1,0 +1,103 @@
+{
+    "schema": 1,
+    "id": "date-384x168",
+    "name": "Date 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Date"
+        },
+        {
+            "key": "label",
+            "type": "string",
+            "default": "Today"
+        },
+        {
+            "key": "value",
+            "type": "state"
+        },
+        {
+            "key": "dateFormat",
+            "type": "string",
+            "default": "DD.MM.YYYY"
+        }
+    ],
+    "elements": [
+        {
+            "type": "group",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 34,
+            "tile": "header",
+            "elements": [
+                {
+                    "type": "box",
+                    "x": 0,
+                    "y": 0,
+                    "w": 384,
+                    "h": 34,
+                    "fill": "black",
+                    "id": "header-1"
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.title}}",
+                    "font": "@default",
+                    "size": 30,
+                    "color": "white",
+                    "id": "title"
+                }
+            ],
+            "id": "header"
+        },
+        {
+            "type": "group",
+            "x": 0,
+            "y": 34,
+            "w": 384,
+            "h": 134,
+            "tile": "field1",
+            "elements": [
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.label}}",
+                    "font": "@default",
+                    "size": 18,
+                    "color": "black",
+                    "id": "label"
+                },
+                {
+                    "type": "value",
+                    "x": 192,
+                    "y": 44,
+                    "font": "@default",
+                    "size": 64,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value}}"
+                    },
+                    "fallback": "--",
+                    "id": "value",
+                    "format": {
+                        "date": "{{param.dateFormat}}"
+                    }
+                }
+            ],
+            "id": "date-field"
+        }
+    ],
+    "testValues": {
+        "param.value": 1768469400000
+    }
+}

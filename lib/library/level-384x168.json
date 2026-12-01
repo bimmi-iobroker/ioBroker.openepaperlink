@@ -1,0 +1,122 @@
+{
+    "schema": 1,
+    "id": "level-384x168",
+    "name": "Fill level 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Tank"
+        },
+        {
+            "key": "label",
+            "type": "string",
+            "default": "Fill level"
+        },
+        {
+            "key": "value",
+            "type": "state"
+        },
+        {
+            "key": "unit",
+            "type": "string",
+            "default": " %"
+        }
+    ],
+    "elements": [
+        {
+            "type": "group",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 34,
+            "tile": "header",
+            "elements": [
+                {
+                    "type": "box",
+                    "x": 0,
+                    "y": 0,
+                    "w": 384,
+                    "h": 34,
+                    "fill": "black",
+                    "id": "header-1"
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.title}}",
+                    "font": "@default",
+                    "size": 30,
+                    "color": "white",
+                    "id": "title"
+                }
+            ],
+            "id": "header"
+        },
+        {
+            "type": "group",
+            "x": 0,
+            "y": 34,
+            "w": 384,
+            "h": 75,
+            "tile": "level",
+            "elements": [
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.label}}",
+                    "font": "@default",
+                    "size": 18,
+                    "color": "black",
+                    "id": "label"
+                },
+                {
+                    "type": "bar",
+                    "x": 4,
+                    "y": 24,
+                    "w": 376,
+                    "h": 47,
+                    "source": {
+                        "state": "{{param.value}}"
+                    },
+                    "min": 0,
+                    "max": 100,
+                    "direction": "right",
+                    "fill": "black",
+                    "background": "white",
+                    "border": "black",
+                    "borderWidth": 1,
+                    "id": "bar"
+                },
+                {
+                    "id": "percent",
+                    "type": "value",
+                    "x": 380,
+                    "y": 2,
+                    "font": "@default",
+                    "size": 18,
+                    "color": "black",
+                    "align": "right",
+                    "source": {
+                        "state": "{{param.value}}"
+                    },
+                    "format": {
+                        "decimals": 0,
+                        "unit": "{{param.unit}}"
+                    },
+                    "fallback": "--"
+                }
+            ],
+            "id": "level"
+        }
+    ],
+    "testValues": {
+        "param.value": 72
+    }
+}

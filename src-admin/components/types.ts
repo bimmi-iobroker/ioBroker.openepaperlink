@@ -12,4 +12,6 @@ export interface UiContext {
     themeType: 'light' | 'dark';
     lang: ioBroker.Languages;
     t: (key: string, ...args: (string | number)[]) => string;
+    /** Protection limits of the instance configuration, when the shell knows them. */
+    limits?: { minIntervalMin?: number; maxSendsPerDay?: number };
 }

@@ -61,6 +61,7 @@ export const ELEMENT_TYPES = [
     'trend',
     'bar',
     'image',
+    'chart',
     'group',
 ] as const;
 
@@ -76,6 +77,7 @@ const REQUIRED_NUMBERS: Record<string, string[]> = {
     bar: ['x', 'y', 'w', 'h', 'min', 'max'],
     trend: ['x', 'y', 'w', 'h'],
     image: ['x', 'y', 'w', 'h'],
+    chart: ['x', 'y', 'w', 'h', 'hours'],
     line: ['x1', 'y1', 'x2', 'y2'],
     circle: ['x', 'y'],
     polygon: [],
@@ -92,9 +94,13 @@ const REQUIRED_STRINGS: Record<string, string[]> = {
 const OPTIONS: Record<string, string[]> = {
     align: ['left', 'center', 'right'],
     direction: ['right', 'left', 'up', 'down'],
-    mode: ['bool', 'previous'],
+    mode: ['bool', 'previous', 'history'],
     style: ['arrow', 'diamond'],
+    aggregate: ['average', 'minmax', 'last'],
 };
+
+const SERIES_STYLES = ['line', 'step'];
+const MAX_SERIES = 2;
 
 /**
  * True for a valid layout id (`a-z`, `0-9`, `_`, `-`, 1 to 40 characters).
@@ -222,6 +228,74 @@ class Checker {
         }
     }
 
+    history(element: Record<string, unknown>, path: string, positive: string): void {
+        const value = element[positive];
+        if (value !== undefined && !(isFiniteNumber(value) && value > 0)) {
+            this.add('editor_error_bad_number', `${path}.${positive}`);
+        }
+        if (element.instance !== undefined && (typeof element.instance !== 'string' || element.instance === '')) {
+            this.add('editor_error_bad_option', `${path}.instance`);
+        }
+    }
+
+    chart(element: Record<string, unknown>, path: string): void {
+        if (element.aggregate === undefined) {
+            this.add('editor_error_missing_field', `${path}.aggregate`);
+        }
+        const series = element.series;
+        if (!Array.isArray(series) || series.length === 0 || series.length > MAX_SERIES) {
+            this.add('editor_error_bad_element', `${path}.series`);
+        } else {
+            series.forEach((entry: unknown, index) => this.series(entry, `${path}.series[${index}]`));
+        }
+        if (isFiniteNumber(element.min) && isFiniteNumber(element.max) && element.min >= element.max) {
+            this.add('editor_error_bad_number', `${path}.max`);
+        }
+        const grid = element.grid;
+        if (grid !== undefined) {
+            if (!isRecord(grid)) {
+                this.add('editor_error_bad_element', `${path}.grid`);
+            } else {
+                if (!isFiniteNumber(grid.lines) || grid.lines < 0) {
+                    this.add('editor_error_missing_field', `${path}.grid.lines`);
+                }
+                this.color(grid.color, `${path}.grid.color`);
+            }
+        }
+        const labels = element.labels;
+        if (labels !== undefined) {
+            if (!isRecord(labels)) {
+                this.add('editor_error_bad_element', `${path}.labels`);
+            } else {
+                if (typeof labels.font !== 'string' || labels.font === '') {
+                    this.add('editor_error_missing_field', `${path}.labels.font`);
+                }
+                if (!isFiniteNumber(labels.size) || labels.size <= 0) {
+                    this.add('editor_error_missing_field', `${path}.labels.size`);
+                }
+                this.color(labels.color, `${path}.labels.color`);
+            }
+        }
+        this.history(element, path, 'hours');
+    }
+
+    series(entry: unknown, path: string): void {
+        if (!isRecord(entry)) {
+            this.add('editor_error_bad_element', path);
+            return;
+        }
+        if (!isRecord(entry.source) || typeof entry.source.state !== 'string') {
+            this.add('editor_error_missing_field', `${path}.source`);
+        }
+        this.color(entry.color, `${path}.color`);
+        if (entry.width !== undefined && ![1, 2, 3].includes(entry.width as number)) {
+            this.add('editor_error_bad_option', `${path}.width`);
+        }
+        if (entry.style !== undefined && !SERIES_STYLES.includes(entry.style as string)) {
+            this.add('editor_error_bad_option', `${path}.style`);
+        }
+    }
+
     typeSpecific(type: string, element: Record<string, unknown>, path: string): void {
         switch (type) {
             case 'circle': {
@@ -257,8 +331,14 @@ class Checker {
                 if (type === 'trend' && element.style === undefined) {
                     this.add('editor_error_missing_field', `${path}.style`);
                 }
+                if (type === 'trend') {
+                    this.history(element, path, 'windowMin');
+                }
                 break;
             }
+            case 'chart':
+                this.chart(element, path);
+                break;
             case 'group':
                 this.elements(element.elements, `${path}.elements`);
                 break;

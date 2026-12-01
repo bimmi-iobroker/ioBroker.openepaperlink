@@ -2,6 +2,7 @@ import type { Layout } from '../../../packages/render/src/model';
 import { validateLayout } from '../../../src-admin/components/editor/logic/layout-io';
 
 const ID_PATTERN = /^[a-z0-9_-]{1,40}$/;
+const HISTORY_INSTANCE = /^(history|influxdb|sql)\.\d+$/;
 /** Largest layout or tag side in pixels the adapter renders. */
 export const MAX_SIDE = 1024;
 const MAX_COORDINATE = 4096;
@@ -17,8 +18,85 @@ const ELEMENT_TYPES = new Set([
     'trend',
     'bar',
     'image',
+    'chart',
     'group',
 ]);
+const CHART_AGGREGATES = new Set(['average', 'minmax', 'last']);
+const TREND_MODES = new Set(['bool', 'previous', 'history']);
+
+function checkChart(element: Record<string, unknown>, where: string): string[] {
+    const problems: string[] = [];
+    for (const key of ['x', 'y', 'w', 'h', 'hours']) {
+        if (typeof element[key] !== 'number') {
+            problems.push(`${where}.${key} must be a number`);
+        }
+    }
+    if ((element.w as number) < 1 || (element.h as number) < 1) {
+        problems.push(`${where} must be at least 1 pixel wide and high`);
+    }
+    if (!((element.hours as number) > 0)) {
+        problems.push(`${where}.hours must be above 0`);
+    }
+    if (typeof element.aggregate !== 'string' || !CHART_AGGREGATES.has(element.aggregate)) {
+        problems.push(`${where}.aggregate must be average, minmax or last`);
+    }
+    const series = element.series;
+    if (!Array.isArray(series) || series.length < 1 || series.length > 2) {
+        problems.push(`${where}.series must have 1 or 2 entries`);
+    } else {
+        series.forEach((entry: unknown, index) => {
+            const source = (entry as { source?: { state?: unknown } } | null)?.source;
+            if (!source || typeof source.state !== 'string') {
+                problems.push(`${where}.series[${index}].source needs a state`);
+            }
+        });
+    }
+    for (const key of ['min', 'max']) {
+        if (element[key] !== undefined && typeof element[key] !== 'number') {
+            problems.push(`${where}.${key} must be a number`);
+        }
+    }
+    problems.push(...checkInstance(element, where));
+    return problems;
+}
+
+function checkInstance(element: Record<string, unknown>, where: string): string[] {
+    const instance = element.instance;
+    if (instance === undefined || isHistoryInstance(instance)) {
+        return [];
+    }
+    return [`${where}.instance must be history.N, influxdb.N or sql.N`];
+}
+
+/**
+ * True for a valid layout id (file name in `<namespace>.layouts` without `.json`): 1 to 40 characters a-z, 0-9, _ or -.
+ *
+ * @param id - candidate
+ */
+export function isLayoutId(id: unknown): id is string {
+    return typeof id === 'string' && ID_PATTERN.test(id);
+}
+
+/**
+ * True for a history instance a chart or trend may read from (`history.N`, `influxdb.N`, `sql.N`).
+ *
+ * @param instance - candidate
+ */
+export function isHistoryInstance(instance: unknown): boolean {
+    return typeof instance === 'string' && HISTORY_INSTANCE.test(instance);
+}
+
+function checkTrend(element: Record<string, unknown>, where: string): string[] {
+    const problems: string[] = [];
+    if (element.mode !== undefined && (typeof element.mode !== 'string' || !TREND_MODES.has(element.mode))) {
+        problems.push(`${where}.mode must be bool, previous or history`);
+    }
+    if (element.windowMin !== undefined && !((element.windowMin as number) > 0)) {
+        problems.push(`${where}.windowMin must be above 0`);
+    }
+    problems.push(...checkInstance(element, where));
+    return problems;
+}
 
 type Answer = { ok: boolean; error?: string; code?: string } & Record<string, unknown>;
 
@@ -83,6 +161,11 @@ export function checkLayout(layout: unknown): string[] {
                 } else if (typeof value === 'number' && Math.abs(value) > MAX_COORDINATE) {
                     problems.push(`${where}.${key} is outside -${MAX_COORDINATE} to ${MAX_COORDINATE}`);
                 }
+            }
+            if (typed.type === 'chart') {
+                problems.push(...checkChart(element as Record<string, unknown>, where));
+            } else if (typed.type === 'trend') {
+                problems.push(...checkTrend(element as Record<string, unknown>, where));
             }
             if (typed.type === 'group') {
                 if (!Array.isArray(typed.elements)) {

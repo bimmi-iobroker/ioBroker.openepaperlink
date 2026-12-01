@@ -1,3 +1,4 @@
+import type { ChartPoint } from '../../../packages/render/src/model';
 import {
     collectStateIds,
     loadFont,
@@ -80,14 +81,23 @@ export class FontCache {
     }
 }
 
+/** History data of `chart` and `trend` (mode `history`) elements for the preview. */
+export interface PreviewHistory {
+    series: Record<string, ChartPoint[][]>;
+    historyValues: Record<string, number | null>;
+    now: number;
+}
+
 /**
- * Renders the editor preview with the setup of the adapter: values by state id, parameters as `param.<key>`.
+ * Renders the editor preview with the setup of the adapter: values by state id, parameters as `param.<key>`,
+ * history data of charts and trends.
  *
  * @param layout - layout
  * @param answer - answer of `previewSetup`
  * @param fonts - loaded fonts
  * @param values - test or live values
  * @param forceImage - force the image way
+ * @param history - history data (series, old trend values, end of the time range)
  * @returns compile result and raster
  */
 export function renderEditorPreview(
@@ -96,6 +106,7 @@ export function renderEditorPreview(
     fonts: Record<string, RenderFont>,
     values: Record<string, PreviewValue | undefined>,
     forceImage = false,
+    history?: PreviewHistory,
 ): RenderResult {
     if (!answer.setup) {
         throw new Error(answer.error ?? 'no preview setup');
@@ -115,7 +126,16 @@ export function renderEditorPreview(
     for (const [key, image] of Object.entries(answer.images ?? {})) {
         images[key] = { width: image.width, height: image.height, rgb: fromBase64(image.rgb) };
     }
-    return renderWithSetup(layout, answer.setup, { renderFonts: fonts, params, states, forceImage, images });
+    return renderWithSetup(layout, answer.setup, {
+        renderFonts: fonts,
+        params,
+        states,
+        forceImage,
+        images,
+        series: history?.series,
+        historyValues: history?.historyValues,
+        now: history?.now,
+    });
 }
 
 /**

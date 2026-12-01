@@ -55,7 +55,8 @@
     "www/",
     "io-package.json",
     "LICENSE",
-    "fonts/"
+    "fonts/",
+    "lib/"
   ],
   "scripts": {
     "prebuild": "rimraf build",
@@ -77,7 +78,8 @@
     "build:admin": "npm --prefix src-admin run build",
     "check:admin": "npm --prefix src-admin run check",
     "build:tab": "npm --prefix src-admin run build:tab",
-    "build:mdi": "ts-node scripts/build-mdi-subset.ts"
+    "build:mdi": "ts-node scripts/build-mdi-subset.ts",
+    "build:library": "ts-node --files scripts/build-library.ts"
   },
   "bugs": {
     "url": "https://github.com/slimline33/ioBroker.openepaperlink/issues"

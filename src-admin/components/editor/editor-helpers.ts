@@ -31,6 +31,7 @@ export const ADDABLE_TYPES = [
     'symbol',
     'trend',
     'bar',
+    'chart',
     'image',
 ] as const;
 
@@ -120,7 +121,7 @@ export function valueText(value: ioBrokerLikeValue | undefined): string {
 }
 
 /**
- * Font names used by text, value and symbol elements (also inside groups).
+ * Font names used by text, value and symbol elements and chart labels (also inside groups).
  *
  * @param layout layout
  * @returns sorted font names
@@ -130,6 +131,8 @@ export function usedFonts(layout: Layout): string[] {
     walkElements(layout.elements, element => {
         if (element.type === 'text' || element.type === 'value' || element.type === 'symbol') {
             names.add(element.font);
+        } else if (element.type === 'chart' && element.labels) {
+            names.add(element.labels.font);
         }
     });
     return [...names].sort();
@@ -229,6 +232,18 @@ export function createElement(type: AddableType, options: NewElementOptions): La
                 background: 'white',
                 border: 'black',
                 borderWidth: 1,
+            };
+        case 'chart':
+            return {
+                type,
+                x,
+                y,
+                w: 120,
+                h: 50,
+                series: [{ source: { state: '' }, color: 'black', width: 1, style: 'line' }],
+                hours: 24,
+                aggregate: 'average',
+                grid: { lines: 3, color: 'black' },
             };
         case 'image':
             return { type, x, y, w: 48, h: 48, adapter: options.adapter, path: '', threshold: 128 };

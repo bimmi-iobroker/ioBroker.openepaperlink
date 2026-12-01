@@ -4,7 +4,6 @@ import type { GroupElement, LayoutElement } from '../../../../packages/render/sr
 import { elementBounds } from './geometry';
 import { walkElements } from './tree';
 import {
-    CHART_PLACEHOLDER_TEXT,
     createTile,
     headerHeight,
     isDisabledTile,
@@ -52,9 +51,9 @@ function children(group: GroupElement): LayoutElement[] {
 }
 
 describe('editor tiles', () => {
-    it('lists all tiles, the chart greyed out', () => {
+    it('lists all tiles, none greyed out', () => {
         expect(TILE_CATALOG.map(entry => entry.kind)).to.deep.equal(KINDS);
-        expect(TILE_CATALOG.filter(entry => entry.disabled).map(entry => entry.kind)).to.deep.equal(['chart']);
+        expect(TILE_CATALOG.filter(entry => entry.disabled)).to.deep.equal([]);
     });
 
     for (const [width, height] of SIZES) {
@@ -139,11 +138,21 @@ describe('editor tiles', () => {
         expect(bar).to.deep.include({ min: 0, max: 100, source: { value: null } });
     });
 
-    it('marks the chart placeholder as disabled', () => {
-        const chart = createTile('chart', options(296, 128));
-        expect(isDisabledTile(chart)).to.equal(true);
-        expect(isDisabledTile(createTile('field1', options(296, 128)))).to.equal(false);
-        expect(chart.name).to.equal(CHART_PLACEHOLDER_TEXT);
-        expect(children(chart).some(child => child.type === 'text' && child.text === 'Chart (stage 5)')).to.equal(true);
+    it('builds the chart tile as a real chart with an empty series to fill in', () => {
+        const tile = createTile('chart', options(296, 128));
+        expect(isDisabledTile(tile)).to.equal(false);
+        const chart = children(tile).find(child => child.type === 'chart');
+        expect(chart).to.deep.include({
+            hours: 24,
+            aggregate: 'average',
+            series: [{ source: { state: '' }, color: 'red', width: 1, style: 'line' }],
+            grid: { lines: 3, color: 'black' },
+        });
+        expect(chart).to.have.nested.property('labels.font', 'Signika-SB.ttf');
+        const narrow = children(createTile('chart', options(296, 128, ['white', 'black']))).find(
+            child => child.type === 'chart',
+        );
+        expect(narrow).to.have.nested.property('series[0].color', 'black');
+        expect(children(tile).some(child => child.type === 'text' && child.text === 'Label')).to.equal(true);
     });
 });

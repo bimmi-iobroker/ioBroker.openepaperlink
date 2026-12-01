@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { describe, it } from 'mocha';
 import type {
     BoxElement,
+    ChartElement,
     CircleElement,
     GroupElement,
     LineElement,
@@ -102,6 +103,18 @@ describe('editor geometry: bounds', () => {
         expect(
             elementBounds({ type: 'image', x: 1, y: 2, w: 3, h: 4, adapter: 'test.0', path: 'a.png' }),
         ).to.deep.equal({ x: 1, y: 2, w: 3, h: 4 });
+        const chart: ChartElement = {
+            type: 'chart',
+            x: 3,
+            y: 4,
+            w: 100,
+            h: 40,
+            series: [{ source: { state: 'a.0.b' } }],
+            hours: 24,
+            aggregate: 'average',
+        };
+        expect(elementBounds(chart)).to.deep.equal({ x: 3, y: 4, w: 100, h: 40 });
+        expect(resizeElement(chart, 'se', 10, -5)).to.include({ x: 3, y: 4, w: 110, h: 35 });
     });
 
     it('builds line bounds from end points and width', () => {

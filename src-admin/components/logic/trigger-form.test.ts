@@ -1,0 +1,151 @@
+import { expect } from 'chai';
+import { describe, it } from 'mocha';
+import {
+    checkCron,
+    estimateSendsPerDay,
+    exceedsDailyLimit,
+    formToTrigger,
+    triggerToForm,
+    type TriggerForm,
+} from './trigger-form';
+
+const form = (patch: Partial<TriggerForm> = {}): TriggerForm => ({ ...triggerToForm(''), ...patch });
+
+describe('trigger form', () => {
+    it('reads the stored trigger, falling back to "only by command"', () => {
+        expect(triggerToForm('')).to.deep.equal({
+            mode: 'command',
+            debounceSec: '',
+            minIntervalMin: '',
+            schedule: 'minutes',
+            intervalMin: '',
+            cron: '',
+            quiet: false,
+            quietFrom: '23:00',
+            quietTo: '06:00',
+            timeOnly: false,
+        });
+        expect(triggerToForm('{broken')).to.include({ mode: 'command' });
+        expect(triggerToForm({ mode: 'weird' })).to.include({ mode: 'command' });
+        expect(
+            triggerToForm(
+                '{"mode":"change","debounceSec":5,"minIntervalMin":20,"quiet":{"from":"22:30","to":"07:00"},"timeOnly":true}',
+            ),
+        ).to.deep.include({
+            mode: 'change',
+            debounceSec: '5',
+            minIntervalMin: '20',
+            quiet: true,
+            quietFrom: '22:30',
+            quietTo: '07:00',
+            timeOnly: true,
+        });
+        expect(triggerToForm({ mode: 'interval', cron: '*/15 * * * *' })).to.include({
+            schedule: 'cron',
+            cron: '*/15 * * * *',
+        });
+        expect(triggerToForm({ mode: 'interval', intervalMin: 30 })).to.include({
+            schedule: 'minutes',
+            intervalMin: '30',
+        });
+    });
+
+    it('writes only the fields of the chosen mode', () => {
+        expect(formToTrigger(form({ mode: 'command', debounceSec: '5', timeOnly: true }))).to.deep.equal({
+            ok: true,
+            trigger: { mode: 'command' },
+        });
+        expect(formToTrigger(form({ mode: 'change' }))).to.deep.equal({ ok: true, trigger: { mode: 'change' } });
+        expect(
+            formToTrigger(
+                form({ mode: 'change', debounceSec: '5', minIntervalMin: '15', quiet: true, timeOnly: true }),
+            ),
+        ).to.deep.equal({
+            ok: true,
+            trigger: {
+                mode: 'change',
+                debounceSec: 5,
+                minIntervalMin: 15,
+                quiet: { from: '23:00', to: '06:00' },
+                timeOnly: true,
+            },
+        });
+        expect(
+            formToTrigger(form({ mode: 'interval', debounceSec: '5', intervalMin: '30', cron: '* * * * *' })),
+        ).to.deep.equal({ ok: true, trigger: { mode: 'interval', intervalMin: 30 } });
+        expect(
+            formToTrigger(form({ mode: 'interval', schedule: 'cron', intervalMin: '30', cron: ' 0  6,18 * * 1-5 ' })),
+        ).to.deep.equal({ ok: true, trigger: { mode: 'interval', cron: '0 6,18 * * 1-5' } });
+    });
+
+    it('checks the ranges like the adapter', () => {
+        const errors = (patch: Partial<TriggerForm>): Record<string, unknown> => {
+            const result = formToTrigger(form(patch));
+            return result.ok ? {} : result.errors;
+        };
+        expect(errors({ mode: 'change', debounceSec: '0' })).to.deep.equal({
+            debounceSec: { key: 'Enter a number from %s to %s', args: [1, 3600] },
+        });
+        expect(errors({ mode: 'change', debounceSec: 'x' })).to.have.property('debounceSec');
+        expect(errors({ mode: 'change', minIntervalMin: '10081' })).to.have.property('minIntervalMin');
+        expect(errors({ mode: 'interval', intervalMin: '' })).to.deep.equal({
+            intervalMin: { key: 'Enter an interval or a cron expression' },
+        });
+        expect(errors({ mode: 'interval', intervalMin: '0' })).to.have.nested.property('intervalMin.args');
+        expect(errors({ mode: 'interval', schedule: 'cron', cron: '' })).to.have.property('cron');
+        expect(errors({ mode: 'change', quiet: true, quietFrom: '24:00', quietTo: '6:00' })).to.deep.equal({
+            quietFrom: { key: 'Time as HH:MM' },
+            quietTo: { key: 'Time as HH:MM' },
+        });
+    });
+
+    it('accepts a minimum interval only above the instance value', () => {
+        const result = formToTrigger(form({ mode: 'change', minIntervalMin: '15' }), { minIntervalMin: 15 });
+        expect(result).to.deep.equal({
+            ok: false,
+            errors: {
+                minIntervalMin: { key: 'Only values above the instance value (%s min) take effect', args: [15] },
+            },
+        });
+        expect(formToTrigger(form({ mode: 'change', minIntervalMin: '16' }), { minIntervalMin: 15 }).ok).to.equal(true);
+        expect(formToTrigger(form({ mode: 'change', minIntervalMin: '5' }), { minIntervalMin: 0 }).ok).to.equal(true);
+    });
+
+    it('checks cron expressions with numbers, stars, steps, lists and ranges', () => {
+        expect(checkCron('*/15 * * * *')).to.deep.include({ ok: true, minutes: [0, 15, 30, 45] });
+        expect(checkCron('0 6-8 * * 7')).to.deep.include({ ok: true, hours: [6, 7, 8] });
+        expect(checkCron('1-30/10 * 1 1 0')).to.deep.include({ ok: true, minutes: [1, 11, 21] });
+        expect(checkCron('5/20 * * * *')).to.deep.include({ ok: true, minutes: [5, 25, 45] });
+        expect(checkCron('* * * *')).to.deep.equal({
+            ok: false,
+            error: { key: 'Cron needs 5 fields: minute hour day month weekday' },
+        });
+        expect(checkCron('60 * * * *')).to.deep.equal({
+            ok: false,
+            error: { key: 'Cron field %s not understood', args: ['minute'] },
+        });
+        expect(checkCron('* 5-3 * * *')).to.have.nested.property('error.args[0]', 'hour');
+        expect(checkCron('* * 0 * *')).to.have.nested.property('error.args[0]', 'day of month');
+        expect(checkCron('* * * 13 *')).to.have.nested.property('error.args[0]', 'month');
+        expect(checkCron('* * * * 8')).to.have.nested.property('error.args[0]', 'weekday');
+        expect(checkCron('*/0 * * * *').ok).to.equal(false);
+        expect(checkCron('1,,2 * * * *').ok).to.equal(false);
+        expect(checkCron('a * * * *').ok).to.equal(false);
+        expect(checkCron('1-2-3 * * * *').ok).to.equal(false);
+        expect(checkCron('* 1-5-9 * * *').ok).to.equal(false);
+    });
+
+    it('estimates sends per day and warns above the daily limit', () => {
+        expect(estimateSendsPerDay({ mode: 'command' })).to.equal(undefined);
+        expect(estimateSendsPerDay({ mode: 'change' })).to.equal(144);
+        expect(estimateSendsPerDay({ mode: 'change', minIntervalMin: 60 })).to.equal(24);
+        expect(estimateSendsPerDay({ mode: 'change' }, { minIntervalMin: 30 })).to.equal(48);
+        expect(estimateSendsPerDay({ mode: 'interval', intervalMin: 60 })).to.equal(24);
+        expect(estimateSendsPerDay({ mode: 'interval', intervalMin: 1 })).to.equal(144);
+        expect(estimateSendsPerDay({ mode: 'interval', cron: '0 6,18 * * *' })).to.equal(2);
+        expect(exceedsDailyLimit({ mode: 'change' })).to.equal(true);
+        expect(exceedsDailyLimit({ mode: 'change' }, { maxSendsPerDay: 200 })).to.equal(false);
+        expect(exceedsDailyLimit({ mode: 'interval', intervalMin: 30 })).to.equal(false);
+        expect(exceedsDailyLimit({ mode: 'command' })).to.equal(false);
+    });
+});

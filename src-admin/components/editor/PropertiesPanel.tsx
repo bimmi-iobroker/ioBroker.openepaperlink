@@ -3,6 +3,8 @@ import { Alert, Box, Button, Divider, IconButton, Typography } from '@mui/materi
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import type {
+    ChartElement,
+    ChartSeries,
     ColorRule,
     Layout,
     LayoutElement,
@@ -19,9 +21,9 @@ import {
     ThresholdEditor,
     VisibleIfEditor,
 } from './ConditionEditor';
-import { parseValue, SYMBOL_FONTS, valueText } from './editor-helpers';
+import { defaultFont, parseValue, SYMBOL_FONTS, valueText } from './editor-helpers';
 import type { EditorAction, EditorState, ElementPatch } from './logic/editor-state';
-import { isDisabledTile } from './logic/tiles';
+import { paramListIssues, parseParamDefault, sanitizeParamKey, type ParamType } from './logic/params';
 import { findElement } from './logic/tree';
 import {
     BoolProp,
@@ -33,6 +35,7 @@ import {
     TextProp,
     ValueTextField,
     type FontChoices,
+    type ParamBinding,
 } from './PropertyFields';
 import SymbolPicker from './SymbolPicker';
 import { typeLabel } from './TilePalette';
@@ -58,6 +61,7 @@ const COLOR_PROPS: Record<LayoutElement['type'], ColorRule['prop'][]> = {
     polygon: ['fill', 'border'],
     bar: ['fill', 'border'],
     image: [],
+    chart: [],
     group: ['color', 'fill', 'border'],
 };
 
@@ -109,6 +113,7 @@ function SourceEditor(props: {
     ctx: UiContext;
     source: StateBinding | { value: string | number | boolean | null };
     numeric?: boolean;
+    binding?: ParamBinding;
     onChange: (source: StateBinding | { value: string | number | boolean | null }) => void;
 }): React.JSX.Element {
     const { ctx, source } = props;
@@ -128,6 +133,7 @@ function SourceEditor(props: {
                 <StateBindingFields
                     ctx={ctx}
                     value={source}
+                    binding={props.binding}
                     onChange={props.onChange}
                 />
             ) : props.numeric ? (
@@ -154,6 +160,7 @@ function SourceEditor(props: {
 function StateBindingFields(props: {
     ctx: UiContext;
     value: StateBinding;
+    binding?: ParamBinding;
     onChange: (value: StateBinding) => void;
 }): React.JSX.Element {
     const { ctx, value } = props;
@@ -163,6 +170,7 @@ function StateBindingFields(props: {
                 <StateField
                     ctx={ctx}
                     value={value.state}
+                    binding={props.binding}
                     onChange={state => props.onChange({ ...value, state })}
                 />
             </Box>
@@ -307,61 +315,150 @@ function VariantsEditor(props: {
     );
 }
 
+const PARAM_TYPE_LABELS: Record<ParamType, string> = {
+    string: 'Text',
+    number: 'Number',
+    state: 'State',
+    color: 'Colour',
+    symbol: 'Symbol',
+};
+
 function ParamsEditor(props: {
     ctx: UiContext;
-    value: ParamDef[] | undefined;
+    layout: Layout;
+    palette: readonly string[];
     onChange: (value: ParamDef[] | undefined) => void;
 }): React.JSX.Element {
     const { ctx } = props;
-    const list = props.value ?? [];
+    const list = props.layout.params ?? [];
+    const issues = paramListIssues(props.layout);
     const set = (next: ParamDef[]): void => props.onChange(next.length ? next : undefined);
     const replace = (index: number, patch: Partial<ParamDef>): void =>
-        set(list.map((param, i) => (i === index ? { ...param, ...patch } : param)));
+        set(
+            list.map((param, i) => {
+                if (i !== index) {
+                    return param;
+                }
+                const next: ParamDef = { ...param, ...patch };
+                if (next.default === undefined) {
+                    delete next.default;
+                }
+                return next;
+            }),
+        );
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Box
+            data-testid="editor-params"
+            sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+        >
+            <Typography
+                variant="body2"
+                color="text.secondary"
+            >
+                {ctx.t('Use {{param.key}} in texts and state IDs. Without default the tag must set the value.')}
+            </Typography>
             {list.map((param, index) => (
                 <Box
                     key={index}
-                    sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 0.5, alignItems: 'center' }}
+                    data-testid={`editor-param-${index}`}
+                    sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 0.5, alignItems: 'start' }}
                 >
                     <TextProp
                         label={ctx.t('Key')}
                         value={param.key}
-                        onChange={key => replace(index, { key: key.replace(/[^A-Za-z0-9_]/g, '') })}
+                        onChange={key => replace(index, { key: sanitizeParamKey(key) })}
                     />
                     <SelectProp
                         label={ctx.t('Type')}
                         value={param.type ?? 'string'}
-                        options={[
-                            { value: 'string', label: ctx.t('Text') },
-                            { value: 'number', label: ctx.t('Number') },
-                            { value: 'state', label: ctx.t('State') },
-                            { value: 'color', label: ctx.t('Colour') },
-                            { value: 'symbol', label: ctx.t('Symbol') },
-                        ]}
-                        onChange={type => replace(index, { type: type as ParamDef['type'] })}
-                    />
-                    <ValueTextField
-                        label={ctx.t('Default')}
-                        value={param.default}
-                        toText={value => (value === undefined ? '' : String(value))}
-                        parse={text => {
-                            const parsed = parseValue(text);
-                            return typeof parsed === 'number' || typeof parsed === 'string' ? parsed : undefined;
-                        }}
-                        onChange={value => replace(index, { default: value })}
+                        options={Object.entries(PARAM_TYPE_LABELS).map(([value, label]) => ({
+                            value,
+                            label: ctx.t(label),
+                        }))}
+                        onChange={type =>
+                            replace(index, {
+                                type: type as ParamType,
+                                default: parseParamDefault(
+                                    type as ParamType,
+                                    param.default === undefined ? '' : String(param.default),
+                                ),
+                            })
+                        }
                     />
                     <IconButton
                         size="small"
+                        aria-label={ctx.t('Delete')}
                         onClick={() => set(list.filter((_p, i) => i !== index))}
                     >
                         <DeleteIcon fontSize="small" />
                     </IconButton>
+                    <Box sx={{ gridColumn: 'span 2' }}>
+                        {param.type === 'color' ? (
+                            <ColorField
+                                ctx={ctx}
+                                label={ctx.t('Default')}
+                                value={typeof param.default === 'string' ? param.default : undefined}
+                                palette={props.palette}
+                                optional
+                                onChange={value => replace(index, { default: value })}
+                            />
+                        ) : param.type === 'state' ? (
+                            <StateField
+                                ctx={ctx}
+                                label={ctx.t('Default (empty = required)')}
+                                value={typeof param.default === 'string' ? param.default : ''}
+                                onChange={value => replace(index, { default: parseParamDefault('state', value) })}
+                            />
+                        ) : (
+                            <ValueTextField<string | number | undefined>
+                                label={ctx.t('Default (empty = required)')}
+                                value={param.default}
+                                toText={value => (value === undefined ? '' : String(value))}
+                                parse={text => parseParamDefault(param.type, text)}
+                                onChange={value => replace(index, { default: value })}
+                            />
+                        )}
+                    </Box>
                 </Box>
             ))}
+            {issues.undeclared.length ? (
+                <Alert
+                    severity="warning"
+                    action={
+                        <Button
+                            size="small"
+                            data-testid="editor-params-declare"
+                            onClick={() =>
+                                set([...list, ...issues.undeclared.map(key => ({ key, type: 'string' as const }))])
+                            }
+                        >
+                            {ctx.t('Add')}
+                        </Button>
+                    }
+                >
+                    {ctx.t('Used but not declared: %s', issues.undeclared.join(', '))}
+                </Alert>
+            ) : null}
+            {issues.duplicate.length || issues.emptyKeys.length ? (
+                <Alert severity="error">{ctx.t('Every parameter needs its own key.')}</Alert>
+            ) : null}
+            {issues.badDefault.length ? (
+                <Alert severity="warning">
+                    {ctx.t('Default does not fit the type: %s', issues.badDefault.join(', '))}
+                </Alert>
+            ) : null}
+            {issues.unused.length ? (
+                <Typography
+                    variant="caption"
+                    color="text.secondary"
+                >
+                    {ctx.t('Not used yet: %s', issues.unused.join(', '))}
+                </Typography>
+            ) : null}
             <Button
                 size="small"
                 startIcon={<AddIcon />}
+                data-testid="editor-param-add"
                 onClick={() => {
                     let n = list.length + 1;
                     while (list.some(param => param.key === `param${n}`)) {
@@ -373,6 +470,247 @@ function ParamsEditor(props: {
             >
                 {ctx.t('Add parameter')}
             </Button>
+        </Box>
+    );
+}
+
+function HistoryInstanceField(props: {
+    ctx: UiContext;
+    value: string | undefined;
+    onChange: (value: string | undefined) => void;
+}): React.JSX.Element {
+    const { ctx } = props;
+    return (
+        <TextProp
+            label={ctx.t('History instance')}
+            value={props.value}
+            helperText={ctx.t('e.g. influxdb.0, history.0 or sql.0; empty = default history of the system')}
+            onChange={value => props.onChange(value.trim() || undefined)}
+        />
+    );
+}
+
+const MAX_CHART_SERIES = 2;
+
+function ChartProperties(props: {
+    ctx: UiContext;
+    element: ChartElement;
+    palette: readonly string[];
+    fonts: FontChoices;
+    binding: ParamBinding;
+    onChange: (patch: Record<string, unknown>) => void;
+}): React.JSX.Element {
+    const { ctx, element, onChange } = props;
+    const setSeries = (index: number, patch: Partial<ChartSeries>): void =>
+        onChange({
+            series: element.series.map((entry, i) => {
+                if (i !== index) {
+                    return entry;
+                }
+                const next: Record<string, unknown> = { ...entry, ...patch };
+                for (const [key, value] of Object.entries(next)) {
+                    if (value === undefined) {
+                        delete next[key];
+                    }
+                }
+                return next as unknown as ChartSeries;
+            }),
+        });
+    const num = (key: 'x' | 'y' | 'w' | 'h', label: string, min?: number): React.JSX.Element => (
+        <NumField
+            label={label}
+            value={element[key]}
+            min={min}
+            onChange={value => onChange({ [key]: value })}
+        />
+    );
+    const labels = element.labels;
+    return (
+        <Box
+            data-testid="editor-chart"
+            sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+        >
+            <Grid2>
+                {num('x', 'X')}
+                {num('y', 'Y')}
+                {num('w', ctx.t('Width'), 1)}
+                {num('h', ctx.t('Height'), 1)}
+            </Grid2>
+            <Section title={ctx.t('Series')}>
+                {element.series.map((series, index) => (
+                    <Box
+                        key={index}
+                        data-testid={`editor-chart-series-${index}`}
+                        sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
+                    >
+                        <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-start' }}>
+                            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                <StateField
+                                    ctx={ctx}
+                                    label={ctx.t('State of series %s', index + 1)}
+                                    value={series.source.state}
+                                    binding={props.binding}
+                                    onChange={state => setSeries(index, { source: { ...series.source, state } })}
+                                />
+                            </Box>
+                            {element.series.length > 1 ? (
+                                <IconButton
+                                    size="small"
+                                    aria-label={ctx.t('Delete')}
+                                    onClick={() => onChange({ series: element.series.filter((_s, i) => i !== index) })}
+                                    sx={{ mt: 0.5 }}
+                                >
+                                    <DeleteIcon fontSize="small" />
+                                </IconButton>
+                            ) : null}
+                        </Box>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 0.5 }}>
+                            <ColorField
+                                ctx={ctx}
+                                label={ctx.t('Colour')}
+                                value={series.color}
+                                palette={props.palette}
+                                optional
+                                onChange={value => setSeries(index, { color: value })}
+                            />
+                            <SelectProp
+                                label={ctx.t('Line width')}
+                                value={String(series.width ?? 1)}
+                                options={['1', '2', '3'].map(value => ({ value, label: value }))}
+                                onChange={value => setSeries(index, { width: Number(value) as 1 | 2 | 3 })}
+                            />
+                            <SelectProp
+                                label={ctx.t('Style')}
+                                value={series.style ?? 'line'}
+                                options={[
+                                    { value: 'line', label: ctx.t('Line') },
+                                    { value: 'step', label: ctx.t('Steps') },
+                                ]}
+                                onChange={value => setSeries(index, { style: value as 'line' | 'step' })}
+                            />
+                        </Box>
+                    </Box>
+                ))}
+                {element.series.length < MAX_CHART_SERIES ? (
+                    <Button
+                        size="small"
+                        startIcon={<AddIcon />}
+                        data-testid="editor-chart-add-series"
+                        onClick={() =>
+                            onChange({
+                                series: [...element.series, { source: { state: '' }, color: 'black', width: 1 }],
+                            })
+                        }
+                        sx={{ alignSelf: 'flex-start' }}
+                    >
+                        {ctx.t('Add series')}
+                    </Button>
+                ) : null}
+            </Section>
+            <Section title={ctx.t('Time range and axis')}>
+                <Grid2>
+                    <NumField
+                        label={ctx.t('Hours')}
+                        value={element.hours}
+                        min={1}
+                        testId="editor-chart-hours"
+                        onChange={hours => hours && hours > 0 && onChange({ hours })}
+                    />
+                    <SelectProp
+                        label={ctx.t('Aggregation')}
+                        value={element.aggregate}
+                        options={[
+                            { value: 'average', label: ctx.t('Average') },
+                            { value: 'minmax', label: ctx.t('Minimum and maximum') },
+                            { value: 'last', label: ctx.t('Last value') },
+                        ]}
+                        onChange={aggregate => onChange({ aggregate })}
+                    />
+                    <NumField
+                        label={ctx.t('Axis minimum (empty = auto)')}
+                        value={element.min}
+                        optional
+                        step={0.1}
+                        onChange={min => onChange({ min })}
+                    />
+                    <NumField
+                        label={ctx.t('Axis maximum (empty = auto)')}
+                        value={element.max}
+                        optional
+                        step={0.1}
+                        onChange={max => onChange({ max })}
+                    />
+                    <NumField
+                        label={ctx.t('Grid lines')}
+                        value={element.grid?.lines}
+                        optional
+                        min={0}
+                        onChange={lines => onChange({ grid: lines ? { ...element.grid, lines } : undefined })}
+                    />
+                    {element.grid ? (
+                        <ColorField
+                            ctx={ctx}
+                            label={ctx.t('Grid colour')}
+                            value={element.grid.color}
+                            palette={props.palette}
+                            optional
+                            onChange={value => onChange({ grid: { ...element.grid, color: value } })}
+                        />
+                    ) : null}
+                </Grid2>
+                <HistoryInstanceField
+                    ctx={ctx}
+                    value={element.instance}
+                    onChange={instance => onChange({ instance })}
+                />
+            </Section>
+            <Section title={ctx.t('Axis labels')}>
+                <BoolProp
+                    label={ctx.t('Show minimum and maximum')}
+                    value={!!labels}
+                    onChange={on =>
+                        onChange({
+                            labels: on
+                                ? { font: defaultFont(props.fonts.onAll), size: 10, color: 'black', decimals: 0 }
+                                : undefined,
+                        })
+                    }
+                />
+                {labels ? (
+                    <>
+                        <FontField
+                            ctx={ctx}
+                            value={labels.font}
+                            fonts={props.fonts}
+                            onChange={font => onChange({ labels: { ...labels, font } })}
+                        />
+                        <Grid2>
+                            <NumField
+                                label={ctx.t('Size')}
+                                value={labels.size}
+                                min={1}
+                                onChange={size => size && size > 0 && onChange({ labels: { ...labels, size } })}
+                            />
+                            <NumField
+                                label={ctx.t('Decimals')}
+                                value={labels.decimals}
+                                optional
+                                min={0}
+                                max={6}
+                                onChange={decimals => onChange({ labels: { ...labels, decimals } })}
+                            />
+                            <ColorField
+                                ctx={ctx}
+                                label={ctx.t('Colour')}
+                                value={labels.color}
+                                palette={props.palette}
+                                optional
+                                onChange={value => onChange({ labels: { ...labels, color: value } })}
+                            />
+                        </Grid2>
+                    </>
+                ) : null}
+            </Section>
         </Box>
     );
 }
@@ -434,7 +772,8 @@ function LayoutProperties(props: PropertiesPanelProps): React.JSX.Element {
             <Section title={ctx.t('Parameters')}>
                 <ParamsEditor
                     ctx={ctx}
-                    value={layout.params}
+                    layout={layout}
+                    palette={props.palette}
                     onChange={params => dispatch({ type: 'updateLayout', patch: { params } })}
                 />
             </Section>
@@ -448,6 +787,12 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
     const params = props.state.layout.params;
     const update = (patch: Record<string, unknown>): void =>
         dispatch({ type: 'update', ids: [id], patch: patch as ElementPatch });
+    const bind = (type: ParamType, base?: string): ParamBinding => ({
+        params: params ?? [],
+        type,
+        base,
+        onCreate: def => dispatch({ type: 'updateLayout', patch: { params: [...(params ?? []), def] } }),
+    });
     const num = (key: string, label: string, optional = false, min?: number): React.JSX.Element => (
         <NumField
             key={key}
@@ -492,10 +837,12 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         {num('y', 'Y')}
                     </Grid2>
                     <TextProp
+                        ctx={ctx}
                         label={ctx.t('Text')}
                         value={element.text}
                         multiline
                         helperText={ctx.t('Placeholders: {{param.key}}')}
+                        binding={bind('string', element.name ?? element.text)}
                         onChange={text => update({ text })}
                     />
                     <FontField
@@ -529,6 +876,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                     <SourceEditor
                         ctx={ctx}
                         source={element.source}
+                        binding={bind('state')}
                         onChange={source => update({ source })}
                     />
                     <Grid2>
@@ -721,18 +1069,39 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                     <StateBindingFields
                         ctx={ctx}
                         value={element.source}
+                        binding={bind('state')}
                         onChange={source => update({ source })}
                     />
+                    <SelectProp
+                        label={ctx.t('Mode')}
+                        value={element.mode}
+                        options={[
+                            { value: 'previous', label: ctx.t('Compare with previous value') },
+                            { value: 'history', label: ctx.t('Compare with the history') },
+                            { value: 'bool', label: ctx.t('Boolean state (true rises)') },
+                        ]}
+                        onChange={mode =>
+                            update(mode === 'history' ? { mode } : { mode, windowMin: undefined, instance: undefined })
+                        }
+                    />
+                    {element.mode === 'history' ? (
+                        <>
+                            <NumField
+                                label={ctx.t('Window in minutes (empty = 60)')}
+                                value={element.windowMin}
+                                optional
+                                min={1}
+                                testId="editor-trend-window"
+                                onChange={windowMin => update({ windowMin })}
+                            />
+                            <HistoryInstanceField
+                                ctx={ctx}
+                                value={element.instance}
+                                onChange={instance => update({ instance })}
+                            />
+                        </>
+                    ) : null}
                     <Grid2>
-                        <SelectProp
-                            label={ctx.t('Mode')}
-                            value={element.mode}
-                            options={[
-                                { value: 'previous', label: ctx.t('Compare with previous value') },
-                                { value: 'bool', label: ctx.t('Boolean state (true rises)') },
-                            ]}
-                            onChange={mode => update({ mode })}
-                        />
                         <SelectProp
                             label={ctx.t('Style')}
                             value={element.style}
@@ -742,11 +1111,23 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                             ]}
                             onChange={style => update({ style })}
                         />
-                        {element.mode === 'previous' ? num('tolerance', ctx.t('Tolerance'), true, 0) : null}
+                        {element.mode !== 'bool' ? num('tolerance', ctx.t('Tolerance'), true, 0) : null}
                         {color('color', ctx.t('Colour'))}
                         {color('background', ctx.t('Background'))}
                     </Grid2>
                 </>
+            );
+            break;
+        case 'chart':
+            specific = (
+                <ChartProperties
+                    ctx={ctx}
+                    element={element}
+                    palette={palette}
+                    fonts={props.fonts}
+                    binding={bind('state')}
+                    onChange={update}
+                />
             );
             break;
         case 'bar':
@@ -762,6 +1143,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         ctx={ctx}
                         source={element.source}
                         numeric
+                        binding={bind('state')}
                         onChange={source => update({ source })}
                     />
                     <Grid2>
@@ -826,9 +1208,6 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
         case 'group':
             specific = (
                 <>
-                    {isDisabledTile(element) ? (
-                        <Alert severity="info">{ctx.t('Placeholder: charts follow in stage 5.')}</Alert>
-                    ) : null}
                     <Grid2>
                         {num('x', 'X')}
                         {num('y', 'Y')}

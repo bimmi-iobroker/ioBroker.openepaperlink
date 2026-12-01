@@ -33,6 +33,7 @@ const COLOR_TARGETS: Record<LeafElement['type'], Partial<Record<ColorProp, strin
     polygon: { fill: 'fill', border: 'border' },
     bar: { fill: 'fill', border: 'border' },
     image: {},
+    chart: {},
 };
 
 /**

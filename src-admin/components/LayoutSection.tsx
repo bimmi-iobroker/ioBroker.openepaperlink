@@ -1,19 +1,124 @@
 import type React from 'react';
-import { useState } from 'react';
-import { Alert, Box, Button, Grid, MenuItem, TextField } from '@mui/material';
+import { useEffect, useMemo, useState } from 'react';
+import {
+    Alert,
+    Box,
+    Button,
+    Divider,
+    FormControlLabel,
+    Grid,
+    MenuItem,
+    Switch,
+    TextField,
+    Typography,
+} from '@mui/material';
 import SendIcon from '@mui/icons-material/Send';
 import SaveIcon from '@mui/icons-material/Save';
 import type { LayoutFile, SendProbeAnswer, SetAssignmentAnswer } from '../../src/lib/ui/ui-types';
 import { request } from './api';
+import { useLatest } from './hooks';
 import type { FeedbackMessage } from './Feedback';
 import { parseLayoutParams } from './logic/content-form';
 import { formatAbsolute, formatRelative } from './logic/format';
+import {
+    checkParamValues,
+    paramFields,
+    paramsToJson,
+    paramValuesFromJson,
+    readParamDefs,
+    type ParamField,
+    type ParamValues,
+} from './logic/param-form';
+import { formToTrigger, triggerToForm, type TriggerForm } from './logic/trigger-form';
+import ParamsForm from './ParamsForm';
+import TriggerFields from './TriggerFields';
 import type { UiContext } from './types';
 
 const FIELD_SX = { '& .MuiInputBase-root': { minHeight: 44 } };
+const FALLBACK_PALETTE = ['white', 'black', 'red'];
+
+interface LayoutInfo {
+    fields: ParamField[];
+    palette: string[];
+    symbols?: Record<string, Record<string, number>>;
+    error: string;
+}
+
+function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): LayoutInfo | null {
+    const ctxRef = useLatest(ctx);
+    const [info, setInfo] = useState<LayoutInfo | null>(null);
+    useEffect(() => {
+        if (!layoutId) {
+            setInfo({ fields: [], palette: FALLBACK_PALETTE, error: '' });
+            return undefined;
+        }
+        let cancelled = false;
+        setInfo(null);
+        void (async () => {
+            const current = ctxRef.current;
+            const answer = await request<{ ok: boolean; error?: string; layout?: Record<string, unknown> }>(
+                current,
+                'getLayout',
+                { id: layoutId },
+            );
+            const layout = answer.layout;
+            const fields = paramFields(
+                layout
+                    ? {
+                          params: readParamDefs(layout.params),
+                          elements: Array.isArray(layout.elements) ? layout.elements : [],
+                      }
+                    : undefined,
+            );
+            const [setup, symbols] = await Promise.all([
+                fields.some(field => field.type === 'color')
+                    ? request<{ ok: boolean; setup?: { palette?: Record<string, unknown> } }>(current, 'previewSetup', {
+                          mac,
+                          layout: { schema: 1, elements: [] },
+                      })
+                    : Promise.resolve(undefined),
+                fields.some(field => field.type === 'symbol')
+                    ? request<{ ok: boolean; symbols?: Record<string, Record<string, number>> }>(current, 'getSymbols')
+                    : Promise.resolve(undefined),
+            ]);
+            if (cancelled) {
+                return;
+            }
+            const palette = setup?.ok && setup.setup?.palette ? Object.keys(setup.setup.palette) : FALLBACK_PALETTE;
+            setInfo({
+                fields,
+                palette,
+                symbols: symbols?.ok ? symbols.symbols : undefined,
+                error: answer.ok ? '' : (answer.error ?? current.t('Unknown error')),
+            });
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [mac, layoutId, ctxRef]);
+    return info;
+}
+
+function useStoredTrigger(ctx: UiContext, mac: string, given: string | undefined): string | undefined {
+    const [stored, setStored] = useState<string | undefined>(given);
+    const socket = ctx.socket;
+    const id = `openepaperlink.${ctx.instance}.tags.${mac}.content.trigger`;
+    useEffect(() => {
+        if (given !== undefined) {
+            setStored(given);
+            return undefined;
+        }
+        const handler: ioBroker.StateChangeHandler = (_id, state) => {
+            setStored(typeof state?.val === 'string' ? state.val : '');
+        };
+        Promise.resolve(socket.subscribeState(id, handler)).catch(() => setStored(''));
+        return () => socket.unsubscribeState(id, handler);
+    }, [socket, id, given]);
+    return stored;
+}
 
 /**
- * Content type "Layout from ioBroker": layout, parameters, probe.
+ * Content type "Layout from ioBroker": layout, parameters as form (or JSON), trigger, probe.
  *
  * @param props tag, layouts and the stored assignment
  * @param props.ctx UI context
@@ -22,6 +127,7 @@ const FIELD_SX = { '& .MuiInputBase-root': { minHeight: 44 } };
  * @param props.assignment stored assignment of the tag
  * @param props.assignment.layout layout id
  * @param props.assignment.params parameters as JSON text
+ * @param props.assignment.trigger trigger as JSON text (read from `content.trigger` when missing)
  * @param props.onMessage shows a message
  * @param props.onSaved called after the assignment was saved
  * @returns the section
@@ -30,32 +136,105 @@ export default function LayoutSection(props: {
     ctx: UiContext;
     mac: string;
     layouts: LayoutFile[];
-    assignment: { layout: string; params: string };
+    assignment: { layout: string; params: string; trigger?: string };
     onMessage: (message: FeedbackMessage) => void;
     onSaved: () => void;
 }): React.JSX.Element {
     const { ctx } = props;
+    const limits = useMemo(() => ctx.limits ?? {}, [ctx.limits]);
     const [layout, setLayout] = useState(props.assignment.layout);
     const [paramsText, setParamsText] = useState(props.assignment.params);
-    const [saved, setSaved] = useState(props.assignment);
+    const [jsonMode, setJsonMode] = useState(false);
+    const [values, setValues] = useState<ParamValues>({});
+    const [extra, setExtra] = useState<Record<string, unknown>>({});
+    const [formReady, setFormReady] = useState(false);
+    const [trigger, setTrigger] = useState<TriggerForm>(() => triggerToForm(props.assignment.trigger));
+    const [triggerTouched, setTriggerTouched] = useState(false);
+    const [saved, setSaved] = useState({
+        layout: props.assignment.layout,
+        params: props.assignment.params,
+        trigger: '',
+    });
     const [busy, setBusy] = useState(false);
     const [blocked, setBlocked] = useState(false);
     const [probe, setProbe] = useState<FeedbackMessage | null>(null);
 
-    const parsed = parseLayoutParams(paramsText);
-    const dirty = layout !== saved.layout || paramsText !== saved.params;
+    const info = useLayoutInfo(ctx, props.mac, layout);
+    const storedTrigger = useStoredTrigger(ctx, props.mac, props.assignment.trigger);
 
-    const save = async (): Promise<void> => {
+    useEffect(() => {
+        if (storedTrigger === undefined) {
+            return;
+        }
+        const form = triggerToForm(storedTrigger);
+        const checked = formToTrigger(form, limits);
+        setSaved(prev => ({ ...prev, trigger: checked.ok ? JSON.stringify(checked.trigger) : storedTrigger }));
+        if (!triggerTouched) {
+            setTrigger(form);
+        }
+    }, [storedTrigger, triggerTouched, limits]);
+
+    const paramsTextRef = useLatest(paramsText);
+    useEffect(() => {
+        if (!info) {
+            setFormReady(false);
+            return;
+        }
+        const parsed = paramValuesFromJson(info.fields, paramsTextRef.current);
+        if (parsed.ok) {
+            setValues(parsed.values);
+            setExtra(parsed.extra);
+            setFormReady(true);
+        } else {
+            setJsonMode(true);
+            setFormReady(false);
+        }
+    }, [info, paramsTextRef]);
+
+    const fields = info?.fields ?? [];
+    const formErrors = checkParamValues(fields, values, { colorNames: info?.palette, symbols: info?.symbols });
+    const jsonParsed = parseLayoutParams(paramsText);
+    const currentParams = jsonMode || !formReady ? paramsText : paramsToJson(fields, values, extra);
+    const paramsOk = jsonMode || !formReady ? jsonParsed.ok : Object.keys(formErrors).length === 0;
+    const triggerResult = formToTrigger(trigger, limits);
+    const triggerText = triggerResult.ok ? JSON.stringify(triggerResult.trigger) : '';
+    const normalizedParams = (text: string): string => {
+        const parsed = parseLayoutParams(text);
+        return parsed.ok && Object.keys(parsed.value).length ? JSON.stringify(parsed.value) : '';
+    };
+    const dirty =
+        layout !== saved.layout ||
+        normalizedParams(currentParams) !== normalizedParams(saved.params) ||
+        (triggerResult.ok && triggerText !== saved.trigger);
+
+    const switchMode = (json: boolean): void => {
+        if (json) {
+            setParamsText(paramsToJson(fields, values, extra));
+            setJsonMode(true);
+            return;
+        }
+        const parsed = paramValuesFromJson(fields, paramsText);
         if (!parsed.ok) {
             return;
         }
-        const params = Object.keys(parsed.value).length ? JSON.stringify(parsed.value) : '';
+        setValues(parsed.values);
+        setExtra(parsed.extra);
+        setFormReady(true);
+        setJsonMode(false);
+    };
+
+    const save = async (): Promise<void> => {
+        if (!paramsOk || !triggerResult.ok) {
+            return;
+        }
+        const params = normalizedParams(currentParams);
         setBusy(true);
         const answer = await request<SetAssignmentAnswer>(ctx, 'setAssignment', {
             mac: props.mac,
             source: 'layout',
             layout,
             params,
+            trigger: triggerResult.trigger,
         });
         setBusy(false);
         if (answer.code === 'blocked') {
@@ -67,7 +246,8 @@ export default function LayoutSection(props: {
             props.onMessage({ severity: 'error', text: answer.error ?? ctx.t('Unknown error') });
             return;
         }
-        setSaved({ layout, params: paramsText });
+        setSaved({ layout, params, trigger: triggerText });
+        setParamsText(params);
         props.onMessage({ severity: 'success', text: ctx.t('Assignment saved') });
         props.onSaved();
     };
@@ -98,8 +278,9 @@ export default function LayoutSection(props: {
     };
 
     const known = props.layouts.some(l => l.id === layout);
+    const jsonSwitchBlocked = jsonMode && !paramValuesFromJson(fields, paramsText).ok;
     return (
-        <Box>
+        <Box data-testid="tag-layout-section">
             <Grid
                 container
                 spacing={2}
@@ -112,6 +293,7 @@ export default function LayoutSection(props: {
                         label={ctx.t('Layout')}
                         value={known ? layout : ''}
                         helperText={props.layouts.length ? '' : ctx.t('No layouts saved yet')}
+                        slotProps={{ htmlInput: { 'data-testid': 'tag-layout' } }}
                         onChange={e => setLayout(e.target.value)}
                     >
                         {props.layouts.map(file => (
@@ -131,41 +313,106 @@ export default function LayoutSection(props: {
                         fullWidth
                         disabled
                         sx={FIELD_SX}
-                        label={ctx.t('Trigger')}
-                        value={ctx.t('Only by command')}
-                        helperText={ctx.t('Configurable from stage 5')}
-                    />
-                </Grid>
-                <Grid size={12}>
-                    <TextField
-                        fullWidth
-                        multiline
-                        minRows={3}
-                        label={ctx.t('Parameters (JSON)')}
-                        value={paramsText}
-                        error={!parsed.ok}
-                        helperText={parsed.ok ? ctx.t('JSON object with the layout parameters') : ctx.t(parsed.error)}
-                        onChange={e => setParamsText(e.target.value)}
-                        slotProps={{ htmlInput: { spellCheck: false, style: { fontFamily: 'monospace' } } }}
-                    />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                        fullWidth
-                        disabled
-                        sx={FIELD_SX}
                         label={ctx.t('Pages')}
                         value={ctx.t('Follows in a later version')}
                     />
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                        fullWidth
-                        disabled
-                        sx={FIELD_SX}
-                        label={ctx.t('Quiet time')}
-                        value={ctx.t('Follows in a later version')}
-                    />
+                <Grid size={12}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                        <Typography variant="subtitle2">{ctx.t('Parameters')}</Typography>
+                        <FormControlLabel
+                            control={
+                                <Switch
+                                    checked={jsonMode}
+                                    disabled={jsonSwitchBlocked}
+                                    data-testid="tag-params-json"
+                                    onChange={event => switchMode(event.target.checked)}
+                                />
+                            }
+                            label={ctx.t('JSON')}
+                            sx={{ minHeight: 44, mr: 0 }}
+                        />
+                    </Box>
+                    {info?.error ? (
+                        <Alert
+                            severity="warning"
+                            sx={{ mb: 1 }}
+                        >
+                            {ctx.t('Layout could not be read: %s', info.error)}
+                        </Alert>
+                    ) : null}
+                    {jsonMode ? (
+                        <TextField
+                            fullWidth
+                            multiline
+                            minRows={3}
+                            label={ctx.t('Parameters (JSON)')}
+                            value={paramsText}
+                            error={!jsonParsed.ok}
+                            helperText={
+                                jsonParsed.ok
+                                    ? ctx.t('JSON object with the layout parameters')
+                                    : ctx.t(jsonParsed.error)
+                            }
+                            onChange={e => setParamsText(e.target.value)}
+                            slotProps={{
+                                htmlInput: {
+                                    spellCheck: false,
+                                    style: { fontFamily: 'monospace' },
+                                    'data-testid': 'tag-params-text',
+                                },
+                            }}
+                        />
+                    ) : !info ? (
+                        <Typography color="text.secondary">{ctx.t('Loading...')}</Typography>
+                    ) : fields.length === 0 ? (
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                        >
+                            {layout ? ctx.t('The layout has no parameters.') : ctx.t('Choose a layout first.')}
+                        </Typography>
+                    ) : (
+                        <ParamsForm
+                            ctx={ctx}
+                            fields={fields}
+                            values={values}
+                            errors={formErrors}
+                            palette={info.palette}
+                            symbols={info.symbols}
+                            onChange={(key, value) => setValues(prev => ({ ...prev, [key]: value }))}
+                        />
+                    )}
+                    {!jsonMode && Object.keys(extra).length ? (
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                        >
+                            {ctx.t('Kept values the layout does not declare: %s', Object.keys(extra).join(', '))}
+                        </Typography>
+                    ) : null}
+                </Grid>
+                <Grid size={12}>
+                    <Divider sx={{ mb: 1 }} />
+                    <Typography
+                        variant="subtitle2"
+                        sx={{ mb: 1.5 }}
+                    >
+                        {ctx.t('Trigger')}
+                    </Typography>
+                    {storedTrigger === undefined ? (
+                        <Typography color="text.secondary">{ctx.t('Loading...')}</Typography>
+                    ) : (
+                        <TriggerFields
+                            ctx={ctx}
+                            form={trigger}
+                            limits={limits}
+                            onChange={form => {
+                                setTriggerTouched(true);
+                                setTrigger(form);
+                            }}
+                        />
+                    )}
                 </Grid>
             </Grid>
             {blocked ? (
@@ -188,7 +435,8 @@ export default function LayoutSection(props: {
                 <Button
                     variant="contained"
                     startIcon={<SaveIcon />}
-                    disabled={busy || !parsed.ok || !layout}
+                    disabled={busy || !paramsOk || !triggerResult.ok || !layout || storedTrigger === undefined}
+                    data-testid="tag-assignment-save"
                     onClick={() => void save()}
                     sx={{ minHeight: 44 }}
                 >
@@ -198,6 +446,7 @@ export default function LayoutSection(props: {
                     variant="outlined"
                     startIcon={<SendIcon />}
                     disabled={busy || dirty || !saved.layout}
+                    data-testid="tag-send-probe"
                     onClick={() => void sendProbe()}
                     sx={{ minHeight: 44 }}
                 >

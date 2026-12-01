@@ -41,6 +41,7 @@ import EditorCanvas from './EditorCanvas';
 import EditorFrame from './EditorFrame';
 import { call, createElement, defaultFont, instanceKey, SYMBOL_FONTS, type AddableType } from './editor-helpers';
 import LayersPanel from './LayersPanel';
+import LayoutExchange from './LayoutExchange';
 import LayoutList, { type DeleteResult } from './LayoutList';
 import { editorDrafts } from './logic/draft-store';
 import {
@@ -55,6 +56,7 @@ import {
 import { canRedo, canUndo } from './logic/history';
 import { keyToAction } from './logic/keyboard';
 import { DEFAULT_COLOR_NAMES, newLayout, validateLayout, type LayoutIssue } from './logic/layout-io';
+import { instantiateForPreview, previewParams } from './logic/params';
 import type { TileKind } from './logic/tiles';
 import { rasterToRgba, type PreviewValue } from './preview';
 import PropertiesPanel from './PropertiesPanel';
@@ -62,7 +64,7 @@ import { NumField } from './PropertyFields';
 import SizePanel from './SizePanel';
 import TestValuesPanel from './TestValuesPanel';
 import TilePalette from './TilePalette';
-import { targetMessage, useLiveValues, usePreview, type PreviewTarget } from './usePreview';
+import { targetMessage, useChartData, useLiveValues, usePreview, type PreviewTarget } from './usePreview';
 
 type RootAction = EditorAction | { type: 'restore'; state: EditorState };
 
@@ -271,7 +273,12 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         [tag?.mac, sizeW, sizeH],
     );
 
-    const stateIds = useMemo(() => collectStateIds(state.layout).filter(id => id !== ''), [state.layout]);
+    const instance = useMemo(
+        () => instantiateForPreview(state.layout, previewParams(state.layout.testValues), symbols),
+        [state.layout, symbols],
+    );
+    const renderLayout = instance.layout;
+    const stateIds = useMemo(() => collectStateIds(renderLayout).filter(id => id !== ''), [renderLayout]);
     const liveValues = useLiveValues(ctx, stateIds, state.valueMode === 'live');
     const testValues = state.layout.testValues;
     const values = useMemo(() => {
@@ -305,7 +312,9 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         return result;
     }, [values, state.valueMode, stateIds]);
 
-    const preview = usePreview(ctx, state.layout, previewTarget, values);
+    const chartData = useChartData(ctx, renderLayout, state.valueMode, plainValues);
+    const preview = usePreview(ctx, renderLayout, previewTarget, values, chartData);
+    const chartErrors = Object.entries(chartData?.errors ?? {});
     const setup = preview.setup?.setup;
     const compile = preview.result?.compile ?? null;
     const palette = useMemo(() => (setup ? Object.keys(setup.palette) : ['white', 'black']), [setup]);
@@ -820,6 +829,28 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                             </Box>
                         </Alert>
                     ) : null}
+                    {openId && instance.problems.length ? (
+                        <Alert
+                            severity="info"
+                            data-testid="editor-param-problems"
+                        >
+                            {ctx.t(
+                                'Preview without a valid value for: %s. Enter test values or defaults.',
+                                instance.problems.map(problem => problem.key).join(', '),
+                            )}
+                        </Alert>
+                    ) : null}
+                    {openId && chartErrors.length ? (
+                        <Alert
+                            severity="warning"
+                            data-testid="editor-chart-errors"
+                        >
+                            {ctx.t(
+                                'History not available: %s',
+                                chartErrors.map(([id, text]) => (id ? `${id}: ${text}` : text)).join('; '),
+                            )}
+                        </Alert>
+                    ) : null}
                     <Box
                         sx={{
                             flex: 1,
@@ -841,6 +872,20 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                 onCreate={createLayout}
                                 onCopy={copyLayout}
                                 onDelete={deleteLayout}
+                                onDialog={setChildDialog}
+                            />
+                            <LayoutExchange
+                                ctx={ctx}
+                                openId={openId}
+                                dirty={state.dirty}
+                                busy={busy}
+                                size={tag ? { w: tag.width, h: tag.height } : { w: sizeW, h: sizeH }}
+                                ids={layouts.map(file => file.id)}
+                                onMessage={setMessage}
+                                onAdded={async id => {
+                                    await loadLayouts();
+                                    requestOpen(id);
+                                }}
                                 onDialog={setChildDialog}
                             />
                             <Divider sx={{ my: 1 }} />

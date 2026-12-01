@@ -1,0 +1,66 @@
+{
+    "schema": 1,
+    "id": "notice-384x168",
+    "name": "Notice 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Notice"
+        },
+        {
+            "key": "message",
+            "type": "string",
+            "default": "Back at 3 pm"
+        }
+    ],
+    "elements": [
+        {
+            "type": "group",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 34,
+            "tile": "header",
+            "elements": [
+                {
+                    "type": "box",
+                    "x": 0,
+                    "y": 0,
+                    "w": 384,
+                    "h": 34,
+                    "fill": "black",
+                    "id": "header-1"
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.title}}",
+                    "font": "@default",
+                    "size": 30,
+                    "color": "white",
+                    "id": "title"
+                }
+            ],
+            "id": "header"
+        },
+        {
+            "id": "message",
+            "type": "text",
+            "x": 192,
+            "y": 81,
+            "text": "{{param.message}}",
+            "font": "@default",
+            "size": 40,
+            "color": "black",
+            "align": "center",
+            "maxWidth": 376,
+            "ellipsis": true
+        }
+    ]
+}

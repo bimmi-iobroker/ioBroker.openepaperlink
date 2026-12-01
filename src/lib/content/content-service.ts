@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+    collectHistoryRequests,
     collectStateIds,
     compareImages,
     DEFAULT_LIMITS,
@@ -7,7 +8,9 @@ import {
     loadFont,
     rasterToRgb,
     renderWithSetup,
+    type ChartPoint,
     type CompileResult,
+    type HistoryRequest,
     type Layout,
     type Raster,
     type RenderFont,
@@ -33,6 +36,11 @@ import {
 import type { DecodedImage } from '../preview/raw-decoder';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
 import { StuckPendingWatcher, parseTransferError, parseTransferLog, STUCK_TOLERANCE_MS } from './stuck-pending';
+import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
+import { inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
+import { loadSymbolCatalog } from '../ui/editor-api';
+import { isLayoutId } from '../ui/layout-api';
+import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
 
 export interface ContentHost {
     namespace: string;
@@ -56,6 +64,29 @@ export interface ContentOptions {
     stuckToleranceMs?: number;
     /** development switch: no layout limits (only in start mode "echt") */
     noLayoutLimits?: boolean;
+    /** history reader for `chart` and `trend` (`history`); without it these elements get no data */
+    history?: HistorySource;
+    /** symbol catalogue for symbol parameters; default the shipped symbol name lists */
+    symbols?: () => Promise<SymbolCatalog>;
+    /** hands a held back trigger result that may not be sent now (quiet time, AP sleep time) to the scheduler */
+    deferTrigger?: (mac: string, at: number, why: string) => void;
+}
+
+/** History functions the content service uses (implemented by `HistoryReader`). */
+export interface HistorySource {
+    readChart(request: HistoryRequest, now: number, warn?: (message: string) => void): Promise<ChartPoint[][]>;
+    readValueBefore(stateId: string, endMs: number, instance?: string): Promise<number | null>;
+}
+
+/** History data of one render: chart series and old trend values by element id, read up to `now`. */
+export interface HistoryData {
+    now: number;
+    series: Record<string, ChartPoint[][]>;
+    historyValues: Record<string, number | null>;
+    /** Error or warning message by element id (data not readable, or incomplete). */
+    errors: Record<string, string>;
+    /** Ids of the elements whose data could not be read at all. */
+    failed: string[];
 }
 
 const IMAGE_CONTENT_MODES = new Set([7, 22, 23, CONTENT_MODE_EXTERNAL_IMAGE]);
@@ -70,9 +101,13 @@ const IMAGE_PATH = /^[\w./ -]{1,200}\.(png|jpe?g)$/i;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 2048;
 
+/** Who asked for a render: a command (`cmd.send`, `sendTo render`) or the trigger scheduler. */
+export type RenderOrigin = 'command' | 'trigger';
+
 interface Prepared {
     path: 'json' | 'image';
     key: string;
+    neutralKey?: string;
     json: string;
     jpeg?: Uint8Array;
     raster?: Raster;
@@ -81,12 +116,15 @@ interface Prepared {
 
 interface TagContent {
     lastKey?: string;
+    lastNeutral?: string;
+    keyLoaded?: boolean;
+    limitWarnDay?: string;
     lastJson?: string;
     lastTarget?: string;
     lastPrepared?: Prepared;
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
-    queued?: { prepared: Prepared; since: number };
+    queued?: { prepared: Prepared; since: number; origin: RenderOrigin; compareNeutral: boolean };
     counterLoaded?: boolean;
     completedWhileSending?: boolean;
     sendsToday: number;
@@ -135,6 +173,8 @@ export interface RenderAnswer {
     reports?: CompileResult['reports'];
     contentMode?: number;
     expectedAt?: number;
+    /** with `skipped: 'apSleep'`: end of the AP sleep time in ms */
+    until?: number;
 }
 
 /**
@@ -153,6 +193,10 @@ export class ContentService {
     private readonly now: () => number;
     private readonly noLayoutLimits: boolean;
     private readonly retriggering = new Set<string>();
+    private readonly history?: HistorySource;
+    private readonly symbols: () => Promise<SymbolCatalog>;
+    private readonly historyWarned = new Set<string>();
+    private readonly onDefer?: (mac: string, at: number, why: string) => void;
 
     /**
      * @param host - adapter
@@ -165,6 +209,92 @@ export class ContentService {
         this.now = options.now ?? Date.now;
         this.watcher = new StuckPendingWatcher(options.stuckToleranceMs ?? STUCK_TOLERANCE_MS);
         this.noLayoutLimits = options.noLayoutLimits === true;
+        this.history = options.history;
+        this.symbols = options.symbols ?? loadSymbolCatalog;
+        this.onDefer = options.deferTrigger;
+    }
+
+    /**
+     * Fills in the parameters of a layout (template), symbol codes from the symbol catalogue.
+     *
+     * @param layout - layout
+     * @param params - parameter values
+     * @throws {ParamError} when values are missing or invalid
+     */
+    public async instantiate(layout: Layout, params: Record<string, unknown>): Promise<Layout> {
+        return resolveTemplate(layout, params, await this.symbols());
+    }
+
+    /**
+     * Reads the history data of a layout (already instantiated): `readChart` per chart, the value before the window
+     * per `trend` with mode `history`. Failed elements are left out and listed in `errors` and `failed`, warnings about
+     * incomplete data go to `errors`; with `scope` every message is logged as warning once per scope (tag) and message.
+     *
+     * @param layout - instantiated layout
+     * @param now - end of the time ranges in ms
+     * @param scope - tag MAC (or another key) for the warnings; none = no log
+     */
+    public async historyData(layout: Layout, now: number, scope?: string): Promise<HistoryData> {
+        const data: HistoryData = { now, series: {}, historyValues: {}, errors: {}, failed: [] };
+        const requests = collectHistoryRequests(layout);
+        if (requests.length === 0 || !this.history) {
+            return data;
+        }
+        const history = this.history;
+        await Promise.all(
+            requests.map(async request => {
+                try {
+                    if (request.kind === 'chart') {
+                        data.series[request.id] = await history.readChart(request, now, warning => {
+                            data.errors[request.id] = warning;
+                            if (scope !== undefined) {
+                                this.warnHistory(scope, request.id, warning);
+                            }
+                        });
+                    } else {
+                        data.historyValues[request.id] = await history.readValueBefore(
+                            request.stateIds[0],
+                            now - (request.windowMin ?? 60) * 60_000,
+                            request.instance,
+                        );
+                    }
+                } catch (error) {
+                    const message = (error as Error).message;
+                    data.errors[request.id] = message;
+                    data.failed.push(request.id);
+                    if (scope !== undefined) {
+                        this.warnHistory(scope, request.id, message);
+                    }
+                }
+            }),
+        );
+        return data;
+    }
+
+    private warnHistory(scope: string, id: string, message: string): void {
+        const key = `${scope}|${message}`;
+        const text = `Tag ${scope}: history data of element ${id} not readable: ${message}`;
+        if (this.historyWarned.has(key)) {
+            this.host.log.debug(text);
+        } else {
+            this.historyWarned.add(key);
+            this.host.log.warn(text);
+        }
+    }
+
+    /**
+     * `getChartData`: history data of a layout for the editor preview. The layout is instantiated first with `params`
+     * or, without them, with the `param.<key>` test values of the layout.
+     *
+     * @param input - layout (object, JSON text or layout id) and parameter values
+     * @param input.layout - layout
+     * @param input.params - parameter values
+     * @throws {ParamError} when parameter values are missing or invalid
+     */
+    public async chartData(input: { layout: unknown; params?: Record<string, unknown> }): Promise<HistoryData> {
+        const layout = await this.loadLayout(input.layout);
+        const resolved = await this.instantiate(layout, input.params ?? testParams(layout));
+        return this.historyData(resolved, this.now());
     }
 
     /** Nothing to load yet; kept for symmetry with stop(). */
@@ -379,10 +509,44 @@ export class ContentService {
             return false;
         }
         content.queued = undefined;
-        if (queued.prepared.key !== content.lastKey) {
-            await this.send(merged, queued.prepared, true);
+        if (this.unchanged(content, queued.prepared, queued.compareNeutral)) {
+            return true;
+        }
+        if (queued.origin === 'trigger') {
+            const quietUntil = await this.quietUntil(merged.mac);
+            if (quietUntil !== undefined) {
+                this.deferTrigger(merged.mac, quietUntil, 'quiet time of the tag');
+                return true;
+            }
+        }
+        const answer = await this.send(merged, queued.prepared, queued.origin === 'command');
+        if (answer.skipped === 'apSleep' && answer.until !== undefined) {
+            this.deferTrigger(merged.mac, answer.until, 'sleep time of the AP');
         }
         return true;
+    }
+
+    private async quietUntil(mac: string): Promise<number | undefined> {
+        const parsed = parseTrigger((await this.host.getStateAsync(`tags.${mac}.content.trigger`))?.val);
+        const quiet = parsed.ok ? parsed.trigger?.quiet : undefined;
+        const now = this.now();
+        return inQuiet(quiet, now) ? quietEnd(quiet, now) : undefined;
+    }
+
+    private deferTrigger(mac: string, at: number, why: string): void {
+        this.host.log.info(
+            `Tag ${mac}: held back trigger result not sent (${why}), the trigger catches up at ${new Date(at).toLocaleTimeString()}`,
+        );
+        this.onDefer?.(mac, at, why);
+    }
+
+    private warnOnce(text: string): void {
+        if (this.historyWarned.has(text)) {
+            this.host.log.debug(text);
+        } else {
+            this.historyWarned.add(text);
+            this.host.log.warn(text);
+        }
     }
 
     /**
@@ -519,8 +683,10 @@ export class ContentService {
             content.sendsToday++;
             await client.jsonUpload(mac, json);
             content.lastJson = json;
-            content.lastKey = `json:${json}`;
+            content.lastKey = hashKey(`json:${json}`);
+            content.lastNeutral = undefined;
             content.lastTarget = apKey;
+            await this.storeKey(mac, content);
         } finally {
             this.sending.delete(mac);
             await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
@@ -554,8 +720,15 @@ export class ContentService {
      * `sendTo('render')`: renders the layout and sends it to the drawing AP, as JSON or, when the traffic light is red,
      * a limit is exceeded or `forceImage` is set, as image.
      *
+     * Renders of the trigger scheduler (`origin: 'trigger'`) also compare the result without time values (3.9, unless
+     * `timeOnly`) and do not send when history data could not be read (`skipped: 'historyError'`), the content source
+     * is no longer "layout" (`skipped: 'sourceAp'`), the AP sleeps (`skipped: 'apSleep'` with `until`) or the daily
+     * limit is reached (`skipped: 'dailyLimit'`). A held back result keeps its origin; a trigger result that replaces a
+     * held back command result keeps the origin "command".
+     *
      * @param macInput - tag MAC
-     * @param message - `{layout, params?, force?, forceImage?}`; layout is an object, JSON text or a layout file id
+     * @param message - `{layout, params?, force?, forceImage?, origin?, timeOnly?}`; layout is an object, JSON text or a
+     * layout file id
      */
     public async render(macInput: string, message: Record<string, unknown>): Promise<RenderAnswer> {
         const mac = macInput.toUpperCase();
@@ -564,38 +737,103 @@ export class ContentService {
             return { ok: false, error: `unknown tag ${mac}` };
         }
         let layout: Layout;
+        const params = (message.params ?? {}) as Record<string, unknown>;
         try {
             layout = await this.loadLayout(message.layout);
         } catch (error) {
             return this.fail(mac, `layout not usable: ${(error as Error).message}`);
         }
+        try {
+            layout = await this.instantiate(layout, params);
+        } catch (error) {
+            return this.fail(mac, paramErrorText(error) ?? `layout not usable: ${(error as Error).message}`);
+        }
         const forceImage = message.forceImage === true || (layout as { forceImage?: boolean }).forceImage === true;
+        const origin: RenderOrigin = message.origin === 'trigger' ? 'trigger' : 'command';
+        const compareNeutral = origin === 'trigger' && message.timeOnly !== true;
         let prepared: Prepared;
         try {
-            prepared = await this.prepare(
-                merged,
-                layout,
-                (message.params ?? {}) as Record<string, unknown>,
-                forceImage,
-            );
+            const history = await this.historyData(layout, this.now(), mac);
+            if (origin === 'trigger' && history.failed.length > 0) {
+                this.warnOnce(
+                    `Tag ${mac}: trigger did not send, history data of ${history.failed.join(', ')} not readable`,
+                );
+                return { ok: true, skipped: 'historyError' };
+            }
+            prepared = await this.prepare(merged, layout, params, forceImage, history);
+            prepared.neutralKey = hasTimeValues(layout)
+                ? hashKey((await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history)).key)
+                : hashKey(prepared.key);
         } catch (error) {
             return this.fail(mac, `rendering failed: ${(error as Error).message}`);
         }
         await this.writeResultStates(mac, prepared);
         const content = await this.loadedContent(mac);
-        if (!message.force && content.lastKey === prepared.key) {
+        if (!message.force && this.unchanged(content, prepared, compareNeutral)) {
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
         if (message.resend === true) {
             return this.send(merged, prepared, true, false, true);
         }
+        if (origin === 'trigger' && (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
+            return { ...this.describe(prepared), ok: true, skipped: 'sourceAp' };
+        }
         if (this.blocked(merged)) {
-            content.queued = { prepared, since: this.now() };
+            const keepCommand = origin === 'trigger' && content.queued?.origin === 'command';
+            content.queued = keepCommand
+                ? { prepared, since: this.now(), origin: 'command', compareNeutral: false }
+                : { prepared, since: this.now(), origin, compareNeutral };
             await this.host.setState(`tags.${mac}.content.state`, 'waiting', true);
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
         }
-        return this.send(merged, prepared, true);
+        return this.send(merged, prepared, origin === 'command');
+    }
+
+    private unchanged(content: TagContent, prepared: Prepared, compareNeutral: boolean): boolean {
+        if (content.lastKey !== undefined && content.lastKey === hashKey(prepared.key)) {
+            return true;
+        }
+        return compareNeutral && content.lastNeutral !== undefined && content.lastNeutral === prepared.neutralKey;
+    }
+
+    private async storeKey(mac: string, content: TagContent): Promise<void> {
+        try {
+            await this.host.writeFileAsync(
+                `${this.host.namespace}.previews`,
+                `${mac}.key`,
+                JSON.stringify({ key: content.lastKey ?? null, neutral: content.lastNeutral ?? null }),
+            );
+        } catch (error) {
+            this.host.log.debug(`Tag ${mac}: comparison key not stored: ${(error as Error).message}`);
+        }
+    }
+
+    private async loadKey(mac: string, content: TagContent): Promise<void> {
+        try {
+            const file = await this.host.readFileAsync(`${this.host.namespace}.previews`, `${mac}.key`);
+            const stored = JSON.parse(file.file.toString()) as { key?: unknown; neutral?: unknown };
+            if (content.lastKey === undefined && typeof stored.key === 'string') {
+                content.lastKey = stored.key;
+                content.lastNeutral = typeof stored.neutral === 'string' ? stored.neutral : undefined;
+            }
+        } catch {
+            return;
+        }
+    }
+
+    private async dailyLimitReached(mac: string, limit: number): Promise<RenderAnswer> {
+        const content = this.content(mac);
+        const today = dayKey(new Date(this.now()));
+        const error = `daily limit of ${limit} sends reached, triggers send again tomorrow (commands still send)`;
+        if (content.limitWarnDay !== today) {
+            content.limitWarnDay = today;
+            this.host.log.warn(`Tag ${mac}: ${error}`);
+        } else {
+            this.host.log.debug(`Tag ${mac}: ${error}`);
+        }
+        await this.host.setState(`tags.${mac}.content.lastError`, error, true);
+        return { ok: true, skipped: 'dailyLimit' };
     }
 
     private describe(prepared: Prepared): RenderAnswer {
@@ -811,14 +1049,18 @@ export class ContentService {
         }
         const blocked = this.sleepTimeBlock(client);
         if (blocked) {
-            return this.fail(mac, blocked);
+            if (!byCommand) {
+                await this.host.setState(`tags.${mac}.content.lastError`, blocked.reason, true);
+                return { ...this.describe(prepared), ok: true, skipped: 'apSleep', until: blocked.until };
+            }
+            return this.fail(mac, blocked.reason);
         }
         const content = this.content(mac);
         const limit = Math.max(1, Number(this.host.config.maxSendsPerDay) || 48);
         const counts = !retrigger && !resend;
         if (counts && content.sendsToday >= limit) {
             if (!byCommand) {
-                return this.fail(mac, `daily limit of ${limit} sends reached`);
+                return this.dailyLimitReached(mac, limit);
             }
             this.host.log.warn(`Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`);
         }
@@ -854,7 +1096,9 @@ export class ContentService {
         if (counts) {
             content.sendsToday++;
         }
-        content.lastKey = record ? prepared.key : undefined;
+        content.lastKey = record ? hashKey(prepared.key) : undefined;
+        content.lastNeutral = record ? prepared.neutralKey : undefined;
+        await this.storeKey(mac, content);
         content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
         content.lastPrepared = prepared;
         content.lastTarget = target;
@@ -929,16 +1173,29 @@ export class ContentService {
         return completed;
     }
 
-    private sleepTimeBlock(client: ApClient): string | undefined {
+    private sleepTimeBlock(client: ApClient): { reason: string; until: number } | undefined {
         const config = client.lastApConfig;
         const from = Number(config?.sleeptime1 ?? 0);
         const to = Number(config?.sleeptime2 ?? 0);
         if (from === to) {
             return undefined;
         }
-        const hour = new Date(this.now()).getHours();
+        const now = new Date(this.now());
+        const hour = now.getHours();
         const inside = from < to ? hour >= from && hour < to : hour >= from || hour < to;
-        return inside ? `AP ${client.key} does not render between ${from}:00 and ${to}:00 (sleeptime)` : undefined;
+        if (!inside) {
+            return undefined;
+        }
+        const end = new Date(now);
+        end.setHours(to, 0, 0, 0);
+        if (end.getTime() <= now.getTime()) {
+            end.setDate(end.getDate() + 1);
+            end.setHours(to, 0, 0, 0);
+        }
+        return {
+            reason: `AP ${client.key} does not render between ${from}:00 and ${to}:00 (sleeptime)`,
+            until: end.getTime(),
+        };
     }
 
     private limits(): { maxBytes: number; maxElements: number; maxRenderSeconds: number } {
@@ -958,6 +1215,7 @@ export class ContentService {
         layout: Layout,
         params: Record<string, unknown>,
         forceImage: boolean,
+        history: HistoryData,
     ): Promise<Prepared> {
         const target = this.host.writeTarget(merged);
         const type = await this.host.tagType(merged.measurement.hwType, target);
@@ -983,13 +1241,15 @@ export class ContentService {
             target,
             apKeys: [...merged.entries.keys()],
             previous: this.previous.get(merged.mac),
+            history,
         });
         return output.prepared;
     }
 
     /**
-     * Renders a layout for the editor preview with the same steps as before sending: fonts from the drawing AP (or the
-     * fonts shipped with the adapter), test values instead of states where given, same path rule.
+     * Renders a layout for the editor preview with the same steps as before sending: parameters filled in from the
+     * `param.<key>` test values, history data of charts and trends, fonts from the drawing AP (or the fonts shipped
+     * with the adapter), test values instead of states where given, same path rule.
      *
      * @param input - layout, tag (or size), test values (`<state id>` or `param.<key>`), forced image way
      * @param input.layout - layout object
@@ -999,6 +1259,7 @@ export class ContentService {
      * @param input.size.h - height in pixels
      * @param input.values - test values
      * @param input.forceImage - force the image way
+     * @throws {ParamError} when parameter values are missing or invalid
      */
     public async preview(input: {
         layout: Layout;
@@ -1016,7 +1277,8 @@ export class ContentService {
                 params[key.slice(6)] = value;
             }
         }
-        for (const id of collectStateIds(input.layout)) {
+        const layout = await this.instantiate(input.layout, params);
+        for (const id of collectStateIds(layout)) {
             if (id in values) {
                 states[id] = { val: values[id], ts: 0, lc: 0 };
             } else {
@@ -1025,8 +1287,9 @@ export class ContentService {
             }
         }
         const apKeys = merged ? [...merged.entries.keys()] : [...this.host.clients.keys()];
+        const history = await this.historyData(layout, this.now(), merged?.mac ?? 'preview');
         const output = await this.renderFor({
-            layout: input.layout,
+            layout,
             params,
             states,
             forceImage: input.forceImage === true,
@@ -1038,6 +1301,7 @@ export class ContentService {
             apKeys,
             previous: merged ? this.previous.get(merged.mac) : undefined,
             noThrow: true,
+            history,
         });
         return {
             width,
@@ -1135,6 +1399,7 @@ export class ContentService {
         apKeys: string[];
         previous?: Record<string, TrendMemory>;
         noThrow?: boolean;
+        history?: HistoryData;
     }): Promise<{
         prepared: Prepared;
         palette: Record<string, Rgb>;
@@ -1148,6 +1413,9 @@ export class ContentService {
             states: input.states,
             forceImage: input.forceImage,
             images: loaded.images,
+            series: input.history?.series,
+            historyValues: input.history?.historyValues,
+            now: input.history?.now ?? this.now(),
         });
         const { names, renderFonts, fontSources } = loaded;
         const missingFonts = [...names].filter(
@@ -1348,12 +1616,19 @@ export class ContentService {
         return (await cached)!;
     }
 
-    private async loadLayout(input: unknown): Promise<Layout> {
+    /**
+     * Reads a layout given as object, JSON text or layout file id.
+     *
+     * @param input - layout, JSON text or id of a file in `<namespace>.layouts`
+     */
+    public async loadLayout(input: unknown): Promise<Layout> {
         let layout: unknown = input;
         if (typeof input === 'string') {
             const text = input.trim();
             if (text.startsWith('{')) {
                 layout = JSON.parse(text);
+            } else if (!isLayoutId(text)) {
+                throw new Error('invalid layout id');
             } else {
                 const file = await this.host.readFileAsync(`${this.host.namespace}.layouts`, `${text}.json`);
                 layout = JSON.parse(file.file.toString());
@@ -1386,6 +1661,10 @@ export class ContentService {
 
     private async loadedContent(mac: string): Promise<TagContent> {
         const content = this.content(mac);
+        if (!content.keyLoaded) {
+            content.keyLoaded = true;
+            await this.loadKey(mac, content);
+        }
         if (!content.counterLoaded) {
             content.counterLoaded = true;
             const state = await this.host.getStateAsync(`tags.${mac}.content.sendsToday`);
@@ -1421,6 +1700,10 @@ function configuredFile(modecfgjson: string | undefined): string | undefined {
 function positive(value: unknown, fallback: number): number {
     const number = Number(value);
     return Number.isFinite(number) && number > 0 ? number : fallback;
+}
+
+function hashKey(key: string): string {
+    return createHash('sha1').update(key).digest('hex');
 }
 
 function dayKey(date: Date): string {

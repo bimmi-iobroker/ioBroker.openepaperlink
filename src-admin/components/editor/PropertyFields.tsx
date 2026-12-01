@@ -3,18 +3,23 @@ import { useEffect, useState } from 'react';
 import {
     Box,
     Checkbox,
+    Divider,
     FormControlLabel,
     IconButton,
     ListSubheader,
+    Menu,
     MenuItem,
     TextField,
     Tooltip,
     useTheme,
 } from '@mui/material';
 import ListIcon from '@mui/icons-material/List';
+import LinkIcon from '@mui/icons-material/Link';
 import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
+import type { ParamDef } from '../../../packages/render/src/model';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
+import { boundParamKey, paramForField, placeholder, type ParamType } from './logic/params';
 
 const DENSE = { size: 'small' as const, fullWidth: true };
 
@@ -78,26 +83,139 @@ export interface TextPropProps {
     multiline?: boolean;
     helperText?: string;
     disabled?: boolean;
+    /** Offers binding the field to a layout parameter. */
+    binding?: ParamBinding;
+    ctx?: UiContext;
 }
 
 /**
- * Text input.
+ * Text input, with a button to bind it to a layout parameter when `binding` and `ctx` are given.
  *
  * @param props label, value and handler
  * @returns the field
  */
 export function TextProp(props: TextPropProps): React.JSX.Element {
-    return (
+    const bound = boundParamKey(props.value);
+    const field = (
         <TextField
             {...DENSE}
             label={props.label}
             value={props.value ?? ''}
             multiline={props.multiline}
             minRows={props.multiline ? 2 : undefined}
-            helperText={props.helperText}
+            helperText={bound && props.ctx ? props.ctx.t('Bound to parameter %s', bound) : props.helperText}
             disabled={props.disabled}
             onChange={event => props.onChange(event.target.value)}
         />
+    );
+    if (!props.binding || !props.ctx) {
+        return field;
+    }
+    return (
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+            {field}
+            <ParamBindButton
+                ctx={props.ctx}
+                value={props.value ?? ''}
+                binding={props.binding}
+                onChange={props.onChange}
+            />
+        </Box>
+    );
+}
+
+/** Parameters a field can be bound to, and how a new one is added to the layout. */
+export interface ParamBinding {
+    /** Parameters of the layout. */
+    params: readonly ParamDef[];
+    /** Type of the parameter the field needs. */
+    type: ParamType;
+    /** Adds a new parameter to the layout. */
+    onCreate: (def: ParamDef) => void;
+    /** Name the key of a new parameter is derived from (default: the field value). */
+    base?: string;
+}
+
+/**
+ * Button with a menu that binds a field to a layout parameter (`{{param.<key>}}`): a parameter of the same type, a
+ * new parameter (the current value becomes its default when it fits) or no parameter (back to the default value).
+ *
+ * @param props context, field value, binding and handler
+ * @param props.ctx UI context
+ * @param props.value current field value
+ * @param props.binding parameters and creation
+ * @param props.onChange sets the field value
+ * @returns the button and its menu
+ */
+export function ParamBindButton(props: {
+    ctx: UiContext;
+    value: string;
+    binding: ParamBinding;
+    onChange: (value: string) => void;
+}): React.JSX.Element {
+    const { ctx, binding } = props;
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    const bound = boundParamKey(props.value);
+    const matching = binding.params.filter(param => param.key !== '' && (param.type ?? 'string') === binding.type);
+    const close = (): void => setAnchor(null);
+    return (
+        <>
+            <Tooltip title={bound ? ctx.t('Bound to parameter %s', bound) : ctx.t('Bind to parameter')}>
+                <IconButton
+                    size="small"
+                    color={bound ? 'primary' : 'default'}
+                    data-testid="editor-bind-param"
+                    onClick={event => setAnchor(event.currentTarget)}
+                    sx={{ mt: 0.5 }}
+                >
+                    <LinkIcon />
+                </IconButton>
+            </Tooltip>
+            <Menu
+                anchorEl={anchor}
+                open={anchor !== null}
+                onClose={close}
+            >
+                <ListSubheader>{ctx.t('Bind to parameter')}</ListSubheader>
+                {matching.map(param => (
+                    <MenuItem
+                        key={param.key}
+                        selected={param.key === bound}
+                        data-testid={`editor-bind-${param.key}`}
+                        onClick={() => {
+                            props.onChange(placeholder(param.key));
+                            close();
+                        }}
+                    >
+                        {param.key}
+                    </MenuItem>
+                ))}
+                <MenuItem
+                    data-testid="editor-bind-new"
+                    onClick={() => {
+                        const def = paramForField(binding.type, props.value, binding.params, binding.base);
+                        binding.onCreate(def);
+                        props.onChange(placeholder(def.key));
+                        close();
+                    }}
+                >
+                    {ctx.t('New parameter')}
+                </MenuItem>
+                {bound ? <Divider /> : null}
+                {bound ? (
+                    <MenuItem
+                        data-testid="editor-bind-remove"
+                        onClick={() => {
+                            const def = binding.params.find(param => param.key === bound);
+                            props.onChange(def?.default === undefined ? '' : String(def.default));
+                            close();
+                        }}
+                    >
+                        {ctx.t('Remove binding')}
+                    </MenuItem>
+                ) : null}
+            </Menu>
+        </>
     );
 }
 
@@ -366,6 +484,8 @@ export interface StateFieldProps {
     label?: string;
     value: string;
     onChange: (value: string) => void;
+    /** Offers binding the state id to a layout parameter of type `state`. */
+    binding?: ParamBinding;
 }
 
 /**
@@ -378,6 +498,7 @@ export function StateField(props: StateFieldProps): React.JSX.Element {
     const { ctx } = props;
     const theme = useTheme();
     const [open, setOpen] = useState(false);
+    const bound = boundParamKey(props.value);
     return (
         <Box
             data-testid="editor-state-field"
@@ -388,8 +509,17 @@ export function StateField(props: StateFieldProps): React.JSX.Element {
                 label={props.label ?? ctx.t('State')}
                 value={props.value}
                 error={props.value === ''}
+                helperText={bound ? ctx.t('Bound to parameter %s', bound) : undefined}
                 onChange={event => props.onChange(event.target.value.trim())}
             />
+            {props.binding ? (
+                <ParamBindButton
+                    ctx={ctx}
+                    value={props.value}
+                    binding={props.binding}
+                    onChange={props.onChange}
+                />
+            ) : null}
             <Tooltip title={ctx.t('Select state')}>
                 <IconButton
                     size="small"
@@ -407,7 +537,7 @@ export function StateField(props: StateFieldProps): React.JSX.Element {
                     theme={theme as unknown as IobTheme}
                     themeType={ctx.themeType}
                     lang={ctx.lang}
-                    selected={props.value}
+                    selected={bound ? '' : props.value}
                     onClose={() => setOpen(false)}
                     onOk={selected => {
                         const id = Array.isArray(selected) ? selected[0] : selected;

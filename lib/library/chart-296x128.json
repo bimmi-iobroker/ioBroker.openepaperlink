@@ -1,0 +1,95 @@
+{
+    "schema": 1,
+    "id": "chart-296x128",
+    "name": "Chart 296x128",
+    "size": {
+        "w": 296,
+        "h": 128
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Last 24 hours"
+        },
+        {
+            "key": "value",
+            "type": "state"
+        }
+    ],
+    "elements": [
+        {
+            "type": "group",
+            "x": 0,
+            "y": 0,
+            "w": 296,
+            "h": 26,
+            "tile": "header",
+            "elements": [
+                {
+                    "type": "box",
+                    "x": 0,
+                    "y": 0,
+                    "w": 296,
+                    "h": 26,
+                    "fill": "black",
+                    "id": "header-1"
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.title}}",
+                    "font": "@default",
+                    "size": 22,
+                    "color": "white",
+                    "id": "title"
+                }
+            ],
+            "id": "header"
+        },
+        {
+            "id": "chart-tile",
+            "type": "group",
+            "x": 0,
+            "y": 26,
+            "w": 296,
+            "h": 102,
+            "tile": "chart",
+            "elements": [
+                {
+                    "id": "chart",
+                    "type": "chart",
+                    "x": 4,
+                    "y": 4,
+                    "w": 288,
+                    "h": 94,
+                    "series": [
+                        {
+                            "source": {
+                                "state": "{{param.value}}"
+                            },
+                            "width": 1,
+                            "style": "line"
+                        }
+                    ],
+                    "hours": 24,
+                    "aggregate": "average",
+                    "grid": {
+                        "lines": 3,
+                        "color": "black"
+                    },
+                    "labels": {
+                        "font": "@default",
+                        "size": 12,
+                        "color": "black",
+                        "decimals": 1
+                    }
+                }
+            ]
+        }
+    ],
+    "testValues": {
+        "param.value": 21.4
+    }
+}

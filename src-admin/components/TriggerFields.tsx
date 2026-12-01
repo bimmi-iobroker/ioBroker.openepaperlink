@@ -1,0 +1,207 @@
+import type React from 'react';
+import { Alert, Checkbox, FormControlLabel, Grid, MenuItem, TextField } from '@mui/material';
+import {
+    AP_MAXSLEEP_MIN,
+    DEFAULT_DEBOUNCE_SEC,
+    DEFAULT_MAX_SENDS_PER_DAY,
+    estimateSendsPerDay,
+    exceedsDailyLimit,
+    formToTrigger,
+    type TriggerError,
+    type TriggerField,
+    type TriggerForm,
+    type TriggerLimits,
+} from './logic/trigger-form';
+import type { UiContext } from './types';
+
+const FIELD_SX = { '& .MuiInputBase-root': { minHeight: 44 } };
+
+function errorText(ctx: UiContext, error: TriggerError | undefined): string | undefined {
+    if (!error) {
+        return undefined;
+    }
+    const args = (error.args ?? []).map(arg => (typeof arg === 'string' ? ctx.t(arg) : arg));
+    return ctx.t(error.key, ...args);
+}
+
+/**
+ * Trigger section of the tag dialog (3.9): mode, debounce, minimum interval (empty = instance value), interval or
+ * cron, quiet time and "time alone triggers"; the daily limit of the instance as hint.
+ *
+ * @param props context, form, limits and handler
+ * @param props.ctx UI context
+ * @param props.form form fields
+ * @param props.limits instance limits
+ * @param props.onChange called with the changed form
+ * @returns the fields
+ */
+export default function TriggerFields(props: {
+    ctx: UiContext;
+    form: TriggerForm;
+    limits: TriggerLimits;
+    onChange: (form: TriggerForm) => void;
+}): React.JSX.Element {
+    const { ctx, form, limits } = props;
+    const result = formToTrigger(form, limits);
+    const errors: Partial<Record<TriggerField, TriggerError>> = result.ok ? {} : result.errors;
+    const set = (patch: Partial<TriggerForm>): void => props.onChange({ ...form, ...patch });
+    const instanceMin = limits.minIntervalMin ?? 0;
+    const maxPerDay = limits.maxSendsPerDay ?? DEFAULT_MAX_SENDS_PER_DAY;
+    const automatic = form.mode !== 'command';
+    const text = (
+        field: TriggerField,
+        label: string,
+        hint: string,
+        extra: { type?: string; placeholder?: string } = {},
+    ): React.JSX.Element => (
+        <TextField
+            fullWidth
+            sx={FIELD_SX}
+            label={label}
+            value={form[field]}
+            type={extra.type ?? 'number'}
+            placeholder={extra.placeholder}
+            error={!!errors[field]}
+            helperText={errorText(ctx, errors[field]) ?? hint}
+            slotProps={{ htmlInput: { 'data-testid': `tag-trigger-${field}`, spellCheck: false } }}
+            onChange={event => set({ [field]: event.target.value })}
+        />
+    );
+    return (
+        <Grid
+            container
+            spacing={2}
+            data-testid="tag-trigger"
+        >
+            <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                    select
+                    fullWidth
+                    sx={FIELD_SX}
+                    label={ctx.t('Trigger')}
+                    value={form.mode}
+                    slotProps={{ htmlInput: { 'data-testid': 'tag-trigger-mode' } }}
+                    onChange={event => set({ mode: event.target.value as TriggerForm['mode'] })}
+                >
+                    <MenuItem value="change">{ctx.t('On change')}</MenuItem>
+                    <MenuItem value="interval">{ctx.t('In an interval')}</MenuItem>
+                    <MenuItem value="command">{ctx.t('Only by command')}</MenuItem>
+                </TextField>
+            </Grid>
+            {form.mode === 'change' ? (
+                <Grid size={{ xs: 12, sm: 6 }}>
+                    {text(
+                        'debounceSec',
+                        ctx.t('Collection pause (s)'),
+                        ctx.t('Empty = %s s; waits for further changes before rendering', DEFAULT_DEBOUNCE_SEC),
+                    )}
+                </Grid>
+            ) : null}
+            {form.mode === 'interval' ? (
+                <>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                        <TextField
+                            select
+                            fullWidth
+                            sx={FIELD_SX}
+                            label={ctx.t('Schedule')}
+                            value={form.schedule}
+                            slotProps={{ htmlInput: { 'data-testid': 'tag-trigger-schedule' } }}
+                            onChange={event => set({ schedule: event.target.value as TriggerForm['schedule'] })}
+                        >
+                            <MenuItem value="minutes">{ctx.t('Every n minutes')}</MenuItem>
+                            <MenuItem value="cron">{ctx.t('Cron expression')}</MenuItem>
+                        </TextField>
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                        {form.schedule === 'minutes'
+                            ? text('intervalMin', ctx.t('Interval (min)'), ctx.t('Sent only when the result changed'))
+                            : text(
+                                  'cron',
+                                  ctx.t('Cron'),
+                                  ctx.t('minute hour day month weekday, e.g. */15 6-22 * * *'),
+                                  {
+                                      type: 'text',
+                                      placeholder: '*/15 * * * *',
+                                  },
+                              )}
+                    </Grid>
+                </>
+            ) : null}
+            {automatic ? (
+                <>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                        {text(
+                            'minIntervalMin',
+                            ctx.t('Minimum interval (min)'),
+                            instanceMin > 0
+                                ? ctx.t('Empty = instance value (%s min); only longer values take effect', instanceMin)
+                                : ctx.t('Empty = maxsleep of the AP (usually %s min)', AP_MAXSLEEP_MIN),
+                        )}
+                    </Grid>
+                    <Grid size={12}>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={form.quiet}
+                                    slotProps={{ input: { 'aria-label': ctx.t('Quiet time') } }}
+                                    data-testid="tag-trigger-quiet"
+                                    onChange={event => set({ quiet: event.target.checked })}
+                                />
+                            }
+                            label={ctx.t('Quiet time (no automatic sends, caught up afterwards)')}
+                            sx={{ minHeight: 44 }}
+                        />
+                    </Grid>
+                    {form.quiet ? (
+                        <>
+                            <Grid size={{ xs: 6, sm: 3 }}>
+                                {text('quietFrom', ctx.t('From'), 'HH:MM', { type: 'time' })}
+                            </Grid>
+                            <Grid size={{ xs: 6, sm: 3 }}>
+                                {text('quietTo', ctx.t('To'), 'HH:MM', { type: 'time' })}
+                            </Grid>
+                        </>
+                    ) : null}
+                    <Grid size={12}>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={form.timeOnly}
+                                    data-testid="tag-trigger-time-only"
+                                    onChange={event => set({ timeOnly: event.target.checked })}
+                                />
+                            }
+                            label={ctx.t('Time alone triggers (a send also when only a time in the layout changed)')}
+                            sx={{ minHeight: 44 }}
+                        />
+                    </Grid>
+                </>
+            ) : null}
+            <Grid size={12}>
+                {result.ok && exceedsDailyLimit(result.trigger, limits) ? (
+                    <Alert
+                        severity="warning"
+                        data-testid="tag-trigger-limit"
+                    >
+                        {ctx.t(
+                            'Up to about %s sends per day, more than the daily limit of %s: later changes of the day are only sent by command.',
+                            estimateSendsPerDay(result.trigger, limits) ?? 0,
+                            maxPerDay,
+                        )}
+                    </Alert>
+                ) : (
+                    <Alert
+                        severity="info"
+                        data-testid="tag-trigger-limit"
+                    >
+                        {ctx.t(
+                            'Daily limit: at most %s automatic sends per tag (instance setting), after that only by command.',
+                            maxPerDay,
+                        )}
+                    </Alert>
+                )}
+            </Grid>
+        </Grid>
+    );
+}

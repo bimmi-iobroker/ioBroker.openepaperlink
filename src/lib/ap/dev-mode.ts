@@ -52,3 +52,14 @@ function checkMode(env: NodeJS.ProcessEnv, hosts: string[]): DevMode {
     }
     return { mode: 'off', error: `unknown OEPL_DEV_MODE ${mode}` };
 }
+
+/**
+ * True when the triggers "change" and "interval" and the chart rhythm may run: always, except in the development mode
+ * `echt`, where they run only with `OEPL_DEV_TRIGGERS=1` (no unplanned sends to the access points of the house).
+ *
+ * @param mode - result of `checkDevMode`
+ * @param env - environment variables
+ */
+export function devTriggersEnabled(mode: DevMode, env: NodeJS.ProcessEnv): boolean {
+    return mode.mode !== 'echt' || env.OEPL_DEV_TRIGGERS === '1';
+}

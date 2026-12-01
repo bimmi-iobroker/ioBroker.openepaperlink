@@ -1,5 +1,6 @@
 import type {
     BarElement,
+    ChartElement,
     GroupElement,
     LayoutElement,
     LineElement,
@@ -21,7 +22,7 @@ export const TILE_CATALOG: readonly { kind: TileKind; disabled: boolean }[] = [
     { kind: 'field4', disabled: false },
     { kind: 'valueTrend', disabled: false },
     { kind: 'level', disabled: false },
-    { kind: 'chart', disabled: true },
+    { kind: 'chart', disabled: false },
 ];
 
 /** Inputs of a tile. */
@@ -35,9 +36,6 @@ export interface TileOptions {
     /** Colour names of the label palette (e.g. `['white', 'black', 'red']`). */
     palette: readonly string[];
 }
-
-/** Text of the chart placeholder. */
-export const CHART_PLACEHOLDER_TEXT = 'Chart (stage 5)';
 
 const VALUE_SAMPLE_CHARS = 5;
 
@@ -79,7 +77,7 @@ export function tileParams(kind: TileKind): ParamDef[] {
 }
 
 /**
- * True for tiles that are only placeholders (chart until stage 5).
+ * True for tiles that are only placeholders (greyed out in the catalogue).
  *
  * @param element element
  * @returns disabled placeholder tile
@@ -247,27 +245,24 @@ export function createTile(kind: TileKind, options: TileOptions): GroupElement {
             ]);
         }
         case 'chart': {
-            const size = clamp(Math.round(bodyHeight * 0.12), 10, 16);
-            return group(
-                kind,
-                top,
-                width,
-                bodyHeight,
-                [
-                    { type: 'box', x: 0, y: 0, w: width, h: bodyHeight, fill: paper, border: ink, borderWidth: 1 },
-                    {
-                        type: 'text',
-                        x: Math.floor(width / 2),
-                        y: Math.floor((bodyHeight - size) / 2),
-                        text: CHART_PLACEHOLDER_TEXT,
-                        font: options.font,
-                        size,
-                        color: ink,
-                        align: 'center',
-                    },
-                ],
-                CHART_PLACEHOLDER_TEXT,
-            );
+            const small = labelSize(bodyHeight);
+            const chartTop = small + PADDING;
+            const chart: ChartElement = {
+                type: 'chart',
+                x: PADDING,
+                y: chartTop,
+                w: Math.max(8, width - 2 * PADDING),
+                h: Math.max(8, bodyHeight - chartTop - PADDING),
+                series: [{ source: { state: '' }, color: accent, width: 1, style: 'line' }],
+                hours: 24,
+                aggregate: 'average',
+                grid: { lines: 3, color: ink },
+                labels: { font: options.font, size: clamp(small - 2, 8, 14), color: ink, decimals: 0 },
+            };
+            return group(kind, top, width, bodyHeight, [
+                label('Label', PADDING, Math.floor(PADDING / 2), small, options, ink),
+                chart,
+            ]);
         }
     }
 }

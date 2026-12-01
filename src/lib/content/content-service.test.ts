@@ -11,6 +11,8 @@ import type { TagType } from '../ap/types';
 import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
 import { PreviewService } from '../preview/preview-service';
 import { TagRegistry, type MergedTag } from '../tags/tag-registry';
+import { ManualClock } from '../trigger/clock';
+import { TriggerScheduler } from '../trigger/trigger-scheduler';
 import { ContentService } from './content-service';
 
 const TAG = '0000AA000000000E';
@@ -57,6 +59,7 @@ class Harness {
     public readonly states = new Map<string, ioBroker.StateValue>();
     public readonly files = new Map<string, Buffer | string>();
     public readonly logs: string[] = [];
+    public readonly deferred: { mac: string; at: number; why: string }[] = [];
     public readonly clients = new Map<string, ApClient>();
     public readonly registry = new TagRegistry(['ap1', 'ap2']);
     public readonly config = {
@@ -84,7 +87,10 @@ class Harness {
         public readonly ap2: MockAp,
         guard?: WriteGuard,
     ) {
-        this.content = new ContentService(this, { now: () => Date.now() + this.offset });
+        this.content = new ContentService(this, {
+            now: () => Date.now() + this.offset,
+            deferTrigger: (mac, at, why) => this.deferred.push({ mac, at, why }),
+        });
         this.previews = new PreviewService(this);
         for (const [key, ap] of [
             ['ap1', ap1],
@@ -774,6 +780,306 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(preview.fonts).to.deep.equal({ 'Barlow-SemiBold.ttf': 'shipped' });
             expect(preview.missingFonts).to.deep.equal([]);
             expect(preview.raster!.textMask.some(v => v === 1)).to.equal(true);
+        });
+    });
+
+    describe('renders of the trigger scheduler (origin "trigger")', () => {
+        const SIGNIKA = fs.readFileSync(path.join(FIXTURES, 'fonts', 'signika', 'Signika-SB.ttf'));
+        const STAMPED: Layout = {
+            schema: 1,
+            size: 'tag',
+            elements: [
+                { type: 'value', x: 10, y: 20, font: 'Signika-SB.ttf', size: 20, source: { state: 'test.0.level' } },
+                {
+                    type: 'value',
+                    x: 10,
+                    y: 80,
+                    font: 'Signika-SB.ttf',
+                    size: 20,
+                    source: { state: 'test.0.stamp' },
+                    format: { date: 'hh:mm' },
+                },
+            ],
+        };
+        const trigger = { layout: STAMPED, origin: 'trigger' };
+
+        beforeEach(() => {
+            for (const [key, ap] of [
+                ['ap1', ap1],
+                ['ap2', ap2],
+            ] as const) {
+                ap.files.set('/fonts/Signika-SB.ttf', SIGNIKA);
+                h.states.set(
+                    `aps.${key}.info.fonts`,
+                    JSON.stringify([{ name: 'Signika-SB.ttf', size: SIGNIKA.length }]),
+                );
+            }
+            h.states.set('test.0.level', 3.5);
+            h.states.set('test.0.stamp', new Date(2026, 11, 1, 10, 0).getTime());
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+        });
+
+        const pad = (n: number): string => String(n).padStart(2, '0');
+
+        it('library template "date": a new date sends by trigger', async () => {
+            const file = path.join(__dirname, '..', '..', '..', 'lib', 'library', 'date-384x168.json');
+            const template = JSON.parse(fs.readFileSync(file, 'utf8').replace(/@default/g, 'Signika-SB.ttf')) as Layout;
+            const message = { layout: template, params: { value: 'test.0.day' }, origin: 'trigger' };
+            h.states.set('test.0.day', new Date(2026, 11, 1, 10, 0).getTime());
+            const first = await h.content.render(TAG, message);
+            expect(first.ok, first.error).to.equal(true);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            await waitFor(() => h.state('content.state') === 'shown');
+            h.states.set('test.0.day', new Date(2026, 11, 2, 10, 0).getTime());
+            const next = await h.content.render(TAG, message);
+            expect(next.skipped).to.equal(undefined);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+        });
+
+        it('does not send a trigger render when history data could not be read; commands still send', async () => {
+            const failure = (): Promise<never> =>
+                Promise.reject(new Error('history instance history.0 is not running'));
+            const service = new ContentService(h, {
+                now: () => Date.now() + h.offset,
+                history: { readChart: failure, readValueBefore: failure },
+            });
+            const chart: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [
+                    {
+                        id: 'curve',
+                        type: 'chart',
+                        x: 10,
+                        y: 10,
+                        w: 100,
+                        h: 50,
+                        hours: 1,
+                        aggregate: 'average',
+                        series: [{ source: { state: 'test.0.level' } }],
+                    },
+                ],
+            };
+            const trend: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [
+                    {
+                        id: 'arrow',
+                        type: 'trend',
+                        x: 10,
+                        y: 10,
+                        w: 20,
+                        h: 20,
+                        source: { state: 'test.0.level' },
+                        mode: 'history',
+                        windowMin: 30,
+                        style: 'arrow',
+                    },
+                ],
+            };
+            for (const layout of [chart, trend]) {
+                const answer = await service.render(TAG, { layout, origin: 'trigger' });
+                expect(answer, JSON.stringify(layout.elements[0])).to.include({ ok: true, skipped: 'historyError' });
+            }
+            expect(ap1.callsTo('/jsonupload')).to.have.length(0);
+            expect(h.logs.some(line => line.startsWith('WARN') && line.includes('history'))).to.equal(true);
+            const command = await service.render(TAG, { layout: chart });
+            expect(command.ok, command.error).to.equal(true);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+        });
+
+        it('answers "apSleep" with the end time to a trigger inside the AP sleep time; a command fails', async () => {
+            const now = new Date(Date.now() + h.offset);
+            const hour = now.getHours();
+            ap1.apConfig.sleeptime1 = hour;
+            ap1.apConfig.sleeptime2 = (hour + 2) % 24;
+            await h.clients.get('ap1')!.refreshApConfig();
+            const answer = await h.content.render(TAG, trigger);
+            expect(answer).to.include({ ok: true, skipped: 'apSleep' });
+            const end = new Date(now);
+            end.setHours(hour + 2, 0, 0, 0);
+            expect(answer.until).to.equal(end.getTime());
+            expect(ap1.callsTo('/jsonupload')).to.have.length(0);
+            const command = await h.content.render(TAG, { layout: STAMPED });
+            expect(command.ok).to.equal(false);
+            expect(command.error).to.include('sleeptime');
+        });
+
+        it('does not send a trigger render when the content source is no longer "layout"', async () => {
+            h.states.set(`tags.${TAG}.content.source`, 'ap');
+            const answer = await h.content.render(TAG, trigger);
+            expect(answer).to.include({ ok: true, skipped: 'sourceAp' });
+            expect(ap1.callsTo('/jsonupload')).to.have.length(0);
+            const command = await h.content.render(TAG, { layout: STAMPED });
+            expect(command.skipped).to.equal(undefined);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+        });
+
+        it('keeps the origin "command" of a held back result when a trigger result replaces it', async () => {
+            (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+            network.autoTransfer = false;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            expect((await h.content.render(TAG, { layout: variant(2) })).queued).to.equal(true);
+            expect((await h.content.render(TAG, { layout: variant(3), origin: 'trigger' })).queued).to.equal(true);
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
+            expect(h.count('sending anyway (command)')).to.equal(1);
+        });
+
+        it('leaves a held back trigger result inside the quiet time of the tag to the scheduler', async () => {
+            network.autoTransfer = false;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            const now = new Date(Date.now() + h.offset);
+            const hour = now.getHours();
+            h.states.set(
+                `tags.${TAG}.content.trigger`,
+                JSON.stringify({
+                    mode: 'change',
+                    quiet: { from: `${pad(hour)}:00`, to: `${pad((hour + 2) % 24)}:00` },
+                }),
+            );
+            expect((await h.content.render(TAG, { layout: variant(2), origin: 'trigger' })).queued).to.equal(true);
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => h.deferred.length === 1);
+            await delay(150);
+            await h.content.tick();
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            const end = new Date(now);
+            end.setHours(hour + 2, 0, 0, 0);
+            expect(h.deferred[0]).to.include({ mac: TAG, at: end.getTime() });
+        });
+
+        it('does not send when only a time value changed, except with timeOnly or by command', async () => {
+            expect((await h.content.render(TAG, trigger)).ok).to.equal(true);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            await waitFor(() => h.state('content.state') === 'shown');
+            h.states.set('test.0.stamp', new Date(2026, 11, 1, 10, 5).getTime());
+            const same = await h.content.render(TAG, trigger);
+            expect(same.skipped).to.equal('unchanged');
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            const timeOnly = await h.content.render(TAG, { ...trigger, timeOnly: true });
+            expect(timeOnly.skipped).to.equal(undefined);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            await waitFor(() => h.state('content.state') === 'shown');
+            h.states.set('test.0.stamp', new Date(2026, 11, 1, 10, 10).getTime());
+            await waitFor(() => h.state('content.state') === 'shown');
+            const command = await h.content.render(TAG, { layout: STAMPED });
+            expect(command.skipped).to.equal(undefined);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(3);
+            await waitFor(() => h.state('content.state') === 'shown');
+            h.states.set('test.0.level', 3.6);
+            h.states.set('test.0.stamp', new Date(2026, 11, 1, 10, 15).getTime());
+            const changed = await h.content.render(TAG, trigger);
+            expect(changed.skipped).to.equal(undefined);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(4);
+        });
+
+        it('keeps the comparison key over a restart: same result, no send', async () => {
+            expect((await h.content.render(TAG, trigger)).ok).to.equal(true);
+            await waitFor(() => h.state('content.state') === 'shown');
+            expect(h.files.has(`${TAG}.key`)).to.equal(true);
+            h.states.set('test.0.stamp', new Date(2026, 11, 1, 10, 5).getTime());
+            const restarted = new ContentService(h, { now: () => Date.now() + h.offset });
+            const same = await restarted.render(TAG, trigger);
+            expect(same.skipped).to.equal('unchanged');
+            const command = await restarted.render(TAG, { layout: STAMPED });
+            expect(command.skipped).to.equal(undefined);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            const again = new ContentService(h, { now: () => Date.now() + h.offset });
+            expect((await again.render(TAG, { layout: STAMPED })).skipped).to.equal('unchanged');
+            expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+        });
+
+        it('mode "interval" with the scheduler: a changed time alone sends nothing, a changed value does', async () => {
+            const clock = new ManualClock(Date.now());
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+            h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(STAMPED));
+            h.states.set(`tags.${TAG}.content.trigger`, JSON.stringify({ mode: 'interval', intervalMin: 1 }));
+            const scheduler = new TriggerScheduler(
+                {
+                    namespace: h.namespace,
+                    log: h.log,
+                    config: h.config,
+                    getStateAsync: id => h.getStateAsync(id),
+                    getStatesAsync: () => Promise.resolve({}),
+                    setState: (id, value) => h.setState(id, value),
+                    getForeignStateAsync: id => h.getForeignStateAsync(id),
+                    subscribeForeignStatesAsync: () => Promise.resolve(),
+                    unsubscribeForeignStatesAsync: () => Promise.resolve(),
+                    loadLayout: input => h.content.loadLayout(input),
+                    sendAssigned: (mac, extra) => h.content.sendAssigned(mac, extra),
+                    maxSleepMin: () => 0,
+                    nextCheckin: () => undefined,
+                },
+                { clock },
+            );
+            await scheduler.refresh(TAG);
+            try {
+                await clock.advance(61_000);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+                await waitFor(() => h.state('content.state') === 'shown');
+                h.states.set('test.0.stamp', new Date(2026, 11, 1, 10, 7).getTime());
+                await clock.advance(60_000);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+                h.states.set('test.0.level', 4.2);
+                await clock.advance(60_000);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            } finally {
+                scheduler.stop();
+            }
+        });
+
+        it('stops trigger sends at the daily limit with one warning a day, commands still send', async () => {
+            (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+            expect((await h.content.render(TAG, { layout: variant(1), origin: 'trigger' })).ok).to.equal(true);
+            await waitFor(() => h.state('content.state') === 'shown');
+            const over = await h.content.render(TAG, { layout: variant(2), origin: 'trigger' });
+            expect(over.skipped).to.equal('dailyLimit');
+            const again = await h.content.render(TAG, { layout: variant(3), origin: 'trigger' });
+            expect(again.skipped).to.equal('dailyLimit');
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            expect(h.logs.filter(line => line.startsWith('WARN') && line.includes('daily limit'))).to.have.length(1);
+            expect(String(h.state('content.lastError'))).to.include('daily limit');
+            expect(h.state('content.state')).to.equal('shown');
+            const command = await h.content.render(TAG, { layout: variant(4) });
+            expect(command.ok).to.equal(true);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            expect(h.count('sending anyway (command)')).to.equal(1);
+        });
+
+        it('keeps the origin of a held back result: a trigger result respects the daily limit after "xfer complete"', async () => {
+            (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+            network.autoTransfer = false;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            const held = await h.content.render(TAG, { layout: variant(2), origin: 'trigger' });
+            expect(held.queued).to.equal(true);
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => h.state('content.state') === 'shown');
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await delay(150);
+            await h.content.tick();
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            expect(h.count('daily limit')).to.be.greaterThan(0);
+        });
+
+        it('sends a held back command result after "xfer complete" also above the daily limit', async () => {
+            (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+            network.autoTransfer = false;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            const held = await h.content.render(TAG, { layout: variant(2) });
+            expect(held.queued).to.equal(true);
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
         });
     });
 });

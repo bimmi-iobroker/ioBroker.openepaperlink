@@ -1,0 +1,519 @@
+import { expect } from 'chai';
+import type { Layout } from '../../../packages/render/src/index';
+import { ManualClock } from './clock';
+import { TriggerScheduler, type SchedulerHost, type TriggerRenderAnswer } from './trigger-scheduler';
+
+const MAC = '0000AA000000000E';
+const NS = 'openepaperlink.0';
+const MIN = 60_000;
+
+const LAYOUT: Layout = {
+    schema: 1,
+    elements: [
+        { type: 'value', x: 0, y: 0, font: 'f.ttf', size: 20, source: { state: 'test.0.level' } },
+        { type: 'value', x: 0, y: 30, font: 'f.ttf', size: 20, source: { state: 'test.0.temp' } },
+    ],
+};
+
+class FakeHost implements SchedulerHost {
+    public readonly namespace = NS;
+    public readonly states = new Map<string, ioBroker.StateValue>();
+    public readonly foreign = new Map<string, ioBroker.StateValue>();
+    public readonly subscribed = new Set<string>();
+    public readonly renders: { mac: string; extra: Record<string, unknown>; at: number }[] = [];
+    public readonly logs: string[] = [];
+    public readonly layouts = new Map<string, Layout>([['main', LAYOUT]]);
+    public config = { minInterval: 0, maxSendsPerDay: 48 } as unknown as ioBroker.AdapterConfig;
+    public maxsleep: number | undefined = 10;
+    public nextCheckinAt: number | undefined;
+    public answer: () => TriggerRenderAnswer = () => ({ ok: true });
+    public readonly log = {
+        silly: (m: string) => this.logs.push(m),
+        debug: (m: string) => this.logs.push(m),
+        info: (m: string) => this.logs.push(m),
+        warn: (m: string) => this.logs.push(`WARN ${m}`),
+        error: (m: string) => this.logs.push(`ERROR ${m}`),
+        level: 'debug',
+    } as unknown as ioBroker.Logger;
+
+    public constructor(public readonly clock: ManualClock) {}
+
+    public assign(trigger: unknown, layout = 'main', params = '{}'): void {
+        this.states.set(`tags.${MAC}.content.source`, 'layout');
+        this.states.set(`tags.${MAC}.content.layout`, layout);
+        this.states.set(`tags.${MAC}.content.params`, params);
+        this.states.set(`tags.${MAC}.content.trigger`, typeof trigger === 'string' ? trigger : JSON.stringify(trigger));
+    }
+
+    public getStateAsync(id: string): Promise<ioBroker.State | null> {
+        return Promise.resolve(
+            this.states.has(id) ? ({ val: this.states.get(id), ts: this.clock.now() } as ioBroker.State) : null,
+        );
+    }
+
+    public getStatesAsync(pattern: string): Promise<Record<string, ioBroker.State>> {
+        const regex = new RegExp(`^${pattern.replace(/\./g, '\\.').replace(/\*/g, '[^.]+')}$`);
+        const result: Record<string, ioBroker.State> = {};
+        for (const [id, val] of this.states) {
+            if (regex.test(id)) {
+                result[`${NS}.${id}`] = { val, ts: this.clock.now() } as ioBroker.State;
+            }
+        }
+        return Promise.resolve(result);
+    }
+
+    public setState(id: string, value: ioBroker.StateValue): void {
+        this.states.set(id, value);
+    }
+
+    public getForeignStateAsync(id: string): Promise<ioBroker.State | null> {
+        return Promise.resolve(
+            this.foreign.has(id) ? ({ val: this.foreign.get(id), ts: this.clock.now() } as ioBroker.State) : null,
+        );
+    }
+
+    public subscribeForeignStatesAsync(id: string): Promise<void> {
+        this.subscribed.add(id);
+        return Promise.resolve();
+    }
+
+    public unsubscribeForeignStatesAsync(id: string): Promise<void> {
+        this.subscribed.delete(id);
+        return Promise.resolve();
+    }
+
+    public loadLayout(input: unknown): Promise<Layout> {
+        const layout = typeof input === 'string' ? this.layouts.get(input) : undefined;
+        return layout ? Promise.resolve(layout) : Promise.reject(new Error(`layout ${String(input)} not found`));
+    }
+
+    public sendAssigned(mac: string, extra: Record<string, unknown>): Promise<TriggerRenderAnswer> {
+        this.renders.push({ mac, extra, at: this.clock.now() });
+        const answer = this.answer();
+        if (answer.ok && !answer.skipped && !answer.queued) {
+            this.states.set(`tags.${mac}.content.lastSent`, this.clock.now());
+            this.states.set(`tags.${mac}.content.state`, 'sent');
+        }
+        return Promise.resolve(answer);
+    }
+
+    public maxSleepMin(): number | undefined {
+        return this.maxsleep;
+    }
+
+    public nextCheckin(): number | undefined {
+        return this.nextCheckinAt;
+    }
+
+    public count(text: string): number {
+        return this.logs.filter(line => line.includes(text)).length;
+    }
+}
+
+describe('TriggerScheduler', () => {
+    let clock: ManualClock;
+    let host: FakeHost;
+    let scheduler: TriggerScheduler;
+
+    const change = (id: string, val: ioBroker.StateValue): void => {
+        host.foreign.set(id, val);
+        scheduler.onStateChange(id, { val, ack: true, ts: clock.now(), lc: clock.now() } as ioBroker.State);
+    };
+
+    beforeEach(async () => {
+        clock = new ManualClock(new Date(2026, 11, 1, 12, 0).getTime());
+        host = new FakeHost(clock);
+        host.foreign.set('test.0.level', 1);
+        host.foreign.set('test.0.temp', 20);
+        host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 60 * MIN);
+        scheduler = new TriggerScheduler(host, { clock });
+        await scheduler.start();
+    });
+
+    afterEach(() => scheduler.stop());
+
+    describe('mode "change": subscriptions and debounce (T2, T9)', () => {
+        it('subscribes the states of the layout, renders once after the debounce, without force', async () => {
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            expect([...host.subscribed].sort()).to.deep.equal(['test.0.level', 'test.0.temp']);
+            change('test.0.level', 2);
+            await clock.advance(3_000);
+            change('test.0.temp', 21);
+            await clock.advance(3_000);
+            change('test.0.level', 3);
+            await clock.advance(9_000);
+            expect(host.renders).to.have.length(0);
+            await clock.advance(1_000);
+            expect(host.renders).to.have.length(1);
+            expect(host.renders[0].extra).to.deep.equal({ origin: 'trigger', timeOnly: false });
+            expect(host.renders[0].extra).to.not.have.property('force');
+        });
+
+        it('extends the debounce with every change, but not beyond twice its length', async () => {
+            host.answer = () => ({ ok: true, skipped: 'unchanged' });
+            host.assign({ mode: 'change', debounceSec: 10 });
+            await scheduler.refresh(MAC);
+            const start = clock.now();
+            change('test.0.level', 2);
+            for (let i = 0; i < 4; i++) {
+                await clock.advance(8_000);
+                change('test.0.level', 3 + i);
+            }
+            await clock.advance(30_000);
+            expect(host.renders.map(r => r.at - start)).to.deep.equal([20_000, 42_000]);
+        });
+
+        it('does not count events that only change ts or lc', async () => {
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            change('test.0.level', 1);
+            change('test.0.temp', 20);
+            await clock.advance(60_000);
+            expect(host.renders).to.have.length(0);
+        });
+
+        it('applies the resolveLayout hook before collecting states and leaves chart-only states out', async () => {
+            host.layouts.set('tpl', {
+                schema: 1,
+                elements: [
+                    { type: 'value', x: 0, y: 0, font: 'f.ttf', size: 20, source: { state: '{{param.id}}' } },
+                    {
+                        type: 'chart',
+                        x: 0,
+                        y: 0,
+                        w: 10,
+                        h: 10,
+                        series: [{ source: { state: 'test.0.history' } }],
+                    } as unknown as Layout['elements'][number],
+                ],
+            });
+            scheduler.stop();
+            scheduler = new TriggerScheduler(host, {
+                clock,
+                resolveLayout: (layout, params) =>
+                    JSON.parse(JSON.stringify(layout).replace('{{param.id}}', String(params.id))) as Layout,
+                collectStateIds: layout => {
+                    const ids: string[] = [];
+                    for (const element of layout.elements as unknown as {
+                        source?: { state: string };
+                        series?: { source: { state: string } }[];
+                    }[]) {
+                        if (element.source) {
+                            ids.push(element.source.state);
+                        }
+                        element.series?.forEach(series => ids.push(series.source.state));
+                    }
+                    return ids;
+                },
+            });
+            host.assign({ mode: 'change' }, 'tpl', '{"id":"test.0.temp"}');
+            await scheduler.refresh(MAC);
+            expect([...host.subscribed]).to.deep.equal(['test.0.temp']);
+        });
+
+        it('re-subscribes on changes of assignment, parameters and trigger, without sending (T9)', async () => {
+            host.layouts.set('other', {
+                schema: 1,
+                elements: [{ type: 'value', x: 0, y: 0, font: 'f.ttf', size: 20, source: { state: 'test.0.other' } }],
+            });
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            host.assign({ mode: 'change' }, 'other');
+            await scheduler.refresh(MAC);
+            expect([...host.subscribed]).to.deep.equal(['test.0.other']);
+            host.assign({ mode: 'interval', intervalMin: 30 }, 'other');
+            await scheduler.refresh(MAC);
+            expect([...host.subscribed]).to.deep.equal([]);
+            host.assign({ mode: 'command' });
+            await scheduler.refresh(MAC);
+            await clock.advance(120 * MIN);
+            expect(host.renders).to.have.length(0);
+        });
+
+        it('re-reads the layout after saveLayout and stops at the conflict rule (source "ap")', async () => {
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            host.layouts.set('main', { ...LAYOUT, elements: [LAYOUT.elements[0]] });
+            await scheduler.layoutChanged('main');
+            expect([...host.subscribed]).to.deep.equal(['test.0.level']);
+            host.states.set(`tags.${MAC}.content.source`, 'ap');
+            await scheduler.refresh(MAC);
+            expect([...host.subscribed]).to.deep.equal([]);
+            change('test.0.level', 5);
+            await clock.advance(60_000);
+            expect(host.renders).to.have.length(0);
+        });
+
+        it('arms the tags of the stored states at start and ignores invalid triggers with a warning', async () => {
+            scheduler.stop();
+            host.assign({ mode: 'change' });
+            scheduler = new TriggerScheduler(host, { clock });
+            await scheduler.start();
+            expect([...host.subscribed].sort()).to.deep.equal(['test.0.level', 'test.0.temp']);
+            host.assign('{"mode":"often"}');
+            await scheduler.refresh(MAC);
+            expect([...host.subscribed]).to.deep.equal([]);
+            expect(host.count('WARN')).to.equal(1);
+        });
+
+        it('does nothing when switched off (development: triggers off)', async () => {
+            scheduler.stop();
+            host.assign({ mode: 'interval', intervalMin: 5, debounceSec: 1 });
+            scheduler = new TriggerScheduler(host, { clock, enabled: false });
+            await scheduler.start();
+            await scheduler.refresh(MAC);
+            await clock.advance(60 * MIN);
+            expect(host.renders).to.have.length(0);
+            expect(host.subscribed.size).to.equal(0);
+        });
+    });
+
+    describe('minimum interval (T3, T4, T10)', () => {
+        it('holds back inside the minimum interval and catches up exactly once at the earliest time', async () => {
+            host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 2 * MIN);
+            host.states.set(`tags.${MAC}.content.state`, 'shown');
+            host.nextCheckinAt = clock.now() + 3 * MIN;
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            const start = clock.now();
+            change('test.0.level', 2);
+            await clock.advance(30_000);
+            change('test.0.level', 3);
+            await clock.advance(60_000);
+            expect(host.renders).to.have.length(0);
+            expect(host.states.get(`tags.${MAC}.content.state`)).to.equal('waiting');
+            expect(host.states.get(`tags.${MAC}.content.expectedAt`)).to.equal(start + 13 * MIN);
+            expect(host.count('minimum interval')).to.equal(1);
+            await clock.advance(20 * MIN);
+            expect(host.renders.map(r => r.at - start)).to.deep.equal([8 * MIN]);
+        });
+
+        it('takes the minimum interval from the instance, maxsleep of the drawing AP and the tag', async () => {
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            expect(scheduler.minIntervalMin(MAC)).to.equal(10);
+            host.maxsleep = 0;
+            expect(scheduler.minIntervalMin(MAC)).to.equal(1);
+            host.maxsleep = undefined;
+            expect(scheduler.minIntervalMin(MAC)).to.equal(10);
+            host.maxsleep = 10;
+            (host.config as unknown as Record<string, number>).minInterval = 3;
+            expect(scheduler.minIntervalMin(MAC)).to.equal(3);
+            expect(scheduler.minIntervalMin(MAC)).to.equal(3);
+            expect(host.count('WARN')).to.equal(1);
+            expect(host.logs.find(line => line.startsWith('WARN'))).to.include('maxsleep');
+            (host.config as unknown as Record<string, number>).minInterval = 15;
+            host.assign({ mode: 'change', minIntervalMin: 20 });
+            await scheduler.refresh(MAC);
+            expect(scheduler.minIntervalMin(MAC)).to.equal(20);
+            host.assign({ mode: 'change', minIntervalMin: 5 });
+            await scheduler.refresh(MAC);
+            expect(scheduler.minIntervalMin(MAC)).to.equal(15);
+        });
+
+        it('uses content.lastSent, so the interval survives a restart', async () => {
+            host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 9 * MIN);
+            host.assign({ mode: 'change', debounceSec: 1 });
+            scheduler.stop();
+            scheduler = new TriggerScheduler(host, { clock });
+            await scheduler.start();
+            change('test.0.level', 2);
+            await clock.advance(30_000);
+            expect(host.renders).to.have.length(0);
+            await clock.advance(MIN);
+            expect(host.renders).to.have.length(1);
+        });
+
+        it('does not restart the interval when the result was unchanged and restores the state', async () => {
+            host.answer = () => ({ ok: true, skipped: 'unchanged' });
+            host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 5 * MIN);
+            host.states.set(`tags.${MAC}.content.state`, 'shown');
+            host.assign({ mode: 'change', debounceSec: 1 });
+            await scheduler.refresh(MAC);
+            change('test.0.level', 2);
+            await clock.advance(6 * MIN);
+            expect(host.renders).to.have.length(1);
+            expect(host.states.get(`tags.${MAC}.content.state`)).to.equal('shown');
+            expect(host.states.get(`tags.${MAC}.content.expectedAt`)).to.equal(null);
+            change('test.0.level', 3);
+            await clock.advance(2_000);
+            expect(host.renders).to.have.length(2);
+        });
+    });
+
+    describe('quiet time (T5)', () => {
+        it('sends nothing inside the quiet time and catches up once at its end, also across midnight', async () => {
+            await clock.advanceTo(new Date(2026, 11, 1, 23, 30).getTime());
+            host.assign({ mode: 'change', debounceSec: 1, quiet: { from: '23:00', to: '06:00' } });
+            await scheduler.refresh(MAC);
+            change('test.0.level', 2);
+            await clock.advance(MIN);
+            change('test.0.level', 3);
+            await clock.advance(3 * 3_600_000);
+            change('test.0.level', 4);
+            await clock.advanceTo(new Date(2026, 12 - 1, 2, 5, 59).getTime());
+            expect(host.renders).to.have.length(0);
+            expect(host.count('quiet time')).to.equal(1);
+            await clock.advanceTo(new Date(2026, 11, 2, 7, 0).getTime());
+            expect(host.renders.map(r => new Date(r.at).getHours())).to.deep.equal([6]);
+        });
+    });
+
+    describe('mode "interval" and chart rhythm (T8)', () => {
+        it('renders every intervalMin', async () => {
+            host.assign({ mode: 'interval', intervalMin: 15 });
+            await scheduler.refresh(MAC);
+            const start = clock.now();
+            await clock.advance(46 * MIN);
+            expect(host.renders.map(r => (r.at - start) / MIN)).to.deep.equal([15, 30, 45]);
+        });
+
+        it('renders at the cron times, held back by the minimum interval', async () => {
+            host.maxsleep = 0;
+            host.assign({ mode: 'interval', cron: '*/5 * * * *' });
+            await scheduler.refresh(MAC);
+            await clock.advance(16 * MIN);
+            expect(host.renders.map(r => new Date(r.at).getMinutes())).to.deep.equal([5, 10, 15]);
+            host.maxsleep = 10;
+            host.renders.length = 0;
+            await clock.advance(30 * MIN);
+            expect(host.renders.map(r => new Date(r.at).getMinutes())).to.deep.equal([25, 35, 45]);
+        });
+
+        it('redraws charts in the bucket rhythm, at least the minimum interval, not in mode "command"', async () => {
+            scheduler.stop();
+            scheduler = new TriggerScheduler(host, { clock, chartBucketMs: () => 5 * MIN });
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            const start = clock.now();
+            await clock.advance(31 * MIN);
+            expect(host.renders.map(r => (r.at - start) / MIN)).to.deep.equal([10, 20, 30]);
+            host.renders.length = 0;
+            host.assign({ mode: 'command' });
+            await scheduler.refresh(MAC);
+            await clock.advance(60 * MIN);
+            expect(host.renders).to.have.length(0);
+        });
+    });
+
+    describe('restart, AP sleep time, failed uploads and stop', () => {
+        it('catches up after a restart when content.state was left on "waiting" (earliest allowed time)', async () => {
+            scheduler.stop();
+            host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 2 * MIN);
+            host.states.set(`tags.${MAC}.content.state`, 'waiting');
+            host.assign({ mode: 'change' });
+            const start = clock.now();
+            scheduler = new TriggerScheduler(host, { clock });
+            await scheduler.start();
+            await clock.advance(7 * MIN);
+            expect(host.renders).to.have.length(0);
+            await clock.advance(2 * MIN);
+            expect(host.renders.map(r => r.at - start)).to.deep.equal([8 * MIN]);
+            await clock.advance(30 * MIN);
+            expect(host.renders).to.have.length(1);
+        });
+
+        it('does not catch up at start for a tag that is not waiting', async () => {
+            scheduler.stop();
+            host.states.set(`tags.${MAC}.content.state`, 'shown');
+            host.assign({ mode: 'change' });
+            scheduler = new TriggerScheduler(host, { clock });
+            await scheduler.start();
+            await clock.advance(30 * MIN);
+            expect(host.renders).to.have.length(0);
+        });
+
+        it('waits for the end of the AP sleep time and catches up exactly once', async () => {
+            const end = clock.now() + 45 * MIN;
+            let calls = 0;
+            host.answer = () => (calls++ === 0 ? { ok: true, skipped: 'apSleep', until: end } : { ok: true });
+            host.states.set(`tags.${MAC}.content.state`, 'shown');
+            host.assign({ mode: 'change', debounceSec: 1 });
+            await scheduler.refresh(MAC);
+            change('test.0.level', 2);
+            await clock.advance(2_000);
+            expect(host.renders).to.have.length(1);
+            expect(host.states.get(`tags.${MAC}.content.state`)).to.equal('waiting');
+            await clock.advance(40 * MIN);
+            expect(host.renders).to.have.length(1);
+            await clock.advance(10 * MIN);
+            expect(host.renders.map(r => r.at)).to.deep.equal([host.renders[0].at, end]);
+            expect(host.states.get(`tags.${MAC}.content.state`)).to.equal('sent');
+        });
+
+        it('counts a failed upload for the minimum interval', async () => {
+            host.answer = () => ({ ok: false, error: 'upload to AP ap1 failed: timeout' });
+            host.assign({ mode: 'change', debounceSec: 1 });
+            await scheduler.refresh(MAC);
+            change('test.0.level', 2);
+            await clock.advance(2_000);
+            expect(host.renders).to.have.length(1);
+            const failedAt = host.renders[0].at;
+            host.answer = () => ({ ok: true });
+            change('test.0.level', 3);
+            await clock.advance(2_000);
+            expect(host.renders).to.have.length(1);
+            await clock.advance(10 * MIN);
+            expect(host.renders.map(r => r.at - failedAt)).to.deep.equal([0, 10 * MIN]);
+        });
+
+        it('does not arm a tag whose parameters cannot be resolved', async () => {
+            scheduler.stop();
+            scheduler = new TriggerScheduler(host, {
+                clock,
+                resolveLayout: () => {
+                    throw new Error('parameters not usable: parameter id: value does not fit the type');
+                },
+            });
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+            expect(host.subscribed.size).to.equal(0);
+            expect(host.count('WARN')).to.equal(1);
+            change('test.0.level', 2);
+            await clock.advance(30 * MIN);
+            expect(host.renders).to.have.length(0);
+        });
+
+        it('leaves no timers behind when stopped during a refresh', async () => {
+            let release: (layout: Layout) => void = () => undefined;
+            host.loadLayout = () => new Promise<Layout>(resolve => (release = resolve));
+            host.assign({ mode: 'interval', intervalMin: 15 });
+            const refreshing = scheduler.refresh(MAC);
+            await clock.advance(0);
+            scheduler.stop();
+            release(LAYOUT);
+            await refreshing;
+            expect(clock.pending()).to.equal(0);
+            expect(host.subscribed.size).to.equal(0);
+        });
+
+        it('leaves no timers behind after stop with armed tags', async () => {
+            scheduler.stop();
+            scheduler = new TriggerScheduler(host, { clock, chartBucketMs: () => 5 * MIN });
+            host.assign({ mode: 'interval', intervalMin: 15 });
+            await scheduler.refresh(MAC);
+            expect(clock.pending()).to.be.greaterThan(0);
+            scheduler.stop();
+            expect(clock.pending()).to.equal(0);
+        });
+    });
+
+    describe('quiet time in mode "interval"', () => {
+        it('sends nothing inside the quiet time and catches up once at its end', async () => {
+            await clock.advanceTo(new Date(2026, 11, 1, 22, 50).getTime());
+            host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 60 * MIN);
+            host.assign({ mode: 'interval', intervalMin: 30, quiet: { from: '23:00', to: '06:00' } });
+            await scheduler.refresh(MAC);
+            await clock.advanceTo(new Date(2026, 11, 2, 6, 10).getTime());
+            const hours = host.renders.map(r => {
+                const date = new Date(r.at);
+                return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+            });
+            expect(hours).to.deep.equal(['6:00']);
+            expect(host.count('quiet time')).to.equal(1);
+            await clock.advanceTo(new Date(2026, 11, 2, 7, 0).getTime());
+            expect(host.renders.length).to.be.greaterThan(1);
+        });
+    });
+});

@@ -1,0 +1,157 @@
+{
+    "schema": 1,
+    "id": "field2-384x168",
+    "name": "Two fields 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Overview"
+        },
+        {
+            "key": "label1",
+            "type": "string",
+            "default": "Label 1"
+        },
+        {
+            "key": "value1",
+            "type": "state"
+        },
+        {
+            "key": "unit1",
+            "type": "string",
+            "default": " °C"
+        },
+        {
+            "key": "label2",
+            "type": "string",
+            "default": "Label 2"
+        },
+        {
+            "key": "value2",
+            "type": "state"
+        },
+        {
+            "key": "unit2",
+            "type": "string",
+            "default": " %"
+        }
+    ],
+    "elements": [
+        {
+            "type": "group",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 34,
+            "tile": "header",
+            "elements": [
+                {
+                    "type": "box",
+                    "x": 0,
+                    "y": 0,
+                    "w": 384,
+                    "h": 34,
+                    "fill": "black",
+                    "id": "header-1"
+                },
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.title}}",
+                    "font": "@default",
+                    "size": 30,
+                    "color": "white",
+                    "id": "title"
+                }
+            ],
+            "id": "header"
+        },
+        {
+            "type": "group",
+            "x": 0,
+            "y": 34,
+            "w": 384,
+            "h": 134,
+            "tile": "field2",
+            "elements": [
+                {
+                    "type": "text",
+                    "x": 4,
+                    "y": 2,
+                    "text": "{{param.label1}}",
+                    "font": "@default",
+                    "size": 18,
+                    "color": "black",
+                    "id": "label1"
+                },
+                {
+                    "type": "value",
+                    "x": 96,
+                    "y": 44,
+                    "font": "@default",
+                    "size": 64,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value1}}"
+                    },
+                    "fallback": "--",
+                    "id": "value1",
+                    "format": {
+                        "decimals": 1,
+                        "unit": "{{param.unit1}}"
+                    }
+                },
+                {
+                    "type": "line",
+                    "x1": 192,
+                    "y1": 0,
+                    "x2": 192,
+                    "y2": 133,
+                    "color": "black",
+                    "width": 1,
+                    "id": "fields-3"
+                },
+                {
+                    "type": "text",
+                    "x": 197,
+                    "y": 2,
+                    "text": "{{param.label2}}",
+                    "font": "@default",
+                    "size": 18,
+                    "color": "black",
+                    "id": "label2"
+                },
+                {
+                    "type": "value",
+                    "x": 288,
+                    "y": 44,
+                    "font": "@default",
+                    "size": 64,
+                    "color": "black",
+                    "align": "center",
+                    "source": {
+                        "state": "{{param.value2}}"
+                    },
+                    "fallback": "--",
+                    "id": "value2",
+                    "format": {
+                        "decimals": 1,
+                        "unit": "{{param.unit2}}"
+                    }
+                }
+            ],
+            "id": "fields"
+        }
+    ],
+    "testValues": {
+        "param.value1": 21.4,
+        "param.value2": 54
+    }
+}

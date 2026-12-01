@@ -4,6 +4,13 @@ import { I18n } from '@iobroker/gui-components';
 import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 import type { UiContext } from '../components';
 
+function limitsOf(data: unknown): UiContext['limits'] {
+    const native = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+    const number = (value: unknown): number | undefined =>
+        typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+    return { minIntervalMin: number(native.minInterval), maxSendsPerDay: number(native.maxSendsPerDay) };
+}
+
 /**
  * Builds a jsonConfig `custom` element that shows one component of `src-admin/components` in the instance settings.
  * The element never calls `onChange`, so the instance configuration is not marked as changed.
@@ -22,6 +29,7 @@ export function settingsPanel(
                 themeType: this.props.oContext.themeType === 'dark' ? 'dark' : 'light',
                 lang: I18n.getLanguage(),
                 t: (key, ...args) => I18n.t(key, ...args),
+                limits: limitsOf(this.props.data),
             };
             return (
                 <Box sx={{ width: '100%' }}>

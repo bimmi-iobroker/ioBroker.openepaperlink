@@ -1,10 +1,11 @@
 import * as utils from '@iobroker/adapter-core';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
-import { checkDevMode, type DevMode } from './lib/ap/dev-mode';
+import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
 import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
 import {
     CONTENT_MODE_EXTERNAL_IMAGE,
     CONTENT_MODE_JSON_TEMPLATE,
+    NEVER_TIMESTAMP,
     isDrawingContentMode,
     type ApConfig,
     type ApItem,
@@ -14,7 +15,10 @@ import {
     type TagType,
 } from './lib/ap/types';
 import { createWriteGuard, type WriteGuard } from './lib/ap/write-guard';
+import { chartBucketMs, type Layout } from '../packages/render/src/index';
 import { ContentService } from './lib/content/content-service';
+import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
+import { HistoryReader } from './lib/history/history-reader';
 import {
     AP_SETTINGS,
     CHANNEL_NAMES,
@@ -26,10 +30,12 @@ import {
 import { PreviewService } from './lib/preview/preview-service';
 import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
-import { EditorApi } from './lib/ui/editor-api';
+import { EditorApi, loadSymbolCatalog } from './lib/ui/editor-api';
 import { FontApi } from './lib/ui/font-api';
 import { LayoutApi } from './lib/ui/layout-api';
 import { UiApi } from './lib/ui/ui-api';
+import { parseTrigger } from './lib/trigger/trigger-config';
+import { TriggerScheduler, type SchedulerHost } from './lib/trigger/trigger-scheduler';
 
 interface ApEntry {
     host: string;
@@ -52,6 +58,7 @@ const RECORD_FIELD: Record<string, keyof TagRecord> = {
     lut: 'lut',
     invert: 'invert',
 };
+const TRIGGER_INPUTS = new Set(['layout', 'params', 'trigger', 'source']);
 const CMD_MAP: Record<string, TagCommand> = {
     refresh: 'refresh',
     clear: 'clear',
@@ -99,6 +106,7 @@ class Openepaperlink extends utils.Adapter {
     public readonly registry = new TagRegistry();
     public guard: WriteGuard = createWriteGuard();
     public content!: ContentService;
+    public scheduler: TriggerScheduler | undefined;
     public devMode: DevMode = { mode: 'off' };
     private readonly ui = new UiApi(this);
     private readonly fonts = new FontApi(this);
@@ -138,9 +146,36 @@ class Openepaperlink extends utils.Adapter {
             process.env,
             aps.map(ap => ap.host),
         );
-        this.content = new ContentService(this, { noLayoutLimits: this.devMode.noLayoutLimits === true });
+        const history = new HistoryReader({
+            sendToAsync: (instance, command, message, options) =>
+                this.sendToAsync(instance, command, message as ioBroker.MessagePayload, options),
+            getForeignObjectAsync: id => this.getForeignObjectAsync(id),
+            getForeignStateAsync: id => this.getForeignStateAsync(id),
+        });
+        this.content = new ContentService(this, {
+            noLayoutLimits: this.devMode.noLayoutLimits === true,
+            history,
+            deferTrigger: (mac, at, why) => void this.scheduler?.defer(mac, at, why),
+        });
+        const symbols = await loadSymbolCatalog();
         this.previews = new PreviewService(this);
         await this.content.init();
+        const triggersOn = devTriggersEnabled(this.devMode, process.env);
+        this.scheduler = new TriggerScheduler(this.schedulerHost(), {
+            enabled: triggersOn,
+            clock: {
+                now: () => Date.now(),
+                setTimeout: (callback, ms) => this.setTimeout(() => void callback(), ms),
+                clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
+            },
+            resolveLayout: (layout, params) => this.resolveForTrigger(layout, params, symbols),
+            chartBucketMs: (layout, params) => chartBucketMs(this.resolveForTrigger(layout, params, symbols)),
+        });
+        if (!triggersOn) {
+            this.log.warn(
+                'Development: triggers off (triggers "change"/"interval" and chart redraws need OEPL_DEV_TRIGGERS=1)',
+            );
+        }
         if (this.devMode.noLayoutLimits) {
             this.log.warn('Development layout limits disabled (OEPL_DEV_NO_LAYOUT_LIMITS)');
         }
@@ -163,9 +198,55 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('tags.*.cmd.*');
         await this.subscribeStatesAsync('tags.*.content.layout');
         await this.subscribeStatesAsync('tags.*.content.params');
+        await this.subscribeStatesAsync('tags.*.content.trigger');
+        await this.subscribeStatesAsync('tags.*.content.source');
         await this.subscribeStatesAsync('aps.*.settings.*');
         await this.subscribeStatesAsync('aps.*.cmd.*');
         this.tickTimer = this.setInterval(() => this.safe('tick', this.tick()), 60_000);
+        await this.scheduler.start();
+    }
+
+    private resolveForTrigger(layout: Layout, params: Record<string, unknown>, symbols: SymbolCatalog): Layout {
+        try {
+            return resolveTemplate(layout, params, symbols);
+        } catch (error) {
+            const text = paramErrorText(error);
+            throw text ? new Error(text) : error;
+        }
+    }
+
+    /** Font files present on every AP, as the font selection of the editor shows them. */
+    public async fontsOnAllAps(): Promise<string[]> {
+        return (await this.fonts.getFonts()).onAllAps;
+    }
+
+    private schedulerHost(): SchedulerHost {
+        return {
+            namespace: this.namespace,
+            log: this.log,
+            config: this.config,
+            getStateAsync: id => this.getStateAsync(id),
+            getStatesAsync: pattern => this.getStatesAsync(pattern),
+            setState: (id, value, ack) => this.setState(id, value, ack),
+            getForeignStateAsync: id => this.getForeignStateAsync(id),
+            subscribeForeignStatesAsync: id => this.subscribeForeignStatesAsync(id),
+            unsubscribeForeignStatesAsync: id => this.unsubscribeForeignStatesAsync(id),
+            loadLayout: input => this.content.loadLayout(input),
+            sendAssigned: (mac, extra) => this.content.sendAssigned(mac, extra),
+            maxSleepMin: mac => {
+                const merged = this.registry.get(mac);
+                const target = merged ? this.writeTarget(merged) : undefined;
+                const raw = target ? this.clients.get(target)?.lastApConfig?.maxsleep : undefined;
+                const value = raw === undefined || raw === '' ? NaN : Number(raw);
+                return Number.isFinite(value) && value >= 0 ? value : undefined;
+            },
+            nextCheckin: mac => {
+                const merged = this.registry.get(mac);
+                const record = merged?.linkAp ? merged.entries.get(merged.linkAp) : undefined;
+                const next = record?.nextcheckin ?? merged?.measurement.nextcheckin;
+                return next && next > 0 && next < NEVER_TIMESTAMP ? next * 1000 : undefined;
+            },
+        };
     }
 
     private configuredAps(): ApEntry[] {
@@ -367,6 +448,7 @@ class Openepaperlink extends utils.Adapter {
         if (source?.val === 'layout') {
             this.content.dropQueued(merged.mac);
             await this.setState(`tags.${merged.mac}.content.source`, 'ap', true);
+            await this.scheduler?.refresh(merged.mac);
             this.log.warn(
                 `Tag ${merged.mac}: content mode changed to ${mode} on the AP, switching content source to "ap" (no further sends)`,
             );
@@ -661,16 +743,25 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
-        if (!state || state.ack) {
+        this.scheduler?.onStateChange(id, state);
+        if (!state || !id.startsWith(`${this.namespace}.`)) {
             return;
         }
         const parts = id.split('.');
+        if (state.ack) {
+            if (parts[2] === 'tags' && parts[4] === 'content' && TRIGGER_INPUTS.has(parts[5])) {
+                await this.scheduler?.refresh(parts[3]);
+            }
+            return;
+        }
         if (parts[2] === 'tags') {
             const mac = parts[3];
             if (parts[4] === 'settings') {
                 await this.writeTagSetting(mac, parts[5], state.val, id);
             } else if (parts[4] === 'cmd' && state.val) {
                 await this.runTagCommand(mac, parts[5], id);
+            } else if (parts[4] === 'content' && parts[5] === 'trigger') {
+                await this.writeTrigger(mac, state.val, id);
             } else if (parts[4] === 'content') {
                 await this.setState(id, state.val, true);
             }
@@ -682,6 +773,18 @@ class Openepaperlink extends utils.Adapter {
                 await this.runApCommand(key, parts[5], id);
             }
         }
+    }
+
+    private async writeTrigger(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        const parsed = parseTrigger(value);
+        if (parsed.ok) {
+            await this.setState(id, JSON.stringify(parsed.trigger), true);
+            return;
+        }
+        const reason = `content.trigger not accepted: ${parsed.error}`;
+        this.log.warn(`Tag ${mac}: ${reason}`);
+        await this.setState(`tags.${mac}.content.lastError`, reason, true);
+        await this.setState(id, this.scheduler?.validTrigger(mac) ?? '{"mode":"command"}', true);
     }
 
     /**
@@ -1073,6 +1176,12 @@ class Openepaperlink extends utils.Adapter {
         const layouts =
             (await this.layoutApi.handle(command, message)) ?? (await this.editorApi.handle(command, message));
         if (layouts) {
+            if (layouts.ok && (command === 'saveLayout' || command === 'deleteLayout')) {
+                const changed = command === 'saveLayout' ? (message.layout as { id?: unknown } | null)?.id : message.id;
+                if (typeof changed === 'string') {
+                    await this.scheduler?.layoutChanged(changed);
+                }
+            }
             return layouts;
         }
         switch (command) {
@@ -1113,6 +1222,7 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'tagCommand', write: true },
                         { command: 'sendProbe', write: true },
                         { command: 'setAssignment', write: true },
+                        { command: 'setLayout', write: true },
                         { command: 'getLayouts', write: false },
                         { command: 'getGhosts', write: false },
                         { command: 'removeGhosts', write: true },
@@ -1121,6 +1231,11 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'copyLayout', write: true },
                         { command: 'deleteLayout', write: true },
                         { command: 'renderPreview', write: false },
+                        { command: 'getChartData', write: false },
+                        { command: 'getLibrary', write: false },
+                        { command: 'copyFromLibrary', write: true },
+                        { command: 'exportLayout', write: false },
+                        { command: 'importLayout', write: true },
                         { command: 'previewSetup', write: false },
                         { command: 'getFont', write: false },
                         { command: 'getSymbols', write: false },
@@ -1146,6 +1261,7 @@ class Openepaperlink extends utils.Adapter {
         this.createdTags.delete(mac);
         this.severalDrawing.delete(mac);
         this.content.forget(mac);
+        void this.scheduler?.forget(mac);
     }
 
     /** Names of the content modes from the AP web interface. */
@@ -1213,6 +1329,7 @@ class Openepaperlink extends utils.Adapter {
                 client.stop();
             }
             this.content?.stop();
+            this.scheduler?.stop();
             callback();
         } catch {
             callback();
