@@ -59,9 +59,9 @@ class Harness {
     public readonly config = {
         maxSendsPerDay: 48,
         offlineGraceMin: 10,
-        maxJsonBytes: 16384,
-        maxJsonElements: 600,
-        maxRenderSeconds: 15,
+        maxJsonBytes: 32768,
+        maxJsonElements: 1200,
+        maxRenderSeconds: 4.8,
         retriggerStuckPending: true,
     } as unknown as ioBroker.AdapterConfig;
     public offset = 0;

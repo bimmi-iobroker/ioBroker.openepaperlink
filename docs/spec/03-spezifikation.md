@@ -237,10 +237,29 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 | gelb | darstellbar, aber vom AP verändert: Nicht-Palettenfarbe (AP rastert), VLW-Schrift (Kantenglättung wird gerastert), Text länger als 200 Zeichen | JSON mit Hinweis; Nutzer kann "Bild erzwingen" |
 | rot | nicht darstellbar: `image`, freie Drehung von Text, Schrift fehlt auf einem AP, Symbol außerhalb der Basisebene ohne Teilmenge (3.8), Text über 255 Zeichen, Text, der links über den Startpunkt hinausragt (Beschnitt) | **Layout geht als Bild** |
 
-Zusätzlich Grenzen für das ganze Layout (Vorgaben, einstellbar): JSON höchstens 16 kB, höchstens 600 Elemente, geschätzte
-Renderzeit auf dem AP höchstens 15 s (Schätzung 0,6 s je TTF-Text, 0,3 s Grundlast, 2 ms je Form). Die Grenzen sind
-**Annahmen**: gemessen sind nur 6,5 kB, 233 Elemente und 3,4 s; Etappe 3 misst bis zur Grenze nach (Test-Etikett). Wird
-eine Grenze überschritten, geht das Layout als Bild. Die Größenanzeige im Editor zeigt Bytes, Elemente, geschätzte
+Zusätzlich Grenzen für das ganze Layout (Vorgaben, einstellbar): JSON höchstens **32 kB** (32 768 Bytes), höchstens
+**1 200 Elemente**, geschätzte Renderzeit auf dem AP höchstens **4,8 s** (Schätzung 1,5 s Grundlast, 0,4 s je TTF-Text,
+0,5 ms je Form). Wird eine Grenze überschritten, geht das Layout als Bild. Herkunft (Messreihe Etappe 3 am 01.12.2026, Test-
+Etikett M3 384x168, über den Adapter mit Schreibsperre, zeichnender AP vorübergehend der verbindende AP; Protokoll intern):
+
+| Stufe | JSON | Elemente | kodiert (Formular) | Renderzeit am AP | Ergebnis |
+|---|---|---|---|---|---|
+| Probe E0 | 6,5 kB | 233 | | 3,4 s | sauber (gemessen E0) |
+| S2 | 16 522 B | 600 (2 TTF) | 30 974 B | 2,3 s | sauber |
+| S3 | 32 931 B | 1 200 (2 TTF) | 61 783 B | 2,6 s | sauber, **letzte saubere Stufe für Größe und Elemente** |
+| S4 | 65 769 B | 2 400 (2 TTF) | 123 421 B | (0,6 s) | **nicht sauber**: Datei am AP verfälscht, `json error IncompleteInput`, leeres Bild übertragen; kein Neustart, keine Speicherwarnung |
+| S5 | 796 B | 14 (alle TTF, 16 px) | 1 328 B | 4,8 s | sauber, größte gemessene Renderzeit |
+
+- **gemessen:** 32 kB und 1 200 Elemente gehen sauber (S3); 4,8 s Renderzeit (S5). Die Renderzeit ist zugleich die Sperrzeit
+  des AP: Gerendert wird synchron in `loop()`, so lange zeichnet er kein anderes Etikett (Folgerung,
+  `AP/src/main.cpp:200`). Die Vorgabe für die Renderzeit ist deshalb der gemessene Wert, nicht die frühere Annahme von 15 s.
+- **gefolgert:** Über rund 62 kB kodiertem Formularinhalt liest der AP `/jsonupload` nicht mehr verlässlich ein (S4: Datei
+  ab Byte 5 verfälscht und länger als gesendet). Ursache vermutlich das zeichenweise Sammeln des Formulars in
+  ESPAsyncWebServer (Version im AP-Abbild nicht festgelegt); die genaue Schwelle zwischen 62 und 123 kB ist nicht gemessen. Die
+  Elementzahl selbst begrenzt den Speicher nicht (elementweises Lesen, `AP/src/contentmanager.cpp:2829-2849`), nur die Zeit.
+- **Annahme:** Kodiert wird ein JSON-Layout rund 1,9-mal so groß (gemessen S2, S3); Layouts mit viel Text und Sonderzeichen
+  können stärker wachsen. Die Schätzung je TTF-Text liegt zwischen den Messungen (0,23 s bei 16 px in S5, rund 0,4 s bei
+  großen Schriften in E0) und hängt von der Schriftgröße ab. Die Größenanzeige im Editor zeigt Bytes, Elemente, geschätzte
 Renderzeit und beim Bildweg die JPEG-Größe.
 
 Abbildung auf den JSON-Weg im Einzelnen:

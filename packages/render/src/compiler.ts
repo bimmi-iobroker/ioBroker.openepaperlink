@@ -28,7 +28,7 @@ export interface CompileLimits {
     maxRenderSeconds: number;
 }
 
-export const DEFAULT_LIMITS: CompileLimits = { maxBytes: 16 * 1024, maxElements: 600, maxRenderSeconds: 15 };
+export const DEFAULT_LIMITS: CompileLimits = { maxBytes: 32 * 1024, maxElements: 1200, maxRenderSeconds: 4.8 };
 
 export interface CompileContext {
     width: number;
@@ -56,10 +56,10 @@ export interface CompileResult {
 /** One firmware JSON element, e.g. `{ box: [x, y, w, h, fill] }`; the JSON template is the list of them. */
 export type FirmwareElement = Record<string, (number | string)[]>;
 
-const TTF_SECONDS = 0.6;
+const TTF_SECONDS = 0.4;
 const VLW_SECONDS = 0.1;
-const BASE_SECONDS = 0.3;
-const SHAPE_SECONDS = 0.002;
+const BASE_SECONDS = 1.5;
+const SHAPE_SECONDS = 0.0005;
 
 /**
  * Lists the state ids a layout reads, so they can be fetched before compiling.

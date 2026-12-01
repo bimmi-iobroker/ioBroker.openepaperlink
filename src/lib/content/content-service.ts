@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
     collectStateIds,
     compareImages,
+    DEFAULT_LIMITS,
     loadFont,
     rasterToRgb,
     renderLayout,
@@ -910,9 +911,9 @@ export class ContentService {
         }
         const config = this.host.config;
         return {
-            maxBytes: positive(config.maxJsonBytes, 16 * 1024),
-            maxElements: positive(config.maxJsonElements, 600),
-            maxRenderSeconds: positive(config.maxRenderSeconds, 15),
+            maxBytes: positive(config.maxJsonBytes, DEFAULT_LIMITS.maxBytes),
+            maxElements: positive(config.maxJsonElements, DEFAULT_LIMITS.maxElements),
+            maxRenderSeconds: positive(config.maxRenderSeconds, DEFAULT_LIMITS.maxRenderSeconds),
         };
     }
 

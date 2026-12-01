@@ -95,7 +95,7 @@ describe('Layout compiler', () => {
             { circle: [270, 80, 10, 2, 1, 2] },
             { triangle: [10, 100, 30, 100, 20, 80, 1] },
         ]);
-        expect(result.renderEstimate).to.be.closeTo(0.3 + 0.6 + 5 * 0.002, 0.01);
+        expect(result.renderEstimate).to.be.closeTo(1.5 + 0.4 + 5 * 0.0005, 0.01);
         expect(result.draw).to.deep.equal(parse(result.json));
         expect(JSON.stringify(result.draw)).to.equal(result.json);
     });
@@ -226,12 +226,12 @@ describe('Layout compiler', () => {
 
     it('switches to the image way when a limit is exceeded', () => {
         const elements: Layout['elements'] = [];
-        for (let i = 0; i < 700; i++) {
+        for (let i = 0; i < 1300; i++) {
             elements.push({ type: 'line', x1: 0, y1: i % 128, x2: 10, y2: i % 128 });
         }
         const result = compileLayout({ schema: 1, elements }, context());
         expect(result.ok).to.equal(false);
-        expect(result.reasons.some(r => /elements, limit 600/.test(r))).to.equal(true);
+        expect(result.reasons.some(r => /elements, limit 1200/.test(r))).to.equal(true);
     });
 
     it('draws outlines without fill as lines and dashed lines as segments', () => {
