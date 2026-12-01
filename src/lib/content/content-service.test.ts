@@ -71,6 +71,13 @@ class Harness {
         retriggerStuckPending: true,
     } as unknown as ioBroker.AdapterConfig;
     public offset = 0;
+
+    public avoidMidnight(): void {
+        const now = new Date(Date.now() + this.offset);
+        if (now.getHours() === 23 && now.getMinutes() >= 30) {
+            this.offset -= 45 * 60_000;
+        }
+    }
     public readonly content: ContentService;
     public readonly previews: PreviewService;
     public readonly log = {
@@ -311,6 +318,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
         });
 
         it('stops after three re-sends a day with an error', async () => {
+            h.avoidMidnight();
             await h.content.render(TAG, { layout: SHAPES, forceImage: true });
             await waitFor(() => h.state('content.state') === 'shown');
             for (let i = 0; i < 4; i++) {
@@ -441,6 +449,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
         });
 
         it('allows one re-trigger per check-in and three a day, then reports an error', async () => {
+            h.avoidMidnight();
             network.dropNotifications = -1;
             await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
             await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);

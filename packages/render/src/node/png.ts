@@ -5,6 +5,8 @@ export interface RgbImage {
     width: number;
     height: number;
     rgb: Uint8Array;
+    /** Opacity per pixel, only when the PNG has transparency */
+    alpha?: Uint8Array;
 }
 
 const CRC_TABLE = (() => {
@@ -66,8 +68,11 @@ export function encodePng(image: RgbImage): Buffer {
     ]);
 }
 
+const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+
 /**
- * Decodes a PNG with 8 bit RGB or RGBA pixels (no interlace), as written by `encodePng`, into RGB.
+ * Decodes a PNG (grey and palette with 1, 2, 4 or 8 bit, RGB, grey with alpha and RGBA with 8 bit; no interlace) into
+ * RGB. Transparency (alpha channel or `tRNS`) is blended over white, as on a white tag, and kept in `alpha`.
  *
  * @param data - PNG file
  */
@@ -79,6 +84,10 @@ export function decodePng(data: Buffer): RgbImage {
     let width = 0;
     let height = 0;
     let channels = 0;
+    let colorType = 0;
+    let depth = 8;
+    let palette: Buffer | undefined;
+    let alphas: Buffer | undefined;
     const parts: Buffer[] = [];
     while (offset + 8 <= data.length) {
         const length = data.readUInt32BE(offset);
@@ -87,10 +96,19 @@ export function decodePng(data: Buffer): RgbImage {
         if (type === 'IHDR') {
             width = body.readUInt32BE(0);
             height = body.readUInt32BE(4);
-            if (body[8] !== 8 || (body[9] !== 2 && body[9] !== 6) || body[12] !== 0) {
-                throw new Error('only 8 bit RGB or RGBA PNG without interlace is supported');
+            colorType = body[9];
+            depth = body[8];
+            const lowDepth = (colorType === 0 || colorType === 3) && [1, 2, 4].includes(depth);
+            if ((depth !== 8 && !lowDepth) || CHANNELS[colorType] === undefined || body[12] !== 0) {
+                throw new Error(
+                    'only PNG with 8 bit samples (grey and palette also 1, 2, 4 bit) without interlace is supported',
+                );
             }
-            channels = body[9] === 2 ? 3 : 4;
+            channels = CHANNELS[colorType];
+        } else if (type === 'PLTE') {
+            palette = body;
+        } else if (type === 'tRNS') {
+            alphas = body;
         } else if (type === 'IDAT') {
             parts.push(body);
         } else if (type === 'IEND') {
@@ -98,16 +116,20 @@ export function decodePng(data: Buffer): RgbImage {
         }
         offset += 12 + length;
     }
-    const stride = width * channels;
+    if (colorType === 3 && !palette) {
+        throw new Error('palette PNG without palette');
+    }
+    const stride = Math.ceil((width * channels * depth) / 8);
+    const step = Math.max(1, (channels * depth) / 8);
     const raw = inflateSync(Buffer.concat(parts));
-    const pixels = new Uint8Array(stride * height);
+    const packed = new Uint8Array(stride * height);
     for (let y = 0; y < height; y++) {
         const filter = raw[y * (stride + 1)];
         const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
         for (let i = 0; i < stride; i++) {
-            const left = i >= channels ? pixels[y * stride + i - channels] : 0;
-            const up = y > 0 ? pixels[(y - 1) * stride + i] : 0;
-            const upLeft = y > 0 && i >= channels ? pixels[(y - 1) * stride + i - channels] : 0;
+            const left = i >= step ? packed[y * stride + i - step] : 0;
+            const up = y > 0 ? packed[(y - 1) * stride + i] : 0;
+            const upLeft = y > 0 && i >= step ? packed[(y - 1) * stride + i - step] : 0;
             let predictor = 0;
             if (filter === 1) {
                 predictor = left;
@@ -122,17 +144,65 @@ export function decodePng(data: Buffer): RgbImage {
                 const dul = Math.abs(estimate - upLeft);
                 predictor = dl <= du && dl <= dul ? left : du <= dul ? up : upLeft;
             }
-            pixels[y * stride + i] = (line[i] + predictor) & 0xff;
+            packed[y * stride + i] = (line[i] + predictor) & 0xff;
         }
     }
-    if (channels === 3) {
+    let pixels = packed;
+    if (depth < 8) {
+        pixels = new Uint8Array(width * height);
+        const max = (1 << depth) - 1;
+        const scale = colorType === 0 ? 255 / max : 1;
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const bit = x * depth;
+                const value = (packed[y * stride + (bit >> 3)] >> (8 - depth - (bit & 7))) & max;
+                pixels[y * width + x] = Math.round(value * scale);
+            }
+        }
+    }
+    const key =
+        alphas && colorType === 0 && alphas.length >= 2
+            ? [Math.round(alphas.readUInt16BE(0) * (colorType === 0 && depth < 8 ? 255 / ((1 << depth) - 1) : 1))]
+            : alphas && colorType === 2 && alphas.length >= 6
+              ? [alphas.readUInt16BE(0), alphas.readUInt16BE(2), alphas.readUInt16BE(4)]
+              : undefined;
+    if (colorType === 2 && !key) {
         return { width, height, rgb: pixels };
     }
     const rgb = new Uint8Array(width * height * 3);
+    const opacity = new Uint8Array(width * height);
+    let transparent = false;
+    const blend = (value: number, alpha: number): number => Math.round((value * alpha + 255 * (255 - alpha)) / 255);
     for (let i = 0; i < width * height; i++) {
-        rgb[i * 3] = pixels[i * 4];
-        rgb[i * 3 + 1] = pixels[i * 4 + 1];
-        rgb[i * 3 + 2] = pixels[i * 4 + 2];
+        let r: number;
+        let g: number;
+        let b: number;
+        let a = 255;
+        if (colorType === 3) {
+            const index = pixels[i];
+            r = palette![index * 3] ?? 0;
+            g = palette![index * 3 + 1] ?? 0;
+            b = palette![index * 3 + 2] ?? 0;
+            a = alphas && index < alphas.length ? alphas[index] : 255;
+        } else if (colorType === 0 || colorType === 4) {
+            r = g = b = pixels[i * channels];
+            a = colorType === 4 ? pixels[i * 2 + 1] : key && r === key[0] ? 0 : 255;
+        } else if (colorType === 2) {
+            r = pixels[i * 3];
+            g = pixels[i * 3 + 1];
+            b = pixels[i * 3 + 2];
+            a = key && r === key[0] && g === key[1] && b === key[2] ? 0 : 255;
+        } else {
+            r = pixels[i * 4];
+            g = pixels[i * 4 + 1];
+            b = pixels[i * 4 + 2];
+            a = pixels[i * 4 + 3];
+        }
+        opacity[i] = a;
+        transparent = transparent || a < 255;
+        rgb[i * 3] = blend(r, a);
+        rgb[i * 3 + 1] = blend(g, a);
+        rgb[i * 3 + 2] = blend(b, a);
     }
-    return { width, height, rgb };
+    return transparent ? { width, height, rgb, alpha: opacity } : { width, height, rgb };
 }

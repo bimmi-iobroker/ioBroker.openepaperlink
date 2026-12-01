@@ -347,7 +347,7 @@ export class TriggerScheduler {
             layoutId: String(layoutValue),
             trigger,
             cron: trigger.cron ? parseCron(trigger.cron) : undefined,
-            ids: trigger.mode === 'change' ? subscriptionIds(layout, this.collect) : [],
+            ids: trigger.mode !== 'change' ? [] : (trigger.watch ?? subscriptionIds(layout, this.collect)),
             chartBucketMs: Math.max(0, Number(this.chartBucketMs(layout, params)) || 0),
             debounce: {},
             interval: {},

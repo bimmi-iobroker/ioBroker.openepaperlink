@@ -537,5 +537,21 @@
     "unknown": "unbekannt",
     "weekday": "Wochentag",
     "yes": "ja",
-    "Čeština": "Čeština"
+    "Čeština": "Čeština",
+    "The tag is connected to %s. Choosing it as drawing AP is suggested; it changes only on your click.": "Das Etikett ist mit %s verbunden. Er wird als zeichnender AP vorgeschlagen; gewechselt wird nur auf Klick.",
+    "Radio path changed": "Funkweg geändert",
+    "Triggering states": "Auslösende Datenpunkte",
+    "One state id per line; empty = every state of the layout triggers": "Eine Datenpunkt-ID je Zeile; leer = jeder Datenpunkt des Layouts löst aus",
+    "Wrap at word boundaries within the maximum width": "An Wortgrenzen innerhalb der größten Breite umbrechen",
+    "Import from VIS": "Aus VIS importieren",
+    "No VIS project found.": "Kein VIS-Projekt gefunden.",
+    "VIS project": "VIS-Projekt",
+    "Combine views of the same structure into templates": "Gleich aufgebaute Ansichten zu Vorlagen zusammenfassen",
+    "%s elements": "%s Elemente",
+    "Template for %s with the parameters %s": "Vorlage für %s mit den Parametern %s",
+    "Check": "Prüfen",
+    "%s views imported, %s templates": "%s Ansichten importiert, %s Vorlagen",
+    "Notes of the import (%s)": "Hinweise des Imports (%s)",
+    "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "Mit der nächsten Sendung zeichnet %s das Etikett (Vorschlag: der AP, mit dem das Etikett verbunden ist, keine Benachrichtigung zwischen den APs nötig)",
+    "State ids without * or ?, at most 50": "Datenpunkt-IDs ohne * oder ?, höchstens 50"
 }

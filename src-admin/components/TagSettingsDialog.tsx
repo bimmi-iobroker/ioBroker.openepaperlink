@@ -425,6 +425,9 @@ export default function TagSettingsDialog(props: {
                                     mac={mac}
                                     layouts={loaded.layouts}
                                     assignment={loaded.tag.assignment}
+                                    tag={loaded.tag.tag}
+                                    aps={props.aps}
+                                    drawingApWanted={loaded.tag.drawingApWanted ?? ''}
                                     onMessage={setMessage}
                                     onSaved={() => {
                                         setChanged(true);

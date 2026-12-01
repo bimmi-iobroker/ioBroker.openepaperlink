@@ -150,6 +150,18 @@ describe('TriggerScheduler', () => {
             expect(host.renders[0].extra).to.not.have.property('force');
         });
 
+        it('subscribes only the states of "watch" when the list is set', async () => {
+            host.assign({ mode: 'change', watch: ['test.0.level'] });
+            await scheduler.refresh(MAC);
+            expect([...host.subscribed]).to.deep.equal(['test.0.level']);
+            change('test.0.temp', 25);
+            await clock.advance(30_000);
+            expect(host.renders).to.have.length(0);
+            change('test.0.level', 7);
+            await clock.advance(10_000);
+            expect(host.renders).to.have.length(1);
+        });
+
         it('extends the debounce with every change, but not beyond twice its length', async () => {
             host.answer = () => ({ ok: true, skipped: 'unchanged' });
             host.assign({ mode: 'change', debounceSec: 10 });

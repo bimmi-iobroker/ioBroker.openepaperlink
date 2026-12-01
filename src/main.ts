@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
@@ -14,7 +16,15 @@ import {
     type TagRecord,
     type TagType,
 } from './lib/ap/types';
-import { createWriteGuard, type WriteGuard } from './lib/ap/write-guard';
+import { packageRoot } from './lib/content/render-input';
+import { VisImportApi } from './lib/import/vis-api';
+import {
+    combineGuards,
+    createSendGuard,
+    createWriteGuard,
+    parseSendAllowlist,
+    type WriteGuard,
+} from './lib/ap/write-guard';
 import { chartBucketMs, type Layout } from '../packages/render/src/index';
 import { ContentService } from './lib/content/content-service';
 import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
@@ -105,6 +115,7 @@ class Openepaperlink extends utils.Adapter {
     public readonly clients = new Map<string, ApClient>();
     public readonly registry = new TagRegistry();
     public guard: WriteGuard = createWriteGuard();
+    private sendAllowlist: string[] | undefined = [];
     public content!: ContentService;
     public scheduler: TriggerScheduler | undefined;
     public devMode: DevMode = { mode: 'off' };
@@ -112,9 +123,12 @@ class Openepaperlink extends utils.Adapter {
     private readonly fonts = new FontApi(this);
     private readonly layoutApi = new LayoutApi(this);
     private readonly editorApi = new EditorApi(this);
+    private readonly visApi = new VisImportApi(this);
     public previews!: PreviewService;
     private readonly createdTags = new Set<string>();
     private readonly severalDrawing = new Map<string, string>();
+    private readonly wantedAp = new Map<string, string>();
+    private readonly radioHint = new Map<string, string>();
     private readonly publishChains = new Map<string, Promise<void>>();
     private readonly createdAps = new Set<string>();
     private readonly writingTags = new Map<string, number>();
@@ -135,12 +149,23 @@ class Openepaperlink extends utils.Adapter {
 
     private async onReady(): Promise<void> {
         await this.setState('info.connection', false, true);
-        this.guard = createWriteGuard();
-        if (this.guard.active) {
+        const devGuard = createWriteGuard();
+        if (devGuard.active) {
             this.log.warn(
                 'Development write guard active (OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW / OEPL_FILE_ALLOW / OEPL_FILE_ALLOW_FILE)',
             );
         }
+        await this.ensureInstanceObjects(['images', 'settings', 'settings.sendAllowlist']);
+        const listState = await this.getStateAsync('settings.sendAllowlist');
+        this.sendAllowlist = parseSendAllowlist(listState?.val ?? '[]');
+        this.guard = combineGuards(
+            devGuard,
+            createSendGuard({ enabled: () => this.config.sendGuard === true, allowlist: () => this.sendAllowlist }),
+        );
+        if (this.config.sendGuard === true) {
+            this.log.warn(`Send guard active, allowed tags: ${this.allowlistText()}`);
+        }
+        await this.subscribeStatesAsync('settings.sendAllowlist');
         const aps = this.configuredAps();
         this.devMode = checkDevMode(
             process.env,
@@ -189,6 +214,12 @@ class Openepaperlink extends utils.Adapter {
         this.registry.setApOrder(aps.map(ap => ap.key));
         if (aps.length === 0) {
             this.log.warn('No access point configured');
+        }
+        const wishes = await this.getStatesAsync('tags.*.settings.drawingApWanted');
+        for (const [id, state] of Object.entries(wishes ?? {})) {
+            if (typeof state?.val === 'string' && state.val) {
+                this.wantedAp.set(id.split('.')[3], state.val);
+            }
         }
         for (const ap of aps) {
             await this.ensureApObjects(ap);
@@ -573,11 +604,35 @@ class Openepaperlink extends utils.Adapter {
                 'settings.drawingAp': merged.drawingAp ?? '',
             });
         }
+        const wanted = this.wantedAp.get(merged.mac);
+        if (wanted && merged.drawingAp === wanted) {
+            this.wantedAp.delete(merged.mac);
+            values['settings.drawingApWanted'] = '';
+            this.log.info(`Tag ${merged.mac}: AP ${wanted} draws the tag now as wanted`);
+        }
+        values['status.suggestedDrawingAp'] = await this.radioPathHint(merged);
         for (const [id, val] of Object.entries(values)) {
             await this.setStateChangedAsync(`${base}.${id}`, val, true);
         }
         await this.extendObjectAsync(base, { common: { name: merged.alias || merged.mac } });
         await this.updateTagType(merged);
+    }
+
+    private async radioPathHint(merged: MergedTag): Promise<string> {
+        const source = await this.getStateAsync(`tags.${merged.mac}.content.source`);
+        const hint =
+            source?.val === 'layout' && merged.linkAp && merged.drawingAp && merged.linkAp !== merged.drawingAp
+                ? merged.linkAp
+                : '';
+        if (hint !== (this.radioHint.get(merged.mac) ?? '')) {
+            this.radioHint.set(merged.mac, hint);
+            if (hint) {
+                this.log.info(
+                    `Tag ${merged.mac}: connected to AP ${hint}, drawn by AP ${merged.drawingAp}; switching to ${hint} is suggested (no notification between the APs needed), only on request`,
+                );
+            }
+        }
+        return hint;
     }
 
     private async updateTagType(merged: MergedTag): Promise<void> {
@@ -748,6 +803,12 @@ class Openepaperlink extends utils.Adapter {
             return;
         }
         const parts = id.split('.');
+        if (parts[2] === 'settings' && parts[3] === 'sendAllowlist') {
+            if (!state.ack) {
+                await this.writeSendAllowlist(state.val);
+            }
+            return;
+        }
         if (state.ack) {
             if (parts[2] === 'tags' && parts[4] === 'content' && TRIGGER_INPUTS.has(parts[5])) {
                 await this.scheduler?.refresh(parts[3]);
@@ -775,6 +836,41 @@ class Openepaperlink extends utils.Adapter {
         }
     }
 
+    private async ensureInstanceObjects(ids: string[]): Promise<void> {
+        const ioPackage = JSON.parse(readFileSync(join(packageRoot(), 'io-package.json'), 'utf8')) as {
+            instanceObjects?: (ioBroker.Object & { _id: string })[];
+        };
+        const definitions = ioPackage.instanceObjects ?? [];
+        for (const id of ids) {
+            const definition = definitions.find(entry => entry._id === id);
+            if (definition) {
+                const { _id, ...object } = definition;
+                await this.setObjectNotExistsAsync(_id, object);
+            }
+        }
+        if ((await this.getStateAsync('settings.sendAllowlist')) === null) {
+            await this.setState('settings.sendAllowlist', '[]', true);
+        }
+    }
+
+    private allowlistText(): string {
+        return this.sendAllowlist === undefined ? 'none (list invalid)' : this.sendAllowlist.join(', ') || 'none';
+    }
+
+    private async writeSendAllowlist(value: ioBroker.StateValue): Promise<void> {
+        const parsed = parseSendAllowlist(value);
+        if (!parsed) {
+            this.log.warn(
+                `settings.sendAllowlist not accepted (expected a JSON list of 16-digit MACs), keeping: ${this.allowlistText()}`,
+            );
+            await this.setState('settings.sendAllowlist', JSON.stringify(this.sendAllowlist ?? []), true);
+            return;
+        }
+        this.sendAllowlist = parsed;
+        await this.setState('settings.sendAllowlist', JSON.stringify(parsed), true);
+        this.log.info(`Send guard allowlist: ${this.allowlistText()}${this.config.sendGuard ? '' : ' (guard off)'}`);
+    }
+
     private async writeTrigger(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
         const parsed = parseTrigger(value);
         if (parsed.ok) {
@@ -794,6 +890,78 @@ class Openepaperlink extends utils.Adapter {
      */
     public writeTarget(merged: MergedTag): string | undefined {
         return merged.drawingAp ?? merged.linkAp;
+    }
+
+    /**
+     * Target AP for contents: the wanted drawing AP when it is the AP the tag is connected to, differs from the drawing
+     * AP and accepts writes (the content goes there directly and that AP takes control, 3.2), else `writeTarget`.
+     *
+     * @param merged - merged tag
+     */
+    public contentTarget(merged: MergedTag): string | undefined {
+        const wanted = this.wantedAp.get(merged.mac);
+        const usable =
+            !!wanted &&
+            wanted === merged.linkAp &&
+            wanted !== merged.drawingAp &&
+            this.clients.get(wanted)?.writable === true;
+        return usable ? wanted : this.writeTarget(merged);
+    }
+
+    /**
+     * Called by the content service after a content went to an AP: when that was the wanted drawing AP, all APs are
+     * read back so that the registry knows who draws now, and a fulfilled wish is cleared.
+     *
+     * @param mac - tag MAC
+     * @param target - AP that got the content
+     */
+    public async afterContentSent(mac: string, target: string): Promise<void> {
+        if (this.wantedAp.get(mac) !== target) {
+            return;
+        }
+        for (const [key, client] of this.clients) {
+            const record = await client.getTag(mac).catch(() => undefined);
+            if (record) {
+                this.registry.update(key, record);
+            }
+        }
+        await this.publishTag(mac);
+    }
+
+    /**
+     * True when the write guards allow writes to this tag (send guard of the instance and development guard).
+     *
+     * @param mac - tag MAC
+     */
+    public writeAllowed(mac: string): boolean {
+        return this.guard.allowTag(mac);
+    }
+
+    /**
+     * Stores the wanted drawing AP of a tag (empty = none). It takes effect with the next send of a layout.
+     *
+     * @param mac - tag MAC
+     * @param value - AP key or empty
+     */
+    public async setWantedDrawingAp(mac: string, value: string): Promise<{ ok: boolean; error?: string }> {
+        const merged = this.registry.get(mac);
+        if (!merged || merged.isApDisplay) {
+            return { ok: false, error: `unknown tag ${mac}` };
+        }
+        if (value && value !== merged.linkAp) {
+            return {
+                ok: false,
+                error: `only the AP the tag is connected to (${merged.linkAp ?? 'none'}) can be the wanted drawing AP`,
+            };
+        }
+        const wanted = value === merged.drawingAp ? '' : value;
+        if (wanted) {
+            this.wantedAp.set(mac, wanted);
+        } else {
+            this.wantedAp.delete(mac);
+        }
+        await this.setState(`tags.${mac}.settings.drawingApWanted`, wanted, true);
+        return { ok: true };
     }
 
     /**
@@ -847,6 +1015,14 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async writeTagSetting(mac: string, setting: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        if (setting === 'drawingApWanted') {
+            const result = await this.setWantedDrawingAp(mac, String(value ?? ''));
+            if (!result.ok) {
+                this.log.warn(`Tag ${mac}: drawingApWanted not accepted: ${result.error}`);
+                await this.setState(id, this.wantedAp.get(mac) ?? '', true);
+            }
+            return;
+        }
         if (setting === 'drawingAp') {
             const result = await this.changeDrawingAp(mac, String(value ?? ''));
             if (!result.ok) {
@@ -914,6 +1090,9 @@ class Openepaperlink extends utils.Adapter {
             return { ok: false, error: `AP ${target} does not know tag ${mac}` };
         }
         if (merged.drawingAp === target) {
+            if (this.wantedAp.delete(mac)) {
+                await this.setState(`tags.${mac}.settings.drawingApWanted`, '', true);
+            }
             return { ok: true };
         }
         const source = merged.settings;
@@ -945,6 +1124,9 @@ class Openepaperlink extends utils.Adapter {
                 }
             }
             const after = this.registry.get(mac);
+            if (after?.drawingAp === target && this.wantedAp.delete(mac)) {
+                await this.setState(`tags.${mac}.settings.drawingApWanted`, '', true);
+            }
             return after?.drawingAp === target
                 ? { ok: true }
                 : { ok: false, error: `drawing AP is ${after?.drawingAp ?? 'none'} after writing` };
@@ -1107,7 +1289,7 @@ class Openepaperlink extends utils.Adapter {
             this.log.info(`AP search: ${found.map(ap => `${ap.ip} (${ap.alias})`).join(', ') || 'nothing found'}`);
         } else if (command === 'reboot') {
             if (this.guard.active && !this.guard.allowApConfig(['reboot'])) {
-                this.log.warn(`AP ${key}: reboot blocked by the development write guard`);
+                this.log.warn(`AP ${key}: reboot blocked by the write guard`);
             } else {
                 const client = this.clients.get(key);
                 try {
@@ -1173,6 +1355,10 @@ class Openepaperlink extends utils.Adapter {
         if (ui) {
             return ui;
         }
+        const vis = await this.visApi.handle(command, message);
+        if (vis) {
+            return vis;
+        }
         const layouts =
             (await this.layoutApi.handle(command, message)) ?? (await this.editorApi.handle(command, message));
         if (layouts) {
@@ -1236,6 +1422,8 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'copyFromLibrary', write: true },
                         { command: 'exportLayout', write: false },
                         { command: 'importLayout', write: true },
+                        { command: 'getVisProjects', write: false },
+                        { command: 'importVis', write: true },
                         { command: 'previewSetup', write: false },
                         { command: 'getFont', write: false },
                         { command: 'getSymbols', write: false },

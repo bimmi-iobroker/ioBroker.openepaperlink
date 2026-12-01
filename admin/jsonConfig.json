@@ -219,6 +219,25 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12
+                },
+                "sendGuard": {
+                    "type": "checkbox",
+                    "label": "Send guard: write only to tags in the allowlist",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "_sendGuardHint": {
+                    "type": "staticText",
+                    "text": "For a move or a trial run: while switched on, contents, tag settings and commands go only to tags listed in the state settings.sendAllowlist (JSON list of MACs, empty = none); AP settings, AP restarts and font uploads are blocked.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         },

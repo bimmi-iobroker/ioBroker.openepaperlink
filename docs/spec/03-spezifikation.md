@@ -103,7 +103,12 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
   verbindenden AP als zeichnenden vor. Dann braucht die Übertragung keine UDP-Benachrichtigung zwischen den APs (Etappe 3:
   drei von vier Benachrichtigungen gingen verloren, das Etikett zeigte den neuen Inhalt nicht). Ändert sich der Funkweg
   (anderer verbindender AP), zeigt die Oberfläche einen Hinweis; gewechselt wird nur auf Klick (`settings.drawingAp`).
-  Die Schreibregel bleibt unverändert.
+  Die Schreibregel bleibt unverändert, mit einer Ausnahme (Etappe 7): Wählt der Nutzer im Zuweisen-Dialog den Wechsel
+  (Schalter, nie von selbst), steht der verbindende AP in `settings.drawingApWanted`; die nächste Layout-Sendung geht dann
+  direkt an ihn, ohne vorheriges `save_cfg` mit der alten Inhaltsart, und er übernimmt per "takes control". Der Wunsch
+  gilt nur für den verbindenden AP und nur, solange dieser schreibbar ist (sonst geht die Sendung wie bisher an den
+  zeichnenden AP); danach liest der Adapter alle APs zurück und leert den Wunsch, ebenso nach einem ausdrücklichen Wechsel
+  über `settings.drawingAp`. Neu-Auslösen hängender Übertragungen geht immer an den zeichnenden AP.
 - **Konfliktregel:** Ändert jemand an der AP-Oberfläche die Inhaltsart eines Etiketts mit `content.source = layout` auf etwas
   anderes als 19 bzw. 24, übernimmt der Adapter das: `content.source = ap`, keine weiteren Sendungen, Hinweis im Log und in
   der Oberfläche. Zurück zu "Layout" nur durch den Nutzer. Ausgewertet wird nur die Inhaltsart am zeichnenden AP (12 an einem anderen
@@ -167,6 +172,10 @@ openepaperlink.0
     settings.modeConfig              json, schreibbar
     settings.rotate, settings.lut, settings.invert   level/switch, schreibbar
     settings.drawingAp               text (states = APs), schreibbar   Zuständigkeit wechseln
+    settings.drawingApWanted         text (states = APs), schreibbar   gewünschter zeichnender AP, wirkt mit der
+                                     nächsten Sendung (Etappe 7), danach leer
+    status.suggestedDrawingAp        text   verbindender AP, wenn er bei `content.source = layout` nicht zeichnet
+                                     (Funkweg geändert, nur Hinweis)
     content.source                   text   "ap" (eingebaute Inhaltsart) oder "layout"
     content.layout, content.params   text / json   Layout bzw. Vorlage und Parameter
     content.trigger                  json   Auslöser (3.9)
@@ -227,7 +236,7 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 
 | Element | Eigenschaften | JSON-Weg | Bildweg |
 |---|---|---|---|
-| `text` | Text mit Platzhaltern, Schrift, Größe, Farbe, Ausrichtung, maximale Breite (kürzen) | `text` mit TTF und `size` | eigener Textsatz nach AP-Regeln |
+| `text` | Text mit Platzhaltern (`{{param.key}}`, seit Etappe 7 auch `{{state:id}}` für den Wert eines Datenpunkts), Schrift, Größe, Farbe, Ausrichtung, maximale Breite (kürzen), Umbruch an Wortgrenzen (`wrap`, Etappe 7) | `text` mit TTF und `size` | eigener Textsatz nach AP-Regeln |
 | `value` | Datenpunkt, Zahlenformat (Stellen, Dezimalzeichen, Faktor), Einheit, Datum/Uhrzeit-Format (auch `lc`/`ts` des States), Farbe nach Schwellwert, Ersatztext bei fehlendem Wert | wie `text` nach Formatierung im Adapter | wie `text` |
 | `box` | Füllung, Rand (Farbe, Breite), Eckenradius | `box` bzw. `rbox` | ja |
 | `line` | Endpunkte, Breite, gestrichelt | `line`, Breite n als n parallele Linien, Striche als Segmente | ja |
@@ -237,7 +246,7 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 | `trend` | Quelle boolescher Datenpunkt oder Vergleich mit Vorwert (Toleranz); Vorwert nur im Speicher des Adapters, nach einem Neustart "gleich"; Quelle Verlauf mit `chart` in Etappe 5; Darstellung Pfeil oder Raute mit Pfeil | Dreiecke plus Kasten (wie in der Probe) | ja |
 | `bar` | Füllstand: Wert, Bereich min/max, Richtung (rechts, links, oben, unten), Hintergrund, Rahmen, Farbe nach Schwellwert | `box` plus Rand | ja |
 | `chart` | Kurve aus dem Verlauf: Datenpunkt(e), Zeitraum, Aggregation, Achsen min/max oder automatisch, Linienbreite, Stufe/Linie, Gitter | Folge von `line` (je Segment, Breite n = n Linien), Achsentexte als `text` | ja |
-| `image` | Bilddatei aus dem ioBroker-Datei-Speicher | **nur Bildweg** (Firmware kann nur JPEG aus dem AP-Flash) | ja, Schwellwert auf Palette ohne Raster, optional Raster nur für Fotos |
+| `image` | Bilddatei aus dem ioBroker-Datei-Speicher (PNG grau, RGB, Palette, mit Transparenz; JPEG) | **nur Bildweg** (Firmware kann nur JPEG aus dem AP-Flash) | ja, Schwellwert auf Palette ohne Raster, optional Raster nur für Fotos; durchsichtige Pixel bleiben ungemalt (Etappe 7) |
 | `group` / Kachel | Zusammenfassung mehrerer Elemente, Grundlage der Baukasten-Kacheln | aufgelöst | aufgelöst |
 
 **Regel für den Notweg Bild** (je Element eine Ampel, das Layout als Ganzes geht entweder als JSON oder als Bild):
@@ -404,6 +413,11 @@ damit sich die Frage später noch stellen lässt.
 - **Instanzkonfiguration (jsonConfig):** AP-Liste (Host, Schlüssel), "APs suchen" (sendTo, nutzt `apitem`), Verbindungsart
   (WebSocket oder Abfrage, E1), Abfrageintervall, Schutzgrenzen (Mindestabstand, Sendungen je Tag), Batterie-Schwelle,
   Offline-Frist, Telegram-Instanz für Meldungen. Alle Elemente mit `xs` bis `xl`.
+- **Sendesperre (Etappe 7):** Instanzschalter `sendGuard` (Vorgabe aus) für Umzug und Probebetrieb. Ist er an, gehen
+  Inhalte, `save_cfg`, `tag_cmd`, `del`, Neu-Auslösen und Wechsel des zeichnenden AP nur an Etiketten aus dem State
+  `settings.sendAllowlist` der Instanz (JSON-Liste der MACs, ohne Neustart änderbar; leer, fehlend oder ungültig = keines);
+  AP-Einstellungen, AP-Neustart, Schrift-Uploads und Löschen von AP-Dateien sind ganz gesperrt. Gleiche Prüfstelle wie die
+  Entwicklungs-Sperre, beide müssen erlauben.
 - **Zeichnender AP:** Der Etikett-Dialog schlägt den verbindenden AP als zeichnenden vor und weist auf einen geänderten
   Funkweg hin; gewechselt wird nur auf Klick (3.2, Etappe 7).
 - Hintergrund: Das ioBroker-Repository verlangt für `adminTab` eine Absprache mit dem Core-Team ("Do not use an adminTab
@@ -501,6 +515,10 @@ Check-in auf `maxsleep` gedeckelt (`AP/src/newproto.cpp:165-166`). Daraus folgt:
 - `maxsleep` 10 mit `stopsleep` 0 (Ziel nach E1): Etiketten mit statischem Inhalt (JSON-Datei, Bild, Datum) schlafen bis
   10 min. Längste Zeit bis zur Anzeige rund **10 min** plus Renderzeit (wenige Sekunden); der AP rendert schon bis 300 s vor
   dem erwarteten Check-in (`AP/src/contentmanager.cpp:68`), die Zeit geht also nur auf den Check-in.
+
+**Auslösende Datenpunkte (Etappe 7):** Im Modus "Änderung" kann `content.trigger.watch` (Liste von Datenpunkt-IDs, höchstens
+50) die auslösenden Datenpunkte einschränken; ohne Liste lösen alle Datenpunkte des Layouts aus. Grund: Die alten Skripte
+reagierten je Etikett nur auf bestimmte Datenpunkte.
 
 **Mindestabstand (E8):** Vorgabe = `maxsleep` des zeichnenden AP (also 10 min). Kürzer bringt nichts, weil das Etikett
 höchstens einmal je Check-in abholt, und kann schaden: Der AP verwirft ältere wartende Bilder nicht (Bedingung mit
@@ -635,8 +653,9 @@ dazu `supportedMessages.help`.
 | `setTagConfig` | `{mac, alias?, contentMode?, modeConfig?, rotate?, lut?, invert?, drawingAp?}` | Einstellungen |
 | `getTags`, `getAps`, `getLayouts` | - | Listen für Skripte und die Oberfläche |
 | `getLayout`, `saveLayout`, `copyLayout`, `deleteLayout`, `renderPreview`, `getFonts`, `getFont`, `getSymbols`, `planFontUpload`, `uploadFont` | je Befehl | Befehle des Editors und des Schrift-Uploads (Etappe 4; `saveLayout` mit Versionszähler, `deleteLayout` und `uploadFont` nur bestätigt) |
-| `setAssignment` | `{mac, layout?, params?, source?, trigger?}` | Zuweisung aus der Oberfläche (wie `setLayout`, Etappe 5) |
+| `setAssignment` | `{mac, layout?, params?, source?, trigger?, drawingApWanted?}` | Zuweisung aus der Oberfläche (wie `setLayout`, Etappe 5) |
 | `getLibrary`, `copyFromLibrary`, `exportLayout`, `importLayout`, `getChartData` | je Befehl | Bibliothek, Export/Import und Verlaufsdaten der Editor-Vorschau (Etappe 5) |
+| `getVisProjects`, `importVis` | `{instance?}`; `{instance?, project, views?, templates?, dryRun?}` | VIS-1-Projekte auflisten und Ansichten als Startlayouts importieren (3.16, Etappe 7) |
 | `discover` | - | AP-Suche |
 | `help` | - | Befehlsliste (`supportedMessages.help`) |
 
@@ -650,6 +669,18 @@ blinken", "Etikett-Befehl", "Layout zuweisen". Erzeugter Code ruft `sendTo` auf.
    (Datum), `tplImage` (Bild, mit `visibility-oid` als "sichtbar wenn"), `tplShapes` (Form, Drehung). Position, Größe,
    Schriftgröße, Farbe, Ausrichtung, Sichtbarkeitsbedingungen werden übernommen; Unbekanntes wird als Hinweis im Layout
    markiert. Ergebnis ist ein **Startlayout**, das im Editor nachbearbeitet wird.
+   Umsetzung (Etappe 7, `src/lib/import/`): Reihenfolge nach `z-index`; Schriftgrößen in px oder als CSS-Schlüsselwort
+   (`small` 13, `large` 18, `x-large` 24 px usw.), ohne Angabe 16 px; Schrift fett oder normal auf Barlow SemiBold bzw.
+   Regular (Signika-SB, wenn Barlow nicht auf allen APs liegt); Klassen aus `vis-user.css` (Regeln `.name`, `.name div`,
+   `#name`); Texte um 0,12 x Schriftgröße höher als die VIS-Box (gemessen gegen VIS-Bildschirmfotos); `<br>`, `</br>`
+   brechen um, ein Text in einer Box für mindestens zwei Zeilen bekommt `wrap`; mehrere Bindungen in einer Zeile werden
+   ein `text` mit `{{state:id}}`, eine Bindung mit Vor- und Nachtext ein `value` mit `prefix` und Einheit; VIS-Formen
+   `square`, `triangle` usw. sind regelmäßige Vielecke mit der ersten Ecke oben (ein Quadrat ist eine Raute), gedreht um
+   `rotate`; Bilder aus dem Datei-Speicher werden nach `<namespace>.images/vis-<projekt>/` kopiert, externe Bilder nur
+   als Hinweis; Widgets außerhalb der Ansicht entfallen. Gleich aufgebaute Ansichten (Elemente, Größen und Zahlenwerte
+   gleich, Positionen bis 8 px) werden auf Wunsch eine Vorlage: unterschiedliche Texte, Datenpunkte, Farben und Pfade
+   werden Parameter (Typ `state`, `color` oder `string`), dazu ein Parametersatz je Ansicht. Gespeichert wird als
+   `vis-<projekt>-<ansicht>`, nie überschreibend.
 2. Alle bestehenden Ansichten (Liste intern) werden importiert, gleiche Ansichten zu Vorlagen zusammengefasst und den
    Etiketten zugewiesen; zunächst Auslöser "nur per Befehl", Vergleich am Etikett.
 3. **Ablösung nach ausdrücklicher Zustimmung des Betreibers:** Screenshot-Skripte, WebSocket-Skript und Datenpunkte des Altbestands werden gesichert

@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { createWriteGuard } from './write-guard';
+import { combineGuards, createSendGuard, createWriteGuard, parseSendAllowlist } from './write-guard';
 
 describe('write guard', () => {
     let dir: string;
@@ -68,5 +68,76 @@ describe('write guard', () => {
         expect(guard.allowTag('0000AA0000000002')).to.equal(false);
         expect(guard.allowApConfig(['led'])).to.equal(true);
         expect(guard.allowApConfig(['led', 'tft'])).to.equal(false);
+    });
+});
+
+describe('send guard', () => {
+    const MAC_A = '0000AA0000000001';
+    const MAC_B = '0000AA0000000002';
+
+    it('restricts nothing while switched off', () => {
+        const guard = createSendGuard({ enabled: () => false, allowlist: () => undefined });
+        expect(guard.active).to.equal(false);
+        expect(guard.allowTag(MAC_A)).to.equal(true);
+        expect(guard.allowApConfig(['led'])).to.equal(true);
+        expect(guard.allowFile('ap1', '/fonts/a.ttf')).to.equal(true);
+    });
+
+    it('blocks every tag with an empty, missing or invalid list while switched on', () => {
+        for (const list of [[], undefined]) {
+            const guard = createSendGuard({ enabled: () => true, allowlist: () => list });
+            expect(guard.active).to.equal(true);
+            expect(guard.allowTag(MAC_A)).to.equal(false);
+        }
+    });
+
+    it('allows only listed tags and never AP settings or files while switched on', () => {
+        const guard = createSendGuard({ enabled: () => true, allowlist: () => [MAC_A.toLowerCase()] });
+        expect(guard.allowTag(MAC_A)).to.equal(true);
+        expect(guard.allowTag(MAC_B)).to.equal(false);
+        expect(guard.allowApConfig(['led'])).to.equal(false);
+        expect(guard.allowApConfig(['reboot'])).to.equal(false);
+        expect(guard.allowFile('ap1', '/fonts/a.ttf')).to.equal(false);
+    });
+
+    it('reads switch and list on every check', () => {
+        let on = false;
+        let list: string[] = [];
+        const guard = createSendGuard({ enabled: () => on, allowlist: () => list });
+        expect(guard.allowTag(MAC_A)).to.equal(true);
+        on = true;
+        expect(guard.allowTag(MAC_A)).to.equal(false);
+        list = [MAC_A];
+        expect(guard.allowTag(MAC_A)).to.equal(true);
+        on = false;
+        expect(guard.active).to.equal(false);
+    });
+
+    it('parses the allowlist state strictly', () => {
+        expect(parseSendAllowlist('["0000aa0000000001"," 0000AA0000000002 "]')).to.deep.equal([MAC_A, MAC_B]);
+        expect(parseSendAllowlist('[]')).to.deep.equal([]);
+        expect(parseSendAllowlist('')).to.equal(undefined);
+        expect(parseSendAllowlist(null)).to.equal(undefined);
+        expect(parseSendAllowlist('{"a":1}')).to.equal(undefined);
+        expect(parseSendAllowlist('["xyz"]')).to.equal(undefined);
+        expect(parseSendAllowlist('not json')).to.equal(undefined);
+    });
+
+    it('combines guards so that every guard must allow', () => {
+        const dev = createWriteGuard({ OEPL_WRITE_ALLOWLIST: `${MAC_A},${MAC_B}` });
+        let on = true;
+        const send = createSendGuard({ enabled: () => on, allowlist: () => [MAC_B] });
+        const both = combineGuards(dev, send);
+        expect(both.active).to.equal(true);
+        expect(both.allowTag(MAC_A)).to.equal(false);
+        expect(both.allowTag(MAC_B)).to.equal(true);
+        on = false;
+        expect(both.allowTag(MAC_A)).to.equal(true);
+        const none = combineGuards(
+            createWriteGuard({}),
+            createSendGuard({ enabled: () => false, allowlist: () => [] }),
+        );
+        expect(none.active).to.equal(false);
+        expect(none.allowFile('ap1', '/fonts/a.ttf')).to.equal(true);
     });
 });

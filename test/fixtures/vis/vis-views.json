@@ -1,0 +1,213 @@
+{
+    "___settings": {
+        "reloadOnSleep": 30
+    },
+    "Weather": {
+        "settings": {
+            "sizex": "296",
+            "sizey": "128",
+            "theme": "redmond"
+        },
+        "widgets": {
+            "w00001": {
+                "tpl": "tplHtml",
+                "data": {
+                    "html": "OUTSIDE",
+                    "g_css_background": "true",
+                    "class": "headline",
+                    "visibility-cond": "==",
+                    "visibility-val": 1
+                },
+                "style": {
+                    "left": "0px",
+                    "top": "0px",
+                    "width": "296px",
+                    "height": "28px",
+                    "text-align": "center",
+                    "background-color": "#000000",
+                    "color": "#ffffff",
+                    "font-size": "x-large",
+                    "font-family": "Roboto-Bold",
+                    "z-index": "2"
+                }
+            },
+            "w00002": {
+                "tpl": "tplValueFloat",
+                "data": {
+                    "oid": "example.0.outside.temperature",
+                    "digits": "1",
+                    "factor": "1",
+                    "is_comma": "true",
+                    "html_append_singular": " °C",
+                    "html_append_plural": " °C",
+                    "html_append": " stale"
+                },
+                "style": {
+                    "left": "60px",
+                    "top": "36px",
+                    "width": "200px",
+                    "height": "60px",
+                    "font-size": "48px",
+                    "font-weight": "bold",
+                    "text-align": "center",
+                    "color": "#FF0000",
+                    "z-index": "1"
+                }
+            },
+            "w00003": {
+                "tpl": "tplValueTimestamp",
+                "data": {
+                    "oid": "example.0.outside.temperature",
+                    "format_date": "DD.MM.YYYY hh:mm",
+                    "html_prepend": "As of: ",
+                    "html_append": " h"
+                },
+                "style": {
+                    "left": "0px",
+                    "top": "106px",
+                    "width": "296px",
+                    "height": "22px",
+                    "font-size": "18px",
+                    "text-align": "center",
+                    "color": "#ffffff",
+                    "background-color": "#000000"
+                }
+            },
+            "w00004": {
+                "tpl": "tplImage",
+                "data": {
+                    "src": "/vis.0/demo/images/arrows/up.png",
+                    "visibility-oid": "example.0.outside.rising",
+                    "visibility-cond": "==",
+                    "visibility-val": "true",
+                    "g_css_border": "true"
+                },
+                "style": {
+                    "left": "6px",
+                    "top": "38px",
+                    "width": "48px",
+                    "height": "48px",
+                    "border-width": "2px",
+                    "border-style": "solid",
+                    "border-color": "#000000"
+                }
+            },
+            "w00005": {
+                "tpl": "tplShapes",
+                "data": {
+                    "svgType": "square",
+                    "fill": "#ffffff",
+                    "strokeColor": "#000000",
+                    "strokeWidth": "2",
+                    "scaleWidth": "1",
+                    "scaleHeight": "1",
+                    "rotate": "45"
+                },
+                "style": {
+                    "left": "240px",
+                    "top": "40px",
+                    "width": "40px",
+                    "height": "40px",
+                    "z-index": 0
+                }
+            },
+            "w00006": {
+                "tpl": "tplHtml",
+                "data": {
+                    "html": "kept below the view"
+                },
+                "style": {
+                    "left": "10px",
+                    "top": "200px",
+                    "width": "100px",
+                    "height": "20px"
+                }
+            }
+        }
+    },
+    "Garden": {
+        "settings": {
+            "sizex": "296",
+            "sizey": "128"
+        },
+        "widgets": {
+            "w00010": {
+                "tpl": "tplValueString",
+                "data": {
+                    "html_prepend": "pH: {example.0.bed.phMin} to {example.0.bed.phMax}"
+                },
+                "style": {
+                    "left": "15",
+                    "top": "66px",
+                    "font-size": "large",
+                    "font-family": "Roboto-Regular"
+                }
+            },
+            "w00011": {
+                "tpl": "tplValueString",
+                "data": {
+                    "oid": "example.0.bed.plant",
+                    "html_prepend": "Plant: "
+                },
+                "style": {
+                    "left": "15px",
+                    "top": "87px",
+                    "width": "200px",
+                    "font-size": "small"
+                }
+            },
+            "w00012": {
+                "tpl": "tplHtml",
+                "data": {
+                    "html": "Artist:</br><b>{example.0.player.artist}</b>",
+                    "class": "middle"
+                },
+                "style": {
+                    "left": "10px",
+                    "top": "10px",
+                    "width": "200px",
+                    "height": "50px"
+                }
+            },
+            "w00013": {
+                "tpl": "tplImage",
+                "data": {
+                    "src": "http://192.0.2.1:8080/picture.png"
+                },
+                "style": {
+                    "left": "220px",
+                    "top": "10px",
+                    "width": "60px",
+                    "height": "60px"
+                }
+            },
+            "w00014": {
+                "tpl": "tplShapes",
+                "data": {
+                    "svgType": "circle",
+                    "fill": "#808080",
+                    "strokeColor": "",
+                    "strokeWidth": "0"
+                },
+                "style": {
+                    "left": "250px",
+                    "top": "90px",
+                    "width": "30px",
+                    "height": "30px"
+                }
+            },
+            "w00015": {
+                "tpl": "tplGauge",
+                "data": {
+                    "oid": "example.0.bed.level"
+                },
+                "style": {
+                    "left": "0px",
+                    "top": "0px",
+                    "width": "10px",
+                    "height": "10px"
+                }
+            }
+        }
+    }
+}

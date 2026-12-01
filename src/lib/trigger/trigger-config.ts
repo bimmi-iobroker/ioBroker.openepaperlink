@@ -15,6 +15,8 @@ export interface TriggerConfig {
     cron?: string;
     quiet?: QuietTime;
     timeOnly?: boolean;
+    /** Mode "change": only these states trigger (default all states of the layout). */
+    watch?: string[];
 }
 
 /** Default of `content.trigger`: send only by command. */
@@ -23,7 +25,8 @@ export const DEFAULT_TRIGGER: TriggerConfig = { mode: 'command' };
 /** Default debounce of the mode "change" in seconds. */
 export const DEFAULT_DEBOUNCE_SEC = 10;
 
-const KEYS = new Set(['mode', 'debounceSec', 'minIntervalMin', 'intervalMin', 'cron', 'quiet', 'timeOnly']);
+const KEYS = new Set(['mode', 'debounceSec', 'minIntervalMin', 'intervalMin', 'cron', 'quiet', 'timeOnly', 'watch']);
+const MAX_WATCH = 50;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const MAX_MINUTES = 7 * 24 * 60;
 
@@ -110,6 +113,22 @@ function normalize(raw: unknown): TriggerConfig {
         }
         if (input.timeOnly) {
             trigger.timeOnly = true;
+        }
+    }
+    if (input.watch !== undefined) {
+        if (
+            !Array.isArray(input.watch) ||
+            input.watch.length > MAX_WATCH ||
+            input.watch.some(id => typeof id !== 'string' || !/^[^*?\s]+$/.test(id.trim()))
+        ) {
+            throw new Error(`watch must be a list of up to ${MAX_WATCH} state ids without wildcards`);
+        }
+        if (trigger.mode !== 'change' && input.watch.length > 0) {
+            throw new Error('watch is only for mode "change"');
+        }
+        const ids = [...new Set((input.watch as string[]).map(id => id.trim()))];
+        if (ids.length > 0) {
+            trigger.watch = ids;
         }
     }
     return trigger;

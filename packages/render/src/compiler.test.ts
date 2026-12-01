@@ -166,6 +166,75 @@ describe('Layout compiler', () => {
         expect(shortened.length).to.be.lessThan(34);
     });
 
+    it('wraps text at word boundaries inside maxWidth when wrap is set, like HTML', () => {
+        const layout: Layout = {
+            schema: 1,
+            elements: [
+                {
+                    type: 'text',
+                    x: 148,
+                    y: 10,
+                    text: '\nCoffee in the  morning\nchases all worries away.',
+                    font: 'Barlow-Regular.ttf',
+                    size: 20,
+                    align: 'center',
+                    maxWidth: 160,
+                    lineHeight: 24,
+                    wrap: true,
+                },
+            ],
+        };
+        const items = parse(compileLayout(layout, context()).json);
+        const lines = items.map(item => item.text[2] as string);
+        expect(lines.join(' ')).to.equal('Coffee in the morning chases all worries away.');
+        expect(lines.length).to.be.greaterThan(1);
+        for (const line of lines) {
+            expect(textWidth(FONT, line, 20)).to.be.at.most(160);
+        }
+        expect(items.map(item => item.text[1])).to.deep.equal(lines.map((_, index) => 10 + index * 24));
+    });
+
+    it('shortens a single word longer than maxWidth even with wrap', () => {
+        const layout: Layout = {
+            schema: 1,
+            elements: [
+                {
+                    type: 'text',
+                    x: 0,
+                    y: 0,
+                    text: 'Supercalifragilistic',
+                    font: 'Barlow-Regular.ttf',
+                    size: 30,
+                    maxWidth: 80,
+                    wrap: true,
+                },
+            ],
+        };
+        const items = parse(compileLayout(layout, context()).json);
+        expect(items).to.have.length(1);
+        expect(textWidth(FONT, items[0].text[2] as string, 30)).to.be.at.most(80);
+    });
+
+    it('inserts state values into text with {{state:id}} and collects the ids', () => {
+        const layout: Layout = {
+            schema: 1,
+            elements: [
+                {
+                    type: 'text',
+                    x: 0,
+                    y: 0,
+                    text: 'pH {{state:a.0.min}} to {{ state:a.0.max }} ({{state:a.0.none}})',
+                    font: 'Barlow-Regular.ttf',
+                    size: 20,
+                },
+            ],
+        };
+        const states = { 'a.0.min': { val: 5.5 }, 'a.0.max': { val: 'six' } };
+        const items = parse(compileLayout(layout, context({ states })).json);
+        expect(items[0].text[2]).to.equal('pH 5.5 to six ()');
+        expect(collectStateIds(layout).sort()).to.deep.equal(['a.0.max', 'a.0.min', 'a.0.none']);
+    });
+
     it('marks centred text and right aligned text with their AP alignment code', () => {
         const layout: Layout = {
             schema: 1,

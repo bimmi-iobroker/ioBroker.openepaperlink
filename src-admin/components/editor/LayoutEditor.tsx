@@ -934,6 +934,25 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             jpegLoading={jpeg.loading}
                                             limits={setup?.limits}
                                         />
+                                        {state.layout.importNotes?.length ? (
+                                            <Alert
+                                                severity="info"
+                                                data-testid="editor-import-notes"
+                                                sx={{ mt: 1 }}
+                                            >
+                                                <Box sx={{ fontWeight: 600 }}>
+                                                    {ctx.t('Notes of the import (%s)', state.layout.importNotes.length)}
+                                                </Box>
+                                                {state.layout.importNotes.map(note => (
+                                                    <Box
+                                                        key={note}
+                                                        sx={{ fontSize: 12 }}
+                                                    >
+                                                        {note}
+                                                    </Box>
+                                                ))}
+                                            </Alert>
+                                        ) : null}
                                     </Box>
                                 </>
                             ) : (

@@ -1,5 +1,6 @@
 import { addConditionStateIds, evaluateCondition, type ConditionContext } from './conditions';
 import type { ColorRule, GroupElement, LayoutElement } from './model';
+import { textStateIds } from './format';
 
 /** Every layout element except `group`. */
 export type LeafElement = Exclude<LayoutElement, GroupElement>;
@@ -141,6 +142,9 @@ export function elementStateIds(elements: LayoutElement[]): string[] {
     const ids = new Set<string>();
     const visit = (element: LayoutElement): void => {
         switch (element.type) {
+            case 'text':
+                textStateIds(element.text).forEach(id => ids.add(id));
+                break;
             case 'value':
             case 'bar':
                 if ('state' in element.source) {

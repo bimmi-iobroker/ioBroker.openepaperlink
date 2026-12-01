@@ -863,6 +863,11 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         value={element.ellipsis}
                         onChange={ellipsis => update({ ellipsis: ellipsis || undefined })}
                     />
+                    <BoolProp
+                        label={ctx.t('Wrap at word boundaries within the maximum width')}
+                        value={element.wrap}
+                        onChange={wrap => update({ wrap: wrap || undefined })}
+                    />
                 </>
             );
             break;
@@ -907,7 +912,13 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         {color('color', ctx.t('Colour'))}
                         {align(element.align)}
                         {num('maxWidth', ctx.t('Maximum width'), true, 1)}
+                        {num('lineHeight', ctx.t('Line height'), true, 1)}
                     </Grid2>
+                    <BoolProp
+                        label={ctx.t('Wrap at word boundaries within the maximum width')}
+                        value={element.wrap}
+                        onChange={wrap => update({ wrap: wrap || undefined })}
+                    />
                     <ThresholdEditor
                         ctx={ctx}
                         value={element.thresholds}

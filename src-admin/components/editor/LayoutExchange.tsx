@@ -20,6 +20,7 @@ import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import type { FeedbackMessage } from '../Feedback';
 import type { UiContext } from '../types';
 import { call } from './editor-helpers';
+import VisImport from './VisImport';
 import { isValidLayoutId } from './logic/layout-io';
 import {
     bindingList,
@@ -215,6 +216,13 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             >
                 {ctx.t('From library')}
             </Button>
+            <VisImport
+                ctx={ctx}
+                disabled={disabled}
+                onMessage={props.onMessage}
+                onAdded={props.onAdded}
+                onDialog={props.onDialog}
+            />
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.5 }}>
                 <Button
                     size="small"

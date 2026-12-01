@@ -588,6 +588,27 @@ describe('Images', () => {
         expect(Array.from(raster.indices.subarray(4))).to.deep.equal([1, 1, 1, 1]);
     });
 
+    it('does not draw transparent pixels, so shapes behind the image stay visible', () => {
+        const raster = renderFirmwareElements([{ box: [0, 0, 4, 2, 1] }, { image: [0, 0, 4, 2, 'k', 128] }], {
+            width: 4,
+            height: 2,
+            palette: BW,
+            renderFonts: {},
+            images: { k: { ...image, alpha: new Uint8Array([255, 0, 255, 0, 255, 0, 255, 0]) } },
+        });
+        const plain = renderFirmwareElements([{ image: [0, 0, 4, 2, 'k', 128] }], {
+            width: 4,
+            height: 2,
+            palette: BW,
+            renderFonts: {},
+            images: { k: image },
+        });
+        const black = raster.colors.findIndex(c => c[0] === 0 && c[1] === 0 && c[2] === 0);
+        Array.from(raster.indices).forEach((value, index) => {
+            expect(value).to.equal(index % 2 === 1 ? black : plain.indices[index]);
+        });
+    });
+
     it('goes red with a reason and draws nothing when the image is missing', () => {
         const result = compile([element]);
         expect(result.reports[0].reasons).to.deep.equal(['image needs the image way', 'image test.0/a.png is missing']);

@@ -46,6 +46,22 @@ The specification (German) is in [docs/spec](docs/spec/README.md).
   for 296x128 and 384x168). Export and import as JSON file; state ids become parameters without default, so the file holds
   no private paths.
 
+### Moving from VIS screenshots
+
+- "Import from VIS" in the layout editor reads the views of a VIS 1 project and turns the widgets `tplHtml`,
+  `tplValueString`, `tplValueFloat`, `tplValueTimestamp`, `tplImage` and `tplShapes` into start layouts: position, size,
+  font size (also CSS keywords), colour, alignment, visibility, z order, line breaks and bindings `{state}` (as
+  `{{state:id}}` in texts). Anything else is listed as a note in the editor. Images are copied into the storage of the
+  instance. Views of the same structure can become one template with a parameter set per view. Existing layouts are
+  never overwritten.
+- When a layout is assigned, the access point the tag is connected to is suggested as drawing access point (no
+  notification between the access points needed); the switch happens with the next send. A changed radio path is shown
+  as a hint and changes only on request.
+- Trigger "on change" can be limited to some states (`watch`).
+- Send guard for a move or a trial run (instance setting): while it is on, only tags listed in the state
+  `settings.sendAllowlist` get contents, settings or commands; access point settings, restarts and font uploads are
+  blocked.
+
 Not related to the archived package `iobroker.open-epaper-link`.
 
 ## Changelog
@@ -54,7 +70,9 @@ Not related to the archived package `iobroker.open-epaper-link`.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.0 (2026-12-02)
+* (bimmi) import of VIS 1 views with templates, suggestion of the drawing access point, send guard, trigger states,
+  text wrap, states inside texts, transparent PNG images
 * (bimmi) initial version
 * (bimmi) image way with own renderer, self test against the access point preview, re-trigger of stuck transfers
 * (bimmi) triggers with battery protection, history charts, trend from history, templates, library, export and import

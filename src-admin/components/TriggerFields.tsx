@@ -89,13 +89,32 @@ export default function TriggerFields(props: {
                 </TextField>
             </Grid>
             {form.mode === 'change' ? (
-                <Grid size={{ xs: 12, sm: 6 }}>
-                    {text(
-                        'debounceSec',
-                        ctx.t('Collection pause (s)'),
-                        ctx.t('Empty = %s s; waits for further changes before rendering', DEFAULT_DEBOUNCE_SEC),
-                    )}
-                </Grid>
+                <>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                        {text(
+                            'debounceSec',
+                            ctx.t('Collection pause (s)'),
+                            ctx.t('Empty = %s s; waits for further changes before rendering', DEFAULT_DEBOUNCE_SEC),
+                        )}
+                    </Grid>
+                    <Grid size={12}>
+                        <TextField
+                            fullWidth
+                            multiline
+                            minRows={1}
+                            sx={FIELD_SX}
+                            label={ctx.t('Triggering states')}
+                            value={form.watch}
+                            error={!!errors.watch}
+                            helperText={
+                                errorText(ctx, errors.watch) ??
+                                ctx.t('One state id per line; empty = every state of the layout triggers')
+                            }
+                            slotProps={{ htmlInput: { 'data-testid': 'tag-trigger-watch', spellCheck: false } }}
+                            onChange={event => set({ watch: event.target.value })}
+                        />
+                    </Grid>
+                </>
             ) : null}
             {form.mode === 'interval' ? (
                 <>

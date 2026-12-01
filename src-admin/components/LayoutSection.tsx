@@ -14,11 +14,13 @@ import {
 } from '@mui/material';
 import SendIcon from '@mui/icons-material/Send';
 import SaveIcon from '@mui/icons-material/Save';
-import type { LayoutFile, SendProbeAnswer, SetAssignmentAnswer } from '../../src/lib/ui/ui-types';
+import type { ApView, LayoutFile, SendProbeAnswer, SetAssignmentAnswer, TagView } from '../../src/lib/ui/ui-types';
 import { request } from './api';
 import { useLatest } from './hooks';
 import type { FeedbackMessage } from './Feedback';
 import { parseLayoutParams } from './logic/content-form';
+import { suggestedDrawingAp, wantedForSave } from './logic/drawing-ap';
+import { apName } from './TagCard';
 import { formatAbsolute, formatRelative } from './logic/format';
 import {
     checkParamValues,
@@ -128,6 +130,9 @@ function useStoredTrigger(ctx: UiContext, mac: string, given: string | undefined
  * @param props.assignment.layout layout id
  * @param props.assignment.params parameters as JSON text
  * @param props.assignment.trigger trigger as JSON text (read from `content.trigger` when missing)
+ * @param props.tag tag with linked and drawing AP (suggestion of the drawing AP, 3.2)
+ * @param props.aps access points for names
+ * @param props.drawingApWanted stored wish for the drawing AP
  * @param props.onMessage shows a message
  * @param props.onSaved called after the assignment was saved
  * @returns the section
@@ -137,6 +142,9 @@ export default function LayoutSection(props: {
     mac: string;
     layouts: LayoutFile[];
     assignment: { layout: string; params: string; trigger?: string };
+    tag: TagView;
+    aps: ApView[];
+    drawingApWanted: string;
     onMessage: (message: FeedbackMessage) => void;
     onSaved: () => void;
 }): React.JSX.Element {
@@ -148,6 +156,10 @@ export default function LayoutSection(props: {
     const [values, setValues] = useState<ParamValues>({});
     const [extra, setExtra] = useState<Record<string, unknown>>({});
     const [formReady, setFormReady] = useState(false);
+    const suggested = suggestedDrawingAp(props.tag);
+    const [switchAp, setSwitchAp] = useState(!!props.drawingApWanted && props.drawingApWanted === suggested);
+    const [savedWanted, setSavedWanted] = useState(props.drawingApWanted === suggested ? props.drawingApWanted : '');
+    const wanted = wantedForSave(switchAp, suggested);
     const [trigger, setTrigger] = useState<TriggerForm>(() => triggerToForm(props.assignment.trigger));
     const [triggerTouched, setTriggerTouched] = useState(false);
     const [saved, setSaved] = useState({
@@ -205,7 +217,8 @@ export default function LayoutSection(props: {
     const dirty =
         layout !== saved.layout ||
         normalizedParams(currentParams) !== normalizedParams(saved.params) ||
-        (triggerResult.ok && triggerText !== saved.trigger);
+        (triggerResult.ok && triggerText !== saved.trigger) ||
+        wanted !== savedWanted;
 
     const switchMode = (json: boolean): void => {
         if (json) {
@@ -235,6 +248,7 @@ export default function LayoutSection(props: {
             layout,
             params,
             trigger: triggerResult.trigger,
+            drawingApWanted: wanted,
         });
         setBusy(false);
         if (answer.code === 'blocked') {
@@ -247,6 +261,7 @@ export default function LayoutSection(props: {
             return;
         }
         setSaved({ layout, params, trigger: triggerText });
+        setSavedWanted(wanted);
         setParamsText(params);
         props.onMessage({ severity: 'success', text: ctx.t('Assignment saved') });
         props.onSaved();
@@ -392,6 +407,23 @@ export default function LayoutSection(props: {
                         </Typography>
                     ) : null}
                 </Grid>
+                {suggested ? (
+                    <Grid size={12}>
+                        <FormControlLabel
+                            control={
+                                <Switch
+                                    checked={switchAp}
+                                    data-testid="tag-assignment-switch-ap"
+                                    onChange={event => setSwitchAp(event.target.checked)}
+                                />
+                            }
+                            label={ctx.t(
+                                'With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)',
+                                apName(props.aps, suggested),
+                            )}
+                        />
+                    </Grid>
+                ) : null}
                 <Grid size={12}>
                     <Divider sx={{ mb: 1 }} />
                     <Typography

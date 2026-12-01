@@ -287,6 +287,22 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             states: aps,
         },
         {
+            id: 'settings.drawingApWanted',
+            name: t('Drawing AP wanted (with the next send)', 'Gewünschter zeichnender AP (mit der nächsten Sendung)'),
+            type: 'string',
+            role: 'text',
+            write: true,
+            states: { '': 'none', ...aps },
+            def: '',
+        },
+        {
+            id: 'status.suggestedDrawingAp',
+            name: t('Suggested drawing AP (radio path changed)', 'Vorgeschlagener zeichnender AP (Funkweg geändert)'),
+            type: 'string',
+            role: 'text',
+            def: '',
+        },
+        {
             id: 'content.source',
             name: t('Content source', 'Herkunft des Inhalts'),
             type: 'string',

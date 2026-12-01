@@ -309,7 +309,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public async saveCfg(mac: string, fields: Partial<Record<TagConfigField, string | number>>): Promise<string> {
         this.assertWritable();
         if (this.options.guard && !this.options.guard.allowTag(mac)) {
-            throw new WriteBlockedError(`write to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+            throw new WriteBlockedError(`write to tag ${mac} blocked by write guard`);
         }
         const form: Record<string, string | number> = { mac };
         for (const field of TAG_CONFIG_FIELDS) {
@@ -341,7 +341,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             throw new Error('no AP settings given');
         }
         if (this.options.guard && !this.options.guard.allowApConfig(keys)) {
-            throw new WriteBlockedError(`AP setting(s) ${keys.join(', ')} blocked by OEPL_APCFG_ALLOW`);
+            throw new WriteBlockedError(`AP setting(s) ${keys.join(', ')} blocked by write guard`);
         }
         return (await this.queue.enqueue({ method: 'POST', path: '/save_apcfg', form: fields })).body.toString('utf8');
     }
@@ -367,7 +367,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             throw new Error('no AP settings given');
         }
         if (this.options.guard && !this.options.guard.allowApConfig(keys)) {
-            throw new WriteBlockedError(`AP setting(s) ${keys.join(', ')} blocked by OEPL_APCFG_ALLOW`);
+            throw new WriteBlockedError(`AP setting(s) ${keys.join(', ')} blocked by write guard`);
         }
         return (await this.queue.enqueue({ method: 'POST', path: '/save_apcfg', form: fields })).body.toString('utf8');
     }
@@ -375,7 +375,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     /** Restarts the AP (`/reboot`). The development guard treats it like the AP setting `reboot`. */
     public async rebootAp(): Promise<void> {
         if (this.options.guard && !this.options.guard.allowApConfig(['reboot'])) {
-            throw new WriteBlockedError(`AP ${this.key}: reboot blocked by OEPL_APCFG_ALLOW`);
+            throw new WriteBlockedError(`AP ${this.key}: reboot blocked by write guard`);
         }
         await this.queue.enqueue({ method: 'POST', path: '/reboot' });
     }
@@ -394,7 +394,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         }
         this.assertWritable();
         if (this.options.guard && !this.options.guard.allowTag(mac)) {
-            throw new WriteBlockedError(`deleting tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+            throw new WriteBlockedError(`deleting tag ${mac} blocked by write guard`);
         }
         return (
             await this.queue.enqueue({ method: 'POST', path: '/tag_cmd', form: { mac, cmd: 'del' } })
@@ -419,7 +419,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         }
         this.assertWritable();
         if (this.options.guard && !this.options.guard.allowTag(mac)) {
-            throw new WriteBlockedError(`command to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+            throw new WriteBlockedError(`command to tag ${mac} blocked by write guard`);
         }
         return (await this.queue.enqueue({ method: 'POST', path: '/tag_cmd', form: { mac, cmd } })).body.toString(
             'utf8',
@@ -438,7 +438,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             throw new WriteBlockedError(`tag command not allowed: ${String(cmd)}`);
         }
         if (this.options.guard && !this.options.guard.allowTag(mac)) {
-            throw new WriteBlockedError(`command to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+            throw new WriteBlockedError(`command to tag ${mac} blocked by write guard`);
         }
         return (await this.queue.enqueue({ method: 'POST', path: '/tag_cmd', form: { mac, cmd } })).body.toString(
             'utf8',
@@ -454,7 +454,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public async jsonUpload(mac: string, json: string): Promise<string> {
         this.assertWritable();
         if (this.options.guard && !this.options.guard.allowTag(mac)) {
-            throw new WriteBlockedError(`upload to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+            throw new WriteBlockedError(`upload to tag ${mac} blocked by write guard`);
         }
         const response = await this.queue.enqueue({
             method: 'POST',
@@ -475,7 +475,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public async imgUpload(mac: string, jpeg: Uint8Array): Promise<string> {
         this.assertWritable();
         if (this.options.guard && !this.options.guard.allowTag(mac)) {
-            throw new WriteBlockedError(`upload to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+            throw new WriteBlockedError(`upload to tag ${mac} blocked by write guard`);
         }
         const response = await this.queue.enqueue({
             method: 'POST',

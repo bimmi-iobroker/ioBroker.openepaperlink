@@ -537,5 +537,21 @@
     "unknown": "unknown",
     "weekday": "weekday",
     "yes": "yes",
-    "Čeština": "Čeština"
+    "Čeština": "Čeština",
+    "The tag is connected to %s. Choosing it as drawing AP is suggested; it changes only on your click.": "The tag is connected to %s. Choosing it as drawing AP is suggested; it changes only on your click.",
+    "Radio path changed": "Radio path changed",
+    "Triggering states": "Triggering states",
+    "One state id per line; empty = every state of the layout triggers": "One state id per line; empty = every state of the layout triggers",
+    "Wrap at word boundaries within the maximum width": "Wrap at word boundaries within the maximum width",
+    "Import from VIS": "Import from VIS",
+    "No VIS project found.": "No VIS project found.",
+    "VIS project": "VIS project",
+    "Combine views of the same structure into templates": "Combine views of the same structure into templates",
+    "%s elements": "%s elements",
+    "Template for %s with the parameters %s": "Template for %s with the parameters %s",
+    "Check": "Check",
+    "%s views imported, %s templates": "%s views imported, %s templates",
+    "Notes of the import (%s)": "Notes of the import (%s)",
+    "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)",
+    "State ids without * or ?, at most 50": "State ids without * or ?, at most 50"
 }

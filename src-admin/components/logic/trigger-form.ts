@@ -7,6 +7,7 @@ export interface TriggerValue {
     cron?: string;
     quiet?: { from: string; to: string };
     timeOnly?: boolean;
+    watch?: string[];
 }
 
 /** Form fields of the trigger section; numbers as typed text, empty = default. */
@@ -21,10 +22,13 @@ export interface TriggerForm {
     quietFrom: string;
     quietTo: string;
     timeOnly: boolean;
+    /** Mode "change": triggering states, one per line or comma separated; empty = all states of the layout */
+    watch: string;
 }
 
 /** Form field that can carry an error. */
-export type TriggerField = 'debounceSec' | 'minIntervalMin' | 'intervalMin' | 'cron' | 'quietFrom' | 'quietTo';
+export type TriggerField =
+    'debounceSec' | 'minIntervalMin' | 'intervalMin' | 'cron' | 'quietFrom' | 'quietTo' | 'watch';
 
 /** Error of a field: English message key and its arguments. */
 export interface TriggerError {
@@ -58,6 +62,7 @@ const MSG_SCHEDULE = 'Enter an interval or a cron expression';
 const MSG_TIME = 'Time as HH:MM';
 const MSG_CRON_FIELDS = 'Cron needs 5 fields: minute hour day month weekday';
 const MSG_CRON_FIELD = 'Cron field %s not understood';
+const MSG_WATCH = 'State ids without * or ?, at most 50';
 
 /** Message keys of the trigger form (for the translation check). */
 export const TRIGGER_FORM_MESSAGES = [
@@ -67,6 +72,7 @@ export const TRIGGER_FORM_MESSAGES = [
     MSG_TIME,
     MSG_CRON_FIELDS,
     MSG_CRON_FIELD,
+    MSG_WATCH,
 ];
 
 /** Names of the cron fields in the order of the expression (English message keys). */
@@ -187,6 +193,7 @@ export function triggerToForm(raw: unknown): TriggerForm {
         quietFrom: typeof quiet?.from === 'string' ? quiet.from : '23:00',
         quietTo: typeof quiet?.to === 'string' ? quiet.to : '06:00',
         timeOnly: input.timeOnly === true,
+        watch: Array.isArray(input.watch) ? input.watch.filter(id => typeof id === 'string').join('\n') : '',
     };
 }
 
@@ -232,6 +239,19 @@ export function formToTrigger(form: TriggerForm, limits: TriggerLimits = {}): Tr
         const debounce = readNumber(form.debounceSec, 1, 3600, 'debounceSec', errors);
         if (debounce !== undefined) {
             trigger.debounceSec = debounce;
+        }
+        const watch = [
+            ...new Set(
+                (form.watch ?? '')
+                    .split(/[\n,]/)
+                    .map(id => id.trim())
+                    .filter(Boolean),
+            ),
+        ];
+        if (watch.length > 50 || watch.some(id => /[*?\s]/.test(id))) {
+            errors.watch = { key: MSG_WATCH };
+        } else if (watch.length > 0) {
+            trigger.watch = watch;
         }
     }
     const minimum = readNumber(form.minIntervalMin, 1, MAX_MINUTES, 'minIntervalMin', errors);

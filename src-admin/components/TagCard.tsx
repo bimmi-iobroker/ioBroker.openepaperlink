@@ -5,6 +5,7 @@ import { batteryInfo } from './logic/battery';
 import { STATUS_LABELS, roomName, tagStatus, type TagStatus } from './logic/filter';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
+import { radioPathChanged } from './logic/drawing-ap';
 
 const STATUS_COLORS: Record<TagStatus, 'default' | 'info' | 'success' | 'error' | 'warning'> = {
     waiting: 'info',
@@ -178,6 +179,20 @@ export default function TagCard(props: {
                                 />
                             </Tooltip>
                         ))}
+                        {radioPathChanged(tag) ? (
+                            <Tooltip
+                                title={ctx.t(
+                                    'The tag is connected to %s. Choosing it as drawing AP is suggested; it changes only on your click.',
+                                    apName(aps, tag.linkAp),
+                                )}
+                            >
+                                <Chip
+                                    size="small"
+                                    color="info"
+                                    label={ctx.t('Radio path changed')}
+                                />
+                            </Tooltip>
+                        ) : null}
                     </Box>
                 </CardContent>
             </CardActionArea>

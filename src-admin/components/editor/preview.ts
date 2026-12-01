@@ -18,7 +18,7 @@ export interface PreviewSetupAnswer {
     error?: string;
     setup?: RenderSetup;
     fontSources?: Record<string, string>;
-    images?: Record<string, { width: number; height: number; rgb: string }>;
+    images?: Record<string, { width: number; height: number; rgb: string; alpha?: string }>;
 }
 
 /** A value of the preview: test value or live state. */
@@ -124,7 +124,12 @@ export function renderEditorPreview(
     }
     const images: Record<string, RgbImageLike> = {};
     for (const [key, image] of Object.entries(answer.images ?? {})) {
-        images[key] = { width: image.width, height: image.height, rgb: fromBase64(image.rgb) };
+        images[key] = {
+            width: image.width,
+            height: image.height,
+            rgb: fromBase64(image.rgb),
+            ...(image.alpha ? { alpha: fromBase64(image.alpha) } : {}),
+        };
     }
     return renderWithSetup(layout, answer.setup, {
         renderFonts: fonts,

@@ -113,6 +113,13 @@ class Extractor {
                     }
                 }
             }
+            if (element.type === 'text' && typeof element.text === 'string') {
+                element.text = element.text.replace(
+                    /\{\{(\s*)state:([^{}\s]+)(\s*)\}\}/g,
+                    (_match, before: string, id: string, after: string) =>
+                        `{{${before}state:${this.placeholder(`state:${id}`, `${base}_state`, 'state', id)}${after}}}`,
+                );
+            }
             for (const [prop, value] of Object.entries(element)) {
                 if (prop !== 'elements') {
                     this.bindingsIn(value, prop === 'source' ? base : `${base}_${keyBase(prop)}`);

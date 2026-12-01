@@ -55,6 +55,7 @@ export interface UiHost {
     readFileAsync(adapter: string, path: string): Promise<{ file: string | Buffer; mimeType?: string }>;
     tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined>;
     writeTarget(merged: MergedTag): string | undefined;
+    setWantedDrawingAp(mac: string, value: string): Promise<{ ok: boolean; error?: string }>;
     setTagConfigMessage(mac: string, message: Record<string, unknown>): Promise<Record<string, unknown>>;
     onFullSync(apKey: string, tags: TagRecord[]): Promise<void>;
     forgetTag(mac: string): void;
@@ -341,6 +342,7 @@ export class UiApi {
             rotations: rotationsFor(type?.width ?? view.width, type?.height ?? view.height),
             hasLed,
             assignment: { layout: text(layout ?? undefined), params: text(params ?? undefined) },
+            drawingApWanted: text((await this.host.getStateAsync(`tags.${mac}.settings.drawingApWanted`)) ?? undefined),
         };
     }
 
@@ -613,6 +615,9 @@ export class UiApi {
         if (message.layout !== undefined && typeof message.layout !== 'string') {
             return { ok: false, code: 'invalid', error: 'layout must be the id of a layout file' };
         }
+        if (message.drawingApWanted !== undefined && typeof message.drawingApWanted !== 'string') {
+            return { ok: false, code: 'invalid', error: 'drawingApWanted must be an AP key or empty' };
+        }
         let trigger: string | undefined;
         if (message.trigger !== undefined) {
             const parsed = parseTrigger(message.trigger);
@@ -632,6 +637,12 @@ export class UiApi {
         }
         if (message.source !== undefined) {
             await this.host.setState(`tags.${mac}.content.source`, message.source, true);
+        }
+        if (typeof message.drawingApWanted === 'string') {
+            const wanted = await this.host.setWantedDrawingAp(mac, message.drawingApWanted);
+            if (!wanted.ok) {
+                return { ok: false, code: 'invalid', error: wanted.error };
+            }
         }
         return { ok: true };
     }

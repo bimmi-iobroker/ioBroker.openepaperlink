@@ -105,6 +105,8 @@ export interface GetTagAnswer extends UiAnswer {
     rotations: number[];
     hasLed: boolean;
     assignment: { layout: string; params: string };
+    /** Wanted drawing AP (`settings.drawingApWanted`), empty without one */
+    drawingApWanted: string;
 }
 
 export interface ContentCardParam {

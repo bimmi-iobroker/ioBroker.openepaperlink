@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.0.1",
+        "version": "0.1.0",
         "news": {
+            "0.1.0": {
+                "en": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "de": "Import von VIS-Ansichten mit Vorlagen, Vorschlag des zeichnenden AP, Sendesperre, auslösende Datenpunkte, Zeilenumbruch",
+                "ru": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "pt": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "nl": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "fr": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "it": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "es": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "pl": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "uk": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
+                "zh-cn": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap"
+            },
             "0.0.1": {
                 "en": "initial version",
                 "de": "Erste Version",
@@ -102,7 +115,8 @@
         "maxJsonElements": 1200,
         "maxRenderSeconds": 4.8,
         "sharpTextBelowPx": 14,
-        "retriggerStuckPending": true
+        "retriggerStuckPending": true,
+        "sendGuard": false
     },
     "objects": [],
     "instanceObjects": [
@@ -176,6 +190,45 @@
                     "de": "Vorschaubilder"
                 },
                 "type": "meta.folder"
+            },
+            "native": {}
+        },
+        {
+            "_id": "images",
+            "type": "meta",
+            "common": {
+                "name": {
+                    "en": "Images of layouts",
+                    "de": "Bilder der Layouts"
+                },
+                "type": "meta.user"
+            },
+            "native": {}
+        },
+        {
+            "_id": "settings",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Instance settings",
+                    "de": "Instanz-Einstellungen"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "settings.sendAllowlist",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Send guard: tags that may be written (JSON list of MACs)",
+                    "de": "Sendesperre: Etiketten, die beschrieben werden dürfen (JSON-Liste der MACs)"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": true,
+                "def": "[]"
             },
             "native": {}
         }

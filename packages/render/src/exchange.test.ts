@@ -410,3 +410,29 @@ function importLayoutLoose(file: unknown): Layout {
         throw error;
     }
 }
+
+describe('export of states inserted into texts', () => {
+    it('turns states inserted into texts into state parameters', () => {
+        const layout: Layout = {
+            schema: 1,
+            id: 'inline',
+            elements: [
+                {
+                    id: 'ph',
+                    type: 'text',
+                    x: 0,
+                    y: 0,
+                    text: 'pH {{state:a.0.min}} to {{state:a.0.max}}',
+                    font: 'F.ttf',
+                    size: 10,
+                },
+            ],
+        };
+        const file = exportLayout(layout);
+        const text = (file.layout.elements[0] as { text: string }).text;
+        expect(text).to.equal('pH {{state:{{param.ph_state}}}} to {{state:{{param.ph_state_2}}}}');
+        expect(extractBindings(layout)).to.deep.equal({ ph_state: 'a.0.min', ph_state_2: 'a.0.max' });
+        const back = instantiate(file.layout, extractBindings(layout));
+        expect((back.elements[0] as { text: string }).text).to.equal('pH {{state:a.0.min}} to {{state:a.0.max}}');
+    });
+});

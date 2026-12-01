@@ -55,6 +55,12 @@ export interface ContentHost {
     writeFileAsync(adapter: string, path: string, data: Buffer | string): Promise<void>;
     tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined>;
     writeTarget(merged: MergedTag): string | undefined;
+    /** AP that receives contents: a wanted drawing AP if one is set, else `writeTarget` (3.2). */
+    contentTarget?(merged: MergedTag): string | undefined;
+    /** Called after a content went to an AP. */
+    afterContentSent?(mac: string, target: string): Promise<void>;
+    /** False when a write guard blocks writes to the tag (nothing is rendered, sent or re-triggered then). */
+    writeAllowed?(mac: string): boolean;
 }
 
 export interface ContentOptions {
@@ -193,6 +199,7 @@ export class ContentService {
     private readonly now: () => number;
     private readonly noLayoutLimits: boolean;
     private readonly retriggering = new Set<string>();
+    private readonly guardNoted = new Set<string>();
     private readonly history?: HistorySource;
     private readonly symbols: () => Promise<SymbolCatalog>;
     private readonly historyWarned = new Set<string>();
@@ -877,6 +884,9 @@ export class ContentService {
         if (!drawing || !link || drawing === link || this.retriggering.has(mac) || this.sending.has(mac)) {
             return;
         }
+        if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
+            return;
+        }
         const drawingRecord = merged.entries.get(drawing);
         const client = this.host.clients.get(drawing);
         if (!drawingRecord || !client || !this.host.clients.has(link)) {
@@ -1042,7 +1052,19 @@ export class ContentService {
         resend = false,
     ): Promise<RenderAnswer> {
         const mac = merged.mac;
-        const target = this.host.writeTarget(merged);
+        if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
+            const error = `write to tag ${mac} blocked by write guard`;
+            await this.host.setState(`tags.${mac}.content.lastError`, error, true);
+            if (!this.guardNoted.has(mac)) {
+                this.guardNoted.add(mac);
+                this.host.log.info(`Tag ${mac}: not sent, the send guard does not allow this tag`);
+            }
+            return { ok: false, skipped: 'guard', error };
+        }
+        this.guardNoted.delete(mac);
+        const target = retrigger
+            ? this.host.writeTarget(merged)
+            : (this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged));
         const client = target ? this.host.clients.get(target) : undefined;
         if (!target || !client) {
             return this.fail(mac, 'no AP available for this tag');
@@ -1102,6 +1124,9 @@ export class ContentService {
         content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
         content.lastPrepared = prepared;
         content.lastTarget = target;
+        if (record) {
+            await this.host.afterContentSent?.(mac, target);
+        }
         if (record && Object.keys(prepared.result.trendValues ?? {}).length > 0) {
             const memory = { ...(this.previous.get(mac) ?? {}) };
             for (const [id, value] of Object.entries(prepared.result.trendValues)) {

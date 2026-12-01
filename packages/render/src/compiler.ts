@@ -2,7 +2,7 @@ import { arrowShapes, diamondShapes, symbolShapes, type ArrowDirection } from '.
 import { drawChart } from './chart';
 import { firmwareColor, type Rgb } from './colors';
 import { evaluateCondition, type ConditionContext } from './conditions';
-import { applyParams, formatValue, snapshotValue, thresholdColor } from './format';
+import { applyParams, applyStates, formatValue, snapshotValue, thresholdColor } from './format';
 import type {
     BarElement,
     BoxElement,
@@ -336,7 +336,10 @@ function compileElement(element: LeafElement, id: string, session: Session, flag
 
 function compileTextElement(element: TextElement | ValueElement, session: Session, flag: Flag, color: ColorOf): void {
     const { context } = session;
-    const text = element.type === 'text' ? applyParams(element.text, session.params) : valueText(element, context);
+    const text =
+        element.type === 'text'
+            ? applyStates(applyParams(element.text, session.params), context.states)
+            : valueText(element, context);
     const textColor = element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
     const font = context.fonts[element.font];
     if (!font) {
@@ -655,7 +658,13 @@ function compileText(
     const align = element.align === 'center' ? 1 : element.align === 'right' ? 2 : 0;
     const fontName = element.font.toLowerCase().endsWith('.vlw') ? element.font.slice(0, -4) : element.font;
     const lineHeight = element.lineHeight ?? element.size;
-    const lines = sanitizeText(rawText).split('\n');
+    const available0 =
+        element.maxWidth ??
+        (align === 0 ? tagWidth - element.x : align === 2 ? element.x : 2 * Math.min(element.x, tagWidth - element.x));
+    const lines =
+        element.wrap && font && font !== 'vlw'
+            ? wrapWords(font, sanitizeText(rawText).replace(/\s+/g, ' ').trim(), element.size, available0)
+            : sanitizeText(rawText).split('\n');
     const result: FirmwareElement[] = [];
     if (font === 'vlw') {
         flag('yellow', `VLW font ${element.font} is anti-aliased, the AP dithers the edges`);
@@ -702,6 +711,24 @@ function compileText(
         });
     });
     return result;
+}
+
+function wrapWords(font: FontMetrics, text: string, size: number, available: number): string[] {
+    const lines: string[] = [];
+    let line = '';
+    for (const word of text.split(' ').filter(Boolean)) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (!line || textWidth(font, candidate, size) <= available) {
+            line = candidate;
+        } else {
+            lines.push(line);
+            line = word;
+        }
+    }
+    if (line) {
+        lines.push(line);
+    }
+    return lines;
 }
 
 function truncate(font: FontMetrics, text: string, size: number, available: number, ellipsis: boolean): string {

@@ -508,9 +508,182 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(missing).to.include({ ok: false, code: 'params' });
             });
 
+            it('imports VIS views with images and templates, without overwriting', async () => {
+                type Rec = Record<string, any>;
+                const project = `demo${Date.now() % 1000000}`;
+                const fixtures = path.join(__dirname, 'fixtures', 'vis');
+                const views = JSON.parse(fs.readFileSync(path.join(fixtures, 'vis-views.json'), 'utf8')) as Rec;
+                const copy = JSON.parse(JSON.stringify(views.Weather)) as Rec;
+                copy.widgets.w00001.data.html = 'INSIDE';
+                copy.widgets.w00002.data.oid = 'example.0.inside.temperature';
+                views['Weather 2'] = copy;
+                await harness.objects.setObjectAsync('vis.0', {
+                    type: 'meta',
+                    common: { name: 'vis', type: 'meta.user' },
+                    native: {},
+                });
+                await harness.objects.writeFileAsync('vis.0', `${project}/vis-views.json`, JSON.stringify(views));
+                await harness.objects.writeFileAsync(
+                    'vis.0',
+                    `${project}/vis-user.css`,
+                    fs.readFileSync(path.join(fixtures, 'vis-user.css')),
+                );
+                await harness.objects.writeFileAsync('vis.0', 'demo/images/arrows/up.png', Buffer.from([1, 2, 3]));
+                const projects = (await sendTo('getVisProjects', {})) as Rec;
+                expect(projects.ok, String(projects.error)).to.equal(true);
+                const demo = (projects.projects as Rec[]).find(entry => entry.name === project);
+                expect(demo?.views.map((view: Rec) => view.name)).to.have.members(['Weather', 'Garden', 'Weather 2']);
+                const dry = (await sendTo('importVis', { project, dryRun: true })) as Rec;
+                expect(dry.ok, String(dry.error)).to.equal(true);
+                expect((dry.views as Rec[]).map(view => view.id)).to.have.members([
+                    `vis-${project}-weather`,
+                    `vis-${project}-garden`,
+                    `vis-${project}-weather-2`,
+                ]);
+                expect(dry.templates).to.have.length(1);
+                const none = (await sendTo('getLayout', { id: `vis-${project}-weather` })) as Rec;
+                expect(none.ok).to.equal(false);
+                const done = (await sendTo('importVis', { project })) as Rec;
+                expect(done.ok, String(done.error)).to.equal(true);
+                expect(done.images).to.deep.equal([`vis-${project}/demo/images/arrows/up.png`]);
+                const stored = (await sendTo('getLayout', { id: `vis-${project}-weather` })) as Rec;
+                expect(stored.ok, String(stored.error)).to.equal(true);
+                expect(stored.layout.importNotes).to.be.an('array');
+                const template = (done.templates as Rec[])[0];
+                expect(template.views).to.have.members(['Weather', 'Weather 2']);
+                expect(template.params.length).to.be.greaterThan(1);
+                const image = await new Promise<Buffer>((resolve, reject) =>
+                    harness.objects.readFile(
+                        `${NS}.images`,
+                        `vis-${project}/demo/images/arrows/up.png`,
+                        {},
+                        (error: Error | null, data?: unknown) => (error ? reject(error) : resolve(data as Buffer)),
+                    ),
+                );
+                expect(Buffer.from(image)).to.deep.equal(Buffer.from([1, 2, 3]));
+                const again = (await sendTo('importVis', {
+                    project,
+                    views: ['Garden'],
+                    templates: false,
+                })) as Rec;
+                expect((again.views as Rec[])[0].id).to.equal(`vis-${project}-garden-2`);
+                const missing = (await sendTo('importVis', { project, views: ['Nope'] })) as Rec;
+                expect(missing.code).to.equal('notFound');
+            });
+
             it('answers unknown commands', async () => {
                 const answer = await sendTo('notice', {});
                 expect(answer).to.deep.equal({ ok: false, error: 'not implemented' });
+            });
+        });
+
+        suite('Adapter with send guard and without assignments', getHarness => {
+            let harness: ReturnType<typeof getHarness>;
+            let ap1: MockAp;
+            let ap2: MockAp;
+
+            const state = async (id: string): Promise<ioBroker.StateValue | undefined> =>
+                (await harness.states.getStateAsync(`${NS}.${id}`))?.val;
+            const sendTo = (command: string, message: unknown): Promise<Record<string, unknown>> =>
+                new Promise(resolve =>
+                    harness.sendTo(NS, command, message, answer =>
+                        resolve(answer as unknown as Record<string, unknown>),
+                    ),
+                );
+            const posts = (): number => [...ap1.calls, ...ap2.calls].filter(call => call.method === 'POST').length;
+
+            before(async function () {
+                this.timeout(180000);
+                ({ ap1, ap2 } = await startMockPair());
+                harness = getHarness();
+                await harness.changeAdapterConfig('openepaperlink', {
+                    native: {
+                        aps: [
+                            { host: ap1.address, key: 'ap1' },
+                            { host: ap2.address, key: 'ap2' },
+                        ],
+                        discoveryTimeout: 1,
+                        sendGuard: true,
+                        retriggerStuckPending: false,
+                    },
+                });
+                await harness.startAdapterAndWait();
+                await waitFor(async () => (await state('info.connection')) === true, 30000);
+                await waitFor(async () => (await state(`tags.${TEST_TAG}.status.drawingAp`)) === 'ap1', 30000);
+            });
+
+            after(async () => {
+                await ap1?.stop();
+                await ap2?.stop();
+            });
+
+            it('sends nothing to the APs after the start without assignments', async function () {
+                this.timeout(30000);
+                await new Promise(resolve => setTimeout(resolve, 15000));
+                expect(posts()).to.equal(0);
+                expect(await state('settings.sendAllowlist')).to.equal('[]');
+            });
+
+            it('blocks contents, tag settings, commands and AP settings with an empty allowlist', async () => {
+                const answer = await sendTo('render', { mac: TEST_TAG, layout: SHAPES, params: { n: 1 } });
+                expect(answer.ok).to.equal(false);
+                expect(String(answer.error)).to.match(/blocked by write guard/);
+                await harness.states.setStateAsync(`${NS}.tags.${TEST_TAG}.settings.rotate`, { val: 1, ack: false });
+                await harness.states.setStateAsync(`${NS}.aps.ap1.settings.maxsleep`, { val: 30, ack: false });
+                await harness.states.setStateAsync(`${NS}.aps.ap1.cmd.reboot`, { val: true, ack: false });
+                await sendTo('tagCommand', { mac: TEST_TAG, cmd: 'refresh' });
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                expect(posts()).to.equal(0);
+            });
+
+            it('refuses an invalid allowlist and keeps the old one', async () => {
+                await harness.states.setStateAsync(`${NS}.settings.sendAllowlist`, { val: 'not json', ack: false });
+                await waitFor(
+                    async () => (await harness.states.getStateAsync(`${NS}.settings.sendAllowlist`))?.ack === true,
+                );
+                expect(await state('settings.sendAllowlist')).to.equal('[]');
+            });
+
+            it('writes only to tags in the allowlist, without a restart', async () => {
+                await harness.states.setStateAsync(`${NS}.settings.sendAllowlist`, {
+                    val: JSON.stringify([TEST_TAG.toLowerCase()]),
+                    ack: false,
+                });
+                await waitFor(async () => (await state('settings.sendAllowlist')) === JSON.stringify([TEST_TAG]));
+                const answer = await sendTo('render', { mac: TEST_TAG, layout: SHAPES, params: { n: 2 } });
+                expect(answer.ok, String(answer.error)).to.equal(true);
+                const uploads = (ap: MockAp): number =>
+                    ap.callsTo('/jsonupload').length + ap.callsTo('/imgupload').length;
+                expect(uploads(ap1)).to.equal(1);
+                const other = await sendTo('render', { mac: UNDRAWN_TAG, layout: SHAPES, params: { n: 3 } });
+                expect(other.ok).to.equal(false);
+                expect(uploads(ap2)).to.equal(0);
+                expect(uploads(ap1)).to.equal(1);
+                expect(ap1.callsTo('/save_apcfg')).to.have.length(0);
+                expect(ap1.callsTo('/reboot')).to.have.length(0);
+            });
+
+            it('sends to a wanted drawing AP directly, without copying the old content mode', async () => {
+                expect(await state(`tags.${TEST_TAG}.status.drawingAp`)).to.equal('ap1');
+                const refused = await sendTo('setAssignment', { mac: TEST_TAG, drawingApWanted: 'ap9' });
+                expect(refused.ok).to.equal(false);
+                const saved = await sendTo('setAssignment', { mac: TEST_TAG, drawingApWanted: 'ap2' });
+                expect(saved.ok, String(saved.error)).to.equal(true);
+                expect(await state(`tags.${TEST_TAG}.settings.drawingApWanted`)).to.equal('ap2');
+                const before = { ap1: ap1.calls.length, ap2: ap2.calls.length };
+                const answer = await sendTo('render', { mac: TEST_TAG, layout: SHAPES, params: { n: 4 } });
+                expect(answer.ok, String(answer.error)).to.equal(true);
+                expect(answer.ap).to.equal('ap2');
+                const newCalls = (ap: MockAp, from: number): string[] =>
+                    ap.calls
+                        .slice(from)
+                        .filter(c => c.method === 'POST')
+                        .map(c => c.path.split('?')[0]);
+                expect(newCalls(ap1, before.ap1)).to.deep.equal([]);
+                expect(newCalls(ap2, before.ap2)).to.have.length(1);
+                expect(newCalls(ap2, before.ap2)[0]).to.match(/^\/(json|img)upload$/);
+                await waitFor(async () => (await state(`tags.${TEST_TAG}.status.drawingAp`)) === 'ap2');
+                await waitFor(async () => (await state(`tags.${TEST_TAG}.settings.drawingApWanted`)) === '');
             });
         });
     },

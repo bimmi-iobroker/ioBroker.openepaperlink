@@ -16,6 +16,27 @@ export function applyParams(text: string, params: Record<string, unknown>): stri
     });
 }
 
+const STATE_PLACEHOLDER = /\{\{\s*state:([^{}\s]+)\s*\}\}/g;
+
+/**
+ * Replaces `{{state:id}}` placeholders by the plain state value (empty when the state has no value).
+ *
+ * @param text - text with placeholders
+ * @param states - state values
+ */
+export function applyStates(text: string, states: Record<string, StateSnapshot | undefined> = {}): string {
+    return text.replace(STATE_PLACEHOLDER, (_match, id: string) => formatValue(states[id]?.val ?? null));
+}
+
+/**
+ * State ids used as `{{state:id}}` in a text.
+ *
+ * @param text - text with placeholders
+ */
+export function textStateIds(text: string): string[] {
+    return [...text.matchAll(STATE_PLACEHOLDER)].map(match => match[1]);
+}
+
 /**
  * Formats a date with the tokens YYYY, YY, MM, DD, hh, mm, ss (local time).
  *

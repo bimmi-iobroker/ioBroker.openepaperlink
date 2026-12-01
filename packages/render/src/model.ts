@@ -69,6 +69,8 @@ export interface TextElement extends ElementBase {
     maxWidth?: number;
     lineHeight?: number;
     ellipsis?: boolean;
+    /** Wrap at word boundaries inside `maxWidth` (white space and line breaks collapse like in HTML). */
+    wrap?: boolean;
 }
 
 export interface ValueElement extends Omit<TextElement, 'type' | 'text'> {
@@ -277,6 +279,8 @@ export interface Layout {
     testValues?: Record<string, ioBrokerLikeValue>;
     /** Version counter of the stored file, raised on every save. */
     version?: number;
+    /** Notes of an import (for example from VIS) for the editor; ignored by the compiler. */
+    importNotes?: string[];
 }
 
 export interface StateSnapshot {

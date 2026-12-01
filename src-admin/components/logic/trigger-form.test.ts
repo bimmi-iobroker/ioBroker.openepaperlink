@@ -24,6 +24,7 @@ describe('trigger form', () => {
             quietFrom: '23:00',
             quietTo: '06:00',
             timeOnly: false,
+            watch: '',
         });
         expect(triggerToForm('{broken')).to.include({ mode: 'command' });
         expect(triggerToForm({ mode: 'weird' })).to.include({ mode: 'command' });
@@ -147,5 +148,14 @@ describe('trigger form', () => {
         expect(exceedsDailyLimit({ mode: 'change' }, { maxSendsPerDay: 200 })).to.equal(false);
         expect(exceedsDailyLimit({ mode: 'interval', intervalMin: 30 })).to.equal(false);
         expect(exceedsDailyLimit({ mode: 'command' })).to.equal(false);
+    });
+
+    it('keeps the triggering states of mode "change" (watch)', () => {
+        const form = triggerToForm({ mode: 'change', watch: ['a.0.x', 'b.0.y'] });
+        expect(form.watch).to.equal('a.0.x\nb.0.y');
+        const back = formToTrigger({ ...form, watch: ' a.0.x \n\nb.0.y, a.0.x ' }, {});
+        expect(back).to.deep.equal({ ok: true, trigger: { mode: 'change', watch: ['a.0.x', 'b.0.y'] } });
+        expect(formToTrigger({ ...form, watch: '' }, {})).to.deep.equal({ ok: true, trigger: { mode: 'change' } });
+        expect(formToTrigger({ ...form, watch: 'system.*' }, {}).ok).to.equal(false);
     });
 });

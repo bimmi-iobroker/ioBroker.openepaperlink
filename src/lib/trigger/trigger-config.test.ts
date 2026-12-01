@@ -71,4 +71,18 @@ describe('trigger configuration (content.trigger)', () => {
         expect(quietEnd(day, at(12, 10))).to.equal(at(13, 30));
         expect(inQuiet({ from: '10:00', to: '10:00' }, at(10, 0))).to.equal(false);
     });
+
+    it('accepts a list of triggering states for mode "change" (watch)', () => {
+        expect(parseTrigger({ mode: 'change', watch: [' a.0.x ', 'b.0.y'] }).trigger).to.deep.equal({
+            mode: 'change',
+            watch: ['a.0.x', 'b.0.y'],
+        });
+        expect(parseTrigger({ mode: 'change', watch: [] }).trigger).to.deep.equal({ mode: 'change' });
+        expect(parseTrigger({ mode: 'change', watch: 'a.0.x' }).error).to.match(/watch/);
+        expect(parseTrigger({ mode: 'change', watch: [''] }).error).to.match(/watch/);
+        expect(parseTrigger({ mode: 'change', watch: [1] }).error).to.match(/watch/);
+        expect(parseTrigger({ mode: 'change', watch: ['system.*'] }).error).to.match(/wildcards/);
+        expect(parseTrigger({ mode: 'change', watch: ['a b'] }).error).to.match(/watch/);
+        expect(parseTrigger({ mode: 'interval', intervalMin: 5, watch: ['a.0.x'] }).error).to.match(/watch/);
+    });
 });

@@ -65,7 +65,8 @@ export function renderLayout(layout: Layout, context: RenderContext): RenderResu
  * fallback font or are skipped. Pseudo elements `{ image: [x, y, w, h, key, threshold] }` draw `context.images[key]`
  * scaled to w x h (nearest neighbour) and mapped per pixel without dithering: a clearly red pixel (red at least 128
  * and at least 80 above green and blue) becomes the red palette entry when the palette has one, otherwise a
- * luminance (0.299 R + 0.587 G + 0.114 B) below the threshold becomes black, the rest white. Missing images are
+ * luminance (0.299 R + 0.587 G + 0.114 B) below the threshold becomes black, the rest white; transparent pixels
+ * (`alpha` below 128) are not drawn. Missing images are
  * skipped.
  *
  * @param elements - firmware element list
@@ -209,6 +210,9 @@ function drawImage(
         const sy = Math.min(image.height - 1, Math.floor(((row + 0.5) * image.height) / h));
         for (let col = colFrom; col < colTo; col++) {
             const sx = Math.min(image.width - 1, Math.floor(((col + 0.5) * image.width) / w));
+            if (image.alpha && image.alpha[sy * image.width + sx] < 128) {
+                continue;
+            }
             const p = (sy * image.width + sx) * 3;
             const r = image.rgb[p];
             const g = image.rgb[p + 1];

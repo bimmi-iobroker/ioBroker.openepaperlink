@@ -161,12 +161,13 @@ export class EditorApi {
                         ? { w: size.w, h: size.h }
                         : undefined,
             });
-            const images: Record<string, { width: number; height: number; rgb: string }> = {};
+            const images: Record<string, { width: number; height: number; rgb: string; alpha?: string }> = {};
             for (const [key, image] of Object.entries(result.images)) {
                 images[key] = {
                     width: image.width,
                     height: image.height,
                     rgb: Buffer.from(image.rgb).toString('base64'),
+                    ...(image.alpha ? { alpha: Buffer.from(image.alpha).toString('base64') } : {}),
                 };
             }
             return { ok: true, setup: result.setup, fontSources: result.fontSources, images };

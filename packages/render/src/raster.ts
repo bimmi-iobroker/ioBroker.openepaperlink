@@ -17,6 +17,8 @@ export interface RgbImageLike {
     width: number;
     height: number;
     rgb: Uint8Array;
+    /** Opacity per pixel (0 to 255); pixels below 128 are not drawn. Without it every pixel is opaque. */
+    alpha?: Uint8Array;
 }
 
 /** Result of a pixel comparison. */
