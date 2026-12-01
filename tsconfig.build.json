@@ -8,9 +8,11 @@
         "types": ["node"]
     },
     "include": [
-        "src/**/*.ts"
+        "src/**/*.ts",
+        "packages/*/src/**/*.ts"
     ],
     "exclude": [
-        "src/**/*.test.ts"
+        "src/**/*.test.ts",
+        "packages/*/src/**/*.test.ts"
     ]
 }

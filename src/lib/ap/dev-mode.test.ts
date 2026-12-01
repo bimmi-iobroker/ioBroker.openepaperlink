@@ -35,4 +35,21 @@ describe('development start mode', () => {
     it('refuses unknown modes', () => {
         expect(checkDevMode({ OEPL_DEV_MODE: 'live' }, []).error).to.be.a('string');
     });
+
+    it('switches the layout limits off only in real mode', () => {
+        const real = {
+            OEPL_DEV_MODE: 'echt',
+            OEPL_WRITE_ALLOWLIST: '0000AA000000000E',
+            OEPL_APCFG_ALLOW: '',
+            OEPL_DEV_NO_LAYOUT_LIMITS: '1',
+        };
+        expect(checkDevMode(real, ['192.0.2.70'])).to.deep.equal({ mode: 'echt', noLayoutLimits: true });
+        expect(checkDevMode({ ...real, OEPL_DEV_NO_LAYOUT_LIMITS: undefined }, ['192.0.2.70']).noLayoutLimits).to.equal(
+            undefined,
+        );
+        expect(
+            checkDevMode({ OEPL_DEV_MODE: 'mock', OEPL_DEV_NO_LAYOUT_LIMITS: '1' }, ['127.0.0.1:18081']).error,
+        ).to.be.a('string');
+        expect(checkDevMode({ OEPL_DEV_NO_LAYOUT_LIMITS: '1' }, ['192.0.2.70']).error).to.be.a('string');
+    });
 });

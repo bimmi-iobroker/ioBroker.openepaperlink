@@ -15,5 +15,10 @@
     "Protection limits": "Protection limits",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)",
     "Automatic sends per tag and day": "Automatic sends per tag and day",
-    "Tags": "Tags"
+    "Tags": "Tags",
+    "Firmware JSON at most (bytes), above it the layout goes as image": "Firmware JSON at most (bytes), above it the layout goes as image",
+    "Firmware JSON at most (elements)": "Firmware JSON at most (elements)",
+    "Estimated render time on the AP at most (s)": "Estimated render time on the AP at most (s)",
+    "Re-trigger transfers stuck at the drawing AP (lost notification)": "Re-trigger transfers stuck at the drawing AP (lost notification)",
+    "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.": "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP."
 }

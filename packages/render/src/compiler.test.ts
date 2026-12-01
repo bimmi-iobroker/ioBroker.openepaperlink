@@ -96,6 +96,8 @@ describe('Layout compiler', () => {
             { triangle: [10, 100, 30, 100, 20, 80, 1] },
         ]);
         expect(result.renderEstimate).to.be.closeTo(0.3 + 0.6 + 5 * 0.002, 0.01);
+        expect(result.draw).to.deep.equal(parse(result.json));
+        expect(JSON.stringify(result.draw)).to.equal(result.json);
     });
 
     it('formats values from states with unit, decimals and threshold colour', () => {

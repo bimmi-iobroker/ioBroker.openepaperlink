@@ -1,0 +1,8 @@
+{
+    "typescriptBundle": true,
+    "typescriptPattern": "src/main.ts",
+    "typescriptCompileTarget": "node22",
+    "typescriptRaw": {
+        "packages": "external"
+    }
+}

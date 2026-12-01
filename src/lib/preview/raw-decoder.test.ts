@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 import type { TagType } from '../ap/types';
-import { crc32, encodePng } from './png';
+import { crc32, encodePng } from '../../../packages/render/src/node/png';
 import { decodePreview, rotateClockwise } from './raw-decoder';
 
 const BWR = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] } as TagType['colortable'];

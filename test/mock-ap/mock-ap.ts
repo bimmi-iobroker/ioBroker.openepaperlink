@@ -1,10 +1,12 @@
+import { createHash } from 'node:crypto';
 import * as dgram from 'node:dgram';
 import * as fs from 'node:fs';
 import * as http from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import * as path from 'node:path';
-import { gzipSync } from 'node:zlib';
-import type { TagRecord } from '../../src/lib/ap/types';
+import { deflateSync, gzipSync } from 'node:zlib';
+import * as jpeg from 'jpeg-js';
+import type { TagRecord, TagType } from '../../src/lib/ap/types';
 import { acceptUpgrade, type MiniWsConnection } from './ws-server';
 
 export const FIXTURES = path.join(__dirname, '..', 'fixtures');
@@ -14,6 +16,11 @@ export interface MockCall {
     path: string;
     form: Record<string, string>;
     time: number;
+}
+
+export interface QueueItem {
+    md5: string;
+    raw: Buffer;
 }
 
 export interface MockApOptions {
@@ -50,6 +57,9 @@ export class MockAp {
     public udpPort = 0;
     public runstate = 2;
     public reboots = 0;
+    public readonly queues = new Map<string, QueueItem[]>();
+    public lowMemoryNext = false;
+    public uploadCounter = 0;
     private server: http.Server | undefined;
     private udp: dgram.Socket | undefined;
     private readonly sockets = new Set<Socket>();
@@ -154,8 +164,10 @@ export class MockAp {
 
     private async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
         const url = new URL(req.url ?? '/', 'http://mock');
-        const body = await readBody(req);
-        const form = Object.fromEntries(new URLSearchParams(body));
+        const raw = await readBody(req);
+        const contentType = String(req.headers['content-type'] ?? '');
+        const multipart = contentType.startsWith('multipart/form-data') ? parseMultipart(raw, contentType) : undefined;
+        const form = multipart ? multipart.fields : Object.fromEntries(new URLSearchParams(raw.toString('utf8')));
         this.calls.push({ method: req.method ?? 'GET', path: url.pathname + url.search, form, time: Date.now() });
         if (this.hangPaths.has(url.pathname)) {
             return;
@@ -169,7 +181,7 @@ export class MockAp {
         if (req.method === 'GET') {
             this.handleGet(url, res);
         } else {
-            this.handlePost(url.pathname, form, res);
+            this.handlePost(url.pathname, form, res, multipart);
         }
     }
 
@@ -248,7 +260,12 @@ export class MockAp {
         reply(res, 404, 'Not found');
     }
 
-    private handlePost(p: string, form: Record<string, string>, res: http.ServerResponse): void {
+    private handlePost(
+        p: string,
+        form: Record<string, string>,
+        res: http.ServerResponse,
+        multipart?: ParsedMultipart,
+    ): void {
         if (p === '/save_cfg') {
             this.saveCfg(form, res);
             return;
@@ -273,6 +290,7 @@ export class MockAp {
                 }
             }
             if (tag && form.cmd === 'clear') {
+                this.queues.set(form.mac, []);
                 tag.pending = 0;
             }
             if (tag && form.cmd === 'refresh') {
@@ -280,6 +298,14 @@ export class MockAp {
                 tag.nextupdate = 0;
             }
             reply(res, 200, 'Ok, done');
+            if (tag && form.cmd === 'clear') {
+                this.emitTag(form.mac);
+                this.network?.mirrorPending(this, form.mac);
+            }
+            if (tag && form.cmd === 'refresh') {
+                this.emitTag(form.mac);
+                this.renderTag(form.mac);
+            }
             return;
         }
         if (p === '/reboot') {
@@ -301,11 +327,43 @@ export class MockAp {
             tag.contentMode = 19;
             tag.modecfgjson = JSON.stringify({ filename, interval: 0 });
             tag.nextupdate = 0;
-            tag.pending = (tag.pending ?? 0) + 1;
-            reply(res, 200, 'JSON uploaded');
+            reply(res, 200, 'Ok, saved');
             this.emitTag(form.mac);
             this.network?.afterUserConfig(this, form.mac);
-            this.network?.scheduleTransfer(this, form.mac);
+            this.renderTag(form.mac);
+            return;
+        }
+        if (p === '/imgupload') {
+            if (!multipart || multipart.fields.mac === undefined || !multipart.macBeforeFile || !multipart.file) {
+                reply(res, 400, 'no mac before the file');
+                return;
+            }
+            const mac = multipart.fields.mac;
+            const tag = this.tags.get(mac);
+            if (!tag) {
+                reply(res, 400, 'mac not found');
+                return;
+            }
+            this.uploadCounter++;
+            const filename = `/temp/${mac}_${100000 + this.uploadCounter}.jpg`;
+            this.files.set(filename, multipart.file);
+            tag.contentMode = multipart.fields.contentmode !== undefined ? Number(multipart.fields.contentmode) : 24;
+            tag.modecfgjson = JSON.stringify({
+                filename,
+                timetolive: '0',
+                dither: multipart.fields.dither ?? '1',
+                delete: '1',
+            });
+            for (const key of ['rotate', 'lut', 'invert'] as const) {
+                if (multipart.fields[key] !== undefined) {
+                    tag[key] = Number(multipart.fields[key]);
+                }
+            }
+            tag.nextupdate = 0;
+            reply(res, 200, 'Ok, saved');
+            this.emitTag(mac);
+            this.network?.afterUserConfig(this, mac);
+            this.renderTag(mac);
             return;
         }
         reply(res, 404, 'Not found');
@@ -340,6 +398,73 @@ export class MockAp {
         this.replyTwice(res, 'Ok, saved', 'Ok, saved');
         this.emitTag(mac);
         this.network?.afterUserConfig(this, mac);
+        this.renderTag(mac);
+    }
+
+    /**
+     * Firmware behaviour of the drawing AP after a change: render, compare with the hash of the tag, queue the image,
+     * notify the connecting AP once by UDP.
+     *
+     * @param mac - tag MAC
+     */
+    public renderTag(mac: string): void {
+        const tag = this.tags.get(mac);
+        if (!tag || tag.contentMode === 0 || tag.contentMode === 12) {
+            return;
+        }
+        this.log(`Updating ${mac}`);
+        const type = this.tagTypes.get(tag.hwType) as TagType | undefined;
+        let indices: Uint8Array | undefined;
+        let key: string;
+        if (tag.contentMode === 19) {
+            key = `json:${this.files.get(`/current/${mac}.json`)?.toString('utf8') ?? ''}`;
+            indices = this.network?.jsonRenderer?.(
+                this.files.get(`/current/${mac}.json`)?.toString('utf8') ?? '',
+                type,
+            );
+        } else if (tag.contentMode === 24 || tag.contentMode === 22 || tag.contentMode === 23) {
+            const config = JSON.parse(tag.modecfgjson || '{}') as { filename?: string; delete?: string };
+            const file = config.filename ? this.files.get(config.filename) : undefined;
+            if (!config.filename || !file) {
+                tag.nextupdate = 3216153600;
+                this.send({ errMsg: `Not found: ${config.filename ?? ''}` });
+                return;
+            }
+            try {
+                indices = type ? decodeJpegToPalette(file, type) : undefined;
+            } catch {
+                indices = undefined;
+            }
+            key = `img:${createHash('md5')
+                .update(indices ?? file)
+                .digest('hex')}`;
+            if (config.delete === '1') {
+                this.files.delete(config.filename);
+            }
+        } else {
+            key = `mode:${tag.contentMode}:${tag.modecfgjson}`;
+        }
+        if (this.lowMemoryNext && indices && type) {
+            this.lowMemoryNext = false;
+            this.send({ errMsg: 'low on memory. Fallback to 1bpp' });
+            const colors = Object.keys(type.colortable ?? {});
+            const red = colors.indexOf('red');
+            indices = indices.map(i => (i === red ? 0 : i));
+        }
+        const md5 = createHash('md5').update(key).digest('hex').toUpperCase().slice(0, 16);
+        if (tag.hash?.slice(0, 16).toUpperCase() === md5) {
+            this.log('new image is the same as current image. not updating tag.');
+            return;
+        }
+        const raw = type ? encodeRaw(type, indices, Number(tag.rotate ?? 0)) : Buffer.alloc(0);
+        const queue = this.queues.get(mac) ?? [];
+        queue.push({ md5, raw });
+        this.queues.set(mac, queue);
+        tag.pending = queue.length;
+        tag.nextupdate = 3216153600;
+        this.log(`new image: /current/${mac}_${Date.now() % 1000000}.pending`);
+        this.emitTag(mac);
+        this.network?.notify(this, mac, { md5, raw });
     }
 
     private replyTwice(res: http.ServerResponse, first: string, second: string): void {
@@ -380,6 +505,11 @@ export class MockNetwork {
     public xferDelayMs = 30;
     public autoTransfer = true;
     public readonly transfers: { mac: string; drawing: string; time: number }[] = [];
+    /** Number of UDP notifications to the connecting AP that get lost (-1: all). */
+    public dropNotifications = 0;
+    /** Number of "xfer complete" reports to the drawing AP that get lost. */
+    public dropTransferReports = 0;
+    public jsonRenderer: ((json: string, type: TagType | undefined) => Uint8Array | undefined) | undefined;
 
     public add(...aps: MockAp[]): void {
         for (const ap of aps) {
@@ -436,6 +566,59 @@ export class MockNetwork {
         return this.aps.find(ap => ap.tags.get(mac)?.isexternal === false);
     }
 
+    public drawingApOf(mac: string): MockAp | undefined {
+        return this.aps.find(ap => {
+            const mode = ap.tags.get(mac)?.contentMode;
+            return mode !== undefined && mode !== 0 && mode !== 12;
+        });
+    }
+
+    /**
+     * UDP notification from the drawing AP: the connecting AP fetches the image at once and queues it; afterwards the
+     * tag status of the drawing AP (with its pending count) is copied to the connecting AP.
+     *
+     * @param drawing - drawing AP
+     * @param mac - tag MAC
+     * @param item - queued image
+     */
+    public notify(drawing: MockAp, mac: string, item: QueueItem): void {
+        const link = this.linkApOf(mac);
+        if (link && link !== drawing) {
+            if (this.dropNotifications !== 0) {
+                if (this.dropNotifications > 0) {
+                    this.dropNotifications--;
+                }
+                this.mirrorPending(drawing, mac);
+                return;
+            }
+            link.log(`prepareExternalDataAvail GET http://${drawing.fakeIp}/getdata?mac=${mac}&md5=${item.md5}`);
+            const queue = link.queues.get(mac) ?? [];
+            queue.push(item);
+            link.queues.set(mac, queue);
+            const record = link.tags.get(mac);
+            if (record) {
+                record.pending = queue.length;
+            }
+            this.mirrorPending(drawing, mac);
+        }
+        this.scheduleTransfer(drawing, mac);
+    }
+
+    /** Firmware rule: the drawing AP sends its tag status, the other APs take over its pending count. */
+    public mirrorPending(drawing: MockAp, mac: string): void {
+        const source = drawing.tags.get(mac);
+        if (!source || source.contentMode === 0 || source.contentMode === 12) {
+            return;
+        }
+        for (const ap of this.aps) {
+            const record = ap.tags.get(mac);
+            if (ap !== drawing && record) {
+                record.pending = source.pending;
+                ap.emitTag(mac);
+            }
+        }
+    }
+
     public scheduleTransfer(drawing: MockAp, mac: string): void {
         if (!this.autoTransfer) {
             return;
@@ -443,32 +626,28 @@ export class MockNetwork {
         setTimeout(() => this.completeTransfer(drawing, mac), this.xferDelayMs);
     }
 
+    /**
+     * Lets the tag check in at its connecting AP, which transfers the oldest queued image.
+     *
+     * @param drawing - drawing AP (unused, kept for older tests)
+     * @param mac - tag MAC
+     */
     public completeTransfer(drawing: MockAp, mac: string): void {
-        const tag = drawing.tags.get(mac);
-        if (!tag) {
-            return;
-        }
-        const time = now();
-        tag.pending = 0;
-        tag.updatecount = (tag.updatecount ?? 0) + 1;
-        tag.updatelast = time;
-        tag.hash = `${time.toString(16).padStart(16, '0')}${'0'.repeat(16)}`;
-        this.transfers.push({ mac, drawing: drawing.name, time: Date.now() });
         const link = this.linkApOf(mac) ?? drawing;
-        link.log(`${mac} reports xfer complete`);
-        for (const ap of this.aps) {
-            const record = ap.tags.get(mac);
-            if (record && ap !== drawing) {
-                record.updatecount = tag.updatecount;
-                record.updatelast = time;
-            }
-            ap.emitTag(mac);
-        }
+        this.checkIn(mac, link);
     }
 
-    /** Simulates a check-in of a tag at the given AP. */
-    public checkIn(mac: string, link: MockAp, wakeupReason = 0): void {
-        const time = now();
+    /**
+     * Simulates a check-in of a tag at the given AP; a queued image is transferred (oldest first, like the firmware),
+     * the drawing AP drops its oldest entry on "xfer complete". A wakeup reason from 0xE0 resets the hash.
+     *
+     * @param mac - tag MAC
+     * @param link - connecting AP
+     * @param wakeupReason - wakeup reason reported by the tag
+     * @param at - time of the check-in in unix seconds (default now)
+     */
+    public checkIn(mac: string, link: MockAp, wakeupReason = 0, at = now()): void {
+        const time = at;
         for (const ap of this.aps) {
             const record = ap.tags.get(mac);
             if (!record) {
@@ -479,6 +658,69 @@ export class MockNetwork {
             record.wakeupReason = wakeupReason;
             record.isexternal = ap !== link;
             record.apip = ap === link ? '0.0.0.0' : link.fakeIp;
+        }
+        const linkQueue = link.queues.get(mac) ?? [];
+        const item = linkQueue.shift();
+        if (item) {
+            this.transfer(mac, link, item);
+        } else {
+            for (const ap of this.aps) {
+                ap.emitTag(mac);
+            }
+        }
+        if (wakeupReason >= 0xe0) {
+            for (const ap of this.aps) {
+                const record = ap.tags.get(mac);
+                if (record && (record.pending ?? 0) === 0) {
+                    record.hash = '0'.repeat(32);
+                    record.nextupdate = 0;
+                }
+            }
+            this.drawingApOf(mac)?.renderTag(mac);
+        }
+    }
+
+    private transfer(mac: string, link: MockAp, item: QueueItem): void {
+        const time = now();
+        const drawing = this.drawingApOf(mac) ?? link;
+        link.previews.set(mac, item.raw);
+        const linkRecord = link.tags.get(mac);
+        if (linkRecord) {
+            linkRecord.pending = link.queues.get(mac)?.length ?? 0;
+        }
+        this.transfers.push({ mac, drawing: drawing.name, time: Date.now() });
+        link.log(`${mac} reports xfer complete`);
+        const reportLost = drawing !== link && this.dropTransferReports > 0;
+        if (reportLost) {
+            this.dropTransferReports--;
+        }
+        if (drawing !== link && !reportLost) {
+            drawing.log(`${mac} reports xfer complete`);
+            const dequeued = drawing.queues.get(mac)?.shift();
+            if (dequeued) {
+                drawing.previews.set(mac, dequeued.raw);
+            }
+            const record = drawing.tags.get(mac);
+            if (record) {
+                record.pending = drawing.queues.get(mac)?.length ?? 0;
+                record.hash = `${(dequeued ?? item).md5}${'0'.repeat(16)}`;
+            }
+        }
+        for (const ap of this.aps) {
+            const record = ap.tags.get(mac);
+            if (!record) {
+                continue;
+            }
+            record.updatecount = (record.updatecount ?? 0) + 1;
+            record.updatelast = time;
+            if (ap === link) {
+                record.hash = `${item.md5}${'0'.repeat(16)}`;
+            }
+        }
+        if (!reportLost) {
+            this.mirrorPending(drawing, mac);
+        }
+        for (const ap of this.aps) {
             ap.emitTag(mac);
         }
     }
@@ -522,12 +764,130 @@ function now(): number {
     return Math.floor(Date.now() / 1000);
 }
 
-function readBody(req: http.IncomingMessage): Promise<string> {
+function readBody(req: http.IncomingMessage): Promise<Buffer> {
     return new Promise(resolve => {
         const chunks: Buffer[] = [];
         req.on('data', (chunk: Buffer) => chunks.push(chunk));
-        req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+        req.on('end', () => resolve(Buffer.concat(chunks)));
     });
+}
+
+interface ParsedMultipart {
+    fields: Record<string, string>;
+    file?: Buffer;
+    macBeforeFile: boolean;
+}
+
+function parseMultipart(body: Buffer, contentType: string): ParsedMultipart {
+    const boundary = /boundary=([^;]+)/.exec(contentType)?.[1] ?? '';
+    const result: ParsedMultipart = { fields: {}, macBeforeFile: false };
+    const marker = Buffer.from(`--${boundary}`);
+    let pos = body.indexOf(marker);
+    while (pos >= 0) {
+        const start = pos + marker.length;
+        if (body.subarray(start, start + 2).toString() === '--') {
+            break;
+        }
+        const headerEnd = body.indexOf('\r\n\r\n', start);
+        const next = body.indexOf(marker, headerEnd);
+        if (headerEnd < 0 || next < 0) {
+            break;
+        }
+        const headers = body.subarray(start, headerEnd).toString('utf8');
+        const content = body.subarray(headerEnd + 4, next - 2);
+        const name = /name="([^"]*)"/.exec(headers)?.[1] ?? '';
+        if (/filename="/.test(headers)) {
+            result.file = Buffer.from(content);
+        } else {
+            result.fields[name] = content.toString('utf8');
+            if (name === 'mac' && !result.file) {
+                result.macBeforeFile = true;
+            }
+        }
+        pos = next;
+    }
+    return result;
+}
+
+/**
+ * Decodes a JPEG and maps every pixel to the nearest colour of the tag palette (as the AP does with `dither=0`).
+ *
+ * @param data - JPEG file
+ * @param type - tag type
+ */
+export function decodeJpegToPalette(data: Buffer, type: TagType): Uint8Array | undefined {
+    const image = jpeg.decode(data, { useTArray: true });
+    if (image.width !== type.width || image.height !== type.height) {
+        return undefined;
+    }
+    const palette = Object.values(type.colortable ?? { white: [255, 255, 255], black: [0, 0, 0] });
+    const out = new Uint8Array(image.width * image.height);
+    for (let i = 0; i < out.length; i++) {
+        let best = 0;
+        let bestDistance = Infinity;
+        palette.forEach((color, index) => {
+            const dr = image.data[i * 4] - color[0];
+            const dg = image.data[i * 4 + 1] - color[1];
+            const db = image.data[i * 4 + 2] - color[2];
+            const distance = dr * dr + dg * dg + db * db;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = index;
+            }
+        });
+        out[i] = best;
+    }
+    return out;
+}
+
+/**
+ * Encodes upright palette indices as AP preview (`.raw`): rotated into the buffer orientation, zlib with header and
+ * one plane per colour bit, like the decoder of the adapter expects. Without indices a white image is written.
+ *
+ * @param type - tag type
+ * @param upright - palette indices in the logical orientation (or undefined)
+ * @param rotate - tag rotation
+ */
+export function encodeRaw(type: TagType, upright: Uint8Array | undefined, rotate: number): Buffer {
+    const width = type.width;
+    const height = type.height;
+    const source = upright ?? new Uint8Array(width * height);
+    const turns = (Number(type.rotatebuffer ?? 0) + rotate) % 4;
+    let current = { width, height, data: source };
+    for (let t = 0; t < (4 - turns) % 4; t++) {
+        const out = new Uint8Array(current.data.length);
+        for (let y = 0; y < current.height; y++) {
+            for (let x = 0; x < current.width; x++) {
+                out[x * current.height + (current.height - 1 - y)] = current.data[y * current.width + x];
+            }
+        }
+        current = { width: current.height, height: current.width, data: out };
+    }
+    const pixels = current.width * current.height;
+    const planeBytes = Math.ceil(pixels / 8);
+    const planes = Buffer.alloc(planeBytes * 2);
+    for (let i = 0; i < pixels; i++) {
+        const index = current.data[i];
+        const mask = 0x80 >> (i & 7);
+        if (index === 1 || index === 3) {
+            planes[i >> 3] |= mask;
+        }
+        if (index === 2 || index === 3) {
+            planes[planeBytes + (i >> 3)] |= mask;
+        }
+    }
+    const header = Buffer.from([
+        6,
+        current.width & 0xff,
+        current.width >> 8,
+        current.height & 0xff,
+        current.height >> 8,
+        2,
+    ]);
+    const inflated = Buffer.concat([header, planes]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32LE(inflated.length);
+    return Buffer.concat([length, deflateSync(inflated)]);
 }
 
 function reply(res: http.ServerResponse, status: number, text: string): void {

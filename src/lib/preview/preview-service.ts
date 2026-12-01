@@ -1,8 +1,8 @@
 import type { ApClient } from '../ap/ap-client';
 import type { TagType } from '../ap/types';
 import type { TagRegistry } from '../tags/tag-registry';
-import { encodePng } from './png';
-import { decodePreview } from './raw-decoder';
+import { encodePng } from '../../../packages/render/src/node/png';
+import { decodePreview, type DecodedImage } from './raw-decoder';
 
 export interface PreviewHost {
     namespace: string;
@@ -13,6 +13,7 @@ export interface PreviewHost {
     writeFileAsync(adapter: string, path: string, data: Buffer | string): Promise<void>;
     tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined>;
     setTimeout(callback: () => void, ms: number): ioBroker.Timeout | undefined;
+    onPreviewDecoded?(mac: string, result: { image?: DecodedImage; error?: string }): Promise<void>;
 }
 
 /**
@@ -51,6 +52,7 @@ export class PreviewService {
         const type = await this.host.tagType(merged.measurement.hwType, merged.drawingAp ?? merged.linkAp);
         if (!type) {
             this.host.log.debug(`Tag ${mac}: no tag type, preview not decoded`);
+            await this.host.onPreviewDecoded?.(mac, { error: 'no tag type' });
             return undefined;
         }
         for (const apKey of order) {
@@ -75,12 +77,15 @@ export class PreviewService {
                 await this.host.writeFileAsync(`${this.host.namespace}.previews`, file, encodePng(image));
                 const url = `/files/${this.host.namespace}.previews/${file}`;
                 await this.host.setState(`tags.${mac}.preview.apUrl`, url, true);
+                await this.host.onPreviewDecoded?.(mac, { image });
                 return url;
             } catch (error) {
                 this.host.log.debug(`Tag ${mac}: preview from AP ${apKey} not decoded: ${(error as Error).message}`);
+                await this.host.onPreviewDecoded?.(mac, { error: (error as Error).message });
                 return undefined;
             }
         }
+        await this.host.onPreviewDecoded?.(mac, { error: 'no AP preview readable' });
         return undefined;
     }
 }

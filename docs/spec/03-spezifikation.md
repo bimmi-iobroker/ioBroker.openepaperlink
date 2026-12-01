@@ -101,7 +101,10 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
   anderes als 19 bzw. 24, übernimmt der Adapter das: `content.source = ap`, keine weiteren Sendungen, Hinweis im Log und im
   Reiter. Zurück zu "Layout" nur durch den Nutzer. Ausgewertet wird nur die Inhaltsart am zeichnenden AP (12 an einem anderen
   AP ist kein Konflikt); während eigener Schreib- und Sendevorgänge ruht die Regel bis zum Rücklesen, danach wird der Stand
-  geprüft (D10). Vorgabe `content.source = ap`.
+  geprüft (D10). Vorgabe `content.source = ap`. **Ausnahme (Etappe 3, freigegeben 01.12.2026):** Das Neu-Auslösen einer am
+  zeichnenden AP hängenden Übertragung (3.9) schickt `clear` und `refresh` auch an Etiketten mit `content.source = ap`, außer
+  bei den Bild-Inhaltsarten 7, 22, 23 und 24; je Instanz abschaltbar (`retriggerStuckPending`, Vorgabe an). Grund: Eine
+  verlorene Benachrichtigung lässt sonst auch AP-eigene Anzeigen im Haus hängen (zum Beispiel das Datum).
 - **Erstsuche:** ohne bekannte Adresse sendet der Adapter selbst eine AP-Listenanfrage per UDP (Gruppe `239.10.0.1:16033`
   und Broadcast) und sammelt die Antworten (01, 1.7; belegt am 30.11.2026 gegen zwei APs mit `discovery` 1); dafür bindet er Port 16033, ist der belegt, einen freien Port (dann
   antworten nur APs mit `discovery` 0). Mit einem bekannten AP zusätzlich über `apitem`. Manuelle Eingabe bleibt möglich.
@@ -264,19 +267,25 @@ leer, daher nur mit Absicherung).
 ## 3.5 Bildweg
 
 - **Renderer:** eigener Rasterer in TypeScript, palettenindiziertes Raster, **ohne Kantenglättung**; Glyphen aus TrueType
-  über `opentype.js` (MIT); Formen mit eigenem Scanline-Füller. Textsatz bildet das gemessene AP-Verhalten nach
-  (Oberkante `hhea.ascent`, Leerzeichen Größe/4, ganzzahliger Vorschub, kein Kerning), damit JSON-Vorschau und Bild fast
-  gleich sind (Probe: Rest 2,4 % Kantenpixel). Kein Code aus der Firmware (Lizenz), nur Nachbau nach Messung.
+  über `opentype.js` (MIT, nur Umrisse; Metriken mit dem eigenen AP-gleichen Leser); Formen mit eigenem Scanline-Füller.
+  Textsatz bildet das gemessene AP-Verhalten nach (Oberkante `hhea.ascent`, Leerzeichen Größe/4, ganzzahliger Vorschub, kein
+  Kerning), damit JSON-Vorschau und Bild gleich sind (Probe E0 mit Pillow: Rest 2,4 % Kantenpixel; Etappe 3 an drei
+  AP-Vorschauen aus Etappe 0 und 1: 0 abweichende Pixel). Festgelegt nach Messung: Abtastung an der Pixelecke, Grundlinie
+  ungerundet, Umrisspunkte nach dem Skalieren abgeschnitten, quadratische Kurven in 9 Strecken, jede Glyphe auf ihre
+  gerundete Box beschnitten. Zur Laufzeit rendert der Adapter mit der Schriftdatei vom zeichnenden AP. Kein Code aus der
+  Firmware (Lizenz), nur Nachbau nach Messung.
 - **Derselbe Renderer läuft im Editor** (Browser, Canvas `ImageData`) und im Adapter (Node): Vorschau = Ergebnis.
-- **Kodierung:** JPEG Baseline, Qualität 100, ohne Farb-Unterabtastung (4:4:4). Standard ist `jpeg-js` (BSD-3-Clause,
-  reines JS); Etappe 3 prüft, ob es 4:4:4 schreibt, sonst ein eigener kleiner Baseline-Kodierer. `sharp` (Apache 2.0,
-  vorgebaute Binaries für linux-x64 und arm64, Node >= 20.9) nur als `optionalDependency` für Geschwindigkeit.
-  Vorschau-PNG mit `pngjs` (MIT).
+- **Kodierung:** JPEG Baseline, Qualität 100, ohne Farb-Unterabtastung (4:4:4) mit `jpeg-js` (BSD-3-Clause, reines JS;
+  geprüft in Etappe 3: Abtastfaktor `0x11` für Y, U und V, Rundlauf exakt). `sharp` entfällt (Etappe 3, freigegeben
+  01.12.2026): keine nativen Binärpakete, die Kodierzeit von `jpeg-js` reicht (gemessen rund 19 ms für 296x128). Vorschau-PNG
+  mit dem eigenen kleinen Kodierer des Adapters (zlib aus Node), ohne `pngjs`.
 - **Regeln, belegt in der Probe:** native Auflösung laut Tagtype, nicht vorgedreht, nur Palettenfarben, `dither=0`,
   `showtimestamp` 0, `mac` vor der Datei im Formular. Fotos (Element `image`) werden auf die Palette gebracht: Schwellwert
   für Grafik, optional Fehlerverteilung nur innerhalb der Bildfläche; Text und Linien werden nie gerastert.
 - **Selbsttest:** Nach jeder Bildsendung holt der Adapter die AP-Vorschau, dekodiert sie (zlib, Rohformat, 3/4 bpp, `invert`;
   kein G5, dort `pixelMatch = null` mit Hinweis) und vergleicht pixelweise mit dem eigenen Raster (`preview.pixelMatch`).
+  Stand vor der Sendung am zeichnenden AP schon ein Eintrag an, wird nicht gewertet (`null`): Der AP benennt bei "xfer
+  complete" den ältesten Eintrag zur Vorschau um (3.9).
   Abweichung = Warnung im Log; zusätzlich wird die WS-Meldung "low on memory" ausgewertet (Rückfall des AP auf 8 oder 1 bpp,
   01, 1.6).
 - **Neu senden beim Bildweg:** Weil der AP hochgeladene Bilder nach der Aufbereitung löscht, erkennt der Adapter einen
@@ -397,9 +406,35 @@ Check-in auf `maxsleep` gedeckelt (`AP/src/newproto.cpp:165-166`). Daraus folgt:
 **Mindestabstand (E8):** Vorgabe = `maxsleep` des zeichnenden AP (also 10 min). Kürzer bringt nichts, weil das Etikett
 höchstens einmal je Check-in abholt, und kann schaden: Der AP verwirft ältere wartende Bilder nicht (Bedingung mit
 Operator-Vorrang-Fehler, `AP/src/newproto.cpp:1005`, Folgerung), zusätzliche Sendungen können also zusätzliche Übertragungen
-kosten. Deshalb gilt außerdem eine **Sendesperre**: Solange für ein Etikett `pending` größer 0 ist, sendet der Adapter
-nicht, sondern merkt sich nur das neueste Ergebnis und sendet es nach "xfer complete", wenn es sich vom angezeigten
-unterscheidet.
+kosten. Deshalb gilt außerdem eine **Sendesperre**: Solange für ein Etikett `pending` am zeichnenden AP größer 0 ist oder
+eine Abholung läuft (siehe unten), sendet der Adapter nicht, sondern merkt sich nur das neueste Ergebnis und sendet es nach
+"xfer complete", wenn es sich vom angezeigten unterscheidet.
+
+**Hängende Übertragung (Etappe 3, Entscheidung 1 vom 01.12.2026).** Befund im Quelltext: Für ein Etikett, das über einen
+anderen AP funkt, legt der zeichnende AP jede Aufbereitung in seine Warteschlange (`pending` = deren Länge,
+`AP/src/newproto.cpp:1017`) und benachrichtigt den verbindenden AP genau einmal per UDP (`:241-256`). Ein "xfer complete"
+entfernt dort den **ältesten** Eintrag (`dequeueItem` ohne Version, `:898-927`, `:458`). Geht eine Benachrichtigung verloren,
+bleibt ein Rest, der mit jedem weiteren Verlust wächst; die Sendesperre hielte dann jede Sendung zurück. Das `pending` des
+verbindenden AP ist eine Kopie aus der Statusmeldung des zeichnenden AP (`AP/src/web.cpp:179-201`, `newproto.cpp:808`) und
+taugt nicht als Signal. Regel des Adapters:
+- Signal "angekommen": Nach `new image: /current/<MAC>_...` am zeichnenden AP meldet der verbindende AP
+  `prepareExternalDataAvail GET .../getdata?mac=<MAC>` (gemessen 0,15 bis 0,2 s später). Bis "xfer complete" gilt die Abholung
+  als laufend.
+- **Hängend** ist ein Etikett, wenn am zeichnenden AP `pending` größer 0 ist, seit der letzten Aufbereitung (ersatzweise der
+  ersten Beobachtung) weder Abholung noch "xfer complete" kam und danach ein Check-in (`lastseen`, an beiden APs gleich; nicht
+  das veraltete `nextcheckin` des zeichnenden AP) plus **60 s Toleranz** verstrich. Nach einer WebSocket-Neuverbindung beginnt
+  die Beobachtung neu.
+- **Neu-Auslösen** an den zeichnenden AP: `tag_cmd clear` (leert die Warteschlange, wirkt nur lokal, `AP/src/web.cpp:414-420`),
+  danach das zurückgehaltene neueste Ergebnis, beim eigenen Bild das letzte JPEG, sonst `tag_cmd refresh` (Hash 0 erzwingt eine
+  neue Benachrichtigung, `newproto.cpp:650-658`). Meldet der AP danach "new image is the same", folgt bei JSON ein `refresh`.
+  Scheitert `clear`, folgt nichts (POST nicht wiederholen, 3.2).
+- **Obergrenze:** höchstens ein Neu-Auslösen je Check-in, höchstens 3 je Etikett und Tag, danach `content.state` `error` mit
+  Grund; die Sperre bleibt bis zum nächsten Tag.
+- **Ausnahmen:** ein AP allein, Tiefschlaf, offline, AP nicht in RUN, Ruhezeit `sleeptime1/2` des AP, weniger als 31 000 Bytes
+  frei, Bild-Inhaltsarten bei `content.source = ap` (3.2), Option `retriggerStuckPending` aus.
+- Geht statt der Benachrichtigung die Rückmeldung "xfer complete" verloren, sieht das gleich aus; das Neu-Auslösen kostet dann
+  eine überflüssige Übertragung desselben Inhalts.
+- Das Neu-Auslösen zählt nicht gegen die Tagesgrenze; jede Anfrage steht im Log (`Command attempt`, `Upload attempt`).
 
 **Anzeige der Wartezeit:** Bei "wartet" und nach "Probe senden" zeigen Reiter und `content.expectedAt` die erwartete
 Anzeigezeit aus `nextcheckin` des Etiketts ("erscheint gegen 14:32"), damit eine lange Wartezeit nicht wie ein Hänger
@@ -495,7 +530,9 @@ ioBroker.openepaperlink/
   src/                  Adapter (TypeScript): main.ts, lib/ap/, lib/tags/, lib/layout/, lib/render/, lib/trigger/
   src-admin/            Admin-Reiter (Vite, React 19, MUI 9, @iobroker/gui-components), Build nach admin/tab.html
   src-blockly/          Blockly-Quelle, Build nach admin/blockly.js (gebaut im Repo)
-  packages/render/      gemeinsamer Renderer und Layout-Compiler (Node und Browser)
+  packages/render/      gemeinsamer Renderer und Layout-Compiler (Node und Browser; Kern ohne Node-Bausteine,
+                        Node-Teile unter src/node/); wird nicht eigens veröffentlicht, sondern in build/main.js
+                        gebündelt (.buildconfig.json: esbuild-Bündel, npm-Pakete extern)
   admin/                jsonConfig.json, i18n/<lang>.json (mindestens en, de), Icons
   fonts/                mitgelieferte freie Schriften mit LICENSE-Dateien
   lib/library/          mitgelieferte Vorlagen

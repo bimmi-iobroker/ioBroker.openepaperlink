@@ -50,9 +50,11 @@ export interface CompileResult {
     level: Level;
     reports: ElementReport[];
     reasons: string[];
+    draw: FirmwareElement[];
 }
 
-type FirmwareElement = Record<string, (number | string)[]>;
+/** One firmware JSON element, e.g. `{ box: [x, y, w, h, fill] }`; the JSON template is the list of them. */
+export type FirmwareElement = Record<string, (number | string)[]>;
 
 const TTF_SECONDS = 0.6;
 const VLW_SECONDS = 0.1;
@@ -208,6 +210,7 @@ export function compileLayout(layout: Layout, context: CompileContext): CompileR
         level: reasons.length > 0 ? 'red' : level,
         reports,
         reasons,
+        draw: out,
     };
 }
 

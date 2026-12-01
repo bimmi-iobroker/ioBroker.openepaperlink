@@ -104,6 +104,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public runstate: number | undefined;
     public isOnline = false;
     public lastApConfig: ApConfig | undefined;
+    public lastSys: SysStatus | undefined;
     public lastApConfigAt: number | undefined;
     private readonly options: ApClientOptions;
     private socket: WebSocket | undefined;
@@ -445,6 +446,33 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         return response.body.toString('utf8');
     }
 
+    /**
+     * Uploads a JPEG image (`/imgupload`, multipart with `mac` before the file, `dither=0`). Rotation, LUT, inversion
+     * and alias are not sent, so the tag settings stay as they are; the AP switches the tag to content mode 24.
+     *
+     * @param mac - tag MAC
+     * @param jpeg - baseline JPEG in the native size of the tag
+     */
+    public async imgUpload(mac: string, jpeg: Uint8Array): Promise<string> {
+        this.assertWritable();
+        if (this.options.guard && !this.options.guard.allowTag(mac)) {
+            throw new WriteBlockedError(`upload to tag ${mac} blocked by OEPL_WRITE_ALLOWLIST`);
+        }
+        const response = await this.queue.enqueue({
+            method: 'POST',
+            path: '/imgupload',
+            multipart: {
+                fields: [
+                    ['mac', mac],
+                    ['dither', '0'],
+                ],
+                file: { field: 'file', filename: `${mac}.jpg`, contentType: 'image/jpeg', data: jpeg },
+            },
+            upload: true,
+        });
+        return response.body.toString('utf8');
+    }
+
     /** Re-reads the AP settings and reports errors as warning. */
     public async refreshApConfig(): Promise<void> {
         try {
@@ -592,6 +620,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             if (typeof message.sys.runstate === 'number') {
                 this.runstate = message.sys.runstate;
             }
+            this.lastSys = { ...this.lastSys, ...message.sys };
             this.emit('sys', message.sys);
         }
         if (Array.isArray(message.tags)) {

@@ -1,0 +1,510 @@
+import { expect } from 'chai';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import type { Layout } from '../../../packages/render/src/index';
+import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
+import { ApClient } from '../ap/ap-client';
+import type { TagType } from '../ap/types';
+import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
+import { PreviewService } from '../preview/preview-service';
+import { TagRegistry, type MergedTag } from '../tags/tag-registry';
+import { ContentService } from './content-service';
+
+const TAG = '0000AA000000000E';
+const FAST = { timeoutMs: 500, backoffMs: [10, 20, 40], uploadGapMs: 10 };
+
+const SHAPES: Layout = {
+    schema: 1,
+    size: 'tag',
+    elements: [
+        { type: 'box', x: 0, y: 0, w: 384, h: 30, fill: 'black' },
+        { type: 'circle', x: 60, y: 100, r: 30, fill: 'red' },
+        { type: 'line', x1: 120, y1: 50, x2: 370, y2: 160, color: 'black', width: 2 },
+        { type: 'box', x: 200, y: 60, w: 80, h: 50, fill: 'white', border: 'red', borderWidth: 3, radius: 8 },
+    ],
+};
+
+function variant(n: number): Layout {
+    return {
+        ...SHAPES,
+        elements: [...SHAPES.elements, { type: 'box', x: 300 + n * 5, y: 130, w: 4, h: 4, fill: 'black' }],
+    };
+}
+
+function waitFor(check: () => boolean, timeoutMs = 4000): Promise<void> {
+    const start = Date.now();
+    return new Promise((resolve, reject) => {
+        const tick = (): void => {
+            if (check()) {
+                resolve();
+            } else if (Date.now() - start > timeoutMs) {
+                reject(new Error('timeout waiting for condition'));
+            } else {
+                setTimeout(tick, 10);
+            }
+        };
+        tick();
+    });
+}
+
+const delay = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+class Harness {
+    public readonly namespace = 'openepaperlink.0';
+    public readonly states = new Map<string, ioBroker.StateValue>();
+    public readonly files = new Map<string, Buffer | string>();
+    public readonly logs: string[] = [];
+    public readonly clients = new Map<string, ApClient>();
+    public readonly registry = new TagRegistry(['ap1', 'ap2']);
+    public readonly config = {
+        maxSendsPerDay: 48,
+        offlineGraceMin: 10,
+        maxJsonBytes: 16384,
+        maxJsonElements: 600,
+        maxRenderSeconds: 15,
+        retriggerStuckPending: true,
+    } as unknown as ioBroker.AdapterConfig;
+    public offset = 0;
+    public readonly content: ContentService;
+    public readonly previews: PreviewService;
+    public readonly log = {
+        silly: (m: string) => this.logs.push(m),
+        debug: (m: string) => this.logs.push(m),
+        info: (m: string) => this.logs.push(m),
+        warn: (m: string) => this.logs.push(`WARN ${m}`),
+        error: (m: string) => this.logs.push(`ERROR ${m}`),
+        level: 'debug',
+    } as unknown as ioBroker.Logger;
+
+    public constructor(
+        public readonly ap1: MockAp,
+        public readonly ap2: MockAp,
+        guard?: WriteGuard,
+    ) {
+        this.content = new ContentService(this, { now: () => Date.now() + this.offset });
+        this.previews = new PreviewService(this);
+        for (const [key, ap] of [
+            ['ap1', ap1],
+            ['ap2', ap2],
+        ] as const) {
+            const client = new ApClient(key, ap.address, {
+                timing: FAST,
+                reconnectMinMs: 50,
+                guard,
+                onAttempt: attempt => this.content.onAttempt(key, attempt),
+            });
+            client.on('fullSync', tags => {
+                for (const tag of tags) {
+                    this.registry.update(key, tag);
+                }
+            });
+            client.on('tag', tag => void this.onTag(key, tag.mac, tag));
+            client.on('log', text => void this.onLog(key, text));
+            client.on('apError', text => void this.content.onApError(key, text));
+            this.clients.set(key, client);
+            this.states.set(`aps.${key}.info.fonts`, JSON.stringify([]));
+        }
+    }
+
+    public async start(): Promise<void> {
+        for (const client of this.clients.values()) {
+            client.start();
+        }
+        await waitFor(() => [...this.clients.values()].every(c => c.isOnline) && !!this.registry.get(TAG)?.linkAp);
+    }
+
+    public stop(): void {
+        for (const client of this.clients.values()) {
+            client.stop();
+        }
+    }
+
+    private async onTag(key: string, _mac: string, tag: Parameters<TagRegistry['update']>[1]): Promise<void> {
+        const merged = this.registry.update(key, tag);
+        await this.content.onTagUpdate(merged, key, tag);
+    }
+
+    private async onLog(key: string, text: string): Promise<void> {
+        await this.content.onApLog(key, text);
+        const match = /^([0-9A-F]{16}) reports xfer complete/.exec(text);
+        if (match && this.registry.get(match[1])?.linkAp === key) {
+            await this.previews.onTransferComplete(match[1]);
+        }
+    }
+
+    public setState(id: string, value: ioBroker.StateValue): void {
+        this.states.set(id, value);
+    }
+
+    public getStateAsync(id: string): Promise<ioBroker.State | null> {
+        return Promise.resolve(
+            this.states.has(id) ? ({ val: this.states.get(id), ts: Date.now() } as ioBroker.State) : null,
+        );
+    }
+
+    public getForeignStateAsync(id: string): Promise<ioBroker.State | null> {
+        return this.getStateAsync(id);
+    }
+
+    public readFileAsync(_adapter: string, file: string): Promise<{ file: string | Buffer }> {
+        const data = this.files.get(file);
+        return data ? Promise.resolve({ file: data }) : Promise.reject(new Error('not found'));
+    }
+
+    public writeFileAsync(_adapter: string, file: string, data: Buffer | string): Promise<void> {
+        this.files.set(file, data);
+        return Promise.resolve();
+    }
+
+    public tagType(hwType: number): Promise<TagType | undefined> {
+        const file = path.join(FIXTURES, 'tagtypes', `${hwType.toString(16).toUpperCase().padStart(2, '0')}.json`);
+        return Promise.resolve(
+            fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as TagType) : undefined,
+        );
+    }
+
+    public writeTarget(merged: MergedTag): string | undefined {
+        return merged.drawingAp ?? merged.linkAp;
+    }
+
+    public async onPreviewDecoded(
+        mac: string,
+        result: { image?: { width: number; height: number; rgb: Uint8Array }; error?: string },
+    ): Promise<void> {
+        await this.content.onPreview(mac, result);
+    }
+
+    public setTimeout(callback: () => void, ms: number): ioBroker.Timeout | undefined {
+        return setTimeout(callback, ms) as unknown as ioBroker.Timeout;
+    }
+
+    public state(id: string): ioBroker.StateValue | undefined {
+        return this.states.get(`tags.${TAG}.${id}`);
+    }
+
+    /** Check-in one second after the test clock, so it counts as later than anything before. */
+    public checkIn(network: MockNetwork, wakeupReason = 0): void {
+        this.offset += 1000;
+        network.checkIn(TAG, this.ap2, wakeupReason, Math.floor((Date.now() + this.offset) / 1000));
+    }
+
+    public count(text: string): number {
+        return this.logs.filter(line => line.includes(text)).length;
+    }
+
+    /** Check-in at the connecting AP, then the clock moves past the tolerance and the minute tick runs. */
+    public async checkInAndWait(network: MockNetwork, extraMs = 61_000): Promise<void> {
+        this.checkIn(network);
+        await delay(80);
+        this.offset += extraMs;
+        await this.content.tick();
+        await delay(120);
+    }
+}
+
+describe('ContentService against mock APs (image way, stuck pending, re-send)', function () {
+    this.timeout(15_000);
+    let ap1: MockAp;
+    let ap2: MockAp;
+    let network: MockNetwork;
+    let h: Harness;
+
+    beforeEach(async () => {
+        ({ ap1, ap2, network } = await startMockPair(20));
+        h = new Harness(ap1, ap2);
+        await h.start();
+    });
+
+    afterEach(async function () {
+        if (process.env.DEBUG_HARNESS && this.currentTest?.state === 'failed') {
+            console.log(h.logs.join('\n'));
+            console.log('ap1', JSON.stringify(ap1.calls.map(c => [c.path, c.form.cmd ?? ''])));
+        }
+        h.stop();
+        await ap1.stop();
+        await ap2.stop();
+    });
+
+    describe('image way and self test', () => {
+        it('sends an image with "mac" before the file and dither 0, and the AP preview matches', async () => {
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+            const answer = await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            expect(answer.ok, answer.error).to.equal(true);
+            expect(answer.path).to.equal('image');
+            expect(ap1.callsTo('/imgupload')).to.have.length(1);
+            expect(ap1.callsTo('/imgupload')[0].form).to.include({ mac: TAG, dither: '0' });
+            expect(ap1.callsTo('/imgupload')[0].form).to.not.have.any.keys('rotate', 'lut', 'invert', 'alias');
+            expect(ap1.tags.get(TAG)?.contentMode).to.equal(24);
+            await waitFor(() => h.state('preview.pixelMatch') === true);
+            expect(h.state('content.path')).to.equal('image');
+            expect(h.state('preview.url')).to.equal(`/files/openepaperlink.0.previews/${TAG}.png`);
+            expect(h.files.has(`${TAG}.png`)).to.equal(true);
+        });
+
+        it('goes the image way by itself when a limit is exceeded', async () => {
+            (h.config as unknown as Record<string, number>).maxJsonElements = 3;
+            const answer = await h.content.render(TAG, { layout: SHAPES });
+            expect(answer.path).to.equal('image');
+            expect(ap1.callsTo('/imgupload')).to.have.length(1);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(0);
+        });
+
+        it('keeps the JSON way when everything is green and leaves pixelMatch empty', async () => {
+            const answer = await h.content.render(TAG, { layout: SHAPES });
+            expect(answer.path).to.equal('json');
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            await waitFor(() => h.state('content.state') === 'shown');
+            expect(h.state('preview.pixelMatch')).to.equal(undefined);
+        });
+
+        it('reports false when the AP falls back to 1 bpp ("low on memory")', async () => {
+            ap1.lowMemoryNext = true;
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await waitFor(() => h.state('preview.pixelMatch') === false);
+            expect(h.count('low memory')).to.be.greaterThan(0);
+        });
+
+        it('does not evaluate the preview when older entries were waiting at the drawing AP', async () => {
+            network.autoTransfer = false;
+            network.dropNotifications = 1;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => (h.registry.get(TAG)?.entries.get('ap1')?.pending ?? 0) === 1);
+            (h.content as unknown as { blocked: () => boolean }).blocked = () => false;
+            network.autoTransfer = true;
+            await h.content.render(TAG, { layout: variant(2), forceImage: true });
+            await waitFor(() => h.count('pixel match not evaluated') === 1);
+            expect(h.state('preview.pixelMatch')).to.equal(null);
+        });
+    });
+
+    describe('re-send of images the AP deleted', () => {
+        beforeEach(() => {
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+        });
+
+        it('re-sends after "refresh" ("Not found" at the drawing AP)', async () => {
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await waitFor(() => h.state('preview.pixelMatch') === true);
+            h.states.delete(`tags.${TAG}.preview.pixelMatch`);
+            await h.clients.get('ap1')!.tagCmd(TAG, 'refresh');
+            await waitFor(() => ap1.callsTo('/imgupload').length === 2);
+            expect(h.count('re-sending the image')).to.equal(1);
+            await waitFor(() => h.state('preview.pixelMatch') === true);
+        });
+
+        it('re-sends once after a tag restart (hash reset), not twice', async () => {
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await waitFor(() => h.state('content.state') === 'shown');
+            network.checkIn(TAG, ap2, 0xe0);
+            await waitFor(() => ap1.callsTo('/imgupload').length === 2);
+            await delay(300);
+            expect(ap1.callsTo('/imgupload')).to.have.length(2);
+        });
+
+        it('stops after three re-sends a day with an error', async () => {
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await waitFor(() => h.state('content.state') === 'shown');
+            for (let i = 0; i < 4; i++) {
+                h.offset += 120_000;
+                h.checkIn(network);
+                await delay(60);
+                await h.clients.get('ap1')!.tagCmd(TAG, 'refresh');
+                await delay(250);
+            }
+            expect(ap1.callsTo('/imgupload')).to.have.length(4);
+            expect(h.state('content.state')).to.equal('error');
+            expect(String(h.state('content.lastError'))).to.include('re-sent 3 times');
+        });
+
+        it('does not re-send JSON contents', async () => {
+            await h.content.render(TAG, { layout: SHAPES });
+            await waitFor(() => h.state('content.state') === 'shown');
+            await h.clients.get('ap1')!.tagCmd(TAG, 'refresh');
+            await delay(300);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            expect(ap1.callsTo('/imgupload')).to.have.length(0);
+        });
+    });
+
+    describe('stuck pending at the drawing AP', () => {
+        it('does nothing in the normal flow, also with the pending copied to the connecting AP', async () => {
+            await h.content.render(TAG, { layout: SHAPES });
+            await waitFor(() => h.state('content.state') === 'shown');
+            await h.checkInAndWait(network);
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+        });
+
+        it('re-triggers an AP content (date) with clear and refresh after a check-in plus tolerance', async () => {
+            network.dropNotifications = 1;
+            await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
+            await waitFor(() => (h.registry.get(TAG)?.entries.get('ap1')?.pending ?? 0) === 1);
+            expect(ap2.tags.get(TAG)?.pending).to.equal(1);
+            h.checkIn(network);
+            await delay(80);
+            h.offset += 30_000;
+            await h.content.tick();
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+            h.offset += 31_000;
+            await h.content.tick();
+            await waitFor(() => ap1.callsTo('/tag_cmd').length === 2);
+            expect(ap1.callsTo('/tag_cmd').map(c => c.form.cmd)).to.deep.equal(['clear', 'refresh']);
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0 && ap2.tags.get(TAG)?.pending === 0);
+            expect(network.transfers.length).to.be.greaterThan(0);
+        });
+
+        it('does not re-trigger before a check-in', async () => {
+            network.dropNotifications = 1;
+            await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            h.offset += 3_600_000;
+            await h.content.tick();
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+        });
+
+        it('cleans up a remainder found at start', async () => {
+            network.dropNotifications = 1;
+            await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            h.stop();
+            const fresh = new Harness(ap1, ap2);
+            await fresh.start();
+            try {
+                fresh.checkIn(network);
+                await delay(80);
+                await fresh.checkInAndWait(network);
+                await waitFor(() => ap1.callsTo('/tag_cmd').length === 2);
+            } finally {
+                fresh.stop();
+            }
+        });
+
+        it('sends a held back newer result with clear and upload', async () => {
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+            network.dropNotifications = 1;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            const held = await h.content.render(TAG, { layout: variant(2) });
+            expect(held.queued).to.equal(true);
+            await h.checkInAndWait(network);
+            await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
+            expect(ap1.callsTo('/tag_cmd').map(c => c.form.cmd)).to.deep.equal(['clear']);
+            expect(ap1.files.get(`/current/${TAG}.json`)?.toString()).to.include('310');
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+        });
+
+        it('sends "refresh" when the AP keeps the old image after the re-trigger', async () => {
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.state('content.state') === 'shown');
+            network.dropNotifications = 1;
+            await h.content.render(TAG, { layout: variant(2) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            const held = await h.content.render(TAG, { layout: variant(1) });
+            expect(held.queued).to.equal(true);
+            await h.checkInAndWait(network);
+            await waitFor(() => ap1.callsTo('/tag_cmd').length === 2);
+            expect(ap1.callsTo('/tag_cmd').map(c => c.form.cmd)).to.deep.equal(['clear', 'refresh']);
+            expect(h.count('kept the old image')).to.equal(1);
+        });
+
+        it('re-sends the own image with clear and the JPEG', async () => {
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+            network.dropNotifications = 1;
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            await h.checkInAndWait(network);
+            await waitFor(() => ap1.callsTo('/imgupload').length === 2);
+            expect(ap1.callsTo('/tag_cmd').map(c => c.form.cmd)).to.deep.equal(['clear']);
+        });
+
+        it('leaves image contents of the AP alone', async () => {
+            network.dropNotifications = 1;
+            ap1.files.set(`/temp/${TAG}_1.jpg`, Buffer.from('x'));
+            await h.clients.get('ap1')!.saveCfg(TAG, {
+                contentmode: 24,
+                modecfgjson: JSON.stringify({ filename: `/temp/${TAG}_1.jpg` }),
+            });
+            ap1.tags.get(TAG)!.pending = 1;
+            ap1.emitTag(TAG);
+            await delay(50);
+            await h.checkInAndWait(network);
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+        });
+
+        it('allows one re-trigger per check-in and three a day, then reports an error', async () => {
+            network.dropNotifications = -1;
+            await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            await h.checkInAndWait(network);
+            await waitFor(() => ap1.callsTo('/tag_cmd').length === 2);
+            h.offset += 60_000;
+            await h.content.tick();
+            await delay(100);
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(2);
+            await h.checkInAndWait(network);
+            await waitFor(() => ap1.callsTo('/tag_cmd').length === 4);
+            await h.checkInAndWait(network);
+            await waitFor(() => ap1.callsTo('/tag_cmd').length === 6);
+            await h.checkInAndWait(network);
+            await h.checkInAndWait(network);
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(6);
+            expect(h.state('content.state')).to.equal('error');
+            expect(String(h.state('content.lastError'))).to.include('re-triggered 3 times today');
+        });
+
+        it('does nothing when the option is off', async () => {
+            (h.config as unknown as Record<string, boolean>).retriggerStuckPending = false;
+            network.dropNotifications = 1;
+            await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            await h.checkInAndWait(network);
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+        });
+
+        it('does nothing for a tag drawn by the AP it talks to', async () => {
+            const local = '0000AA0000000004';
+            network.dropNotifications = 1;
+            await h.clients.get('ap2')!.saveCfg(local, { contentmode: 1 });
+            network.autoTransfer = false;
+            await delay(100);
+            network.checkIn(local, ap2);
+            h.offset += 61_000;
+            await h.content.tick();
+            expect(ap2.callsTo('/tag_cmd')).to.have.length(0);
+        });
+
+        it('starts again after a reconnect instead of re-triggering', async () => {
+            network.dropNotifications = 1;
+            await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1 });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            h.checkIn(network);
+            await delay(80);
+            h.content.onReconnect();
+            h.offset += 61_000;
+            await h.content.tick();
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+        });
+
+        it('sends nothing to a tag outside the write guard', async () => {
+            h.stop();
+            const guarded = new Harness(ap1, ap2, createWriteGuard({ OEPL_WRITE_ALLOWLIST: '0000AA0000000009' }));
+            await guarded.start();
+            try {
+                network.dropNotifications = 1;
+                await guarded.clients
+                    .get('ap1')!
+                    .saveCfg(TAG, { contentmode: 1 })
+                    .catch(() => undefined);
+                ap1.tags.get(TAG)!.pending = 1;
+                ap1.emitTag(TAG);
+                guarded.checkIn(network);
+                await delay(80);
+                await guarded.checkInAndWait(network);
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+                expect(guarded.count('"clear" failed')).to.equal(1);
+            } finally {
+                guarded.stop();
+            }
+        });
+    });
+});

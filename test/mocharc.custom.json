@@ -5,7 +5,8 @@
         "source-map-support/register"
     ],
     "watch-files": [
-        "src/**/*.test.ts"
+        "src/**/*.test.ts",
+        "packages/*/src/**/*.test.ts"
     ],
     "timeout": 20000
 }

@@ -153,6 +153,60 @@
                     "md": 6,
                     "lg": 4,
                     "xl": 4
+                },
+                "maxJsonBytes": {
+                    "type": "number",
+                    "label": "Firmware JSON at most (bytes), above it the layout goes as image",
+                    "min": 1024,
+                    "max": 1048576,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "maxJsonElements": {
+                    "type": "number",
+                    "label": "Firmware JSON at most (elements)",
+                    "min": 10,
+                    "max": 100000,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "maxRenderSeconds": {
+                    "type": "number",
+                    "label": "Estimated render time on the AP at most (s)",
+                    "min": 1,
+                    "max": 60,
+                    "step": 0.1,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "retriggerStuckPending": {
+                    "type": "checkbox",
+                    "label": "Re-trigger transfers stuck at the drawing AP (lost notification)",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "_retriggerHint": {
+                    "type": "staticText",
+                    "text": "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         },

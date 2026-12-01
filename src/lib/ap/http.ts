@@ -24,11 +24,49 @@ export class HttpStatusError extends Error {
     }
 }
 
+export interface MultipartFile {
+    field: string;
+    filename: string;
+    contentType: string;
+    data: Uint8Array;
+}
+
+export interface MultipartBody {
+    fields: [string, string][];
+    file: MultipartFile;
+}
+
 export interface HttpRequestOptions {
     method: 'GET' | 'POST';
     path: string;
     form?: Record<string, string | number>;
+    multipart?: MultipartBody;
     timeoutMs: number;
+}
+
+/**
+ * Builds a multipart/form-data body; the fields come first in the given order, the file last.
+ *
+ * @param body - fields and file
+ * @param boundary - boundary text
+ */
+export function buildMultipart(body: MultipartBody, boundary: string): Buffer {
+    const parts: Buffer[] = [];
+    for (const [name, value] of body.fields) {
+        parts.push(
+            Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`, 'utf8'),
+        );
+    }
+    const file = body.file;
+    parts.push(
+        Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="${file.field}"; filename="${file.filename}"\r\nContent-Type: ${file.contentType}\r\n\r\n`,
+            'utf8',
+        ),
+        Buffer.from(file.data),
+        Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8'),
+    );
+    return Buffer.concat(parts);
 }
 
 /**
@@ -57,7 +95,15 @@ export function parseHostPort(address: string): { host: string; port: number } {
  */
 export function httpRequest(address: string, options: HttpRequestOptions): Promise<HttpResponse> {
     const { host, port } = parseHostPort(address);
-    const body = options.form ? new URLSearchParams(stringifyForm(options.form)).toString() : undefined;
+    const boundary = `----oepl${Date.now().toString(16)}${Math.floor(Math.random() * 0xffffff).toString(16)}`;
+    const body: string | Buffer | undefined = options.multipart
+        ? buildMultipart(options.multipart, boundary)
+        : options.form
+          ? new URLSearchParams(stringifyForm(options.form)).toString()
+          : undefined;
+    const contentType = options.multipart
+        ? `multipart/form-data; boundary=${boundary}`
+        : 'application/x-www-form-urlencoded';
     return new Promise((resolve, reject) => {
         let settled = false;
         let timer: NodeJS.Timeout | undefined = undefined;
@@ -85,7 +131,7 @@ export function httpRequest(address: string, options: HttpRequestOptions): Promi
                     'Accept-Encoding': 'gzip',
                     ...(body !== undefined
                         ? {
-                              'Content-Type': 'application/x-www-form-urlencoded',
+                              'Content-Type': contentType,
                               'Content-Length': Buffer.byteLength(body),
                           }
                         : {}),

@@ -19,6 +19,19 @@ Goals:
 
 The specification (German) is in [docs/spec](docs/spec/README.md).
 
+### Image way and transfers
+
+- A layout goes as firmware JSON when every element can be drawn exactly by the access point. Otherwise (red traffic
+  light, a limit exceeded, or "force image") the adapter renders it itself and uploads a baseline JPEG (quality 100,
+  4:4:4) in the native size of the tag. The renderer in `packages/render` follows the measured text and shape rules of
+  the access point and runs in Node and in the browser.
+- After an image transfer the adapter compares the access point preview with its own image (`preview.pixelMatch`) and
+  sends the image again when the access point deleted it (tag restart, `refresh`).
+- Limits for the JSON way (bytes, elements, estimated render time) are instance settings.
+- When the notification from the drawing to the connecting access point gets lost, a transfer hangs at the drawing access
+  point. The adapter detects this after the next check-in of the tag and re-triggers it (`clear` plus `refresh` or the
+  newest content), at most once per check-in and three times per tag and day. The option can be switched off.
+
 Not related to the archived package `iobroker.open-epaper-link`.
 
 ## Changelog
@@ -29,6 +42,7 @@ Not related to the archived package `iobroker.open-epaper-link`.
 
 ### **WORK IN PROGRESS**
 * (bimmi) initial version
+* (bimmi) image way with own renderer, self test against the access point preview, re-trigger of stuck transfers
 
 ## License
 MIT License

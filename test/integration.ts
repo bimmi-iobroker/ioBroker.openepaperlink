@@ -206,6 +206,25 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(last).to.include('Test 3');
             });
 
+            it('sends a layout as image on request and checks it against the AP preview', async () => {
+                await waitFor(async () => (await state(`tags.${TEST_TAG}.status.pending`)) === 0);
+                const answer = await sendTo('render', {
+                    mac: TEST_TAG,
+                    layout: SHAPES,
+                    params: { n: 4 },
+                    forceImage: true,
+                });
+                expect(answer.ok, String(answer.error)).to.equal(true);
+                expect(answer.path).to.equal('image');
+                expect(ap1.callsTo('/imgupload')).to.have.length(1);
+                expect(ap1.tags.get(TEST_TAG)?.contentMode).to.equal(24);
+                await waitFor(async () => (await state(`tags.${TEST_TAG}.preview.pixelMatch`)) === true);
+                expect(await state(`tags.${TEST_TAG}.content.path`)).to.equal('image');
+                expect(await state(`tags.${TEST_TAG}.preview.url`)).to.equal(
+                    `/files/openepaperlink.0.previews/${TEST_TAG}.png`,
+                );
+            });
+
             it('switches the content source to "ap" when the content mode is changed at the AP', async () => {
                 await waitFor(async () => (await state(`tags.${TEST_TAG}.status.pending`)) === 0);
                 await post(ap1.address, '/save_cfg', { mac: TEST_TAG, contentmode: '1' });

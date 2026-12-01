@@ -1,0 +1,126 @@
+{
+    "schema": 1,
+    "id": "ref-384x168",
+    "name": "Reference 384x168",
+    "size": { "w": 384, "h": 168 },
+    "elements": [
+        { "id": "header", "type": "box", "x": 0, "y": 0, "w": 384, "h": 30, "fill": "black" },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 8,
+            "y": 3,
+            "text": "Greenhouse North",
+            "font": "Signika-SB.ttf",
+            "size": 22,
+            "color": "white"
+        },
+        {
+            "id": "clock",
+            "type": "text",
+            "x": 376,
+            "y": 5,
+            "text": "12:45",
+            "font": "Signika-SB.ttf",
+            "size": 18,
+            "color": "white",
+            "align": "right"
+        },
+        {
+            "id": "value",
+            "type": "value",
+            "x": 150,
+            "y": 36,
+            "font": "Signika-SB.ttf",
+            "size": 56,
+            "color": "red",
+            "align": "right",
+            "source": { "value": 21.5 },
+            "format": { "decimals": 1, "decimalSeparator": "," }
+        },
+        { "id": "unit", "type": "text", "x": 154, "y": 50, "text": "°C", "font": "Signika-SB.ttf", "size": 28 },
+        {
+            "id": "trend",
+            "type": "polygon",
+            "points": [
+                [206, 44],
+                [222, 62],
+                [212, 62],
+                [212, 80],
+                [200, 80],
+                [200, 62],
+                [190, 62]
+            ],
+            "fill": "black"
+        },
+        {
+            "id": "diamond",
+            "type": "polygon",
+            "points": [
+                [262, 40],
+                [290, 68],
+                [262, 96],
+                [234, 68]
+            ],
+            "fill": "red",
+            "border": "black"
+        },
+        {
+            "id": "dot",
+            "type": "circle",
+            "x": 340,
+            "y": 68,
+            "r": 26,
+            "fill": "red",
+            "border": "black",
+            "borderWidth": 2
+        },
+        { "id": "dashed", "type": "line", "x1": 8, "y1": 104, "x2": 376, "y2": 104, "color": "black", "dash": [6, 4] },
+        { "id": "thick", "type": "line", "x1": 8, "y1": 112, "x2": 180, "y2": 128, "color": "red", "width": 2 },
+        { "id": "ellipse", "type": "circle", "x": 230, "y": 126, "rx": 30, "ry": 12, "fill": "black" },
+        {
+            "id": "card",
+            "type": "box",
+            "x": 276,
+            "y": 112,
+            "w": 100,
+            "h": 32,
+            "fill": "white",
+            "border": "red",
+            "borderWidth": 2,
+            "radius": 8
+        },
+        {
+            "id": "card-text",
+            "type": "text",
+            "x": 326,
+            "y": 118,
+            "text": "OK",
+            "font": "Signika-SB.ttf",
+            "size": 20,
+            "align": "center"
+        },
+        {
+            "id": "status",
+            "type": "text",
+            "x": 8,
+            "y": 146,
+            "text": "Humidity 64 % and window half open since the morning",
+            "font": "Signika-SB.ttf",
+            "size": 18,
+            "maxWidth": 250,
+            "ellipsis": true
+        },
+        {
+            "id": "footer",
+            "type": "text",
+            "x": 376,
+            "y": 148,
+            "text": "Q1",
+            "font": "Signika-SB.ttf",
+            "size": 16,
+            "color": "red",
+            "align": "right"
+        }
+    ]
+}

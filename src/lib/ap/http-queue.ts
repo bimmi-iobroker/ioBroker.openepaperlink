@@ -1,4 +1,4 @@
-import { HttpStatusError, httpRequest, type HttpRequestOptions, type HttpResponse } from './http';
+import { HttpStatusError, httpRequest, type HttpRequestOptions, type HttpResponse, type MultipartBody } from './http';
 
 export interface QueueTiming {
     timeoutMs: number;
@@ -16,6 +16,7 @@ export interface QueuedRequest {
     method: 'GET' | 'POST';
     path: string;
     form?: Record<string, string | number>;
+    multipart?: MultipartBody;
     upload?: boolean;
     maxConflictRetries?: number;
 }
@@ -24,6 +25,7 @@ export interface RequestAttempt {
     method: 'GET' | 'POST';
     path: string;
     upload: boolean;
+    mac?: string;
     attempt: number;
     outcome: 'ok' | 'conflict' | 'error';
     detail?: string;
@@ -97,6 +99,7 @@ export class HttpQueue {
                     method: request.method,
                     path: request.path,
                     form: request.form,
+                    multipart: request.multipart,
                     timeoutMs: this.timing.timeoutMs,
                 });
                 if (response.status === 409) {
@@ -133,11 +136,20 @@ export class HttpQueue {
             method: request.method,
             path: request.path,
             upload: !!request.upload,
+            mac: requestMac(request),
             attempt,
             outcome,
             detail,
         });
     }
+}
+
+function requestMac(request: QueuedRequest): string | undefined {
+    const fromForm = request.form?.mac;
+    if (fromForm !== undefined) {
+        return String(fromForm);
+    }
+    return request.multipart?.fields.find(([name]) => name === 'mac')?.[1];
 }
 
 function delay(ms: number): Promise<void> {

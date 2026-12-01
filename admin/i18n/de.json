@@ -15,5 +15,10 @@
     "Protection limits": "Schutzgrenzen",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Mindestabstand automatischer Sendungen (min, 0 = maxsleep des AP)",
     "Automatic sends per tag and day": "Automatische Sendungen je Etikett und Tag",
-    "Tags": "Etiketten"
+    "Tags": "Etiketten",
+    "Firmware JSON at most (bytes), above it the layout goes as image": "Firmware-JSON höchstens (Bytes), darüber geht das Layout als Bild",
+    "Firmware JSON at most (elements)": "Firmware-JSON höchstens (Elemente)",
+    "Estimated render time on the AP at most (s)": "Geschätzte Renderzeit am AP höchstens (s)",
+    "Re-trigger transfers stuck at the drawing AP (lost notification)": "Hängende Übertragungen am zeichnenden AP neu auslösen (verlorene Benachrichtigung)",
+    "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.": "Höchstens ein Neu-Auslösen je Check-in und drei je Etikett und Tag; nicht bei Bild-Inhalten des AP."
 }

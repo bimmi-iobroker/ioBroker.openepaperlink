@@ -1,0 +1,7 @@
+{
+    "name": "@openepaperlink/render",
+    "private": true,
+    "description": "Shared renderer and layout compiler of ioBroker.openepaperlink (Node and browser). Bundled into the adapter, not published on its own.",
+    "license": "MIT",
+    "main": "src/index.ts"
+}

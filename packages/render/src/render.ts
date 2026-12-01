@@ -1,0 +1,165 @@
+import type { Rgb } from './colors';
+import { compileLayout, type CompileContext, type CompileResult, type FirmwareElement } from './compiler';
+import type { RenderFont } from './font';
+import type { Layout } from './model';
+import {
+    createRaster,
+    expandRgb565,
+    firmwareColorToRgb565,
+    nearestColorIndex,
+    paletteColors,
+    type Raster,
+} from './raster';
+import { Painter } from './shapes';
+import { drawText } from './text';
+
+/** Context of the renderer: the compile context plus the fonts with outlines. */
+export interface RenderContext extends CompileContext {
+    renderFonts: Record<string, RenderFont>;
+    fallbackFont?: RenderFont;
+    /** Bits per pixel of the tag; 16 (TFT) keeps every colour as RGB565 instead of mapping it to the palette. */
+    bpp?: number;
+}
+
+/** Context for drawing a firmware element list. */
+export interface FirmwareRenderContext {
+    width: number;
+    height: number;
+    palette: Record<string, Rgb>;
+    renderFonts: Record<string, RenderFont>;
+    fallbackFont?: RenderFont;
+    bpp?: number;
+}
+
+/** Result of rendering a layout: the compile result (JSON way) and the raster (image way) from the same list. */
+export interface RenderResult {
+    compile: CompileResult;
+    raster: Raster;
+}
+
+/**
+ * Compiles a layout and rasterises its firmware element list like the AP would draw the JSON template.
+ *
+ * @param layout - layout
+ * @param context - compile context plus render fonts
+ */
+export function renderLayout(layout: Layout, context: RenderContext): RenderResult {
+    const compile = compileLayout(layout, context);
+    const raster = renderFirmwareElements(compile.draw, context);
+    return { compile, raster };
+}
+
+/**
+ * Rasterises firmware JSON elements (`text`, `box`, `rbox`, `line`, `triangle`, `circle`) into a palette indexed
+ * raster in logical orientation, without anti-aliasing. Texts whose font is not available as render font use the
+ * fallback font or are skipped.
+ *
+ * @param elements - firmware element list
+ * @param context - size, palette and fonts
+ */
+export function renderFirmwareElements(elements: FirmwareElement[], context: FirmwareRenderContext): Raster {
+    const colors = paletteColors(context.palette);
+    const raster = createRaster(context.width, context.height, colors);
+    const painter = new Painter(raster);
+    const trueColor = context.bpp === 16;
+    const cache = new Map<number, number>();
+    const colorIndex = (value: number | string | undefined): number => {
+        const rgb565 = firmwareColorToRgb565(value);
+        let index = cache.get(rgb565);
+        if (index === undefined) {
+            const rgb = expandRgb565(rgb565);
+            if (trueColor) {
+                index = colors.findIndex(c => c[0] === rgb[0] && c[1] === rgb[1] && c[2] === rgb[2]);
+                if (index < 0) {
+                    if (colors.length >= 256) {
+                        index = nearestColorIndex(rgb, colors);
+                    } else {
+                        colors.push(rgb);
+                        index = colors.length - 1;
+                    }
+                }
+            } else {
+                index = nearestColorIndex(rgb, colors);
+            }
+            cache.set(rgb565, index);
+        }
+        return index;
+    };
+    for (const element of elements) {
+        drawElement(painter, element, context, colorIndex);
+    }
+    return raster;
+}
+
+function num(values: (number | string)[], index: number): number {
+    const value = Number(values[index] ?? 0);
+    return Number.isFinite(value) ? Math.trunc(value) : 0;
+}
+
+function drawElement(
+    painter: Painter,
+    element: FirmwareElement,
+    context: FirmwareRenderContext,
+    colorIndex: (value: number | string | undefined) => number,
+): void {
+    painter.text = false;
+    if (Array.isArray(element.text)) {
+        const v = element.text;
+        const fontName = String(v[3] ?? '');
+        const font = context.renderFonts[fontName] ?? context.fallbackFont;
+        if (!font) {
+            return;
+        }
+        painter.color = colorIndex(v[4]);
+        painter.text = true;
+        drawText(painter, font, num(v, 0), num(v, 1), String(v[2] ?? ''), num(v, 5), num(v, 6));
+        painter.text = false;
+    } else if (Array.isArray(element.box)) {
+        const v = element.box;
+        painter.color = colorIndex(v[4]);
+        painter.fillRect(num(v, 0), num(v, 1), num(v, 2), num(v, 3));
+        if (v.length >= 7) {
+            painter.color = colorIndex(v[5]);
+            for (let i = 0; i < num(v, 6); i++) {
+                painter.strokeRect(num(v, 0) + i, num(v, 1) + i, num(v, 2) - 2 * i, num(v, 3) - 2 * i);
+            }
+        }
+    } else if (Array.isArray(element.rbox)) {
+        const v = element.rbox;
+        const [x, y, w, h, r] = [num(v, 0), num(v, 1), num(v, 2), num(v, 3), num(v, 4)];
+        painter.color = colorIndex(v[5]);
+        painter.fillRoundRect(x, y, w, h, r);
+        if (v.length >= 8) {
+            painter.color = colorIndex(v[6]);
+            for (let i = 0; i < num(v, 7); i++) {
+                const radius = Math.trunc(r - i / 1.41);
+                painter.strokeRoundRect(x + i, y + i, w - 2 * i, h - 2 * i, radius);
+                if (i > 0) {
+                    painter.strokeRoundRect(x + i - 1, y + i, w - 2 * i + 2, h - 2 * i, radius);
+                }
+            }
+        }
+    } else if (Array.isArray(element.line)) {
+        const v = element.line;
+        painter.color = colorIndex(v[4]);
+        painter.line(num(v, 0), num(v, 1), num(v, 2), num(v, 3));
+    } else if (Array.isArray(element.triangle)) {
+        const v = element.triangle;
+        painter.color = colorIndex(v[6]);
+        painter.fillTriangle([num(v, 0), num(v, 1), num(v, 2), num(v, 3), num(v, 4), num(v, 5)]);
+    } else if (Array.isArray(element.circle)) {
+        const v = element.circle;
+        const [x, y, r] = [num(v, 0), num(v, 1), num(v, 2)];
+        painter.color = colorIndex(v[3]);
+        painter.fillCircle(x, y, r);
+        if (v.length >= 6) {
+            painter.color = colorIndex(v[4]);
+            for (let i = 0; i < num(v, 5); i++) {
+                painter.strokeCircle(x, y, r - i);
+                if (i > 0) {
+                    painter.strokeCircle(x, y, Math.trunc(r - i - 0.5));
+                }
+            }
+        }
+    }
+}

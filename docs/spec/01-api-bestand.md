@@ -243,6 +243,12 @@ gemessen sind beide `.raw` byte-gleich.
   den zeichnenden AP einmal verloren: das neue Bild lag dort mit `pending` 1, der verbindende AP holte es über zwei Check-ins
   nicht ab. Ein erneutes `/save_cfg` löste es. Folgerung für den Adapter: bleibt `pending` am zeichnenden AP über einen
   Check-in des Etiketts hinaus stehen, ohne dass der verbindende AP `pending` zeigt, die Sendung erneut auslösen (Etappe 3/5).
+- **Folgerung aus dem Quelltext (Etappe 3):** Das `pending` des verbindenden AP ist eine Kopie aus `PKT_TAGINFO` des
+  zeichnenden AP (`AP/src/web.cpp:179-201`, `AP/src/newproto.cpp:808`); das belastbare Signal für die angekommene
+  Benachrichtigung ist `logMsg "prepareExternalDataAvail GET ..."` am verbindenden AP (`AP/src/newproto.cpp:286`). Ein "xfer
+  complete" entfernt am zeichnenden AP den ältesten Eintrag (`:458`, `:898-927`), ältere werden nie verworfen (`:1005`);
+  deshalb bleibt nach einem Verlust ein Rest. `tag_cmd clear` leert die Warteschlange nur am angesprochenen AP. Regel des
+  Adapters in 3.9.
 - **Gemessen:** Nach einer Wiederherstellung per `/save_cfg` kamen zwei Übertragungen desselben Inhalts; der verbindende AP
   zeigte danach einen Hash aus uninitialisierten Bytes (Firmware-Befund `AP/src/newproto.cpp:443-466`).
 

@@ -383,7 +383,14 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             read: false,
             write: true,
         },
+        { id: 'preview.url', name: t('Own preview image', 'Eigenes Vorschaubild'), type: 'string', role: 'text.url' },
         { id: 'preview.apUrl', name: t('AP preview image', 'Vorschaubild des AP'), type: 'string', role: 'text.url' },
+        {
+            id: 'preview.pixelMatch',
+            name: t('Own image equals AP preview', 'Eigenes Bild gleich AP-Vorschau'),
+            type: 'boolean',
+            role: 'indicator',
+        },
     ];
 }
 

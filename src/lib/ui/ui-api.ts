@@ -33,7 +33,7 @@ export interface UiHost {
     readonly registry: TagRegistry;
     readonly log: ioBroker.Logger;
     readonly content: {
-        sendAssigned(mac: string): Promise<{ ok: boolean; error?: string }>;
+        sendAssigned(mac: string, extra?: Record<string, unknown>): Promise<{ ok: boolean; error?: string }>;
     };
     getStatesAsync(pattern: string): Promise<Record<string, ioBroker.State>>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
@@ -125,7 +125,7 @@ export class UiApi {
                     message.confirm === true,
                 );
             case 'sendProbe':
-                return this.sendProbe(mac);
+                return this.sendProbe(mac, message.forceImage === true);
             case 'setAssignment':
                 return this.setAssignment(mac, message);
             case 'getLayouts':
@@ -512,12 +512,12 @@ export class UiApi {
         }
     }
 
-    private async sendProbe(mac: string): Promise<Answer> {
+    private async sendProbe(mac: string, forceImage: boolean): Promise<Answer> {
         const merged = this.host.registry.get(mac);
         if (!merged || merged.isApDisplay) {
             return { ok: false, code: 'unknown', error: `unknown tag ${mac}` };
         }
-        const answer = await this.host.content.sendAssigned(mac);
+        const answer = await this.host.content.sendAssigned(mac, forceImage ? { forceImage: true } : {});
         const error = typeof answer.error === 'string' ? answer.error : undefined;
         return {
             ...answer,

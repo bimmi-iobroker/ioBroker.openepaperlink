@@ -182,6 +182,9 @@ export interface SendProbeAnswer extends UiAnswer {
     queued?: boolean;
     skipped?: string;
     ap?: string;
+    path?: 'json' | 'image';
+    bytes?: number;
+    jpegBytes?: number;
     expectedAt?: number | null;
 }
 

@@ -1,0 +1,116 @@
+{
+    "schema": 1,
+    "id": "ref-296x128",
+    "name": "Reference 296x128",
+    "size": { "w": 296, "h": 128 },
+    "elements": [
+        { "id": "header", "type": "box", "x": 0, "y": 0, "w": 296, "h": 22, "fill": "black" },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 148,
+            "y": 2,
+            "text": "Water Tank",
+            "font": "Signika-SB.ttf",
+            "size": 18,
+            "color": "white",
+            "align": "center"
+        },
+        {
+            "id": "value",
+            "type": "value",
+            "x": 110,
+            "y": 26,
+            "font": "Signika-SB.ttf",
+            "size": 44,
+            "color": "red",
+            "align": "right",
+            "source": { "value": 3.25 },
+            "format": { "decimals": 2, "decimalSeparator": "," }
+        },
+        { "id": "unit", "type": "text", "x": 114, "y": 38, "text": "m³", "font": "Signika-SB.ttf", "size": 22 },
+        {
+            "id": "trend",
+            "type": "polygon",
+            "points": [
+                [160, 62],
+                [172, 48],
+                [165, 48],
+                [165, 32],
+                [155, 32],
+                [155, 48],
+                [148, 48]
+            ],
+            "fill": "black"
+        },
+        {
+            "id": "diamond",
+            "type": "polygon",
+            "points": [
+                [204, 30],
+                [224, 50],
+                [204, 70],
+                [184, 50]
+            ],
+            "fill": "white",
+            "border": "red"
+        },
+        {
+            "id": "dot",
+            "type": "circle",
+            "x": 262,
+            "y": 50,
+            "r": 20,
+            "fill": "red",
+            "border": "black",
+            "borderWidth": 1
+        },
+        { "id": "dashed", "type": "line", "x1": 4, "y1": 78, "x2": 292, "y2": 78, "color": "black", "dash": [4, 3] },
+        { "id": "thick", "type": "line", "x1": 4, "y1": 86, "x2": 130, "y2": 98, "color": "black", "width": 2 },
+        { "id": "ellipse", "type": "circle", "x": 170, "y": 96, "rx": 22, "ry": 9, "fill": "red" },
+        {
+            "id": "card",
+            "type": "box",
+            "x": 212,
+            "y": 84,
+            "w": 80,
+            "h": 24,
+            "fill": "white",
+            "border": "black",
+            "borderWidth": 2,
+            "radius": 6
+        },
+        {
+            "id": "card-text",
+            "type": "text",
+            "x": 252,
+            "y": 88,
+            "text": "72 %",
+            "font": "Signika-SB.ttf",
+            "size": 16,
+            "align": "center"
+        },
+        {
+            "id": "status",
+            "type": "text",
+            "x": 4,
+            "y": 110,
+            "text": "Pump runs every second hour until evening",
+            "font": "Signika-SB.ttf",
+            "size": 14,
+            "maxWidth": 200,
+            "ellipsis": true
+        },
+        {
+            "id": "footer",
+            "type": "text",
+            "x": 292,
+            "y": 112,
+            "text": "B2",
+            "font": "Signika-SB.ttf",
+            "size": 13,
+            "color": "red",
+            "align": "right"
+        }
+    ]
+}

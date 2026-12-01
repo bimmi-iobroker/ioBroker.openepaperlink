@@ -1,6 +1,7 @@
 export interface DevMode {
     mode: 'off' | 'mock' | 'echt';
     error?: string;
+    noLayoutLimits?: boolean;
 }
 
 /**
@@ -12,6 +13,20 @@ export interface DevMode {
  * @param hosts - configured AP hosts ("host" or "host:port")
  */
 export function checkDevMode(env: NodeJS.ProcessEnv, hosts: string[]): DevMode {
+    const result = checkMode(env, hosts);
+    if (env.OEPL_DEV_NO_LAYOUT_LIMITS === undefined || env.OEPL_DEV_NO_LAYOUT_LIMITS === '') {
+        return result;
+    }
+    if (result.error) {
+        return result;
+    }
+    if (result.mode !== 'echt') {
+        return { mode: result.mode, error: 'OEPL_DEV_NO_LAYOUT_LIMITS is only allowed in real mode (echt)' };
+    }
+    return { ...result, noLayoutLimits: env.OEPL_DEV_NO_LAYOUT_LIMITS === '1' };
+}
+
+function checkMode(env: NodeJS.ProcessEnv, hosts: string[]): DevMode {
     const mode = env.OEPL_DEV_MODE;
     if (mode === undefined || mode === '') {
         return { mode: 'off' };

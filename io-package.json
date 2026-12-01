@@ -105,7 +105,11 @@
         "offlineGraceMin": 10,
         "ghostDays": 30,
         "discoveryPort": 16033,
-        "discoveryTimeout": 3
+        "discoveryTimeout": 3,
+        "maxJsonBytes": 16384,
+        "maxJsonElements": 600,
+        "maxRenderSeconds": 15,
+        "retriggerStuckPending": true
     },
     "objects": [],
     "instanceObjects": [

@@ -19,6 +19,7 @@
     },
     "include": [
         "src/**/*.ts",
+        "packages/*/src/**/*.ts",
         "test/**/*.ts",
         "src-admin/components/logic/**/*.ts"
     ],

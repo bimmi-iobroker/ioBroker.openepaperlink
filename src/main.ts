@@ -24,6 +24,7 @@ import {
     type StateDef,
 } from './lib/objects/object-defs';
 import { PreviewService } from './lib/preview/preview-service';
+import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
 import { UiApi } from './lib/ui/ui-api';
 
@@ -99,6 +100,7 @@ class Openepaperlink extends utils.Adapter {
     private readonly ui = new UiApi(this);
     public previews!: PreviewService;
     private readonly createdTags = new Set<string>();
+    private readonly publishChains = new Map<string, Promise<void>>();
     private readonly createdAps = new Set<string>();
     private readonly writingTags = new Map<string, number>();
     private readonly apWriteBuffer = new Map<string, Record<string, ioBroker.StateValue>>();
@@ -122,14 +124,17 @@ class Openepaperlink extends utils.Adapter {
         if (this.guard.active) {
             this.log.warn('Development write guard active (OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW)');
         }
-        this.content = new ContentService(this);
-        this.previews = new PreviewService(this);
-        await this.content.init();
         const aps = this.configuredAps();
         this.devMode = checkDevMode(
             process.env,
             aps.map(ap => ap.host),
         );
+        this.content = new ContentService(this, { noLayoutLimits: this.devMode.noLayoutLimits === true });
+        this.previews = new PreviewService(this);
+        await this.content.init();
+        if (this.devMode.noLayoutLimits) {
+            this.log.warn('Development layout limits disabled (OEPL_DEV_NO_LAYOUT_LIMITS)');
+        }
         if (this.devMode.error) {
             this.log.error(`Development start mode: ${this.devMode.error}; no access point is contacted`);
             return;
@@ -188,6 +193,7 @@ class Openepaperlink extends utils.Adapter {
         client.on('online', online => {
             this.safe('AP online', this.onOnline(ap.key, online));
             if (online) {
+                this.content.onReconnect();
                 this.safe('AP info', this.readApInfo(ap.key, client));
             }
         });
@@ -371,7 +377,23 @@ class Openepaperlink extends utils.Adapter {
      *
      * @param mac - tag MAC
      */
-    public async publishTag(mac: string): Promise<void> {
+    public publishTag(mac: string): Promise<void> {
+        const previous = this.publishChains.get(mac) ?? Promise.resolve();
+        const next = previous.then(
+            () => this.writeTagStates(mac),
+            () => this.writeTagStates(mac),
+        );
+        this.publishChains.set(mac, next);
+        const cleanup = (): void => {
+            if (this.publishChains.get(mac) === next) {
+                this.publishChains.delete(mac);
+            }
+        };
+        next.then(cleanup, cleanup);
+        return next;
+    }
+
+    private async writeTagStates(mac: string): Promise<void> {
         const merged = this.registry.get(mac);
         if (!merged) {
             return;
@@ -576,19 +598,28 @@ class Openepaperlink extends utils.Adapter {
 
     private async onApLog(apKey: string, text: string): Promise<void> {
         this.log.debug(`AP ${apKey}: ${text}`);
+        await this.content.onApLog(apKey, text);
         const match = /^([0-9A-F]{16}) reports xfer complete/.exec(text);
-        if (match) {
-            await this.content.onTransferComplete(match[1], apKey);
+        if (match && this.registry.get(match[1])?.linkAp === apKey) {
             await this.previews.onTransferComplete(match[1]);
         }
     }
 
     private async onApError(apKey: string, text: string): Promise<void> {
         this.log.info(`AP ${apKey} error: ${text}`);
-        const match = /([0-9A-F]{16}) xfer timeout/.exec(text);
-        if (match) {
-            await this.content.onTransferTimeout(match[1]);
-        }
+        await this.content.onApError(apKey, text);
+    }
+
+    /**
+     * Passes the decoded AP preview to the self test of the image way.
+     *
+     * @param mac - tag MAC
+     * @param result - decoded image or reason
+     * @param result.image - decoded AP preview
+     * @param result.error - why there is no image
+     */
+    public async onPreviewDecoded(mac: string, result: { image?: DecodedImage; error?: string }): Promise<void> {
+        await this.content.onPreview(mac, result);
     }
 
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
