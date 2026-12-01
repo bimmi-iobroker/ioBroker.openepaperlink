@@ -19,3 +19,6 @@ admin/i18n/*/flat.txt
 .dev-server/
 build/
 coverage/
+
+/admin/tab.html
+/admin/tab/

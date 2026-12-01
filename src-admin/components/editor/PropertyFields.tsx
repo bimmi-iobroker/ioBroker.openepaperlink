@@ -1,0 +1,423 @@
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import {
+    Box,
+    Checkbox,
+    FormControlLabel,
+    IconButton,
+    ListSubheader,
+    MenuItem,
+    TextField,
+    Tooltip,
+    useTheme,
+} from '@mui/material';
+import ListIcon from '@mui/icons-material/List';
+import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
+import type { UiContext } from '../types';
+import { SYMBOL_FONTS } from './editor-helpers';
+
+const DENSE = { size: 'small' as const, fullWidth: true };
+
+/** Properties of a number field. */
+export interface NumFieldProps {
+    label: string;
+    value: number | undefined;
+    onChange: (value: number | undefined) => void;
+    optional?: boolean;
+    min?: number;
+    max?: number;
+    step?: number;
+    disabled?: boolean;
+    testId?: string;
+}
+
+/**
+ * Number input that keeps what the user types (e.g. `-` or `1.`) and reports finite numbers only.
+ *
+ * @param props label, value and handler
+ * @returns the field
+ */
+export function NumField(props: NumFieldProps): React.JSX.Element {
+    const [text, setText] = useState(props.value === undefined ? '' : String(props.value));
+    useEffect(() => {
+        setText(prev => {
+            const parsed = prev.trim() === '' ? undefined : Number(prev);
+            return parsed === props.value ? prev : props.value === undefined ? '' : String(props.value);
+        });
+    }, [props.value]);
+    const parsed = text.trim() === '' ? undefined : Number(text);
+    const invalid = (parsed === undefined && !props.optional) || (parsed !== undefined && !Number.isFinite(parsed));
+    return (
+        <TextField
+            {...DENSE}
+            label={props.label}
+            value={text}
+            error={invalid}
+            disabled={props.disabled}
+            type="number"
+            slotProps={{
+                htmlInput: { min: props.min, max: props.max, step: props.step ?? 1, 'data-testid': props.testId },
+            }}
+            onChange={event => {
+                const next = event.target.value;
+                setText(next);
+                const number = next.trim() === '' ? undefined : Number(next);
+                if (number === undefined ? props.optional : Number.isFinite(number)) {
+                    props.onChange(number);
+                }
+            }}
+        />
+    );
+}
+
+/** Properties of a text field. */
+export interface TextPropProps {
+    label: string;
+    value: string | undefined;
+    onChange: (value: string) => void;
+    multiline?: boolean;
+    helperText?: string;
+    disabled?: boolean;
+}
+
+/**
+ * Text input.
+ *
+ * @param props label, value and handler
+ * @returns the field
+ */
+export function TextProp(props: TextPropProps): React.JSX.Element {
+    return (
+        <TextField
+            {...DENSE}
+            label={props.label}
+            value={props.value ?? ''}
+            multiline={props.multiline}
+            minRows={props.multiline ? 2 : undefined}
+            helperText={props.helperText}
+            disabled={props.disabled}
+            onChange={event => props.onChange(event.target.value)}
+        />
+    );
+}
+
+/** Properties of a text field that holds a parsed value. */
+export interface ValueTextFieldProps<T> {
+    label: string;
+    value: T;
+    toText: (value: T) => string;
+    parse: (text: string) => T;
+    onChange: (value: T) => void;
+    testId?: string;
+}
+
+/**
+ * Text input for a parsed value (number, boolean or text) that keeps what the user types, e.g. `1.` before `1.5`.
+ *
+ * @param props label, value, conversions and handler
+ * @returns the field
+ */
+export function ValueTextField<T>(props: ValueTextFieldProps<T>): React.JSX.Element {
+    const { value, toText, parse } = props;
+    const [text, setText] = useState(toText(value));
+    useEffect(() => {
+        setText(prev => (Object.is(parse(prev), value) ? prev : toText(value)));
+    }, [value, toText, parse]);
+    return (
+        <TextField
+            {...DENSE}
+            label={props.label}
+            value={text}
+            slotProps={{ htmlInput: { 'data-testid': props.testId } }}
+            onChange={event => {
+                setText(event.target.value);
+                props.onChange(parse(event.target.value));
+            }}
+        />
+    );
+}
+
+/** Option of a select field. */
+export interface SelectOption {
+    value: string;
+    label: string;
+}
+
+/** Properties of a select field. */
+export interface SelectPropProps {
+    label: string;
+    value: string | undefined;
+    options: readonly SelectOption[];
+    onChange: (value: string) => void;
+    helperText?: string;
+    disabled?: boolean;
+}
+
+/**
+ * Select field; an unknown current value is shown as extra entry.
+ *
+ * @param props label, value, options and handler
+ * @returns the field
+ */
+export function SelectProp(props: SelectPropProps): React.JSX.Element {
+    const value = props.value ?? '';
+    const options = props.options.some(option => option.value === value)
+        ? props.options
+        : [...props.options, { value, label: value }];
+    return (
+        <TextField
+            {...DENSE}
+            select
+            label={props.label}
+            value={value}
+            helperText={props.helperText}
+            disabled={props.disabled}
+            onChange={event => props.onChange(event.target.value)}
+        >
+            {options.map(option => (
+                <MenuItem
+                    key={option.value}
+                    value={option.value}
+                >
+                    {option.label || ' '}
+                </MenuItem>
+            ))}
+        </TextField>
+    );
+}
+
+/** Properties of a check box. */
+export interface BoolPropProps {
+    label: string;
+    value: boolean | undefined;
+    onChange: (value: boolean) => void;
+    disabled?: boolean;
+}
+
+/**
+ * Check box with label.
+ *
+ * @param props label, value and handler
+ * @returns the check box
+ */
+export function BoolProp(props: BoolPropProps): React.JSX.Element {
+    return (
+        <FormControlLabel
+            control={
+                <Checkbox
+                    size="small"
+                    checked={props.value === true}
+                    disabled={props.disabled}
+                    onChange={event => props.onChange(event.target.checked)}
+                />
+            }
+            label={props.label}
+        />
+    );
+}
+
+/** Properties of a colour field. */
+export interface ColorFieldProps {
+    ctx: UiContext;
+    label: string;
+    value: string | undefined;
+    palette: readonly string[];
+    optional?: boolean;
+    onChange: (value: string | undefined) => void;
+}
+
+/**
+ * Colour choice from the palette of the tag only; a colour outside the palette is shown with a hint.
+ *
+ * @param props context, label, value, palette and handler
+ * @returns the field
+ */
+export function ColorField(props: ColorFieldProps): React.JSX.Element {
+    const { ctx } = props;
+    const value = props.value ?? '';
+    const inPalette = value === '' || props.palette.some(name => name.toLowerCase() === value.toLowerCase());
+    return (
+        <TextField
+            {...DENSE}
+            select
+            label={props.label}
+            value={value}
+            error={!inPalette}
+            helperText={
+                inPalette
+                    ? undefined
+                    : ctx.t('Not a colour of the tag palette: the AP dithers it (traffic light yellow)')
+            }
+            onChange={event => props.onChange(event.target.value === '' ? undefined : event.target.value)}
+        >
+            {props.optional || value === '' ? <MenuItem value="">{ctx.t('None')}</MenuItem> : null}
+            {props.palette.map(name => (
+                <MenuItem
+                    key={name}
+                    value={name}
+                >
+                    <ColorSwatch color={name} />
+                    {name}
+                </MenuItem>
+            ))}
+            {inPalette ? null : (
+                <MenuItem value={value}>
+                    <ColorSwatch color={value} />
+                    {value}
+                </MenuItem>
+            )}
+        </TextField>
+    );
+}
+
+function ColorSwatch(props: { color: string }): React.JSX.Element {
+    const theme = useTheme();
+    return (
+        <Box
+            component="span"
+            sx={{
+                display: 'inline-block',
+                width: 14,
+                height: 14,
+                mr: 1,
+                verticalAlign: 'middle',
+                backgroundColor: props.color,
+                border: `1px solid ${theme.palette.divider}`,
+            }}
+        />
+    );
+}
+
+/** Fonts the font choice offers. */
+export interface FontChoices {
+    /** Fonts on all APs that may draw the tag (symbol fonts included; the text font choice leaves them out). */
+    onAll: readonly string[];
+    /** Fonts shipped with the adapter that are missing on at least one AP. */
+    uploadNeeded: readonly string[];
+}
+
+/** Properties of the font choice. */
+export interface FontFieldProps {
+    ctx: UiContext;
+    value: string;
+    fonts: FontChoices;
+    onChange: (value: string) => void;
+}
+
+/**
+ * Font choice: fonts on all APs, below them shipped fonts that still need an upload (traffic light red, image way).
+ *
+ * @param props context, value, fonts and handler
+ * @returns the field
+ */
+export function FontField(props: FontFieldProps): React.JSX.Element {
+    const { ctx, value } = props;
+    const fonts: FontChoices = {
+        onAll: props.fonts.onAll.filter(name => !SYMBOL_FONTS.includes(name)),
+        uploadNeeded: props.fonts.uploadNeeded.filter(name => !SYMBOL_FONTS.includes(name)),
+    };
+    const known = fonts.onAll.includes(value) || fonts.uploadNeeded.includes(value);
+    const needsUpload = fonts.uploadNeeded.includes(value) && !fonts.onAll.includes(value);
+    return (
+        <TextField
+            {...DENSE}
+            select
+            label={ctx.t('Font')}
+            value={value}
+            error={needsUpload}
+            helperText={
+                needsUpload
+                    ? ctx.t(
+                          'Upload needed: the element is red and the layout goes the image way. Upload the font in the AP settings (Fonts and space).',
+                      )
+                    : undefined
+            }
+            onChange={event => props.onChange(event.target.value)}
+        >
+            <ListSubheader>{ctx.t('On all APs')}</ListSubheader>
+            {fonts.onAll.map(name => (
+                <MenuItem
+                    key={`all-${name}`}
+                    value={name}
+                >
+                    {name}
+                </MenuItem>
+            ))}
+            {fonts.uploadNeeded.length ? <ListSubheader>{ctx.t('Upload needed')}</ListSubheader> : null}
+            {fonts.uploadNeeded
+                .filter(name => !fonts.onAll.includes(name))
+                .map(name => (
+                    <MenuItem
+                        key={`up-${name}`}
+                        value={name}
+                    >
+                        {name}
+                    </MenuItem>
+                ))}
+            {known ? null : <ListSubheader>{ctx.t('Other')}</ListSubheader>}
+            {known ? null : <MenuItem value={value}>{value}</MenuItem>}
+        </TextField>
+    );
+}
+
+/** Properties of a state field. */
+export interface StateFieldProps {
+    ctx: UiContext;
+    label?: string;
+    value: string;
+    onChange: (value: string) => void;
+}
+
+/**
+ * State id input with the object browser of ioBroker (`DialogSelectID`).
+ *
+ * @param props context, value and handler
+ * @returns the field and, when open, the object browser
+ */
+export function StateField(props: StateFieldProps): React.JSX.Element {
+    const { ctx } = props;
+    const theme = useTheme();
+    const [open, setOpen] = useState(false);
+    return (
+        <Box
+            data-testid="editor-state-field"
+            sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}
+        >
+            <TextField
+                {...DENSE}
+                label={props.label ?? ctx.t('State')}
+                value={props.value}
+                error={props.value === ''}
+                onChange={event => props.onChange(event.target.value.trim())}
+            />
+            <Tooltip title={ctx.t('Select state')}>
+                <IconButton
+                    size="small"
+                    onClick={() => setOpen(true)}
+                    sx={{ mt: 0.5 }}
+                >
+                    <ListIcon />
+                </IconButton>
+            </Tooltip>
+            {open ? (
+                <DialogSelectID
+                    dialogName="openepaperlink.editor"
+                    imagePrefix="../.."
+                    socket={ctx.socket as unknown as Connection}
+                    theme={theme as unknown as IobTheme}
+                    themeType={ctx.themeType}
+                    lang={ctx.lang}
+                    selected={props.value}
+                    onClose={() => setOpen(false)}
+                    onOk={selected => {
+                        const id = Array.isArray(selected) ? selected[0] : selected;
+                        if (id) {
+                            props.onChange(id);
+                        }
+                        setOpen(false);
+                    }}
+                />
+            ) : null}
+        </Box>
+    );
+}

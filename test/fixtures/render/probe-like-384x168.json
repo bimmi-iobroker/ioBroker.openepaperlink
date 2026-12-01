@@ -1,0 +1,61 @@
+{
+    "schema": 1,
+    "id": "probe-like-384x168",
+    "name": "Probe-like 384x168",
+    "size": { "w": 384, "h": 168 },
+    "params": [
+        { "key": "title", "type": "string", "default": "GRUNDWASSER" },
+        { "key": "stand", "type": "string", "default": "29.11.2026 22:12" }
+    ],
+    "elements": [
+        { "id": "header", "type": "box", "x": 0, "y": 0, "w": 384, "h": 34, "fill": "black" },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 192,
+            "y": 2,
+            "text": "{{param.title}}",
+            "font": "Signika-SB.ttf",
+            "size": 28,
+            "color": "white",
+            "align": "center"
+        },
+        {
+            "id": "trend",
+            "type": "trend",
+            "x": 12,
+            "y": 50,
+            "w": 68,
+            "h": 68,
+            "source": { "state": "test.0.rising" },
+            "mode": "bool",
+            "style": "diamond",
+            "color": "black",
+            "background": "white"
+        },
+        {
+            "id": "level",
+            "type": "value",
+            "x": 238,
+            "y": 44,
+            "font": "Signika-SB.ttf",
+            "size": 64,
+            "color": "red",
+            "align": "center",
+            "source": { "state": "test.0.level" },
+            "format": { "decimals": 3, "decimalSeparator": ",", "unit": " m" }
+        },
+        { "id": "footer", "type": "box", "x": 0, "y": 136, "w": 384, "h": 32, "fill": "black" },
+        {
+            "id": "stand",
+            "type": "text",
+            "x": 192,
+            "y": 139,
+            "text": "Stand: {{param.stand}} Uhr",
+            "font": "Signika-SB.ttf",
+            "size": 22,
+            "color": "white",
+            "align": "center"
+        }
+    ]
+}

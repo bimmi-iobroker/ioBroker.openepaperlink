@@ -4,6 +4,12 @@ export interface FontMetrics {
     glyphIndex(codePoint: number): number;
     advance(glyph: number): number;
     leftSideBearing(glyph: number): number;
+    /**
+     * Composite glyphs the AP firmware cannot read: a component that is itself composite, or a component with a scale
+     * (`readCompoundGlyph` reads every component as a simple glyph and skips no scale values). Drawing such a glyph
+     * at the AP corrupts its memory and restarts it (measured 01.12.2026).
+     */
+    unsafeComposites?: number;
 }
 
 /**
@@ -39,7 +45,72 @@ export function readFontMetrics(data: Uint8Array): FontMetrics {
         glyphIndex: lookup,
         advance: glyph => read16(hmtx.offset + glyph * 4, false),
         leftSideBearing: glyph => read16(hmtx.offset + glyph * 4 + 2, true),
+        unsafeComposites: countUnsafeComposites(view, tables, head.offset),
     };
+}
+
+const ARG_WORDS = 0x0001;
+const HAS_SCALE = 0x0008;
+const MORE_COMPONENTS = 0x0020;
+const HAS_XY_SCALE = 0x0040;
+const HAS_2X2 = 0x0080;
+
+function countUnsafeComposites(
+    view: DataView,
+    tables: Map<string, { offset: number; length: number }>,
+    headOffset: number,
+): number {
+    const loca = tables.get('loca');
+    const glyf = tables.get('glyf');
+    const maxp = tables.get('maxp');
+    if (!loca || !glyf || !maxp) {
+        return 0;
+    }
+    const longOffsets = view.getInt16(headOffset + 50) === 1;
+    const numGlyphs = view.getUint16(maxp.offset + 4);
+    const glyphStart = (index: number): number | undefined => {
+        if (index < 0 || index >= numGlyphs) {
+            return undefined;
+        }
+        const at = longOffsets ? view.getUint32(loca.offset + index * 4) : view.getUint16(loca.offset + index * 2) * 2;
+        const next = longOffsets
+            ? view.getUint32(loca.offset + (index + 1) * 4)
+            : view.getUint16(loca.offset + (index + 1) * 2) * 2;
+        return next > at ? glyf.offset + at : undefined;
+    };
+    let unsafe = 0;
+    for (let index = 0; index < numGlyphs; index++) {
+        const start = glyphStart(index);
+        if (start === undefined || view.getInt16(start) >= 0) {
+            continue;
+        }
+        let pos = start + 10;
+        let bad = false;
+        let flags: number;
+        do {
+            flags = view.getUint16(pos);
+            const component = view.getUint16(pos + 2);
+            pos += 4 + (flags & ARG_WORDS ? 4 : 2);
+            if (flags & HAS_SCALE) {
+                pos += 2;
+                bad = true;
+            } else if (flags & HAS_XY_SCALE) {
+                pos += 4;
+                bad = true;
+            } else if (flags & HAS_2X2) {
+                pos += 8;
+                bad = true;
+            }
+            const componentStart = glyphStart(component);
+            if (componentStart !== undefined && view.getInt16(componentStart) < 0) {
+                bad = true;
+            }
+        } while (flags & MORE_COMPONENTS && pos + 4 <= glyf.offset + glyf.length);
+        if (bad) {
+            unsafe++;
+        }
+    }
+    return unsafe;
 }
 
 function readCmap4(view: DataView, cmapOffset: number): (codePoint: number) => number {

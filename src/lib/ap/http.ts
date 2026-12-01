@@ -37,7 +37,7 @@ export interface MultipartBody {
 }
 
 export interface HttpRequestOptions {
-    method: 'GET' | 'POST';
+    method: 'GET' | 'POST' | 'DELETE';
     path: string;
     form?: Record<string, string | number>;
     multipart?: MultipartBody;

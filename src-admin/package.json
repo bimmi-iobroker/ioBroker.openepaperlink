@@ -3,7 +3,8 @@
     "private": true,
     "version": "0.0.1",
     "scripts": {
-        "build": "vite build --config vite.tab.config.mts && vite build --config vite.custom.config.mts && node copy.mjs",
+        "build": "vite build --config vite.custom.config.mts && node copy.mjs",
+        "build:tab": "vite build --config vite.tab.config.mts && node copy.mjs --tab",
         "check": "tsc --noEmit -p tsconfig.json"
     },
     "devDependencies": {

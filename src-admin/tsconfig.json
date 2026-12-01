@@ -1,7 +1,11 @@
 {
     "compilerOptions": {
         "target": "ES2022",
-        "lib": ["DOM", "DOM.Iterable", "ES2023"],
+        "lib": [
+            "DOM",
+            "DOM.Iterable",
+            "ES2023"
+        ],
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "jsx": "react-jsx",
@@ -12,8 +16,20 @@
         "allowSyntheticDefaultImports": true,
         "esModuleInterop": true,
         "noEmit": true,
-        "types": ["@iobroker/types"]
+        "types": [
+            "@iobroker/types"
+        ]
     },
-    "include": ["components", "tab", "custom", "*.mts", "../src/lib/ui/ui-types.ts"],
-    "exclude": ["components/logic/**/*.test.ts"]
+    "include": [
+        "components",
+        "tab",
+        "custom",
+        "*.mts",
+        "../src/lib/ui/ui-types.ts",
+        "../packages/render/src/opentype.d.ts"
+    ],
+    "exclude": [
+        "components/logic/**/*.test.ts",
+        "components/editor/logic/**/*.test.ts"
+    ]
 }

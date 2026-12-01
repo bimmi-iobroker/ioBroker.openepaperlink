@@ -1,0 +1,387 @@
+import { expect } from 'chai';
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { startMockPair, type MockAp } from '../../../test/mock-ap/mock-ap';
+import { ApClient } from '../ap/ap-client';
+import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
+import { FontApi, type FontHost } from './font-api';
+import type { GetFontsAnswer, PlanFontUploadAnswer, UploadFontAnswer } from './ui-types';
+
+const FAST = { timeoutMs: 300, backoffMs: [10, 20, 40], uploadGapMs: 10 };
+const FONTS_DIR = path.join(__dirname, '..', '..', '..', 'fonts');
+const FONT = 'oepl-mdi.ttf';
+const FONT_PATH = `/fonts/${FONT}`;
+const FONT_DATA = fs.readFileSync(path.join(FONTS_DIR, 'mdi', FONT));
+const FONT_MD5 = createHash('md5').update(FONT_DATA).digest('hex');
+const SIGNIKA = fs.readFileSync(path.join(FONTS_DIR, 'signika', 'Signika-SB.ttf'));
+
+function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
+    const start = Date.now();
+    return new Promise((resolve, reject) => {
+        const tick = (): void => {
+            if (check()) {
+                resolve();
+            } else if (Date.now() - start > timeoutMs) {
+                reject(new Error('timeout waiting for condition'));
+            } else {
+                setTimeout(tick, 10);
+            }
+        };
+        tick();
+    });
+}
+
+class Host implements FontHost {
+    public readonly clients = new Map<string, ApClient>();
+    public readonly states = new Map<string, ioBroker.StateValue>();
+    public readonly logs: string[] = [];
+    public readonly refreshed: string[] = [];
+    public readonly log = {
+        silly: (m: string) => this.logs.push(m),
+        debug: (m: string) => this.logs.push(m),
+        info: (m: string) => this.logs.push(m),
+        warn: (m: string) => this.logs.push(`WARN ${m}`),
+        error: (m: string) => this.logs.push(`ERROR ${m}`),
+        level: 'debug',
+    } as unknown as ioBroker.Logger;
+
+    public constructor(
+        aps: MockAp[],
+        public readonly guard: WriteGuard,
+    ) {
+        aps.forEach((ap, i) => {
+            const key = `ap${i + 1}`;
+            const client = new ApClient(key, ap.address, { timing: FAST, reconnectMinMs: 50, guard });
+            client.on('info', text => this.log.info(text));
+            this.clients.set(key, client);
+        });
+    }
+
+    public async start(): Promise<void> {
+        for (const [key, client] of this.clients) {
+            client.start();
+            await this.refreshApFonts(key);
+        }
+        await waitFor(() => [...this.clients.values()].every(client => client.isOnline && client.writable));
+    }
+
+    public stop(): void {
+        for (const client of this.clients.values()) {
+            client.stop();
+        }
+    }
+
+    public getStateAsync(id: string): Promise<ioBroker.State | null | undefined> {
+        const val = this.states.get(id);
+        return Promise.resolve(val === undefined ? null : ({ val, ack: true } as ioBroker.State));
+    }
+
+    public async refreshApFonts(apKey: string): Promise<void> {
+        this.refreshed.push(apKey);
+        const files = await this.clients.get(apKey)!.listFiles('/fonts');
+        this.states.set(
+            `aps.${apKey}.info.fonts`,
+            JSON.stringify(files.filter(f => f.type === 'file').map(f => ({ name: f.name, size: f.size }))),
+        );
+    }
+
+    public uploadLogLines(): string[] {
+        return this.logs.filter(line => line.startsWith('File upload attempt'));
+    }
+}
+
+async function confirmed(api: FontApi, name: string): Promise<Record<string, unknown>> {
+    const plan = (await api.handle('planFontUpload', { name })) as { token?: string };
+    return { name, token: plan.token ?? 'none' };
+}
+
+describe('font API with two mock APs', () => {
+    let ap1: MockAp;
+    let ap2: MockAp;
+    let host: Host | undefined;
+
+    beforeEach(async () => {
+        ({ ap1, ap2 } = await startMockPair(5));
+        for (const ap of [ap1, ap2]) {
+            ap.files.set('/fonts/Signika-SB.ttf', SIGNIKA);
+        }
+    });
+
+    afterEach(async () => {
+        host?.stop();
+        host = undefined;
+        await ap1.stop();
+        await ap2.stop();
+    });
+
+    async function start(env: NodeJS.ProcessEnv = {}): Promise<FontApi> {
+        host = new Host([ap1, ap2], createWriteGuard(env));
+        await host.start();
+        return new FontApi(host, { fontsDir: FONTS_DIR });
+    }
+
+    it('lists the fonts per AP, on all APs and the bundled fonts with their licenses', async () => {
+        ap1.files.set('/fonts/extra.ttf', Buffer.from('only on ap1'));
+        const api = await start();
+        const answer = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+        expect(answer.ok).to.equal(true);
+        expect(answer.aps.map(ap => ap.apKey)).to.deep.equal(['ap1', 'ap2']);
+        expect(answer.aps[0].fonts.map(font => font.name).sort()).to.deep.equal(['Signika-SB.ttf', 'extra.ttf']);
+        expect(answer.aps[0].fsFree).to.equal(5_000_000);
+        expect(answer.onAllAps).to.deep.equal(['Signika-SB.ttf']);
+        const mdi = answer.bundled.find(font => font.name === FONT)!;
+        expect(mdi).to.deep.include({ bytes: FONT_DATA.length, md5: FONT_MD5, licenseDir: 'fonts/mdi' });
+        expect(mdi.licenseFiles).to.include.members(['LICENSE', 'NOTICE']);
+        expect(mdi.missingOn).to.deep.equal(['ap1', 'ap2']);
+        const signika = answer.bundled.find(font => font.name === 'Signika-SB.ttf')!;
+        expect(signika.missingOn).to.deep.equal([]);
+        expect(signika.differentOn).to.deep.equal([]);
+        expect(signika.licenseFiles).to.include('OFL.txt');
+        expect(answer.bundled.map(font => font.name)).to.include.members([
+            'Barlow-Regular.ttf',
+            'Barlow-SemiBold.ttf',
+            'weathericons.ttf',
+        ]);
+    });
+
+    it('plans an upload with bytes, MD5, free space and conflicts per AP', async () => {
+        ap2.files.set(FONT_PATH, Buffer.from('another font'));
+        const api = await start();
+        const plan = (await api.handle('planFontUpload', { name: FONT })) as unknown as PlanFontUploadAnswer;
+        expect(plan).to.deep.include({ ok: true, path: FONT_PATH, bytes: FONT_DATA.length, md5: FONT_MD5 });
+        expect(plan.minFreeAfter).to.equal(512 * 1024);
+        expect(plan.aps[0]).to.deep.include({
+            apKey: 'ap1',
+            fsFree: 5_000_000,
+            fsFreeAfter: 5_000_000 - FONT_DATA.length,
+            existing: null,
+            state: 'upload',
+        });
+        expect(plan.aps[1].state).to.equal('conflict');
+        const present = (await api.handle('planFontUpload', {
+            name: 'Signika-SB.ttf',
+        })) as unknown as PlanFontUploadAnswer;
+        expect(present.aps.map(ap => ap.state)).to.deep.equal(['present', 'present']);
+        expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+    });
+
+    it('refuses to plan or upload while an AP is not running', async () => {
+        const api = await start();
+        host!.clients.get('ap2')!.runstate = 0;
+        expect(await api.handle('planFontUpload', { name: FONT })).to.deep.include({ ok: false });
+        const answer = await api.handle('uploadFont', await confirmed(api, FONT));
+        expect(answer).to.deep.include({ ok: false });
+        expect(answer?.error).to.match(/ap2/);
+        expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+    });
+
+    it('(a) blocks every AP while the guard is active without a release', async () => {
+        const api = await start({ OEPL_FILE_ALLOW_FILE: path.join(__dirname, 'missing-release-file.txt') });
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer.ok).to.equal(false);
+        expect(answer.code).to.equal('blocked');
+        expect(answer.results.map(entry => entry.result)).to.deep.equal(['blocked', 'blocked']);
+        expect(ap1.putRequests).to.equal(0);
+        expect(ap2.putRequests).to.equal(0);
+        expect(host!.uploadLogLines()).to.deep.equal([]);
+    });
+
+    it('(b) writes nothing while only some APs are released for this path', async () => {
+        const api = await start({ OEPL_FILE_ALLOW: `ap1:${FONT_PATH}` });
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer.ok).to.equal(false);
+        expect(answer.results).to.deep.equal([
+            { apKey: 'ap1', result: 'skipped', message: 'not written: not every AP can take the font' },
+            { apKey: 'ap2', result: 'blocked', message: `${FONT_PATH} blocked by write guard` },
+        ]);
+        expect(ap1.files.has(FONT_PATH)).to.equal(false);
+        expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+        expect(host!.uploadLogLines()).to.deep.equal([]);
+    });
+
+    it('(b2) uploads to every AP when each one is released for this path', async () => {
+        const api = await start({ OEPL_FILE_ALLOW: `ap1:${FONT_PATH},ap2:${FONT_PATH}` });
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer.results.map(entry => entry.result)).to.deep.equal(['uploaded', 'uploaded']);
+        expect(host!.uploadLogLines()).to.deep.equal([
+            `File upload attempt ${FONT_PATH} (${FONT_DATA.length} bytes) to AP ap1`,
+            `File upload attempt ${FONT_PATH} (${FONT_DATA.length} bytes) to AP ap2`,
+        ]);
+    });
+
+    it('(c) rejects names outside the bundled fonts or with a wrong path without a request', async () => {
+        const api = await start();
+        for (const name of ['../config.json', 'sub/oepl-mdi.ttf', 'Arial.ttf', 'OFL.txt', '']) {
+            const answer = await api.handle('uploadFont', { name, token: 'x' });
+            expect(answer, name).to.deep.include({ ok: false, code: 'invalid' });
+        }
+        expect(await api.handle('planFontUpload', { name: '../x.ttf' })).to.deep.include({ ok: false });
+        expect(ap1.calls.length + ap2.calls.length).to.be.greaterThan(0);
+        expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+        expect(ap1.callsTo('/check_file').length + ap2.callsTo('/check_file').length).to.equal(0);
+    });
+
+    it('(d) reports a wrong MD5 after the upload as error', async () => {
+        ap1.md5Overrides.set(FONT_PATH, '0'.repeat(32));
+        const api = await start();
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer.ok).to.equal(false);
+        expect(answer.code).to.equal('failed');
+        expect(answer.results[0].result).to.equal('error');
+        expect(answer.results[0].message).to.match(/check failed/);
+        expect(answer.results[1].result).to.equal('uploaded');
+        expect(host!.refreshed.filter(key => key === 'ap1')).to.have.length(1);
+    });
+
+    it('(e) reports a full file system (507) as error', async () => {
+        ap2.putStatus = 507;
+        const api = await start();
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer.ok).to.equal(false);
+        expect(answer.results[0].result).to.equal('uploaded');
+        expect(answer.results[1]).to.deep.include({ apKey: 'ap2', result: 'error' });
+        expect(answer.results[1].message).to.match(/disk full/);
+        expect(ap2.putRequests).to.equal(1);
+    });
+
+    it('(f) never overwrites a different file of the same name and then writes nowhere', async () => {
+        const other = Buffer.from('a different font with the same name');
+        ap1.files.set(FONT_PATH, other);
+        const api = await start();
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer.results[0].result).to.equal('conflict');
+        expect(answer.results[0].message).to.match(/incomplete/);
+        expect(answer.results[1].result).to.equal('skipped');
+        expect(ap1.files.get(FONT_PATH)?.equals(other)).to.equal(true);
+        expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+    });
+
+    it('(g) refuses when less than 512 KiB would stay free and accepts exactly 512 KiB', async () => {
+        ap1.fsFree = 512 * 1024 + FONT_DATA.length - 1;
+        const api = await start();
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer.results[0].result).to.equal('noSpace');
+        expect(answer.results[1].result).to.equal('skipped');
+        expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+        const plan = (await api.handle('planFontUpload', { name: FONT })) as unknown as PlanFontUploadAnswer;
+        expect(plan.aps[0].state).to.equal('noSpace');
+    });
+
+    it('(g2) accepts exactly 512 KiB free afterwards', async () => {
+        ap1.fsFree = 512 * 1024 + FONT_DATA.length;
+        const api = await start();
+        const exact = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(exact.results.map(entry => entry.result)).to.deep.equal(['uploaded', 'uploaded']);
+    });
+
+    it('(h) refuses an upload without a fresh token of a plan for the same font', async () => {
+        const api = await start();
+        expect(await api.handle('uploadFont', { name: FONT })).to.deep.include({ ok: false, code: 'confirm' });
+        expect(await api.handle('uploadFont', { name: FONT, confirmed: true })).to.deep.include({
+            ok: false,
+            code: 'confirm',
+        });
+        expect(await api.handle('uploadFont', { name: FONT, token: 'made-up' })).to.deep.include({ code: 'confirm' });
+        const other = (await api.handle('planFontUpload', { name: 'Signika-SB.ttf' })) as { token?: string };
+        expect(await api.handle('uploadFont', { name: FONT, token: other.token })).to.deep.include({ code: 'confirm' });
+        const plan = (await api.handle('planFontUpload', { name: FONT })) as { token?: string };
+        expect(await api.handle('uploadFont', { name: FONT, token: plan.token })).to.deep.include({ ok: true });
+        expect(await api.handle('uploadFont', { name: FONT, token: plan.token })).to.deep.include({ code: 'confirm' });
+        expect(ap1.putRequests + ap2.putRequests).to.equal(2);
+    });
+
+    it('(i) uploads to every AP, checks size and MD5 and refreshes the font lists', async () => {
+        const api = await start();
+        const answer = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(answer).to.deep.include({ ok: true, bytes: FONT_DATA.length, md5: FONT_MD5, path: FONT_PATH });
+        expect(answer.results).to.deep.equal([
+            { apKey: 'ap1', result: 'uploaded' },
+            { apKey: 'ap2', result: 'uploaded' },
+        ]);
+        for (const ap of [ap1, ap2]) {
+            expect(ap.files.get(FONT_PATH)?.equals(FONT_DATA)).to.equal(true);
+            expect(ap.fsFree).to.equal(5_000_000 - FONT_DATA.length);
+            expect(ap.putRequests).to.equal(1);
+        }
+        await waitFor(() => host!.clients.get('ap1')!.lastSys?.littlefsfree === 5_000_000 - FONT_DATA.length);
+        const fonts = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+        expect(fonts.onAllAps).to.deep.equal([FONT, 'Signika-SB.ttf'].sort());
+        expect(fonts.bundled.find(font => font.name === FONT)?.missingOn).to.deep.equal([]);
+        expect(fonts.aps[0].fsFree).to.equal(5_000_000 - FONT_DATA.length);
+        const again = (await api.handle('uploadFont', await confirmed(api, FONT))) as unknown as UploadFontAnswer;
+        expect(again.ok).to.equal(true);
+        expect(again.results.map(entry => entry.result)).to.deep.equal(['present', 'present']);
+        expect(again.results[0].message).to.equal('already present');
+        expect(ap1.putRequests + ap2.putRequests).to.equal(2);
+    });
+
+    it('replaces only an earlier Barlow version shipped by the adapter: delete, upload, check', async () => {
+        const earlier = fs.readFileSync(
+            path.join(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                'test',
+                'fixtures',
+                'fonts',
+                'barlow-original',
+                'Barlow-SemiBold.ttf',
+            ),
+        );
+        const name = 'Barlow-SemiBold.ttf';
+        const target = `/fonts/${name}`;
+        const current = fs.readFileSync(path.join(FONTS_DIR, 'barlow', name));
+        ap1.files.set(target, earlier);
+        ap2.files.set(target, earlier);
+        const api = await start();
+        const plan = (await api.handle('planFontUpload', { name })) as unknown as PlanFontUploadAnswer;
+        expect(plan.aps.map(ap => ap.state)).to.deep.equal(['replace', 'replace']);
+        const answer = (await api.handle('uploadFont', { name, token: plan.token })) as unknown as UploadFontAnswer;
+        expect(answer.ok).to.equal(true);
+        expect(answer.results).to.deep.equal([
+            { apKey: 'ap1', result: 'uploaded', replaced: true },
+            { apKey: 'ap2', result: 'uploaded', replaced: true },
+        ]);
+        for (const ap of [ap1, ap2]) {
+            expect(ap.files.get(target)?.equals(current)).to.equal(true);
+            expect(ap.calls.filter(call => call.method === 'DELETE')).to.have.length(1);
+            expect(ap.calls.find(call => call.method === 'DELETE')?.form.path).to.equal(`fonts/${name}`);
+        }
+    });
+
+    it('never replaces a foreign file of the same name and deletes nothing without release', async () => {
+        const name = 'Barlow-SemiBold.ttf';
+        const target = `/fonts/${name}`;
+        const foreign = Buffer.from('a font of somebody else, same name');
+        ap1.files.set(target, foreign);
+        const earlier = fs.readFileSync(
+            path.join(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                'test',
+                'fixtures',
+                'fonts',
+                'barlow-original',
+                'Barlow-SemiBold.ttf',
+            ),
+        );
+        ap2.files.set(target, earlier);
+        const api = await start({ OEPL_FILE_ALLOW: `ap2:${target}` });
+        const plan = (await api.handle('planFontUpload', { name })) as unknown as PlanFontUploadAnswer;
+        expect(plan.aps.map(ap => ap.state)).to.deep.equal(['conflict', 'replace']);
+        const answer = (await api.handle('uploadFont', { name, token: plan.token })) as unknown as UploadFontAnswer;
+        expect(answer.ok).to.equal(false);
+        expect(ap1.files.get(target)?.equals(foreign)).to.equal(true);
+        expect(ap2.files.get(target)?.equals(earlier)).to.equal(true);
+        expect([...ap1.calls, ...ap2.calls].filter(call => call.method === 'DELETE')).to.have.length(0);
+    });
+
+    it('ignores other commands', async () => {
+        const api = await start();
+        expect(await api.handle('getTags', {})).to.equal(undefined);
+    });
+});

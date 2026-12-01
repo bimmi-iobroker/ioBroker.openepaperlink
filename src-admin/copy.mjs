@@ -4,28 +4,31 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const admin = join(here, '..', 'admin');
+const tabOnly = process.argv.includes('--tab');
 
-for (const target of ['tab.html', 'tab', 'custom']) {
-    rmSync(join(admin, target), { recursive: true, force: true });
-}
+rmSync(join(admin, 'tab.html'), { force: true });
+rmSync(join(admin, 'tab'), { recursive: true, force: true });
 
-const tabBuild = join(here, 'node_modules', '.oepl-build', 'tab');
-mkdirSync(join(admin, 'tab'), { recursive: true });
-cpSync(tabBuild, join(admin, 'tab'), { recursive: true });
-const html = readFileSync(join(admin, 'tab', 'index.html'), 'utf8').replaceAll('"./assets/', '"./tab/assets/');
-if (!html.includes('"./tab/assets/')) {
-    throw new Error('tab.html: asset paths not found');
-}
-writeFileSync(join(admin, 'tab.html'), html);
-rmSync(join(admin, 'tab', 'index.html'));
-
-const customBuild = join(here, 'node_modules', '.oepl-build', 'custom');
-cpSync(customBuild, join(admin, 'custom'), { recursive: true });
-rmSync(join(admin, 'custom', 'index.html'), { force: true });
-mkdirSync(join(admin, 'custom', 'i18n'), { recursive: true });
-for (const lang of ['en', 'de']) {
-    const source = join(here, 'components', 'i18n', `${lang}.json`);
-    if (existsSync(source)) {
-        cpSync(source, join(admin, 'custom', 'i18n', `${lang}.json`));
+if (tabOnly) {
+    const tabBuild = join(here, 'node_modules', '.oepl-build', 'tab');
+    mkdirSync(join(admin, 'tab'), { recursive: true });
+    cpSync(tabBuild, join(admin, 'tab'), { recursive: true });
+    const html = readFileSync(join(admin, 'tab', 'index.html'), 'utf8').replaceAll('"./assets/', '"./tab/assets/');
+    if (!html.includes('"./tab/assets/')) {
+        throw new Error('tab.html: asset paths not found');
+    }
+    writeFileSync(join(admin, 'tab.html'), html);
+    rmSync(join(admin, 'tab', 'index.html'));
+} else {
+    rmSync(join(admin, 'custom'), { recursive: true, force: true });
+    const customBuild = join(here, 'node_modules', '.oepl-build', 'custom');
+    cpSync(customBuild, join(admin, 'custom'), { recursive: true });
+    rmSync(join(admin, 'custom', 'index.html'), { force: true });
+    mkdirSync(join(admin, 'custom', 'i18n'), { recursive: true });
+    for (const lang of ['en', 'de']) {
+        const source = join(here, 'components', 'i18n', `${lang}.json`);
+        if (existsSync(source)) {
+            cpSync(source, join(admin, 'custom', 'i18n', `${lang}.json`));
+        }
     }
 }

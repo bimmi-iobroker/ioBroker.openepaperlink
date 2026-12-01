@@ -20,5 +20,9 @@
     "Firmware JSON at most (elements)": "Firmware-JSON höchstens (Elemente)",
     "Estimated render time on the AP at most (s)": "Geschätzte Renderzeit am AP höchstens (s)",
     "Re-trigger transfers stuck at the drawing AP (lost notification)": "Hängende Übertragungen am zeichnenden AP neu auslösen (verlorene Benachrichtigung)",
-    "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.": "Höchstens ein Neu-Auslösen je Check-in und drei je Etikett und Tag; nicht bei Bild-Inhalten des AP."
+    "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.": "Höchstens ein Neu-Auslösen je Check-in und drei je Etikett und Tag; nicht bei Bild-Inhalten des AP.",
+    "Access point settings": "AP-Einstellungen",
+    "Ghosts": "Geister",
+    "Layouts": "Layouts",
+    "Send TrueType text below this size as sharp image (px, 0 = off)": "TrueType-Text unter dieser Größe als scharfes Bild senden (px, 0 = aus)"
 }

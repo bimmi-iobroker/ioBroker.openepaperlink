@@ -26,6 +26,9 @@ import {
 import { PreviewService } from './lib/preview/preview-service';
 import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
+import { EditorApi } from './lib/ui/editor-api';
+import { FontApi } from './lib/ui/font-api';
+import { LayoutApi } from './lib/ui/layout-api';
 import { UiApi } from './lib/ui/ui-api';
 
 interface ApEntry {
@@ -98,8 +101,12 @@ class Openepaperlink extends utils.Adapter {
     public content!: ContentService;
     public devMode: DevMode = { mode: 'off' };
     private readonly ui = new UiApi(this);
+    private readonly fonts = new FontApi(this);
+    private readonly layoutApi = new LayoutApi(this);
+    private readonly editorApi = new EditorApi(this);
     public previews!: PreviewService;
     private readonly createdTags = new Set<string>();
+    private readonly severalDrawing = new Map<string, string>();
     private readonly publishChains = new Map<string, Promise<void>>();
     private readonly createdAps = new Set<string>();
     private readonly writingTags = new Map<string, number>();
@@ -122,7 +129,9 @@ class Openepaperlink extends utils.Adapter {
         await this.setState('info.connection', false, true);
         this.guard = createWriteGuard();
         if (this.guard.active) {
-            this.log.warn('Development write guard active (OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW)');
+            this.log.warn(
+                'Development write guard active (OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW / OEPL_FILE_ALLOW / OEPL_FILE_ALLOW_FILE)',
+            );
         }
         const aps = this.configuredAps();
         this.devMode = checkDevMode(
@@ -201,6 +210,7 @@ class Openepaperlink extends utils.Adapter {
         client.on('apError', text => this.safe('AP error', this.onApError(ap.key, text)));
         client.on('apitem', item => this.apItems.get(ap.key)?.push(item));
         client.on('warning', text => this.log.warn(text));
+        client.on('info', text => this.log.info(text));
         client.start();
     }
 
@@ -249,18 +259,29 @@ class Openepaperlink extends utils.Adapter {
             this.log.warn(`AP ${key}: content modes not readable: ${(error as Error).message}`);
         }
         try {
-            const fonts = await client.listFiles('/fonts');
-            const list = JSON.stringify(
-                fonts.filter(f => f.type === 'file').map(f => ({ name: f.name, size: f.size })),
-            );
-            const previous = await this.getStateAsync(`aps.${key}.info.fonts`);
-            if (previous?.val !== list) {
-                this.content.clearFonts(key);
-            }
-            await this.setStateChangedAsync(`aps.${key}.info.fonts`, list, true);
+            await this.refreshApFonts(key);
         } catch (error) {
             this.log.debug(`AP ${key}: font list not readable: ${(error as Error).message}`);
         }
+    }
+
+    /**
+     * Reads the font list of an AP (`/edit?list=/fonts`) into `aps.<apKey>.info.fonts`.
+     *
+     * @param key - AP key
+     */
+    public async refreshApFonts(key: string): Promise<void> {
+        const client = this.clients.get(key);
+        if (!client) {
+            return;
+        }
+        const fonts = await client.listFiles('/fonts');
+        const list = JSON.stringify(fonts.filter(f => f.type === 'file').map(f => ({ name: f.name, size: f.size })));
+        const previous = await this.getStateAsync(`aps.${key}.info.fonts`);
+        if (previous?.val !== list) {
+            this.content.clearFonts(key);
+        }
+        await this.setStateChangedAsync(`aps.${key}.info.fonts`, list, true);
     }
 
     /**
@@ -424,6 +445,19 @@ class Openepaperlink extends utils.Adapter {
         const grace = Math.max(1, Number(this.config.offlineGraceMin) || 10) * 60;
         const avail = availability(merged, Math.floor(Date.now() / 1000), grace);
         const lowBatV = Number(this.config.lowBatVoltage) || 2.4;
+        const several = merged.drawingAps.length > 1 ? [...merged.drawingAps].sort().join(', ') : '';
+        if (several !== (this.severalDrawing.get(merged.mac) ?? '')) {
+            this.severalDrawing.set(merged.mac, several);
+            if (several) {
+                const counts =
+                    merged.linkAp && merged.drawingAps.includes(merged.linkAp)
+                        ? `the connecting AP ${merged.linkAp} counts as drawing AP`
+                        : `AP ${merged.drawingAp ?? '?'} (reported last) counts as drawing AP`;
+                this.log.warn(
+                    `Tag ${merged.mac}: APs ${several} all have a drawing content mode (a "takes control" message between the APs was lost); ${counts}`,
+                );
+            }
+        }
         const voltage = m.batteryMv && m.batteryMv !== 1337 ? m.batteryMv / 1000 : null;
         const values: Record<string, ioBroker.StateValue> = {
             'info.mac': merged.mac,
@@ -1028,9 +1062,18 @@ class Openepaperlink extends utils.Adapter {
 
     private async handleCommand(command: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
         const mac = typeof message.mac === 'string' ? message.mac.toUpperCase() : '';
+        const fonts = await this.fonts.handle(command, message);
+        if (fonts) {
+            return fonts;
+        }
         const ui = await this.ui.handle(command, message);
         if (ui) {
             return ui;
+        }
+        const layouts =
+            (await this.layoutApi.handle(command, message)) ?? (await this.editorApi.handle(command, message));
+        if (layouts) {
+            return layouts;
         }
         switch (command) {
             case 'discover': {
@@ -1073,6 +1116,17 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'getLayouts', write: false },
                         { command: 'getGhosts', write: false },
                         { command: 'removeGhosts', write: true },
+                        { command: 'getLayout', write: false },
+                        { command: 'saveLayout', write: true },
+                        { command: 'copyLayout', write: true },
+                        { command: 'deleteLayout', write: true },
+                        { command: 'renderPreview', write: false },
+                        { command: 'previewSetup', write: false },
+                        { command: 'getFont', write: false },
+                        { command: 'getSymbols', write: false },
+                        { command: 'getFonts', write: false },
+                        { command: 'planFontUpload', write: false },
+                        { command: 'uploadFont', write: true },
                         { command: 'getAps', write: false },
                         { command: 'discover', write: false },
                         { command: 'help', write: false },
@@ -1090,6 +1144,7 @@ class Openepaperlink extends utils.Adapter {
      */
     public forgetTag(mac: string): void {
         this.createdTags.delete(mac);
+        this.severalDrawing.delete(mac);
         this.content.forget(mac);
     }
 

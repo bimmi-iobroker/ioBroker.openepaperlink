@@ -1,4 +1,4 @@
-import type { StateSnapshot, Threshold, ValueFormat, ioBrokerLikeValue } from './model';
+import type { CompareOp, StateSnapshot, Threshold, ValueFormat, ioBrokerLikeValue } from './model';
 
 /**
  * Replaces `{{param.key}}` placeholders by parameter values.
@@ -45,7 +45,7 @@ export function formatDate(date: Date, pattern: string): string {
 }
 
 /**
- * Formats a value: number with decimals, separator, factor and unit, or a date, or plain text.
+ * Formats a value: number with decimals, separator, factor and unit, or a date (with unit), or plain text.
  *
  * @param value - raw value
  * @param format - format options
@@ -57,7 +57,8 @@ export function formatValue(value: ioBrokerLikeValue, format: ValueFormat = {}):
         if (!date || Number.isNaN(date.getTime())) {
             return '';
         }
-        return formatDate(date, format.date);
+        const text = formatDate(date, format.date);
+        return format.unit ? `${text}${format.unit}` : text;
     }
     let text: string;
     if (typeof value === 'number' || (typeof value === 'string' && format.decimals !== undefined && value !== '')) {
@@ -100,39 +101,40 @@ export function snapshotValue(
 }
 
 /**
+ * Compares a value with a fixed value. A numeric right side compares numerically (`Number(value)`), any other
+ * right side strictly.
+ *
+ * @param value - left side
+ * @param op - comparison operator
+ * @param expected - right side
+ */
+export function compareValues(value: ioBrokerLikeValue, op: CompareOp, expected: number | string | boolean): boolean {
+    const a = typeof expected === 'number' ? Number(value) : value;
+    const b = expected;
+    switch (op) {
+        case '<':
+            return (a as number) < (b as number);
+        case '<=':
+            return (a as number) <= (b as number);
+        case '>':
+            return (a as number) > (b as number);
+        case '>=':
+            return (a as number) >= (b as number);
+        case '==':
+            return a === b;
+        case '!=':
+            return a !== b;
+        default:
+            return false;
+    }
+}
+
+/**
  * Returns the colour of the first matching threshold.
  *
  * @param value - raw value
  * @param thresholds - rules in order
  */
 export function thresholdColor(value: ioBrokerLikeValue, thresholds: Threshold[] = []): string | undefined {
-    for (const rule of thresholds) {
-        const a = typeof rule.value === 'number' ? Number(value) : value;
-        const b = rule.value;
-        let match = false;
-        switch (rule.op) {
-            case '<':
-                match = (a as number) < (b as number);
-                break;
-            case '<=':
-                match = (a as number) <= (b as number);
-                break;
-            case '>':
-                match = (a as number) > (b as number);
-                break;
-            case '>=':
-                match = (a as number) >= (b as number);
-                break;
-            case '==':
-                match = a === b;
-                break;
-            case '!=':
-                match = a !== b;
-                break;
-        }
-        if (match) {
-            return rule.color;
-        }
-    }
-    return undefined;
+    return thresholds.find(rule => compareValues(value, rule.op, rule.value))?.color;
 }

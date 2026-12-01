@@ -1,19 +1,34 @@
+import { arrowShapes, diamondShapes, symbolShapes, type ArrowDirection } from './arrows';
 import { firmwareColor, type Rgb } from './colors';
+import { evaluateCondition, type ConditionContext } from './conditions';
 import { applyParams, formatValue, snapshotValue, thresholdColor } from './format';
 import type {
+    BarElement,
     BoxElement,
     CircleElement,
+    ImageElement,
     Layout,
     LayoutElement,
     LineElement,
     PolygonElement,
     StateSnapshot,
+    SymbolElement,
     TextElement,
+    TrendElement,
     ValueElement,
+    ioBrokerLikeValue,
 } from './model';
+import type { RgbImageLike } from './raster';
+import { elementStateIds, resolveElements, type LeafElement } from './resolve';
 import { firstBearing, textWidth, type FontMetrics } from './ttf';
 
 export type Level = 'green' | 'yellow' | 'red';
+
+/** Remembered values of one `trend` element with mode `previous`. */
+export interface TrendMemory {
+    last: number;
+    before?: number;
+}
 
 export interface ElementReport {
     id: string;
@@ -30,6 +45,9 @@ export interface CompileLimits {
 
 export const DEFAULT_LIMITS: CompileLimits = { maxBytes: 32 * 1024, maxElements: 1200, maxRenderSeconds: 4.8 };
 
+/** TrueType texts smaller than this size (pixels) make a layout go the image way with sharp text by default. */
+export const DEFAULT_SHARP_TEXT_BELOW_PX = 14;
+
 export interface CompileContext {
     width: number;
     height: number;
@@ -38,11 +56,31 @@ export interface CompileContext {
     params?: Record<string, unknown>;
     states?: Record<string, StateSnapshot | undefined>;
     limits?: Partial<CompileLimits>;
+    /**
+     * A visible TrueType text (`text`, `value`) smaller than this size in pixels sends the layout as image with sharp
+     * text (`pathReason` `sharp`), unless `layout.preferJson` is set. 0 switches the rule off; default 14.
+     */
+    sharpTextBelowPx?: number;
+    /** Send the layout as image even when JSON is possible (`pathReason` `forced`). */
+    forceImage?: boolean;
+    /**
+     * Values of `trend` elements with mode `previous`, by element id: the value of the last send, or `last` (value of
+     * the last send) and `before` (value before the last change), so that a send caused by another state keeps the
+     * direction of the last change.
+     */
+    previous?: Record<string, number | TrendMemory>;
+    /** Images of `image` elements by `<adapter>/<path>`, decoded to RGB. */
+    images?: Record<string, RgbImageLike>;
 }
 
+/** Why a layout goes its way: JSON, or image because of small text, a red element, a limit or by request. */
+export type PathReason = 'json' | 'sharp' | 'red' | 'limits' | 'forced';
+
 export interface CompileResult {
+    /** The layout can be sent as JSON (no red element, no exceeded limit); the chosen way is `path`. */
     ok: boolean;
     path: 'json' | 'image';
+    pathReason: PathReason;
     json: string;
     elements: number;
     bytes: number;
@@ -50,7 +88,23 @@ export interface CompileResult {
     level: Level;
     reports: ElementReport[];
     reasons: string[];
+    /**
+     * Drawing list: the elements of `json` in order plus pseudo elements `{ image: [x, y, w, h, key, threshold] }`
+     * for `image` elements, which are not part of the JSON.
+     */
     draw: FirmwareElement[];
+    /** Current values of `trend` elements with mode `previous`, by element id; pass them as `previous` next time. */
+    trendValues: Record<string, number>;
+}
+
+/** Size figures of a compile result for the size display of the editor. */
+export interface SizeReport {
+    bytes: number;
+    elements: number;
+    renderSeconds: number;
+    path: 'json' | 'image';
+    pathReason: PathReason;
+    summary: string;
 }
 
 /** One firmware JSON element, e.g. `{ box: [x, y, w, h, fill] }`; the JSON template is the list of them. */
@@ -60,26 +114,41 @@ const TTF_SECONDS = 0.4;
 const VLW_SECONDS = 0.1;
 const BASE_SECONDS = 1.5;
 const SHAPE_SECONDS = 0.0005;
+const SMALL_TEXT_HINT = 'small text: sharper as image';
+
+type Flag = (level: Level, reason: string) => void;
+type ColorOf = (value: string | undefined, fallback?: string) => number | string;
+
+interface Session {
+    context: CompileContext;
+    params: Record<string, unknown>;
+    conditions: ConditionContext;
+    out: FirmwareElement[];
+    ttfTexts: number;
+    vlwTexts: number;
+    shapes: number;
+    sharpBelow: number;
+    sharpText: boolean;
+    vlwText: boolean;
+    trendValues: Record<string, number>;
+}
 
 /**
- * Lists the state ids a layout reads, so they can be fetched before compiling.
+ * Lists the state ids a layout reads (sources of `value`, `trend` and `bar`, conditions of `visibleIf`, `colorIf`
+ * and symbol variants, also inside groups), so they can be fetched before compiling.
  *
  * @param layout - layout
  */
 export function collectStateIds(layout: Layout): string[] {
-    const ids = new Set<string>();
-    for (const element of layout.elements) {
-        if (element.type === 'value' && 'state' in element.source) {
-            ids.add(element.source.state);
-        }
-    }
-    return [...ids];
+    return elementStateIds(layout.elements);
 }
 
 /**
- * Compiles a layout into a firmware JSON template. Every element gets a traffic light: green (exact), yellow
- * (shown, but changed by the AP) or red (not possible as JSON). A red element or an exceeded limit means that the
- * layout has to go the image way.
+ * Compiles a layout into a firmware JSON template. Groups are resolved, hidden elements (`visibleIf`) dropped and
+ * colour rules (`colorIf`) applied first. Every top level element gets a traffic light: green (exact), yellow
+ * (shown, but changed by the AP) or red (not possible as JSON); a group is as bad as its worst child. The layout goes
+ * the image way when an element is red, a limit is exceeded, `forceImage` is set or a TrueType text is smaller than
+ * `sharpTextBelowPx` (and `preferJson` is not set); `pathReason` tells which.
  *
  * @param layout - layout in the own layout model
  * @param context - tag size, palette, fonts, parameters and state values
@@ -87,12 +156,22 @@ export function collectStateIds(layout: Layout): string[] {
 export function compileLayout(layout: Layout, context: CompileContext): CompileResult {
     const limits = { ...DEFAULT_LIMITS, ...context.limits };
     const params = defaultParams(layout, context.params ?? {});
-    const out: FirmwareElement[] = [];
+    const conditions: ConditionContext = { states: context.states, params };
+    const session: Session = {
+        context,
+        params,
+        conditions,
+        out: [],
+        ttfTexts: 0,
+        vlwTexts: 0,
+        shapes: 0,
+        sharpBelow: layout.preferJson ? 0 : (context.sharpTextBelowPx ?? DEFAULT_SHARP_TEXT_BELOW_PX),
+        sharpText: false,
+        vlwText: false,
+        trendValues: {},
+    };
     const reports: ElementReport[] = [];
     const reasons: string[] = [];
-    let ttfTexts = 0;
-    let vlwTexts = 0;
-    let shapes = 0;
 
     if (layout.size && layout.size !== 'tag' && (layout.size.w !== context.width || layout.size.h !== context.height)) {
         reasons.push(
@@ -102,116 +181,343 @@ export function compileLayout(layout: Layout, context: CompileContext): CompileR
     if (layout.background) {
         const bg = firmwareColor(layout.background, context.palette);
         if (bg) {
-            out.push({ box: [0, 0, context.width, context.height, bg.value] });
-            shapes++;
+            session.out.push({ box: [0, 0, context.width, context.height, bg.value] });
+            session.shapes++;
         }
     }
 
-    layout.elements.forEach((element, index) => {
-        const report: ElementReport = {
-            id: element.id ?? `${element.type}-${index + 1}`,
-            type: element.type,
-            level: 'green',
-            reasons: [],
-        };
-        const emit = (items: FirmwareElement[]): void => {
-            out.push(...items);
-        };
-        const flag = (level: Level, reason: string): void => {
-            if (rank(level) > rank(report.level)) {
-                report.level = level;
-            }
-            report.reasons.push(reason);
-        };
-        const color = (value: string | undefined, fallback = 'black'): number | string => {
-            const resolved = firmwareColor(value ?? fallback, context.palette);
-            if (!resolved) {
-                flag('red', `unknown colour ${value}`);
-                return 1;
-            }
-            if (!resolved.exact) {
-                flag('yellow', `colour ${value} is not in the tag palette (the AP dithers it)`);
-            }
-            return resolved.value;
-        };
-
-        switch (element.type) {
-            case 'text':
-            case 'value': {
-                const text = element.type === 'text' ? applyParams(element.text, params) : valueText(element, context);
-                const textColor =
-                    element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
-                const font = context.fonts[element.font];
-                if (!font) {
-                    flag('red', `font ${element.font} is missing on at least one AP`);
+    for (const entry of resolveElements(layout.elements, conditions)) {
+        const report: ElementReport = { id: entry.id, type: entry.type, level: 'green', reasons: [] };
+        if (entry.hidden) {
+            report.reasons.push('hidden by visibleIf');
+        }
+        for (const leaf of entry.leaves) {
+            const prefix = leaf.id === entry.id ? '' : `${leaf.id}: `;
+            const flag: Flag = (level, reason) => {
+                if (rank(level) > rank(report.level)) {
+                    report.level = level;
                 }
-                const items = compileText(element, text, font, color(textColor), context.width, flag);
-                if (font === 'vlw') {
-                    vlwTexts += items.length;
-                } else {
-                    ttfTexts += items.length;
-                }
-                emit(items);
-                break;
-            }
-            case 'box': {
-                const items = compileBox(element, color);
-                shapes += items.length;
-                emit(items);
-                break;
-            }
-            case 'line': {
-                const items = compileLine(element, color(element.color));
-                shapes += items.length;
-                emit(items);
-                break;
-            }
-            case 'circle': {
-                const items = compileCircle(element, color);
-                shapes += items.length;
-                emit(items);
-                break;
-            }
-            case 'polygon': {
-                const items = compilePolygon(element, color, flag);
-                shapes += items.length;
-                emit(items);
-                break;
-            }
-            default:
-                flag('red', `element type ${(element as LayoutElement).type} is not supported in the JSON way`);
+                report.reasons.push(prefix + reason);
+            };
+            compileElement(leaf.element, leaf.id, session, flag);
         }
         reports.push(report);
-    });
+    }
 
-    const json = JSON.stringify(out);
+    const firmware = session.out.filter(item => !Array.isArray(item.image));
+    const json = JSON.stringify(firmware);
     const bytes = new TextEncoder().encode(json).length;
     const renderEstimate =
-        Math.round((BASE_SECONDS + ttfTexts * TTF_SECONDS + vlwTexts * VLW_SECONDS + shapes * SHAPE_SECONDS) * 100) /
-        100;
+        Math.round(
+            (BASE_SECONDS +
+                session.ttfTexts * TTF_SECONDS +
+                session.vlwTexts * VLW_SECONDS +
+                session.shapes * SHAPE_SECONDS) *
+                100,
+        ) / 100;
     if (bytes > limits.maxBytes) {
         reasons.push(`JSON has ${bytes} bytes, limit ${limits.maxBytes}`);
     }
-    if (out.length > limits.maxElements) {
-        reasons.push(`${out.length} elements, limit ${limits.maxElements}`);
+    if (firmware.length > limits.maxElements) {
+        reasons.push(`${firmware.length} elements, limit ${limits.maxElements}`);
     }
     if (renderEstimate > limits.maxRenderSeconds) {
         reasons.push(`estimated render time ${renderEstimate} s, limit ${limits.maxRenderSeconds} s`);
     }
     const level = reports.reduce<Level>((worst, r) => (rank(r.level) > rank(worst) ? r.level : worst), 'green');
-    const red = level === 'red' || reasons.length > 0;
+    const pathReason: PathReason =
+        level === 'red'
+            ? 'red'
+            : reasons.length > 0
+              ? 'limits'
+              : context.forceImage
+                ? 'forced'
+                : session.sharpText && !session.vlwText
+                  ? 'sharp'
+                  : 'json';
     return {
-        ok: !red,
-        path: red ? 'image' : 'json',
+        ok: level !== 'red' && reasons.length === 0,
+        path: pathReason === 'json' ? 'json' : 'image',
+        pathReason,
         json,
-        elements: out.length,
+        elements: firmware.length,
         bytes,
         renderEstimate,
         level: reasons.length > 0 ? 'red' : level,
         reports,
         reasons,
-        draw: out,
+        draw: session.out,
+        trendValues: session.trendValues,
     };
+}
+
+/**
+ * Size figures of a compile result: JSON bytes, firmware elements, estimated render time on the AP and the way with
+ * its reason (the JPEG size of the image way is computed by the adapter).
+ *
+ * @param result - compile result
+ */
+export function sizeReport(result: CompileResult): SizeReport {
+    const way = result.path === 'json' ? 'JSON' : `image (${result.pathReason})`;
+    return {
+        bytes: result.bytes,
+        elements: result.elements,
+        renderSeconds: result.renderEstimate,
+        path: result.path,
+        pathReason: result.pathReason,
+        summary: `${result.bytes} bytes, ${result.elements} elements, about ${result.renderEstimate} s, way ${way}`,
+    };
+}
+
+function compileElement(element: LeafElement, id: string, session: Session, flag: Flag): void {
+    const { context, out } = session;
+    const color: ColorOf = (value, fallback = 'black') => {
+        const resolved = firmwareColor(value ?? fallback, context.palette);
+        if (!resolved) {
+            flag('red', `unknown colour ${value}`);
+            return 1;
+        }
+        if (!resolved.exact) {
+            flag('yellow', `colour ${value ?? fallback} is not in the tag palette (the AP dithers it)`);
+        }
+        return resolved.value;
+    };
+    const shapes = (items: FirmwareElement[]): void => {
+        session.shapes += items.length;
+        out.push(...items);
+    };
+
+    switch (element.type) {
+        case 'text':
+        case 'value': {
+            const text =
+                element.type === 'text' ? applyParams(element.text, session.params) : valueText(element, context);
+            const textColor =
+                element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
+            const font = context.fonts[element.font];
+            if (!font) {
+                flag('red', `font ${element.font} is missing on at least one AP`);
+            } else if (font !== 'vlw' && (font.unsafeComposites ?? 0) > 0) {
+                flag('red', unsafeFontReason(element.font, font.unsafeComposites!));
+            }
+            const items = compileText(element, text, font, color(textColor), context.width, flag);
+            if (font === 'vlw' || isVlwName(element.font)) {
+                session.vlwText = session.vlwText || items.length > 0;
+            }
+            if (font === 'vlw') {
+                session.vlwTexts += items.length;
+            } else {
+                session.ttfTexts += items.length;
+            }
+            if (
+                items.length > 0 &&
+                font !== 'vlw' &&
+                !isVlwName(element.font) &&
+                session.sharpBelow > 0 &&
+                element.size < session.sharpBelow
+            ) {
+                session.sharpText = true;
+                flag('green', SMALL_TEXT_HINT);
+            }
+            out.push(...items);
+            break;
+        }
+        case 'symbol':
+            compileSymbol(element, session, flag, color);
+            break;
+        case 'trend':
+            shapes(compileTrend(element, id, session, color));
+            break;
+        case 'bar':
+            shapes(compileBar(element, context, flag, color));
+            break;
+        case 'image':
+            compileImage(element, session, flag);
+            break;
+        case 'box':
+            shapes(compileBox(element, color));
+            break;
+        case 'line':
+            shapes(compileLine(element, color(element.color)));
+            break;
+        case 'circle':
+            shapes(compileCircle(element, color));
+            break;
+        case 'polygon':
+            shapes(compilePolygon(element, color, flag));
+            break;
+        default:
+            flag('red', `element type ${(element as LayoutElement).type} is not supported in the JSON way`);
+    }
+}
+
+function isVlwName(font: string): boolean {
+    return font.toLowerCase().endsWith('.vlw');
+}
+
+function alignCode(align: string | undefined): number {
+    return align === 'center' ? 1 : align === 'right' ? 2 : 0;
+}
+
+function numeric(value: ioBrokerLikeValue | undefined): number | undefined {
+    if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : undefined;
+    }
+    if (typeof value === 'string' && value.trim() !== '') {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : undefined;
+    }
+    return undefined;
+}
+
+function compileSymbol(element: SymbolElement, session: Session, flag: Flag, color: ColorOf): void {
+    const { context } = session;
+    const variant = element.variants?.find(candidate => evaluateCondition(candidate.when, session.conditions));
+    const code = variant ? variant.code : element.code;
+    const name = variant ? variant.symbol : element.symbol;
+    if (!Number.isInteger(code) || code < 0 || code > 0xffff || (code >= 0xd800 && code <= 0xdfff)) {
+        flag(
+            'red',
+            `symbol code ${typeof code === 'number' ? code.toString(16) : String(code)} is outside the basic plane (U+0000 to U+FFFF)`,
+        );
+        return;
+    }
+    const align = alignCode(element.align);
+    const fill = color(element.color);
+    const font = context.fonts[element.font];
+    if (!font) {
+        const size = Math.round(element.size);
+        const left = align === 1 ? element.x - Math.floor(size / 2) : align === 2 ? element.x - size : element.x;
+        const replacement = symbolShapes(name, Math.round(left), Math.round(element.y), size, fill);
+        if (replacement) {
+            flag('green', `symbol font ${element.font} is missing on an AP, ${name} drawn as shapes`);
+            session.shapes += replacement.length;
+            session.out.push(...replacement);
+            return;
+        }
+        flag('red', `symbol font missing: ${element.font} is not on all APs and ${name} has no shape replacement`);
+    } else if (font !== 'vlw' && (font.unsafeComposites ?? 0) > 0) {
+        flag('red', unsafeFontReason(element.font, font.unsafeComposites!));
+    } else if (font === 'vlw') {
+        flag('yellow', `VLW font ${element.font} is anti-aliased, the AP dithers the edges`);
+    }
+    const fontName = isVlwName(element.font) ? element.font.slice(0, -4) : element.font;
+    session.out.push({
+        text: [
+            Math.round(element.x),
+            Math.round(element.y),
+            String.fromCodePoint(code),
+            fontName,
+            fill,
+            align,
+            element.size,
+        ],
+    });
+    if (font === 'vlw') {
+        session.vlwTexts++;
+    } else {
+        session.ttfTexts++;
+    }
+}
+
+function trendDirection(element: TrendElement, id: string, session: Session): ArrowDirection {
+    const raw = snapshotValue(session.context.states?.[element.source.state], element.source.use);
+    if (element.mode === 'bool') {
+        if (raw === true || raw === 'true') {
+            return 'up';
+        }
+        return raw === false || raw === 'false' ? 'down' : 'right';
+    }
+    const current = numeric(raw);
+    if (current === undefined) {
+        return 'right';
+    }
+    session.trendValues[id] = current;
+    const tolerance = Math.max(0, element.tolerance ?? 0);
+    const stored = session.context.previous?.[id];
+    const reference =
+        typeof stored === 'number'
+            ? stored
+            : stored && Math.abs(current - stored.last) <= tolerance
+              ? stored.before
+              : stored?.last;
+    if (typeof reference !== 'number' || !Number.isFinite(reference)) {
+        return 'right';
+    }
+    const change = current - reference;
+    if (Math.abs(change) <= tolerance) {
+        return 'right';
+    }
+    return change > 0 ? 'up' : 'down';
+}
+
+function compileTrend(element: TrendElement, id: string, session: Session, color: ColorOf): FirmwareElement[] {
+    const direction = trendDirection(element, id, session);
+    const [x, y, w, h] = [element.x, element.y, element.w, element.h].map(Math.round);
+    const foreground = color(element.color);
+    const arrow = arrowShapes(x, y, w, h, direction, foreground);
+    if (element.style === 'diamond') {
+        return [...diamondShapes(x, y, w, h, foreground, color(element.background, 'white')), ...arrow];
+    }
+    return arrow;
+}
+
+function compileBar(element: BarElement, context: CompileContext, flag: Flag, color: ColorOf): FirmwareElement[] {
+    const [x, y, w, h] = [element.x, element.y, element.w, element.h].map(Math.round);
+    const valid = element.max > element.min;
+    if (!valid) {
+        flag('red', 'bar needs max greater than min');
+    }
+    const borderWidth = element.border !== undefined ? Math.max(1, Math.round(element.borderWidth ?? 1)) : 0;
+    const result = compileBox(
+        { type: 'box', x, y, w, h, fill: element.background, border: element.border, borderWidth },
+        color,
+    );
+    const source = element.source;
+    const raw = 'state' in source ? snapshotValue(context.states?.[source.state], source.use) : source.value;
+    const value = numeric(raw);
+    const innerX = x + borderWidth;
+    const innerY = y + borderWidth;
+    const innerW = w - 2 * borderWidth;
+    const innerH = h - 2 * borderWidth;
+    if (value === undefined || !valid || innerW <= 0 || innerH <= 0) {
+        return result;
+    }
+    const ratio = Math.min(1, Math.max(0, (value - element.min) / (element.max - element.min)));
+    const direction = element.direction ?? 'right';
+    const horizontal = direction === 'right' || direction === 'left';
+    const length = Math.round(ratio * (horizontal ? innerW : innerH));
+    if (length <= 0) {
+        return result;
+    }
+    const fill = color(thresholdColor(raw, element.thresholds) ?? element.fill);
+    const boxes: Record<string, [number, number, number, number]> = {
+        right: [innerX, innerY, length, innerH],
+        left: [innerX + innerW - length, innerY, length, innerH],
+        up: [innerX, innerY + innerH - length, innerW, length],
+        down: [innerX, innerY, innerW, length],
+    };
+    result.push({ box: [...boxes[direction], fill] });
+    return result;
+}
+
+function compileImage(element: ImageElement, session: Session, flag: Flag): void {
+    const key = `${element.adapter}/${element.path}`;
+    flag('red', 'image needs the image way');
+    if (!session.context.images?.[key]) {
+        flag('red', `image ${key} is missing`);
+        return;
+    }
+    session.out.push({
+        image: [
+            Math.round(element.x),
+            Math.round(element.y),
+            Math.round(element.w),
+            Math.round(element.h),
+            key,
+            element.threshold ?? 128,
+        ],
+    });
 }
 
 function rank(level: Level): number {
@@ -617,4 +923,8 @@ function pointInTriangle(p: [number, number], a: [number, number], b: [number, n
     const d2 = cross(b, c, p);
     const d3 = cross(c, a, p);
     return d1 >= 0 && d2 >= 0 && d3 >= 0;
+}
+
+function unsafeFontReason(name: string, count: number): string {
+    return `font ${name} has ${count} composite glyphs the AP firmware cannot read (nested or scaled components); the AP would restart, so the layout goes as image`;
 }

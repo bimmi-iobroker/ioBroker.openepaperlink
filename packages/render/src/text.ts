@@ -15,6 +15,11 @@ export interface GlyphRasterOptions {
     clipToBox: boolean;
     /** Rounding of the outline vertices after scaling to pixels. */
     vertices: 'exact' | 'trunc' | 'round';
+    /**
+     * Dropout control in rows and columns: a run between two edges with non-zero winding that contains no sample
+     * point sets the pixel in its middle, so thin strokes never break.
+     */
+    dropout?: boolean;
 }
 
 /** Values that reproduce the AP previews pixel by pixel (measured in stage 3). */
@@ -25,6 +30,20 @@ export const GLYPH_RASTER: GlyphRasterOptions = {
     baseline: 'exact',
     clipToBox: true,
     vertices: 'trunc',
+};
+
+/**
+ * Sharp text for the image way: sampling at the pixel centre, base line rounded, outline vertices not rounded,
+ * dropout control in rows and columns. Advance, space and wrapping stay those of the AP.
+ */
+export const GLYPH_RASTER_SHARP: GlyphRasterOptions = {
+    curveSegments: 9,
+    sampleX: 0.5,
+    sampleY: 0.5,
+    baseline: 'round',
+    clipToBox: false,
+    vertices: 'exact',
+    dropout: true,
 };
 
 interface Edge {
@@ -134,6 +153,7 @@ function fillGlyph(
               ? Math.floor(baselineExact)
               : baselineExact;
     const edges: Edge[] = [];
+    const dropout = options.dropout === true;
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -156,8 +176,10 @@ function fillGlyph(
         flattenContour(contour, options.curveSegments, (ax, ay, bx, by) => {
             const y0 = toY(ay);
             const y1 = toY(by);
-            if (y0 !== y1) {
-                edges.push({ x0: toX(ax), y0, x1: toX(bx), y1 });
+            const x0 = toX(ax);
+            const x1 = toX(bx);
+            if (y0 !== y1 || (dropout && x0 !== x1)) {
+                edges.push({ x0, y0, x1, y1 });
             }
         });
     }
@@ -211,13 +233,92 @@ function fillGlyph(
             if (winding === 0) {
                 continue;
             }
-            const first = Math.max(colFrom, Math.ceil(crossings[i].x - options.sampleX));
-            const last = Math.min(colTo, Math.ceil(crossings[i + 1].x - options.sampleX) - 1);
+            const from = crossings[i].x;
+            const to = crossings[i + 1].x;
+            const first = Math.ceil(from - options.sampleX);
+            const last = Math.ceil(to - options.sampleX) - 1;
             if (last >= first) {
-                painter.hline(first, row, last - first + 1);
+                const left = Math.max(colFrom, first);
+                const right = Math.min(colTo, last);
+                if (right >= left) {
+                    painter.hline(left, row, right - left + 1);
+                }
+            } else if (dropout) {
+                const col = Math.floor((from + to) / 2);
+                if (col >= colFrom && col <= colTo) {
+                    painter.pixel(col, row);
+                }
             }
         }
     }
+    if (dropout) {
+        fillColumnDropouts(painter, edges, colFrom, colTo, rowFrom, rowTo, options.sampleY, options.sampleX);
+    }
+}
+
+function fillColumnDropouts(
+    painter: Painter,
+    edges: Edge[],
+    colFrom: number,
+    colTo: number,
+    rowFrom: number,
+    rowTo: number,
+    sampleY: number,
+    sampleX: number,
+): void {
+    const crossings: { y: number; winding: number }[] = [];
+    for (let col = colFrom; col <= colTo; col++) {
+        const sx = col + sampleX;
+        crossings.length = 0;
+        for (const edge of edges) {
+            const right = edge.x1 > edge.x0;
+            const low = right ? edge.x0 : edge.x1;
+            const high = right ? edge.x1 : edge.x0;
+            if (sx < low || sx >= high) {
+                continue;
+            }
+            const t = (sx - edge.x0) / (edge.x1 - edge.x0);
+            crossings.push({ y: edge.y0 + t * (edge.y1 - edge.y0), winding: right ? 1 : -1 });
+        }
+        if (crossings.length < 2) {
+            continue;
+        }
+        crossings.sort((a, b) => a.y - b.y);
+        let winding = 0;
+        for (let i = 0; i < crossings.length - 1; i++) {
+            winding += crossings[i].winding;
+            if (winding === 0) {
+                continue;
+            }
+            const from = crossings[i].y;
+            const to = crossings[i + 1].y;
+            if (Math.ceil(to - sampleY) - 1 >= Math.ceil(from - sampleY)) {
+                continue;
+            }
+            const row = Math.floor((from + to) / 2);
+            if (row >= rowFrom && row <= rowTo) {
+                painter.pixel(col, row);
+            }
+        }
+    }
+}
+
+/**
+ * Straight segments `[x0, y0, x1, y1]` of a glyph outline in font units (y up), quadratic curves split into
+ * `segments` pieces like the rasteriser does.
+ *
+ * @param outline - glyph outline
+ * @param segments - pieces per quadratic curve
+ */
+export function outlineSegments(
+    outline: GlyphOutline,
+    segments: number = GLYPH_RASTER.curveSegments,
+): [number, number, number, number][] {
+    const result: [number, number, number, number][] = [];
+    for (const contour of outline.contours) {
+        flattenContour(contour, segments, (ax, ay, bx, by) => result.push([ax, ay, bx, by]));
+    }
+    return result;
 }
 
 function roundHalfAway(value: number): number {

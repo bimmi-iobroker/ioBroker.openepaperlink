@@ -11,9 +11,31 @@ export interface StateBinding {
     use?: 'val' | 'ts' | 'lc';
 }
 
+export type CompareOp = '<' | '<=' | '>' | '>=' | '==' | '!=';
+
 export interface Threshold {
-    op: '<' | '<=' | '>' | '>=' | '==' | '!=';
+    op: CompareOp;
     value: number | string | boolean;
+    color: string;
+}
+
+/** Left side of a comparison: a state, a layout parameter or a fixed value. */
+export type Operand = StateBinding | { param: string } | { value: ioBrokerLikeValue };
+
+/** Compares an operand with a fixed value. */
+export interface Comparison {
+    source: Operand;
+    op: CompareOp;
+    value: number | string | boolean;
+}
+
+/** Condition of `visibleIf` and colour rules: a comparison or an and/or of conditions. */
+export type Condition = Comparison | { all: Condition[] } | { any: Condition[] };
+
+/** Colour by condition ("colour by threshold") for one colour property of an element; the first match wins. */
+export interface ColorRule {
+    prop: 'color' | 'fill' | 'border';
+    when: Condition;
     color: string;
 }
 
@@ -27,7 +49,12 @@ export interface ValueFormat {
 
 interface ElementBase {
     id?: string;
+    /** Display name in the layer list of the editor. */
+    name?: string;
     locked?: boolean;
+    /** Element is drawn only when the condition holds (evaluated in the adapter before sending). */
+    visibleIf?: Condition;
+    colorIf?: ColorRule[];
 }
 
 export interface TextElement extends ElementBase {
@@ -95,7 +122,102 @@ export interface PolygonElement extends ElementBase {
     border?: string;
 }
 
-export type LayoutElement = TextElement | ValueElement | BoxElement | LineElement | CircleElement | PolygonElement;
+/** Symbol variant chosen by condition (e.g. a trend arrow); the first match replaces `symbol`/`code`. */
+export interface SymbolVariant {
+    when: Condition;
+    symbol: string;
+    code: number;
+}
+
+/**
+ * Symbol from a symbol font (Weather Icons, MDI subset). `code` is the code point inside the font file, `symbol` the
+ * name shown in the editor. `x`/`y` like a text element (top line = `hhea.ascent`).
+ */
+export interface SymbolElement extends ElementBase {
+    type: 'symbol';
+    x: number;
+    y: number;
+    font: string;
+    symbol: string;
+    code: number;
+    size: number;
+    color?: string;
+    align?: Align;
+    variants?: SymbolVariant[];
+}
+
+/**
+ * Trend indicator inside the box `x, y, w, h`. Source `bool`: true = rising, false = falling, other = steady.
+ * Source `previous`: compares with the value of the last send (kept in memory by the adapter; none after a restart =
+ * steady), `tolerance` is the change still treated as steady.
+ */
+export interface TrendElement extends ElementBase {
+    type: 'trend';
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    source: StateBinding;
+    mode: 'bool' | 'previous';
+    tolerance?: number;
+    style: 'arrow' | 'diamond';
+    color?: string;
+    background?: string;
+}
+
+/** Fill level bar: value between `min` and `max`, filled from the start side given by `direction`. */
+export interface BarElement extends ElementBase {
+    type: 'bar';
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    source: StateBinding | { value: number | null };
+    min: number;
+    max: number;
+    direction?: 'right' | 'left' | 'up' | 'down';
+    fill?: string;
+    background?: string;
+    border?: string;
+    borderWidth?: number;
+    thresholds?: Threshold[];
+}
+
+/** Image from the ioBroker file storage (`adapter` and `path`), mapped to the palette by threshold; image way only. */
+export interface ImageElement extends ElementBase {
+    type: 'image';
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    adapter: string;
+    path: string;
+    threshold?: number;
+}
+
+/** Group of elements with an offset; tiles of the editor are groups. Resolved before compiling. */
+export interface GroupElement extends ElementBase {
+    type: 'group';
+    x: number;
+    y: number;
+    w?: number;
+    h?: number;
+    tile?: string;
+    elements: LayoutElement[];
+}
+
+export type LayoutElement =
+    | TextElement
+    | ValueElement
+    | BoxElement
+    | LineElement
+    | CircleElement
+    | PolygonElement
+    | SymbolElement
+    | TrendElement
+    | BarElement
+    | ImageElement
+    | GroupElement;
 
 export interface Layout {
     schema: 1;
@@ -105,6 +227,12 @@ export interface Layout {
     background?: string;
     params?: ParamDef[];
     elements: LayoutElement[];
+    /** Prefer the JSON way even when small texts would look sharper as image. */
+    preferJson?: boolean;
+    /** Test values of the editor preview (state id or `param.<key>` to value); ignored by the compiler. */
+    testValues?: Record<string, ioBrokerLikeValue>;
+    /** Version counter of the stored file, raised on every save. */
+    version?: number;
 }
 
 export interface StateSnapshot {

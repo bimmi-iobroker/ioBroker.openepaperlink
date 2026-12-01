@@ -90,6 +90,18 @@ describe('TagRegistry', () => {
         expect(registry.get(TEST_TAG)!.drawingAp).to.equal('ap2');
     });
 
+    it('takes the link AP when two APs draw (lost "takes control" message), whichever reported last', () => {
+        const merged = registry.get(TEST_TAG)!;
+        const link = merged.linkAp!;
+        const other = [...merged.entries.keys()].find(ap => ap !== link)!;
+        registry.update(link, { ...merged.entries.get(link)!, contentMode: 1 });
+        registry.update(other, { ...merged.entries.get(other)!, contentMode: 19 });
+        expect(registry.get(TEST_TAG)!.drawingAp).to.equal(link);
+        expect(registry.get(TEST_TAG)!.drawingAps).to.have.members([link, other]);
+        registry.update(link, { ...merged.entries.get(link)!, contentMode: 1 });
+        expect(registry.get(TEST_TAG)!.drawingAp).to.equal(link);
+    });
+
     it('computes battery percent and ignores unknown values', () => {
         expect(batteryPercent(3000)).to.equal(100);
         expect(batteryPercent(2600)).to.equal(50);

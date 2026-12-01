@@ -1,8 +1,13 @@
+export * from './arrows';
 export * from './colors';
+export * from './conditions';
 export * from './compiler';
 export * from './font';
 export * from './format';
 export type * from './model';
 export * from './raster';
 export * from './render';
+export * from './resolve';
+export * from './text';
 export * from './ttf';
+export * from './setup';

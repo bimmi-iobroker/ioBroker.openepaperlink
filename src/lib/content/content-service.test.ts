@@ -1,7 +1,10 @@
 import { expect } from 'chai';
+import { build } from 'esbuild';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { Layout } from '../../../packages/render/src/index';
+import { rasterToRgb, type Layout } from '../../../packages/render/src/index';
+import { decodePng } from '../../../packages/render/src/node/png';
+import type * as EditorPreview from '../../../src-admin/components/editor/preview';
 import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
 import { ApClient } from '../ap/ap-client';
 import type { TagType } from '../ap/types';
@@ -633,6 +636,144 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(answer.error).to.include('not available as TrueType');
                 expect(ap1.callsTo('/imgupload')).to.have.length(0);
             });
+        });
+    });
+
+    describe('path rule for small text and editor preview', () => {
+        const SIGNIKA = fs.readFileSync(path.join(FIXTURES, 'fonts', 'signika', 'Signika-SB.ttf'));
+        const small = (size: number): Layout => ({
+            schema: 1,
+            size: 'tag',
+            elements: [
+                { type: 'box', x: 0, y: 0, w: 384, h: 30, fill: 'black' },
+                { type: 'text', x: 4, y: 40, text: 'Feuchte 48 %', font: 'Signika-SB.ttf', size },
+            ],
+        });
+
+        beforeEach(() => {
+            for (const [key, ap] of [
+                ['ap1', ap1],
+                ['ap2', ap2],
+            ] as const) {
+                ap.files.set('/fonts/Signika-SB.ttf', SIGNIKA);
+                h.states.set(
+                    `aps.${key}.info.fonts`,
+                    JSON.stringify([{ name: 'Signika-SB.ttf', size: SIGNIKA.length }]),
+                );
+            }
+        });
+
+        it('sends a layout with TrueType text below 14 px as sharp image and keeps 14 px as JSON', async () => {
+            const sharp = await h.content.render(TAG, { layout: small(13) });
+            expect(sharp.ok, sharp.error).to.equal(true);
+            expect(sharp.path).to.equal('image');
+            expect(ap1.callsTo('/imgupload')).to.have.length(1);
+            expect(sharp.level).to.equal('green');
+            await waitFor(() => h.state('content.state') === 'shown' || h.state('content.state') === 'sent');
+            const preview = await h.content.preview({ layout: small(14), mac: TAG });
+            expect(preview.path).to.equal('json');
+            expect(preview.result.pathReason).to.equal('json');
+        });
+
+        it('keeps the JSON way for small text when the threshold is 0', async () => {
+            (h.config as unknown as Record<string, number>).sharpTextBelowPx = 0;
+            const preview = await h.content.preview({ layout: small(10), mac: TAG });
+            expect(preview.path).to.equal('json');
+        });
+
+        it('renders the editor preview from the same fonts and values as a send', async () => {
+            const layout: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [
+                    {
+                        type: 'value',
+                        x: 10,
+                        y: 40,
+                        font: 'Signika-SB.ttf',
+                        size: 30,
+                        source: { state: 'test.0.level' },
+                        format: { decimals: 1, unit: ' m' },
+                    },
+                ],
+            };
+            h.states.set('test.0.level', 3.9);
+            const sent = await h.content.render(TAG, { layout, forceImage: true });
+            expect(sent.path).to.equal('image');
+            h.states.set('test.0.level', 1);
+            const preview = await h.content.preview({
+                layout,
+                mac: TAG,
+                values: { 'test.0.level': 3.9 },
+                forceImage: true,
+            });
+            expect(preview.fonts).to.deep.equal({ 'Signika-SB.ttf': 'ap:ap1' });
+            const own = h.files.get(`${TAG}.png`) as Buffer;
+            expect(Buffer.from(rasterToRgb(preview.raster!)).equals(Buffer.from(decodePng(own).rgb))).to.equal(true);
+        });
+
+        it('renders the same raster in the editor bundle (browser build) as in the adapter, JSON and sharp image', async () => {
+            const bundle = await build({
+                entryPoints: [path.join(__dirname, '../../../src-admin/components/editor/preview.ts')],
+                bundle: true,
+                platform: 'browser',
+                format: 'cjs',
+                write: false,
+                logLevel: 'silent',
+            });
+            const loaded = { exports: {} as Record<string, unknown> };
+            const noNode = (name: string): never => {
+                throw new Error(`browser bundle requires ${name}`);
+            };
+            new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(loaded, loaded.exports, noNode);
+            const editor = loaded.exports as unknown as typeof EditorPreview;
+            const fixture = JSON.parse(
+                fs.readFileSync(path.join(FIXTURES, 'render', 'probe-like-384x168.json'), 'utf8'),
+            ) as Layout;
+            for (const [size, expectedPath] of [
+                [22, 'json'],
+                [12, 'image'],
+            ] as const) {
+                const layout: Layout = {
+                    ...fixture,
+                    elements: [
+                        ...fixture.elements,
+                        { type: 'text', x: 200, y: 110, text: 'Stand 48 %', font: 'Signika-SB.ttf', size },
+                    ],
+                };
+                const values = { 'test.0.level': 3.904, 'test.0.rising': true };
+                const adapter = await h.content.preview({ layout, mac: TAG, values });
+                expect(adapter.path).to.equal(expectedPath);
+                const setup = await h.content.previewSetup({ layout, mac: TAG });
+                const images: Record<string, { width: number; height: number; rgb: string }> = {};
+                const fonts = await new editor.FontCache(async (name, source) => {
+                    expect(source).to.equal(setup.fontSources[name]);
+                    return (await h.content.fontFile(name, 'ap1'))?.data;
+                }).fontsFor(setup.fontSources);
+                const own = editor.renderEditorPreview(
+                    layout,
+                    { ok: true, setup: setup.setup, fontSources: setup.fontSources, images },
+                    fonts,
+                    Object.fromEntries(Object.entries(values).map(([key, val]) => [key, { val }])),
+                );
+                expect(own.compile.path).to.equal(expectedPath);
+                expect(own.compile.json).to.equal(adapter.result.json);
+                expect(Buffer.from(own.raster.indices).equals(Buffer.from(adapter.raster!.indices))).to.equal(true);
+            }
+        });
+
+        it('uses the shipped font for the image way when no AP has it', async () => {
+            const layout: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [{ type: 'text', x: 4, y: 40, text: 'Barlow', font: 'Barlow-SemiBold.ttf', size: 20 }],
+            };
+            const preview = await h.content.preview({ layout, mac: TAG });
+            expect(preview.path).to.equal('image');
+            expect(preview.result.pathReason).to.equal('red');
+            expect(preview.fonts).to.deep.equal({ 'Barlow-SemiBold.ttf': 'shipped' });
+            expect(preview.missingFonts).to.deep.equal([]);
+            expect(preview.raster!.textMask.some(v => v === 1)).to.equal(true);
         });
     });
 });

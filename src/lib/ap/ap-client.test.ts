@@ -1,6 +1,7 @@
 import { expect } from 'chai';
+import { createHash } from 'node:crypto';
 import { startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
-import { ApClient, WriteBlockedError } from './ap-client';
+import { ApClient, WriteBlockedError, isAllowedApFilePath } from './ap-client';
 import type { RequestAttempt } from './http-queue';
 import { createWriteGuard } from './write-guard';
 
@@ -211,6 +212,71 @@ describe('ApClient against mock AP', () => {
                 WriteBlockedError,
             );
             expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+        });
+    });
+
+    describe('font files', () => {
+        const font = Buffer.from('font data for the test');
+
+        it('uploads with the path before the file and verifies with check_file', async () => {
+            const infos: string[] = [];
+            client.on('info', text => infos.push(text));
+            const freeBefore = ap1.fsFree;
+            await client.putFile('/fonts/test-font.ttf', font);
+            expect(ap1.putRequests).to.equal(1);
+            expect(ap1.files.get('/fonts/test-font.ttf')?.equals(font)).to.equal(true);
+            expect(ap1.fsFree).to.equal(freeBefore - font.length);
+            expect(infos).to.deep.equal([`File upload attempt /fonts/test-font.ttf (${font.length} bytes) to AP ap1`]);
+            const check = await client.checkFile('/fonts/test-font.ttf');
+            expect(check).to.deep.equal({ filesize: font.length, md5: createHash('md5').update(font).digest('hex') });
+            expect(await client.checkFile('/fonts/missing.ttf')).to.deep.equal({ filesize: 0, md5: '' });
+            const listed = await client.listFiles('/fonts');
+            expect(listed).to.deep.include({ type: 'file', name: 'test-font.ttf', size: font.length });
+        });
+
+        it('rejects other paths without a request', async () => {
+            for (const bad of [
+                '/fonts/../config.json',
+                '/config.ttf',
+                '/fonts/a-name-that-is-far-too-long.ttf',
+                '/fonts/abcdefghijklmnopqrstu.ttf',
+                '/fonts/x.vlw',
+                '/fonts/sub/x.ttf',
+            ]) {
+                await expect(client.putFile(bad, font)).to.be.rejectedWith(WriteBlockedError);
+                await expect(client.checkFile(bad)).to.be.rejectedWith(WriteBlockedError);
+            }
+            expect(ap1.putRequests).to.equal(0);
+            expect(ap1.callsTo('/check_file')).to.have.length(0);
+        });
+
+        it('accepts a file name of exactly 24 characters (path 31 of 32)', () => {
+            expect(isAllowedApFilePath('/fonts/abcdefghijklmnopqrst.ttf')).to.equal(true);
+            expect(isAllowedApFilePath('/fonts/abcdefghijklmnopqrstu.ttf')).to.equal(false);
+        });
+
+        it('reports a full file system (507) and does not repeat the request', async () => {
+            ap1.putStatus = 507;
+            await expect(client.putFile('/fonts/test-font.ttf', font)).to.be.rejectedWith(/disk full/);
+            expect(ap1.putRequests).to.equal(1);
+        });
+
+        it('does not repeat after a timeout', async () => {
+            ap1.hangPaths.add('/littlefs_put');
+            await expect(client.putFile('/fonts/test-font.ttf', font)).to.be.rejectedWith(/timed out/);
+            expect(ap1.putRequests).to.equal(1);
+        });
+
+        it('honours the file guard and the run state', async () => {
+            const guarded = new ApClient('ap1', ap1.address, {
+                timing: FAST,
+                guard: createWriteGuard({ OEPL_FILE_ALLOW: 'ap2:/fonts/test-font.ttf' }),
+            });
+            await guarded.getApConfig();
+            await expect(guarded.putFile('/fonts/test-font.ttf', font)).to.be.rejectedWith(/blocked by write guard/);
+            client.runstate = 0;
+            await expect(client.putFile('/fonts/test-font.ttf', font)).to.be.rejectedWith(WriteBlockedError);
+            expect(ap1.putRequests).to.equal(0);
         });
     });
 

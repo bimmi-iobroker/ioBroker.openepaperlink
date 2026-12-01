@@ -53,7 +53,7 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
  |      |             |  GET get_db, sysinfo, get_ap_config,        |
  |      |             |  tagtypes, current/<MAC>.raw                 |
  |      |             |  POST save_cfg, save_apcfg, tag_cmd,         |
- |      |             |  jsonupload, imgupload, edit (Schriften)     |
+ |      |             |  jsonupload, imgupload, littlefs_put (Schr.) |
  |  TagRegistry (Etiketten aller APs, Funkweg, zeichnender AP)      |
  |  StateSync (Objekte/States <-> AP, beide Richtungen)              |
  |  ContentEngine: Layout + Daten -> Ergebnis                        |
@@ -66,12 +66,12 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
  +------------------------------------------------------------------+
         ^ socket (Admin)                         ^ HTTP / WS (LAN)
  +----------------------------+            +----------------------+
- | Admin-Reiter (React 19,    |            | AP 1 ... AP n        |
- | @iobroker/gui-components)  |            | (UDP-Sync unterein-  |
- | Etiketten, Einstellungen,  |            |  ander, Firmware)    |
- | Editor (Renderer im Browser)|           +----------------------+
+ | Instanzeinstellungen       |            | AP 1 ... AP n        |
+ | (jsonConfig, Elemente      |            | (UDP-Sync unterein-  |
+ |  `custom`, React 19):      |            |  ander, Firmware)    |
+ | Etiketten, APs, Geister,   |            +----------------------+
+ | Editor (Renderer im Browser)|
  +----------------------------+
- jsonConfig: Instanzeinstellungen (APs, Abfrage, Schutzgrenzen)
 ```
 
 - **Ein Adapter, alle APs.** Die Instanz kennt beliebig viele APs (Liste in der Instanzkonfiguration, Ergänzung per
@@ -84,11 +84,13 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
   nicht die Trennung, sondern `stopsleep` 0 mit `maxsleep` größer 1 am AP. "Abfrage" (alle 60 s `get_db`) bleibt als
   Rückfall, falls ein AP keinen WebSocket annimmt. AP-Einstellungen liest der Adapter nach jeder Neuverbindung und alle
   15 min; steht ein AP auf `stopsleep` 1 oder `maxsleep` unter 2, setzt er `aps.<apKey>.info.sleepWarning`
-  (`indicator.maintenance`) und zeigt einen Hinweis im Reiter. Er stellt nicht still zurück: AP-Einstellungen schreibt er
-  nur nach Zustimmung im Reiter bzw. auf ausdrücklichen Schreibbefehl (State mit `ack=false`), in einem Aufruf je AP mit genau
+  (`indicator.maintenance`) und zeigt einen Hinweis in den Instanzeinstellungen. Er stellt nicht still zurück:
+  AP-Einstellungen schreibt er nur nach Zustimmung in der Oberfläche bzw. auf ausdrücklichen Schreibbefehl (State mit `ack=false`), in einem Aufruf je AP mit genau
   den geänderten Schlüsseln (Sammelfenster 1 s) und Rücklesen.
 - **TagRegistry:** führt je Etikett den Datensatz jedes APs zusammen: Messwerte vom verbindenden AP, Einstellungen vom
-  zeichnenden AP, `drawingAp` = AP mit Inhaltsart nicht 0 und nicht 12, sonst leer ("keiner zeichnet"); ohne zeichnenden AP
+  zeichnenden AP, `drawingAp` = AP mit Inhaltsart nicht 0 und nicht 12, sonst leer ("keiner zeichnet"); melden mehrere APs
+  eine solche Inhaltsart (die UDP-Meldung "takes control" ging verloren, gemessen 01.12.2026), gilt der verbindende AP,
+  weil nur er dem Etikett ohne Benachrichtigung liefert, mit Warnung im Log (Klarstellung Etappe 4); ohne zeichnenden AP
   Einstellungen vom verbindenden AP, der Alias dann vom ersten AP mit einem nicht leeren Wert (D11, im Bestand haben sieben
   Etiketten ihren Alias nur am AP mit Inhaltsart 12). Das eigene Display eines AP (Typ 0xE0, am eigenen AP Inhaltsart 21) ist
   kein Etikett: Entscheidung je MAC über alle APs (am anderen AP steht es mit Inhaltsart 12 und echtem RSSI), geführt unter
@@ -97,9 +99,14 @@ liegen nur in `docs/intern/` und gehören nicht ins Repo.
   gibt es keinen, an den verbindenden AP (E5), der damit zeichnend wird. Grund: Ein Schreiben an einen AP mit Inhaltsart 12
   wird nicht verteilt, ein Inhalt an einen anderen AP verschiebt stillschweigend die Zuständigkeit (01, 1.3). Ein Wechsel des
   zeichnenden AP ist ein eigener, ausdrücklicher Vorgang (`settings.drawingAp`).
+- **Vorschlag des zeichnenden AP** (Entscheidung Betreiber 01.12.2026, gebaut in Etappe 7): Die Oberfläche schlägt den
+  verbindenden AP als zeichnenden vor. Dann braucht die Übertragung keine UDP-Benachrichtigung zwischen den APs (Etappe 3:
+  drei von vier Benachrichtigungen gingen verloren, das Etikett zeigte den neuen Inhalt nicht). Ändert sich der Funkweg
+  (anderer verbindender AP), zeigt die Oberfläche einen Hinweis; gewechselt wird nur auf Klick (`settings.drawingAp`).
+  Die Schreibregel bleibt unverändert.
 - **Konfliktregel:** Ändert jemand an der AP-Oberfläche die Inhaltsart eines Etiketts mit `content.source = layout` auf etwas
-  anderes als 19 bzw. 24, übernimmt der Adapter das: `content.source = ap`, keine weiteren Sendungen, Hinweis im Log und im
-  Reiter. Zurück zu "Layout" nur durch den Nutzer. Ausgewertet wird nur die Inhaltsart am zeichnenden AP (12 an einem anderen
+  anderes als 19 bzw. 24, übernimmt der Adapter das: `content.source = ap`, keine weiteren Sendungen, Hinweis im Log und in
+  der Oberfläche. Zurück zu "Layout" nur durch den Nutzer. Ausgewertet wird nur die Inhaltsart am zeichnenden AP (12 an einem anderen
   AP ist kein Konflikt); während eigener Schreib- und Sendevorgänge ruht die Regel bis zum Rücklesen, danach wird der Stand
   geprüft (D10). Vorgabe `content.source = ap`. **Ausnahme (Etappe 3, freigegeben 01.12.2026):** Das Neu-Auslösen einer am
   zeichnenden AP hängenden Übertragung (3.9) schickt `clear` und `refresh` auch an Etiketten mit `content.source = ap`, außer
@@ -141,7 +148,7 @@ openepaperlink.0
     info.fonts                       json   Schriften im Dateisystem mit Größe
     settings.<schlüssel>             level/switch/text, schreibbar   Schlüssel von /save_apcfg (01, 1.4); repo und env nur
                                      lesbar; channel, subghzchannel, ble, discovery und wifipower nicht per State,
-                                     nur über den Reiter mit Rückfrage (D9, Funk- bzw. Erkennungswirkung)
+                                     nur über die Oberfläche mit Rückfrage (D9, Funk- bzw. Erkennungswirkung)
     display.*                        eigenes Display des AP (Inhaltsart, Vorschau), falls vorhanden
     cmd.reboot, cmd.discover         button
   tags.<MAC>                         device   name = Alias
@@ -210,7 +217,11 @@ Ein Layout ist ein JSON-Dokument, im Repo als JSON-Schema beschrieben:
 
 Bindungen in Elementen: feste Werte, Parameter `{{param.key}}`, Datenpunkte `{"state": "<id>", "format": ...}`.
 Bedingungen (`visibleIf`, Farbe nach Schwellwert): Vergleich eines Datenpunkts oder Parameters mit Wert(en), verknüpft
-mit und/oder. Ausgewertet wird **im Adapter vor dem Senden**; JSON kennt keine Bedingungen.
+mit und/oder. Ausgewertet wird **im Adapter vor dem Senden**; JSON kennt keine Bedingungen. Farbe nach Schwellwert gibt es
+an jeder Farbe eines Elements (`colorIf`: Eigenschaft, Bedingung, Farbe; die erste passende Regel gilt), bei `value` und
+`bar` zusätzlich über den eigenen Wert (`thresholds`). Weitere Felder des Layouts (Etappe 4): `preferJson` (siehe Regel
+für kleine Texte), `testValues` (Testwerte der Editor-Vorschau, vom Compiler nicht benutzt), `version` (Zähler beim
+Speichern gegen gleichzeitiges Überschreiben).
 
 Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 
@@ -222,9 +233,9 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 | `line` | Endpunkte, Breite, gestrichelt | `line`, Breite n als n parallele Linien, Striche als Segmente | ja |
 | `circle` / `ellipse` | Mittelpunkt, Radius bzw. Achsen, Füllung, Rand | Kreis: `circle`; Ellipse: Dreiecksfächer | ja |
 | `polygon` | Punkte, Füllung | Triangulierung in `triangle`; Umriss als `line` | ja |
-| `symbol` | Symbolname (MDI, Weather Icons), Größe, Farbe; Variante "nach Bedingung" (z. B. Trendpfeil) | `text` mit Symbolschrift, wenn sie auf allen beteiligten APs liegt; sonst Formen-Ersatz für Pfeile | ja |
-| `trend` | Quelle (boolescher Datenpunkt, Vergleich mit Vorwert oder Verlauf), Darstellung Pfeil/Raute | Dreieck plus Kasten (wie in der Probe) oder Symbol | ja |
-| `bar` | Füllstand: Wert, Bereich, Richtung, Rahmen, Farbe nach Schwellwert | `box` plus Rand | ja |
+| `symbol` | Symbolschrift (MDI-Teilmenge, Weather Icons), Name und Codepunkt, Größe, Farbe; Variante "nach Bedingung" (z. B. Trendpfeil) | `text` mit Symbolschrift, wenn sie auf allen beteiligten APs liegt; sonst Formen-Ersatz für Pfeile, andere Symbole rot | ja |
+| `trend` | Quelle boolescher Datenpunkt oder Vergleich mit Vorwert (Toleranz); Vorwert nur im Speicher des Adapters, nach einem Neustart "gleich"; Quelle Verlauf mit `chart` in Etappe 5; Darstellung Pfeil oder Raute mit Pfeil | Dreiecke plus Kasten (wie in der Probe) | ja |
+| `bar` | Füllstand: Wert, Bereich min/max, Richtung (rechts, links, oben, unten), Hintergrund, Rahmen, Farbe nach Schwellwert | `box` plus Rand | ja |
 | `chart` | Kurve aus dem Verlauf: Datenpunkt(e), Zeitraum, Aggregation, Achsen min/max oder automatisch, Linienbreite, Stufe/Linie, Gitter | Folge von `line` (je Segment, Breite n = n Linien), Achsentexte als `text` | ja |
 | `image` | Bilddatei aus dem ioBroker-Datei-Speicher | **nur Bildweg** (Firmware kann nur JPEG aus dem AP-Flash) | ja, Schwellwert auf Palette ohne Raster, optional Raster nur für Fotos |
 | `group` / Kachel | Zusammenfassung mehrerer Elemente, Grundlage der Baukasten-Kacheln | aufgelöst | aufgelöst |
@@ -236,6 +247,20 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 | grün | Element ist mit Firmware-Elementen exakt darstellbar: Farben nur aus der Palette des Etiketts, TTF-Schrift auf allen beteiligten APs, Formen wie oben zerlegbar | JSON |
 | gelb | darstellbar, aber vom AP verändert: Nicht-Palettenfarbe (AP rastert), VLW-Schrift (Kantenglättung wird gerastert), Text länger als 200 Zeichen | JSON mit Hinweis; Nutzer kann "Bild erzwingen" |
 | rot | nicht darstellbar: `image`, freie Drehung von Text, Schrift fehlt auf einem AP, Symbol außerhalb der Basisebene ohne Teilmenge (3.8), Text über 255 Zeichen, Text, der links über den Startpunkt hinausragt (Beschnitt) | **Layout geht als Bild** |
+
+**Weg "Bild (Schärfe)" für kleine Texte** (freigegeben 01.12.2026): Enthält ein Layout einen sichtbaren TrueType-Text
+(`text`, `value`; nicht VLW, nicht `symbol`) unter der Schwelle (Instanzeinstellung `sharpTextBelowPx`, Vorgabe **14 px**,
+0 = aus), geht es als Bild mit dem Schärfe-Modus des Renderers (3.5). Das Element bleibt grün und trägt den Hinweis "kleiner
+Text: als Bild schärfer"; je Layout lässt sich der JSON-Weg vorziehen (`preferJson`). Grund: Der AP zeichnet TrueType ohne
+Hinting und tastet an der Pixelecke ab; bei 10 bis 13 px fallen dabei Striche weg (`°`, `%`, "m"; Vergleichsbilder intern).
+Wirkung an den vier Referenzlayouts (zwei aus Etappe 3, zwei aus der Probe in Etappe 0): Schwelle 12 px: 0 von 4 als Bild;
+**14 px: 1 von 4** (296x128 mit 13 px); 16 px: 1 von 4; 17 px: 3 von 4.
+
+**Kosten des Bildwegs** (gemessen in der Probe E0 und Etappe 3): Größer ist nur der Upload im LAN (Probe: JPEG 32 231 gegen
+JSON 430 Bytes; 384x168 in Etappe 3: 54 349 gegen 3 748 Bytes). Zum Etikett geht in beiden Fällen das vom AP aufbereitete
+Bild (zlib 1 516 gegen 1 495 Bytes); Funkzeit und Tagesgrenze sind gleich, die Renderzeit am AP ist beim Bild kürzer (1,3 s
+gegen 3,0 s). Dazu kommen je Bild ein Schreibvorgang im AP-Flash (`/temp`, danach gelöscht) und das Neusenden durch den
+Adapter nach `refresh` oder Hash-Reset (3.5).
 
 Zusätzlich Grenzen für das ganze Layout (Vorgaben, einstellbar): JSON höchstens **32 kB** (32 768 Bytes), höchstens
 **1 200 Elemente**, geschätzte Renderzeit auf dem AP höchstens **4,8 s** (Schätzung 1,5 s Grundlast, 0,4 s je TTF-Text,
@@ -291,8 +316,19 @@ leer, daher nur mit Absicherung).
   Kerning), damit JSON-Vorschau und Bild gleich sind (Probe E0 mit Pillow: Rest 2,4 % Kantenpixel; Etappe 3 an drei
   AP-Vorschauen aus Etappe 0 und 1: 0 abweichende Pixel). Festgelegt nach Messung: Abtastung an der Pixelecke, Grundlinie
   ungerundet, Umrisspunkte nach dem Skalieren abgeschnitten, quadratische Kurven in 9 Strecken, jede Glyphe auf ihre
-  gerundete Box beschnitten. Zur Laufzeit rendert der Adapter mit der Schriftdatei vom zeichnenden AP. Kein Code aus der
-  Firmware (Lizenz), nur Nachbau nach Messung.
+  gerundete Box beschnitten. Zur Laufzeit rendert der Adapter mit der Schriftdatei vom zeichnenden AP; hat der AP sie
+  nicht, nimmt der Bildweg die mitgelieferte Datei aus `fonts/` (3.8). Kein Code aus der Firmware (Lizenz), nur Nachbau
+  nach Messung.
+- **Schärfe-Modus für den Bildweg** (Etappe 4, Entscheidung Betreiber 01.12.2026): Der AP-gleiche Textsatz oben gilt für die
+  Vorschau des JSON-Wegs. Geht ein Layout als Bild, rastert der Renderer Text schärfer: Abtastung in der Pixelmitte,
+  Grundlinie gerundet, Umrisspunkte ungerundet, Ausfallschutz in Zeilen und Spalten (ein Abschnitt zwischen zwei Kanten
+  ohne Pixelmitte setzt das Pixel in seiner Mitte). Vorschub, Leerzeichen und Umbruch bleiben wie am AP, Breiten und Kürzen
+  ändern sich nicht. Ein Testfall belegt, dass senkrechte und waagrechte Striche bei 10 bis 13 px nicht mehr wegfallen.
+  **TrueType-Hinting über `opentype.js` geht nicht:** Version 2.0.0 hat einen Interpreter, aber die Befehle `JROT` und
+  `JROF` (0x78, 0x79) fehlen (dazu `SSW`, `SSWCI`, `ALIGNPTS`, `UTP`, `SCFS`); das Programm von Barlow (ttfautohint) bricht
+  daran ab, und mit nachgetragenen Befehlen werden die Glyphen zerrissen. Signika hat keine Hinting-Daten. FreeType als
+  WebAssembly (`freetype-wasm`) hätte echtes Hinting gebracht, zeichnete in der Probe aber bei 13 px "48" als "46" und wäre
+  1,1 MB groß; der Schärfe-Modus tritt deshalb an die Stelle des Hintings (Vergleichsbilder intern).
 - **Derselbe Renderer läuft im Editor** (Browser, Canvas `ImageData`) und im Adapter (Node): Vorschau = Ergebnis.
 - **Kodierung:** JPEG Baseline, Qualität 100, ohne Farb-Unterabtastung (4:4:4) mit `jpeg-js` (BSD-3-Clause, reines JS;
   geprüft in Etappe 3: Abtastfaktor `0x11` für Y, U und V, Rundlauf exakt). `sharp` entfällt (Etappe 3, freigegeben
@@ -315,7 +351,8 @@ leer, daher nur mit Absicherung).
 
 ## 3.6 Editor-Ansatz
 
-**Empfehlung: eigener Editor** im Admin-Reiter (React 19, MUI 9, `@iobroker/gui-components`), weil
+**Eigener Editor** in den Instanzeinstellungen (jsonConfig-Element `custom`, React 19, MUI 9, `@iobroker/gui-components`),
+weil
 - das Layoutmodell JSON zuerst denkt (Ampel, Größenanzeige, Firmware-Grenzen) und kein vorhandener Editor das kann,
 - die Vorschau pixelgleich sein soll; das geht nur mit dem gemeinsamen Renderer (3.5),
 - Objektbrowser (`DialogSelectID`), Übersetzungen und Theme aus dem ioBroker-Baukasten kommen.
@@ -330,7 +367,25 @@ mit Objektbrowser, "sichtbar wenn", Ampel je Element plus Größenanzeige, Vorsc
 wenn sie auf allen APs liegen, die das Etikett zeichnen könnten (bei zwei APs beide). Gebaut wird am PC; der Editor muss am
 Handy nicht bedienbar sein.
 
-## 3.7 Admin-Reiter und Einstellungsseite
+**Einbettung und Vollbild** (Entscheidung Betreiber 01.12.2026): Der Editor läuft eingebettet im Bereich "Layouts" der
+Instanzeinstellungen; ein Knopf schaltet auf Vollbild und zurück, ohne dass ungespeicherte Änderungen verloren gehen.
+Vollbild ist ein Overlay über dem ganzen Admin-Fenster, nicht die Fullscreen-API des Browsers: Dialoge, Menüs und der
+Objektbrowser hängen sich an `document.body` und wären im Browser-Vollbild unsichtbar. Der Editor wird immer in denselben
+Container gezeichnet (stabiler React-Baum, auch Eingaben in Feldern bleiben); eingebettet hängt der Container im Bereich und
+scrollt mit ihm, im Vollbild hängt er an `document.body` und deckt das ganze Fenster. Entwürfe halten sich bis zum
+Speichern auch beim Wechsel der Bereiche. Der Editor verändert die Instanzkonfiguration nicht (gespeichert wird
+nur über `saveLayout` in `openepaperlink.0.layouts`). Unter 900 px Fensterbreite zeigt der Bereich nur einen Hinweis; die
+Etikettenliste, die AP-Einstellungen und die Geister bleiben am Handy bedienbar (3.7). Vorgabeschrift neuer Text- und
+Wertelemente ist Barlow SemiBold, wenn sie auf allen APs liegt, sonst Signika-SB. Der Renderer lädt nur mit dem Editor.
+
+## 3.7 Einstellungsseite (Instanzeinstellungen)
+
+**Kein eigener Reiter** (Entscheidung Betreiber 01.12.2026): Etikettenliste, AP-Einstellungen, Geister und Editor liegen
+als jsonConfig-Elemente `custom` in den Instanzeinstellungen (Bereiche "Etiketten", "AP-Einstellungen", "Geister",
+"Layouts"). Die Absprache mit dem Core-Team über `adminTab` entfällt, der Textentwurf aus Etappe 2 wird nicht gepostet.
+Die Quelle der Reiter-Hülle bleibt in `src-admin/tab` (Bau nur mit `npm run build:tab`, nicht im Repo und nicht im Paket),
+damit sich die Frage später noch stellen lässt.
+
 
 - **Etikettenliste** als Kacheln: Vorschau, Alias, Raum (ioBroker-Raum der Etikett-Geräte), Batterie, zuletzt gesehen,
   verbindender und zeichnender AP, Status (wartet, angezeigt, Sendungen heute). Filter und Suche. Mobil bedienbar
@@ -341,59 +396,79 @@ Handy nicht bedienbar sein.
 - **AP-Einstellungen** je AP wie im AP-Reiter "Konfiguration" (01, 1.4): Der Dialog zeigt und prüft alle Felder als
   Ganzes, gesendet werden nur die geänderten Schlüssel (3.2), dazu immer das Paar `sleeptime1/2`. Grund: Ein mitgesendeter
   Kanal löst je nach Wert einen Kanalwechsel oder eine Suche aus (01, 1.4). Funk- und Erkennungsfelder nur mit eigener
-  Rückfrage; Neustart mit Rückfrage. Dazu Schriften und Platz (3.8), in Etappe 2 nur lesend.
+  Rückfrage; Neustart mit Rückfrage. Dazu Schriften und Platz (3.8): Liste je AP, fehlende mitgelieferte Schriften
+  hochladen mit Rückfrage (Schrift, Bytes, Ziel-APs, freier Platz danach), ab Etappe 4.
 - **Befehle im Etikett-Dialog** wie im AP (01, 1.3), dazu `reset` und Löschen (`del`) je mit Rückfrage. "Delete all inactive"
   (`purge`) bietet der Adapter nicht an (löscht ohne Einzelauswahl an allen APs); stattdessen listet er Geister zur Auswahl
   (3.3).
 - **Instanzkonfiguration (jsonConfig):** AP-Liste (Host, Schlüssel), "APs suchen" (sendTo, nutzt `apitem`), Verbindungsart
   (WebSocket oder Abfrage, E1), Abfrageintervall, Schutzgrenzen (Mindestabstand, Sendungen je Tag), Batterie-Schwelle,
   Offline-Frist, Telegram-Instanz für Meldungen. Alle Elemente mit `xs` bis `xl`.
-- Reiter-Hinweis: Das ioBroker-Repository verlangt für `adminTab` eine Absprache mit dem Core-Team ("Do not use an adminTab
+- **Zeichnender AP:** Der Etikett-Dialog schlägt den verbindenden AP als zeichnenden vor und weist auf einen geänderten
+  Funkweg hin; gewechselt wird nur auf Klick (3.2, Etappe 7).
+- Hintergrund: Das ioBroker-Repository verlangt für `adminTab` eine Absprache mit dem Core-Team ("Do not use an adminTab
   unless functionality cannot be provided otherwise. Discuss with core team", `ioBroker.repositories/README.md:71`).
-  Forum-Beiträge und Issues schreibt der Betreiber selbst (sie erscheinen unter seinem Namen); Etappe 2 liefert dafür einen
-  Textentwurf in den internen Unterlagen. Der Betreiber postet ihn nach Abschluss von Etappe 2 mit Bildschirmfotos der
-  fertigen Bedienung; die Antwort soll vor Beginn von Etappe 4 vorliegen (festgelegt am 30.11.2026).
-- **Rückfallweg, falls der Reiter abgelehnt wird:** dieselbe Oberfläche als eigene Komponente in den Instanzeinstellungen,
-  jsonConfig-Element `custom` (ab Admin 7.5 auch als TypeScript-Modul, `bundlerType: "module"`;
+- **Technik der Einstellungsseite:** jsonConfig-Element `custom` (ab Admin 7.5 auch als TypeScript-Modul, `bundlerType: "module"`;
   `ioBroker.admin/packages/jsonConfig/README.md:963-990`), geladen per Module Federation mit `mf-manifest.json`
   (`@iobroker/gui-components`, `README.md:823-835`; Beispiel `ioBroker.telegram/src-admin`). Alternativ ein Web Component von
   `@iobroker/web-components` im selben Element (`jsonConfig/README.md:974-979`).
-- **Bauregel dafür:** Etikettenliste, Einstellungen und Editor sind eigenständige React-Komponenten ohne Abhängigkeit vom
-  Reiter-Rahmen (keine eigene Navigation; Verbindung, Theme und Sprache kommen von außen; Daten nur über `socket.sendTo` und
-  States). Der Reiter ist eine dünne Hülle (`src-admin/tab`), die Komponenten liegen in `src-admin/components` und lassen
-  sich ohne Umbau als `custom`-Komponente ausliefern. Etappe 2 baut beide Hüllen probeweise.
+- **Bauregel:** Etikettenliste, Einstellungen und Editor sind eigenständige React-Komponenten ohne Abhängigkeit von einer
+  Hülle (keine eigene Navigation; Verbindung, Theme und Sprache kommen von außen; Daten nur über `socket.sendTo` und
+  States). Die Komponenten liegen in `src-admin/components`, die `custom`-Hülle in `src-admin/custom`, die aufbewahrte
+  Reiter-Hülle in `src-admin/tab`.
 
 ## 3.8 Schriften und Symbole
 
 - **Auf den APs** (Standard 2.85): neun VLW-Schriften aus Microsoft-Schriften (kantengeglättet, feste Größen) und zwei
   TrueType: Signika-SB (OFL) und Weather Icons (OFL). Der Adapter liest die Liste je AP (`/edit?list=/fonts`) und zeigt
   Unterschiede zwischen den APs.
-- **Eigene Schriften auf den AP:** `POST /edit` (Feld `data`, Dateiname = Zielpfad) oder `/littlefs_put`; Platz:
-  LittleFS 6,875 MiB, frei laut `sys.littlefsfree`. TrueType wird bevorzugt (scharf, jede Größe). Grenzen des AP-Lesers:
-  nur cmap Format 4, also nur Zeichen bis U+FFFF. **Material Design Icons liegen ab U+F0001 und gehen so nicht**: Der
-  Adapter erzeugt eine Teilmenge der benutzten Symbole mit Umbelegung in den privaten Bereich U+E000 bis U+F8FF (Etappe 4).
+- **Eigene Schriften auf den AP:** nur über `POST /littlefs_put` (Formularfeld `path` vor der Datei; schreibt gepuffert
+  unter der Dateisperre des AP, Antwort 507 bei vollem Speicher, `AP/src/ota.cpp:117-180`; sonst eine leere Antwort 200,
+  auch wenn nichts geschrieben wurde, gemessen 01.12.2026, daher entscheidet allein `/check_file`), nicht über `POST /edit` (schreibt
+  ohne Sperre, `AP/src/SPIFFSEditor.cpp:139-165`). Nur Pfade `/fonts/<name>.ttf` (Dateiname samt Endung höchstens 24 Zeichen, LittleFS-Pfad
+  höchstens 32). Platz: LittleFS 6,875 MiB, frei laut `sys.littlefsfree`; nach dem Upload müssen mindestens 512 KiB frei
+  bleiben (unter rund 31 000 Bytes rendert der AP nicht mehr). Überschreibschutz: Liegt am AP schon eine Datei gleichen
+  Namens, wird sie bei gleicher MD5 übersprungen und bei anderer MD5 nicht ersetzt. TrueType wird bevorzugt (scharf, jede Größe). Grenzen des AP-Lesers:
+  nur cmap Format 4, also nur Zeichen bis U+FFFF. **Material Design Icons liegen ab U+F0001 und gehen so nicht**: Das Paket
+  bringt eine feste Teilmenge mit (`fonts/mdi/oepl-mdi.ttf`, rund 150 Symbole für Haus, Wetter, Energie und Trends, umbelegt
+  in den privaten Bereich ab U+E000, Namen in `fonts/mdi/symbols.json`), gebaut mit `npm run build:mdi` aus `@mdi/font`
+  (nur Bauzeit). Ein Upload je AP genügt; der Editor bietet nur Symbole dieser Teilmenge an (auf dem Host gibt es keine
+  volle MDI-Schrift). Eine je Installation erzeugte Teilmenge der benutzten Symbole kommt mit dem Schriftabgleich in
+  Etappe 6 (freigegeben 01.12.2026).
   Regeln für die erzeugte Datei (01, 1.6): cmap Plattform 3, Kodierung 1, Format 4; `numberOfHMetrics = numGlyphs` (keine
   verdichtete `hmtx`); TrueType-Umrisse (`glyf`/`loca`), kein CFF. Der Renderer rechnet Breiten wie der AP.
+- **Keine verschachtelten oder skalierten zusammengesetzten Glyphen** (gemessen 01.12.2026): `readCompoundGlyph`
+  (`AP/src/truetype.cpp:605-656`) liest jeden Baustein einer zusammengesetzten Glyphe als einfache Glyphe und überspringt
+  keine Skalierungswerte. Ist ein Baustein selbst zusammengesetzt oder skaliert, liest der AP Speichermüll und startet
+  neu, solange der Inhalt ansteht (Startschleife am Test-Etikett mit Barlow, Umlaute). Der Adapter zählt solche Glyphen
+  beim Lesen jeder Schrift und schickt Texte in einer solchen Schrift nie im JSON-Weg (Ampel rot, Bildweg). Mitgelieferte
+  Schriften erfüllen die Regel; `scripts/decompose-font.py` löst zusammengesetzte Glyphen in einfache auf.
 - **Hochladen nur nach Rückfrage je Upload** (Entscheidung 7): Der Adapter zeigt vorher, was fehlt (Schrift, Größe in
   Bytes, Ziel-APs, freier Platz danach), lädt nach Ja auf **alle** beteiligten APs und prüft danach Größe und
-  `/check_file`-MD5 (`AP/src/ota.cpp:73-107`). Kein stilles Hochladen.
+  `/check_file`-MD5 (`AP/src/ota.cpp:73-107`). Kein stilles Hochladen. In der Entwicklung gilt zusätzlich eine Freigabe je
+  AP und Zielpfad (Schreibsperre, standardmäßig zu).
 - **Hauptschrift Barlow** (E6; OFL 1.1, Version 1.408, Copyright 2017 The Barlow Project Authors, ohne Reserved Font Name,
   `fsType` 0). Gewählt sind zwei Schnitte:
 
   | Datei | Größe | cmap (3,1) Format 4 | `numberOfHMetrics` = `numGlyphs` | Umrisse | Zeichen |
   |---|---|---|---|---|---|
-  | `Barlow-Regular.ttf` | 104 068 Bytes | ja | ja (694) | `glyf` | ASCII, Umlaute, ß, °, €, µ, ², ³, ½ vorhanden |
-  | `Barlow-SemiBold.ttf` | 108 348 Bytes | ja | ja (694) | `glyf` | wie Regular |
+  | `Barlow-Regular.ttf` | 158 172 Bytes (Quelle 104 068) | ja | ja (694) | `glyf`, keine zusammengesetzten Glyphen | ASCII, Umlaute, ß, °, €, µ, ², ³, ½ vorhanden |
+  | `Barlow-SemiBold.ttf` | 165 900 Bytes (Quelle 108 348) | ja | ja (694) | `glyf`, keine zusammengesetzten Glyphen | wie Regular |
 
-  Zusammen 212 416 Bytes je AP. Beide Dateien erfüllen die Regeln des AP ohne Umwandlung (geprüft mit fontTools; Bezug
-  `google/fonts`, Ordner `ofl/barlow/`). Müsste eine Schrift umgewandelt werden (CFF-Umrisse, verdichtete `hmtx`, fehlende
+  Zusammen 324 072 Bytes je AP. Bezug `google/fonts`, Ordner `ofl/barlow/`; die Quelle erfüllt cmap- und `hmtx`-Regeln,
+  baut aber Umlaute aus verschachtelten zusammengesetzten Glyphen. Im Paket liegt deshalb eine geänderte Fassung: alle
+  zusammengesetzten Glyphen aufgelöst (`scripts/decompose-font.py`, Umrisse, Vorschübe und cmap gleich, OFL erlaubt das
+  ohne Reserved Font Name, Vermerk in `fonts/barlow/README.md`). Müsste eine Schrift umgewandelt werden (CFF-Umrisse, verdichtete `hmtx`, fehlende
   cmap (3,1)), ist der Weg: fontTools `otf2ttf` bzw. `cu2qu` für `glyf`-Umrisse, Neuschreiben von `hmtx` mit
   `numberOfHMetrics = numGlyphs`, cmap (3,1) Format 4 aus der Unicode-Zuordnung; optional `pyftsubset` auf Latin plus
   benötigte Zeichen, was Platz und Ladezeit je Textelement spart (Messung in Etappe 4). Upload auf beide APs in Etappe 4
-  mit Rückfrage je Upload (Entscheidung 7). Bahnschrift 20/30/70 (VLW, schon auf jedem AP) bleibt im JSON-Weg zusätzlich
-  wählbar (Ampel gelb, die Kantenglättung wird gerastert).
-- **Mitgeliefert im Repo/npm-Paket** (jeweils mit Lizenztext): Signika (OFL), Barlow Regular und SemiBold (OFL), Carlito
-  als Calibri-Ersatz (OFL), DejaVu Sans (Bitstream Vera), Weather Icons (OFL), MDI als Quelle für Teilmengen (Apache 2.0).
+  mit Rückfrage je Upload (Entscheidung 7). **Vorgabeschrift ist Barlow SemiBold** (Entscheidung Betreiber 01.12.2026,
+  "fett"), sobald sie auf allen APs liegt, sonst Signika-SB (3.6). Bahnschrift 20/30/70 (VLW, schon auf jedem AP) bleibt im
+  JSON-Weg zusätzlich wählbar (Ampel gelb, die Kantenglättung wird gerastert).
+- **Mitgeliefert im Repo/npm-Paket** (Ordner `fonts/`, jeweils mit Lizenztext): ab Etappe 4 Signika-SB (OFL), Barlow
+  Regular und SemiBold (OFL), Weather Icons (OFL) und die MDI-Teilmenge (Pictogrammers Free License, Schriften Apache 2.0,
+  mit Änderungsvermerk in `fonts/mdi/NOTICE`); in Etappe 6 Carlito als Calibri-Ersatz (OFL) und DejaVu Sans (Bitstream
+  Vera).
   **Nicht mitgeliefert:** Bahnschrift, Calibri, Tahoma, MS Reference Sans, Tw Cen MT, auch nicht als .vlw. Was schon auf dem
   AP liegt, darf der JSON-Weg benutzen; der Bildweg braucht eine TTF auf dem ioBroker-Host und nimmt dann den Ersatz.
 - **VLW:** Der Adapter liest und benutzt vorhandene VLW-Schriften (nur JSON-Weg, Ampel gelb wegen Kantenglättung), erzeugt
@@ -458,7 +533,7 @@ taugt nicht als Signal. Regel des Adapters:
   Zählt wie ein Neu-Auslösen gegen die Obergrenze.
 - Das Neu-Auslösen zählt nicht gegen die Tagesgrenze; jede Anfrage steht im Log (`Command attempt`, `Upload attempt`).
 
-**Anzeige der Wartezeit:** Bei "wartet" und nach "Probe senden" zeigen Reiter und `content.expectedAt` die erwartete
+**Anzeige der Wartezeit:** Bei "wartet" und nach "Probe senden" zeigen die Oberfläche und `content.expectedAt` die erwartete
 Anzeigezeit aus `nextcheckin` des Etiketts ("erscheint gegen 14:32"), damit eine lange Wartezeit nicht wie ein Hänger
 aussieht. Überschreitet die Wartezeit `nextcheckin` plus 2 min, wird der Status `error` mit Grund (Etikett offline,
 Timeout).
@@ -524,7 +599,8 @@ dazu `supportedMessages.help`.
 | `led` | `{mac, pattern \| color, count, ...}` | LED |
 | `tagCmd` | `{mac, cmd}` | refresh, clear, reboot, scan, deepsleep |
 | `setTagConfig` | `{mac, alias?, contentMode?, modeConfig?, rotate?, lut?, invert?, drawingAp?}` | Einstellungen |
-| `getTags`, `getAps`, `getLayouts` | - | Listen für Skripte und den Reiter |
+| `getTags`, `getAps`, `getLayouts` | - | Listen für Skripte und die Oberfläche |
+| `getLayout`, `saveLayout`, `copyLayout`, `deleteLayout`, `renderPreview`, `getFonts`, `getFont`, `getSymbols`, `planFontUpload`, `uploadFont` | je Befehl | Befehle des Editors und des Schrift-Uploads (Etappe 4; `saveLayout` mit Versionszähler, `deleteLayout` und `uploadFont` nur bestätigt) |
 | `discover` | - | AP-Suche |
 | `help` | - | Befehlsliste (`supportedMessages.help`) |
 
@@ -550,13 +626,16 @@ blinken", "Etikett-Befehl", "Layout zuweisen". Erzeugter Code ruft `sendTo` auf.
 ```
 ioBroker.openepaperlink/
   src/                  Adapter (TypeScript): main.ts, lib/ap/, lib/tags/, lib/layout/, lib/render/, lib/trigger/
-  src-admin/            Admin-Reiter (Vite, React 19, MUI 9, @iobroker/gui-components), Build nach admin/tab.html
+  src-admin/            Oberfläche (Vite, React 19, MUI 9, @iobroker/gui-components): components/ (Etiketten, APs,
+                        Geister, editor/), custom/ (jsonConfig-Hülle, Build nach admin/custom/ mit `npm run build:admin`),
+                        tab/ (aufbewahrte Reiter-Hülle, nur `npm run build:tab`, nicht im Repo und nicht im Paket)
   src-blockly/          Blockly-Quelle, Build nach admin/blockly.js (gebaut im Repo)
   packages/render/      gemeinsamer Renderer und Layout-Compiler (Node und Browser; Kern ohne Node-Bausteine,
                         Node-Teile unter src/node/); wird nicht eigens veröffentlicht, sondern in build/main.js
                         gebündelt (.buildconfig.json: esbuild-Bündel, npm-Pakete extern)
   admin/                jsonConfig.json, i18n/<lang>.json (mindestens en, de), Icons
-  fonts/                mitgelieferte freie Schriften mit LICENSE-Dateien
+  fonts/                mitgelieferte freie Schriften mit Lizenzdateien (im Paket, `files`)
+  scripts/              Bauskripte, z. B. build-mdi-subset (MDI-Teilmenge)
   lib/library/          mitgelieferte Vorlagen
   test/                 Unit (Compiler, Renderer, Dekoder), Integration (@iobroker/testing), Mock-AP
   docs/spec/            diese Spec (Deutsch); docs/de/README.md (deutsche Anleitung)
@@ -567,12 +646,12 @@ ioBroker.openepaperlink/
 - Gerüst mit `@iobroker/create-adapter` 3.1.5 (npm, 04.05.2026; TypeScript, jsonConfig, ohne Reiter), danach Versionen auf
   den Stand des Adapter-Checkers heben (repochecker 5.24.4: `lib/M0000_PackageJson.js:23-25`, `lib/M1000_IOPackageJson.js:33-37`,
   `lib/config.js:431-449`): Node >= 22, js-controller >= 6.0.11, admin >= 7.6.17, `testing-action-check@v2`, Matrix 22/24/26 auf
-  Ubuntu, Windows, macOS, Deploy mit Node 24 und Trusted Publishing. Reiter nach dem Muster von `ioBroker.devices`.
+  Ubuntu, Windows, macOS, Deploy mit Node 24 und Trusted Publishing.
   Freigegebene Abweichung bis Etappe 8 (30.11.2026): Solange das Repo privat ist, laufen die Actions nur auf `ubuntu-latest`
   mit Node 22 (private Repos verbrauchen Freiminuten, Windows zählt doppelt, macOS zehnfach). Die volle Matrix 22/24/26 auf
   Ubuntu, Windows und macOS kommt in Etappe 8 vor dem Checker-Lauf, ebenso Dependabot.
-- `io-package.json`: `common.messagebox`/`supportedMessages`, `common.blockly`, `adminTab`, `adminUI.config: "json"`,
-  `instanceObjects` mit `info.connection`.
+- `io-package.json`: `common.messagebox`/`supportedMessages`, `common.blockly`, `adminUI.config: "json"`, kein `adminTab`
+  (seit 01.12.2026), `instanceObjects` mit `info.connection`.
 - **Mock-AP** für Tests: kleiner HTTP- und WS-Server, der die Endpunkte aus 01 mit aufgezeichneten Antworten nachbildet
   (aufgezeichnet aus der Testumgebung, MACs und IPs ersetzt). Renderer-Tests gegen Referenzbilder; Dekoder-Tests gegen
   `.raw`-Dateien mit Sollbild.
@@ -604,7 +683,7 @@ ioBroker.openepaperlink/
 1. Repo privat bis die erste Version beim Nutzer läuft, dann öffentlich (Entscheidung 11).
 2. Adapter-Checker ohne Fehler, npm-Veröffentlichung, `bluefox` als npm-Owner, GitHub-Topics, README englisch mit
    Changelog und Link auf die OEPL-Projektseite.
-3. Forum-Thread (Vorstellung, Absprache adminTab), PR `npm run addToLatest` an `ioBroker.repositories`, Objekt-Dump
+3. Forum-Thread (Vorstellung), PR `npm run addToLatest` an `ioBroker.repositories`, Objekt-Dump
    anhängen; Review laut Ansage ein bis zwei Wochen (`ioBroker.repositories/lib/newAtLatestPrInfo.js`).
 4. Nach Testphase in latest (ein bis zwei Wochen ohne ernste Fehler, Forum-Testthread) PR für stable.
 5. PR an `device-watcher` für den Eintrag `openepaperlink`.

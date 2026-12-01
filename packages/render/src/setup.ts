@@ -1,0 +1,66 @@
+import type { Rgb } from './colors';
+import type { CompileLimits, TrendMemory } from './compiler';
+import type { RenderFont } from './font';
+import type { Layout, StateSnapshot } from './model';
+import type { RgbImageLike } from './raster';
+import { renderLayout, type RenderResult } from './render';
+
+/**
+ * Everything about the target that a render needs besides the layout and the values: size, palette, which fonts lie
+ * on all APs that may draw the tag, limits and the small text threshold. The adapter builds it before sending; the
+ * editor gets the same object from the adapter, so both render alike.
+ */
+export interface RenderSetup {
+    width: number;
+    height: number;
+    palette: Record<string, Rgb>;
+    bpp?: number;
+    /** Fonts on all APs of the tag: TrueType (`ttf`) or VLW (`vlw`). */
+    onAll: Record<string, 'ttf' | 'vlw'>;
+    limits?: Partial<CompileLimits>;
+    sharpTextBelowPx?: number;
+    previous?: Record<string, number | TrendMemory>;
+}
+
+/** Values and resources of one render. */
+export interface RenderInput {
+    renderFonts: Record<string, RenderFont>;
+    params?: Record<string, unknown>;
+    states?: Record<string, StateSnapshot | undefined>;
+    forceImage?: boolean;
+    images?: Record<string, RgbImageLike>;
+}
+
+/**
+ * Renders a layout for a target described by a `RenderSetup`: the JSON way may only use fonts on all APs, the image
+ * way draws with every loaded TrueType font.
+ *
+ * @param layout - layout
+ * @param setup - target description
+ * @param input - fonts, parameters, state values, forced image way, images
+ */
+export function renderWithSetup(layout: Layout, setup: RenderSetup, input: RenderInput): RenderResult {
+    const fonts: Record<string, NonNullable<RenderFont['metrics']> | 'vlw'> = {};
+    for (const [name, kind] of Object.entries(setup.onAll)) {
+        if (kind === 'vlw') {
+            fonts[name] = 'vlw';
+        } else if (input.renderFonts[name]) {
+            fonts[name] = input.renderFonts[name].metrics;
+        }
+    }
+    return renderLayout(layout, {
+        width: setup.width,
+        height: setup.height,
+        palette: setup.palette,
+        fonts,
+        params: input.params ?? {},
+        states: input.states ?? {},
+        limits: setup.limits,
+        renderFonts: input.renderFonts,
+        bpp: setup.bpp,
+        forceImage: input.forceImage === true,
+        sharpTextBelowPx: setup.sharpTextBelowPx,
+        previous: setup.previous,
+        images: input.images,
+    });
+}

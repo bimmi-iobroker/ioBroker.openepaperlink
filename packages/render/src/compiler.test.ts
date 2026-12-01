@@ -284,5 +284,8 @@ describe('Layout compiler', () => {
         expect(formatValue(3.9041, { decimals: 2, decimalSeparator: ',' })).to.equal('3,90');
         expect(formatValue(0.5, { factor: 100, decimals: 0, unit: ' %' })).to.equal('50 %');
         expect(formatDate(new Date(2026, 0, 2, 3, 4, 5), 'YYYY-MM-DD hh:mm:ss')).to.equal('2026-01-02 03:04:05');
+        expect(
+            formatValue(new Date(2026, 10, 29, 22, 12).getTime(), { date: 'DD.MM.YYYY hh:mm', unit: ' Uhr' }),
+        ).to.equal('29.11.2026 22:12 Uhr');
     });
 });

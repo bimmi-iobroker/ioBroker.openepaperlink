@@ -230,3 +230,77 @@ export interface RemoveGhostsAnswer extends UiAnswer {
     removedEntries: { mac: string; ap: string }[];
     failed: { mac: string; ap?: string; error: string }[];
 }
+
+/** Font file on an AP, from `aps.<apKey>.info.fonts`. */
+export interface ApFontFile {
+    name: string;
+    size: number | null;
+}
+
+/** Fonts and free file system space of one AP. */
+export interface ApFontsView {
+    apKey: string;
+    fonts: ApFontFile[];
+    fsFree: number | null;
+}
+
+/** Font bundled with the adapter (`fonts/<folder>/<name>.ttf`). */
+export interface BundledFontView {
+    name: string;
+    bytes: number;
+    md5: string;
+    licenseDir: string;
+    licenseFiles: string[];
+    missingOn: string[];
+    differentOn: string[];
+}
+
+/** `getFonts` */
+export interface GetFontsAnswer extends UiAnswer {
+    aps: ApFontsView[];
+    onAllAps: string[];
+    bundled: BundledFontView[];
+}
+
+export type FontPlanState = 'upload' | 'replace' | 'present' | 'conflict' | 'noSpace' | 'unknownSpace' | 'blocked';
+
+/** Plan of a font upload for one AP. */
+export interface FontPlanAp {
+    apKey: string;
+    fsFree: number | null;
+    fsFreeAfter: number | null;
+    existing: { filesize: number; md5: string } | null;
+    state: FontPlanState;
+}
+
+/** `planFontUpload` with `{name}` */
+export interface PlanFontUploadAnswer extends UiAnswer {
+    name: string;
+    path: string;
+    bytes: number;
+    md5: string;
+    minFreeAfter: number;
+    aps: FontPlanAp[];
+    /** Confirmation token for `uploadFont`, valid for this plan (name, MD5, APs) for a few minutes. */
+    token?: string;
+}
+
+export type FontUploadResult = 'uploaded' | 'present' | 'conflict' | 'noSpace' | 'blocked' | 'error' | 'skipped';
+
+/** Result of a font upload on one AP. */
+export interface FontUploadApResult {
+    apKey: string;
+    result: FontUploadResult;
+    message?: string;
+    /** An earlier version shipped by the adapter was deleted before the upload. */
+    replaced?: boolean;
+}
+
+/** `uploadFont` with `{name, token}` */
+export interface UploadFontAnswer extends UiAnswer {
+    name: string;
+    path: string;
+    bytes: number;
+    md5: string;
+    results: FontUploadApResult[];
+}

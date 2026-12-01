@@ -13,6 +13,8 @@ export interface MergedTag {
     alias: string;
     linkAp: string | undefined;
     drawingAp: string | undefined;
+    /** All APs with a drawing content mode; more than one when a "takes control" message between the APs was lost. */
+    drawingAps: string[];
     measurement: TagRecord;
     settings: TagRecord;
     entries: Map<string, TagRecord>;
@@ -101,7 +103,7 @@ export class TagRegistry {
         const drawing = aps
             .filter(ap => isDrawingContentMode(perAp.get(ap)!.contentMode))
             .sort((a, b) => (this.received.get(`${key}|${b}`) ?? 0) - (this.received.get(`${key}|${a}`) ?? 0));
-        const drawingAp = drawing[0];
+        const drawingAp = linkAp && drawing.length > 1 && drawing.includes(linkAp) ? linkAp : drawing[0];
         const measurementAp = linkAp ?? this.freshestAp(perAp, aps);
         const settingsAp = drawingAp ?? linkAp ?? measurementAp;
         const settings = perAp.get(settingsAp)!;
@@ -120,6 +122,7 @@ export class TagRegistry {
             alias,
             linkAp,
             drawingAp,
+            drawingAps: drawing,
             measurement: perAp.get(measurementAp)!,
             settings,
             entries: perAp,

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { parseHostPort, type HttpResponse } from './http';
+import { HttpStatusError, parseHostPort, type HttpResponse } from './http';
 import { HttpQueue, type QueueTiming, type RequestAttempt, type Transport } from './http-queue';
 import type { WriteGuard } from './write-guard';
 import {
@@ -50,6 +50,24 @@ export type UiTagCommandName = (typeof UI_TAG_COMMANDS)[number];
 const CONFIRMED_TAG_COMMANDS: readonly string[] = ['reset'];
 
 const GET_DB_PAGE_WARN = 200;
+const AP_FILE_PATH = /^\/fonts\/[A-Za-z0-9._-]{1,20}\.ttf$/;
+const FILE_WRITTEN = 'Ok, file written';
+
+/** Result of `/check_file`: size 0 and an empty MD5 when the file does not exist. */
+export interface ApFileCheck {
+    filesize: number;
+    md5: string;
+}
+
+/**
+ * True for the only paths the adapter writes on the AP file system: `/fonts/<name>.ttf` with a short, plain name
+ * (the LittleFS path limit of the AP is 32 characters).
+ *
+ * @param path - absolute path on the AP
+ */
+export function isAllowedApFilePath(path: string): boolean {
+    return AP_FILE_PATH.test(path);
+}
 const TAGTYPE_FALLBACK_URL =
     'https://raw.githubusercontent.com/OpenEPaperLink/OpenEPaperLink/master/resources/tagtypes/';
 
@@ -93,6 +111,7 @@ export interface ApClientEvents {
     fullSync: [TagRecord[]];
     apConfig: [ApConfig];
     warning: [string];
+    info: [string];
 }
 
 /**
@@ -473,6 +492,96 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         return response.body.toString('utf8');
     }
 
+    /**
+     * Writes a font file to the AP file system (`/littlefs_put`, multipart with `path` before the file, because the
+     * firmware reads the target path with the first data block). Only `/fonts/<name>.ttf`, only while the AP runs,
+     * only when the development guard allows it; never repeated (POST). The firmware answers an empty 200 whether the
+     * file was written or not, so callers check the result with `checkFile`.
+     *
+     * @param path - target path, e.g. `/fonts/oepl-mdi.ttf`
+     * @param data - file content
+     */
+    public async putFile(path: string, data: Uint8Array): Promise<void> {
+        if (!isAllowedApFilePath(path)) {
+            throw new WriteBlockedError(`file path not allowed: ${path}`);
+        }
+        this.assertWritable();
+        if (this.options.guard && !this.options.guard.allowFile(this.key, path)) {
+            throw new WriteBlockedError(
+                `file upload of ${path} to AP ${this.key} blocked by write guard (OEPL_FILE_ALLOW / OEPL_FILE_ALLOW_FILE)`,
+            );
+        }
+        const filename = path.slice(path.lastIndexOf('/') + 1);
+        this.emit('info', `File upload attempt ${path} (${data.length} bytes) to AP ${this.key}`);
+        let answer: string;
+        try {
+            const response = await this.queue.enqueue({
+                method: 'POST',
+                path: '/littlefs_put',
+                multipart: {
+                    fields: [['path', path]],
+                    file: { field: 'file', filename, contentType: 'application/octet-stream', data },
+                },
+                maxConflictRetries: 0,
+            });
+            answer = response.body.toString('utf8');
+        } catch (error) {
+            if (error instanceof HttpStatusError && error.status === 507) {
+                throw new Error(`AP ${this.key}: ${path} not written, disk full (HTTP 507)`);
+            }
+            throw error;
+        }
+        if (answer.trim() !== '' && !answer.includes(FILE_WRITTEN)) {
+            throw new Error(`AP ${this.key}: unexpected answer to the upload of ${path}: "${answer.slice(0, 80)}"`);
+        }
+    }
+
+    /**
+     * Deletes a font file on the AP (`DELETE /edit`, form field `path` without the leading slash, because the firmware
+     * prepends one). Same rules as `putFile`: only `/fonts/<name>.ttf`, only while the AP runs, only when the
+     * development guard allows this path; never repeated. Callers check the result with `checkFile`.
+     *
+     * @param path - path on the AP, e.g. `/fonts/Barlow-SemiBold.ttf`
+     */
+    public async deleteFile(path: string): Promise<void> {
+        if (!isAllowedApFilePath(path)) {
+            throw new WriteBlockedError(`file path not allowed: ${path}`);
+        }
+        this.assertWritable();
+        if (this.options.guard && !this.options.guard.allowFile(this.key, path)) {
+            throw new WriteBlockedError(
+                `file delete of ${path} on AP ${this.key} blocked by write guard (OEPL_FILE_ALLOW / OEPL_FILE_ALLOW_FILE)`,
+            );
+        }
+        this.emit('info', `File delete attempt ${path} on AP ${this.key}`);
+        const response = await this.queue.enqueue({
+            method: 'DELETE',
+            path: '/edit',
+            form: { path: path.slice(1) },
+            maxConflictRetries: 0,
+        });
+        const answer = response.body.toString('utf8');
+        if (!answer.startsWith('DELETE:')) {
+            throw new Error(`AP ${this.key}: unexpected answer to the delete of ${path}: "${answer.slice(0, 80)}"`);
+        }
+    }
+
+    /**
+     * Reads size and MD5 of a font file on the AP (`/check_file`).
+     *
+     * @param path - path on the AP, e.g. `/fonts/oepl-mdi.ttf`
+     */
+    public async checkFile(path: string): Promise<ApFileCheck> {
+        if (!isAllowedApFilePath(path)) {
+            throw new WriteBlockedError(`file path not allowed: ${path}`);
+        }
+        const result = (await this.getJson(`/check_file?path=${encodeURIComponent(path)}`)) as Partial<ApFileCheck>;
+        return {
+            filesize: typeof result.filesize === 'number' ? result.filesize : 0,
+            md5: typeof result.md5 === 'string' ? result.md5.toLowerCase() : '',
+        };
+    }
+
     /** Re-reads the AP settings and reports errors as warning. */
     public async refreshApConfig(): Promise<void> {
         try {
@@ -486,6 +595,16 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public async fullSync(): Promise<void> {
         const tags = await this.getDbAll();
         this.emit('fullSync', tags);
+    }
+
+    /** True while the AP accepts writes: run state RUN, or radio online when the run state is unknown. */
+    public get writable(): boolean {
+        try {
+            this.assertWritable();
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     private assertWritable(): void {

@@ -13,7 +13,7 @@ export const DEFAULT_TIMING: QueueTiming = {
 };
 
 export interface QueuedRequest {
-    method: 'GET' | 'POST';
+    method: 'GET' | 'POST' | 'DELETE';
     path: string;
     form?: Record<string, string | number>;
     multipart?: MultipartBody;
@@ -22,7 +22,7 @@ export interface QueuedRequest {
 }
 
 export interface RequestAttempt {
-    method: 'GET' | 'POST';
+    method: 'GET' | 'POST' | 'DELETE';
     path: string;
     upload: boolean;
     mac?: string;

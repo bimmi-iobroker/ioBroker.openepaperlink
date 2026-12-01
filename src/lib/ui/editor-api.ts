@@ -1,0 +1,181 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Layout, RenderSetup, RgbImageLike } from '../../../packages/render/src/index';
+import type { PreviewResult } from '../content/content-service';
+import { packageRoot } from '../content/render-input';
+import type { MergedTag, TagRegistry } from '../tags/tag-registry';
+import { checkLayout } from './layout-api';
+
+type Answer = { ok: boolean; error?: string; code?: string } & Record<string, unknown>;
+
+/** Symbol fonts shipped with the adapter and their name lists. */
+export const SYMBOL_FONTS: Record<string, string> = {
+    'oepl-mdi.ttf': 'fonts/mdi/symbols.json',
+    'weathericons.ttf': 'fonts/weathericons/symbols.json',
+};
+
+/** Adapter functions the editor commands use. */
+export interface EditorHost {
+    readonly registry: TagRegistry;
+    writeTarget(merged: MergedTag): string | undefined;
+    readonly content: {
+        preview(input: {
+            layout: Layout;
+            mac?: string;
+            size?: { w: number; h: number };
+            values?: Record<string, ioBroker.StateValue>;
+            forceImage?: boolean;
+        }): Promise<PreviewResult>;
+        fontFile(name: string, apKey?: string): Promise<{ data: Uint8Array; source: string } | undefined>;
+        previewSetup(input: { layout: Layout; mac?: string; size?: { w: number; h: number } }): Promise<{
+            setup: RenderSetup;
+            fontSources: Record<string, string>;
+            images: Record<string, RgbImageLike>;
+        }>;
+    };
+}
+
+/**
+ * `sendTo` commands of the layout editor that need the renderer of the adapter: preview with the send path, font
+ * files exactly as the renderer uses them, and the symbol name lists.
+ */
+export class EditorApi {
+    private symbols?: Promise<Record<string, Record<string, number>>>;
+
+    /**
+     * @param host - the adapter
+     */
+    public constructor(private readonly host: EditorHost) {}
+
+    /**
+     * Answers an editor command, or returns undefined when the command is not an editor command.
+     *
+     * @param command - command name
+     * @param message - message object
+     */
+    public async handle(command: string, message: Record<string, unknown>): Promise<Answer | undefined> {
+        switch (command) {
+            case 'renderPreview':
+                return this.renderPreview(message);
+            case 'getFont':
+                return this.getFont(message);
+            case 'previewSetup':
+                return this.previewSetup(message);
+            case 'getSymbols':
+                return { ok: true, symbols: await this.loadSymbols() };
+            default:
+                return undefined;
+        }
+    }
+
+    private async renderPreview(message: Record<string, unknown>): Promise<Answer> {
+        const problems = checkLayout({ id: 'preview', ...(message.layout as object), schema: 1 });
+        if (problems.length > 0) {
+            return { ok: false, code: 'invalid', error: problems.join('; ') };
+        }
+        const mac = typeof message.mac === 'string' ? message.mac : undefined;
+        const size = message.size as { w?: unknown; h?: unknown } | undefined;
+        try {
+            const result = await this.host.content.preview({
+                layout: message.layout as Layout,
+                mac,
+                size:
+                    size && typeof size.w === 'number' && typeof size.h === 'number'
+                        ? { w: size.w, h: size.h }
+                        : undefined,
+                values: (message.values ?? {}) as Record<string, ioBroker.StateValue>,
+                forceImage: message.forceImage === true,
+            });
+            const raster = result.raster;
+            return {
+                ok: true,
+                width: result.width,
+                height: result.height,
+                palette: result.palette,
+                bpp: result.bpp,
+                fonts: result.fonts,
+                missingFonts: result.missingFonts,
+                path: result.path,
+                pathReason: result.result.pathReason,
+                level: result.result.level,
+                reasons: result.result.reasons,
+                reports: result.result.reports,
+                bytes: result.result.bytes,
+                elements: result.result.elements,
+                renderEstimate: result.result.renderEstimate,
+                jpegBytes: result.jpegBytes,
+                json: result.result.json,
+                colors: raster?.colors,
+                indices: raster ? Buffer.from(raster.indices).toString('base64') : undefined,
+            };
+        } catch (error) {
+            return { ok: false, error: (error as Error).message };
+        }
+    }
+
+    private async previewSetup(message: Record<string, unknown>): Promise<Answer> {
+        const problems = checkLayout({ id: 'preview', ...(message.layout as object), schema: 1 });
+        if (problems.length > 0) {
+            return { ok: false, code: 'invalid', error: problems.join('; ') };
+        }
+        const size = message.size as { w?: unknown; h?: unknown } | undefined;
+        try {
+            const result = await this.host.content.previewSetup({
+                layout: message.layout as Layout,
+                mac: typeof message.mac === 'string' ? message.mac : undefined,
+                size:
+                    size && typeof size.w === 'number' && typeof size.h === 'number'
+                        ? { w: size.w, h: size.h }
+                        : undefined,
+            });
+            const images: Record<string, { width: number; height: number; rgb: string }> = {};
+            for (const [key, image] of Object.entries(result.images)) {
+                images[key] = {
+                    width: image.width,
+                    height: image.height,
+                    rgb: Buffer.from(image.rgb).toString('base64'),
+                };
+            }
+            return { ok: true, setup: result.setup, fontSources: result.fontSources, images };
+        } catch (error) {
+            return { ok: false, error: (error as Error).message };
+        }
+    }
+
+    private async getFont(message: Record<string, unknown>): Promise<Answer> {
+        const name = typeof message.name === 'string' ? message.name : '';
+        if (!/^[A-Za-z0-9._-]{1,40}\.ttf$/.test(name)) {
+            return { ok: false, code: 'invalid', error: 'invalid font name' };
+        }
+        let apKey = typeof message.ap === 'string' ? message.ap : undefined;
+        if (!apKey && typeof message.mac === 'string') {
+            const merged = this.host.registry.get(message.mac.toUpperCase());
+            apKey = merged ? this.host.writeTarget(merged) : undefined;
+        }
+        const file = await this.host.content.fontFile(name, apKey);
+        if (!file) {
+            return { ok: false, code: 'notFound', error: `font ${name} not available` };
+        }
+        return { ok: true, name, source: file.source, data: Buffer.from(file.data).toString('base64') };
+    }
+
+    private loadSymbols(): Promise<Record<string, Record<string, number>>> {
+        if (!this.symbols) {
+            this.symbols = (async () => {
+                const result: Record<string, Record<string, number>> = {};
+                for (const [font, file] of Object.entries(SYMBOL_FONTS)) {
+                    try {
+                        result[font] = JSON.parse(await readFile(join(packageRoot(), file), 'utf8')) as Record<
+                            string,
+                            number
+                        >;
+                    } catch {
+                        result[font] = {};
+                    }
+                }
+                return result;
+            })();
+        }
+        return this.symbols;
+    }
+}

@@ -9,9 +9,10 @@ import {
     nearestColorIndex,
     paletteColors,
     type Raster,
+    type RgbImageLike,
 } from './raster';
 import { Painter } from './shapes';
-import { drawText } from './text';
+import { drawText, GLYPH_RASTER, GLYPH_RASTER_SHARP, type GlyphRasterOptions } from './text';
 
 /** Context of the renderer: the compile context plus the fonts with outlines. */
 export interface RenderContext extends CompileContext {
@@ -29,6 +30,10 @@ export interface FirmwareRenderContext {
     renderFonts: Record<string, RenderFont>;
     fallbackFont?: RenderFont;
     bpp?: number;
+    /** Glyph rasteriser tuning for texts; default the AP values (`GLYPH_RASTER`). */
+    glyphRaster?: GlyphRasterOptions;
+    /** Images for `image` pseudo elements by key. */
+    images?: Record<string, RgbImageLike>;
 }
 
 /** Result of rendering a layout: the compile result (JSON way) and the raster (image way) from the same list. */
@@ -38,21 +43,30 @@ export interface RenderResult {
 }
 
 /**
- * Compiles a layout and rasterises its firmware element list like the AP would draw the JSON template.
+ * Compiles a layout and rasterises its drawing list in the way the layout goes: for the JSON way like the AP draws
+ * the JSON template (`GLYPH_RASTER`), for the image way (small text, red element, limit, forced) with sharp text
+ * (`GLYPH_RASTER_SHARP`) and the images drawn in.
  *
  * @param layout - layout
  * @param context - compile context plus render fonts
  */
 export function renderLayout(layout: Layout, context: RenderContext): RenderResult {
     const compile = compileLayout(layout, context);
-    const raster = renderFirmwareElements(compile.draw, context);
+    const raster = renderFirmwareElements(compile.draw, {
+        ...context,
+        glyphRaster: compile.path === 'image' ? GLYPH_RASTER_SHARP : GLYPH_RASTER,
+    });
     return { compile, raster };
 }
 
 /**
  * Rasterises firmware JSON elements (`text`, `box`, `rbox`, `line`, `triangle`, `circle`) into a palette indexed
  * raster in logical orientation, without anti-aliasing. Texts whose font is not available as render font use the
- * fallback font or are skipped.
+ * fallback font or are skipped. Pseudo elements `{ image: [x, y, w, h, key, threshold] }` draw `context.images[key]`
+ * scaled to w x h (nearest neighbour) and mapped per pixel without dithering: a clearly red pixel (red at least 128
+ * and at least 80 above green and blue) becomes the red palette entry when the palette has one, otherwise a
+ * luminance (0.299 R + 0.587 G + 0.114 B) below the threshold becomes black, the rest white. Missing images are
+ * skipped.
  *
  * @param elements - firmware element list
  * @param context - size, palette and fonts
@@ -112,8 +126,14 @@ function drawElement(
         }
         painter.color = colorIndex(v[4]);
         painter.text = true;
-        drawText(painter, font, num(v, 0), num(v, 1), String(v[2] ?? ''), num(v, 5), num(v, 6));
+        drawText(painter, font, num(v, 0), num(v, 1), String(v[2] ?? ''), num(v, 5), num(v, 6), context.glyphRaster);
         painter.text = false;
+    } else if (Array.isArray(element.image)) {
+        const v = element.image;
+        const image = context.images?.[String(v[4] ?? '')];
+        if (image) {
+            drawImage(painter, image, num(v, 0), num(v, 1), num(v, 2), num(v, 3), Number(v[5] ?? 128));
+        }
     } else if (Array.isArray(element.box)) {
         const v = element.box;
         painter.color = colorIndex(v[4]);
@@ -160,6 +180,45 @@ function drawElement(
                     painter.strokeCircle(x, y, Math.trunc(r - i - 0.5));
                 }
             }
+        }
+    }
+}
+
+function drawImage(
+    painter: Painter,
+    image: RgbImageLike,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    threshold: number,
+): void {
+    if (w <= 0 || h <= 0 || image.width <= 0 || image.height <= 0) {
+        return;
+    }
+    const colors = painter.raster.colors;
+    const black = nearestColorIndex([0, 0, 0], colors);
+    const white = nearestColorIndex([255, 255, 255], colors);
+    const red = colors.findIndex(c => c[0] >= 200 && c[1] <= 80 && c[2] <= 80);
+    const { width, height } = painter.raster;
+    const rowFrom = Math.max(0, -y);
+    const rowTo = Math.min(h, height - y);
+    const colFrom = Math.max(0, -x);
+    const colTo = Math.min(w, width - x);
+    for (let row = rowFrom; row < rowTo; row++) {
+        const sy = Math.min(image.height - 1, Math.floor(((row + 0.5) * image.height) / h));
+        for (let col = colFrom; col < colTo; col++) {
+            const sx = Math.min(image.width - 1, Math.floor(((col + 0.5) * image.width) / w));
+            const p = (sy * image.width + sx) * 3;
+            const r = image.rgb[p];
+            const g = image.rgb[p + 1];
+            const b = image.rgb[p + 2];
+            if (red >= 0 && r >= 128 && r - Math.max(g, b) >= 80) {
+                painter.color = red;
+            } else {
+                painter.color = 0.299 * r + 0.587 * g + 0.114 * b < threshold ? black : white;
+            }
+            painter.pixel(x + col, y + row);
         }
     }
 }

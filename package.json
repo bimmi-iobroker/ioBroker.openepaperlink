@@ -37,6 +37,7 @@
     "@iobroker/dev-server": "^0.8.0",
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.4",
+    "@mdi/font": "^7.4.47",
     "@tsconfig/node22": "^22.0.7",
     "@types/iobroker": "npm:@iobroker/types@^7.2.5",
     "@types/node": "^22.20.7",
@@ -53,7 +54,8 @@
     "build/",
     "www/",
     "io-package.json",
-    "LICENSE"
+    "LICENSE",
+    "fonts/"
   ],
   "scripts": {
     "prebuild": "rimraf build",
@@ -71,9 +73,11 @@
     "translate": "translate-adapter",
     "release": "release-script",
     "dev-server": "dev-server",
-    "test:admin": "mocha --config test/mocharc.custom.json \"src-admin/components/logic/**/*.test.ts\" --exit",
+    "test:admin": "mocha --config test/mocharc.custom.json \"src-admin/components/logic/**/*.test.ts\" \"src-admin/components/editor/logic/**/*.test.ts\" --exit",
     "build:admin": "npm --prefix src-admin run build",
-    "check:admin": "npm --prefix src-admin run check"
+    "check:admin": "npm --prefix src-admin run check",
+    "build:tab": "npm --prefix src-admin run build:tab",
+    "build:mdi": "ts-node scripts/build-mdi-subset.ts"
   },
   "bugs": {
     "url": "https://github.com/slimline33/ioBroker.openepaperlink/issues"

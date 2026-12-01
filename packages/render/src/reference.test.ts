@@ -35,8 +35,10 @@ function renderReference(name: string, width: number, height: number, palette: R
         palette,
         fonts: { [FONT]: font.metrics },
         renderFonts: { [FONT]: font },
+        sharpTextBelowPx: 0,
     });
     expect(result.compile.ok).to.equal(true);
+    expect(result.compile.path).to.equal('json');
     expect(JSON.stringify(result.compile.draw)).to.equal(result.compile.json);
     return result.raster;
 }

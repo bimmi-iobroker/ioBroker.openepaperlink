@@ -3,17 +3,21 @@ import {
     collectStateIds,
     compareImages,
     DEFAULT_LIMITS,
+    DEFAULT_SHARP_TEXT_BELOW_PX,
     loadFont,
     rasterToRgb,
-    renderLayout,
+    renderWithSetup,
     type CompileResult,
-    type FontMetrics,
     type Layout,
     type Raster,
     type RenderFont,
+    type RenderSetup,
     type Rgb,
+    type RgbImageLike,
     type StateSnapshot,
+    type TrendMemory,
 } from '../../../packages/render/src/index';
+import { decodeImage, flatElements, layoutFontNames, paletteOf, readShippedFont, SHIPPED } from './render-input';
 import { encodeJpeg } from '../../../packages/render/src/node/jpeg';
 import { encodePng } from '../../../packages/render/src/node/png';
 import type { ApClient } from '../ap/ap-client';
@@ -61,6 +65,10 @@ const SAME_IMAGE_WINDOW_MS = 10_000;
 const RESEND_DEDUP_MS = 60_000;
 const MAX_RESENDS_PER_DAY = 3;
 const MIN_FS_FREE = 31_000;
+const IMAGE_ADAPTER = /^(0_userdata\.0|vis(-2)?(\.\d+)?|openepaperlink\.\d+)$/;
+const IMAGE_PATH = /^[\w./ -]{1,200}\.(png|jpe?g)$/i;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_SIDE = 2048;
 
 interface Prepared {
     path: 'json' | 'image';
@@ -95,6 +103,22 @@ interface TagContent {
     resendAfter?: string;
 }
 
+/** Result of `preview`: raster, compile result and where each font came from. */
+export interface PreviewResult {
+    width: number;
+    height: number;
+    palette: Record<string, Rgb>;
+    bpp?: number;
+    states: Record<string, StateSnapshot | undefined>;
+    params: Record<string, unknown>;
+    fonts: Record<string, string>;
+    raster?: Raster;
+    result: CompileResult;
+    path: 'json' | 'image';
+    jpegBytes?: number;
+    missingFonts: string[];
+}
+
 export interface RenderAnswer {
     ok: boolean;
     error?: string;
@@ -122,6 +146,8 @@ export class ContentService {
     private readonly tags = new Map<string, TagContent>();
     private readonly sending = new Set<string>();
     private readonly fonts = new Map<string, Promise<RenderFont | undefined>>();
+    private readonly fontData = new Map<string, Promise<Uint8Array | undefined>>();
+    private readonly previous = new Map<string, Record<string, TrendMemory>>();
     private readonly updating = new Map<string, { mac: string; at: number }>();
     private readonly watcher: StuckPendingWatcher;
     private readonly now: () => number;
@@ -284,9 +310,11 @@ export class ContentService {
      * @param apKey - AP key
      */
     public clearFonts(apKey: string): void {
-        for (const key of [...this.fonts.keys()]) {
-            if (key.startsWith(`${apKey}|`)) {
-                this.fonts.delete(key);
+        for (const cache of [this.fonts, this.fontData] as Map<string, unknown>[]) {
+            for (const key of [...cache.keys()]) {
+                if (key.startsWith(`${apKey}|`)) {
+                    cache.delete(key);
+                }
             }
         }
     }
@@ -830,6 +858,14 @@ export class ContentService {
         content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
         content.lastPrepared = prepared;
         content.lastTarget = target;
+        if (record && Object.keys(prepared.result.trendValues ?? {}).length > 0) {
+            const memory = { ...(this.previous.get(mac) ?? {}) };
+            for (const [id, value] of Object.entries(prepared.result.trendValues)) {
+                const old = memory[id];
+                memory[id] = old && old.last === value ? old : { last: value, before: old?.last };
+            }
+            this.previous.set(mac, memory);
+        }
         if (prepared.raster) {
             await this.writePreview(mac, prepared.raster);
         }
@@ -930,63 +966,317 @@ export class ContentService {
         if (!(width > 0 && height > 0)) {
             throw new Error(`size of tag type ${merged.measurement.hwType} unknown`);
         }
-        const palette = (
-            type?.colortable && Object.keys(type.colortable).length > 0
-                ? type.colortable
-                : { white: [255, 255, 255], black: [0, 0, 0] }
-        ) as Record<string, Rgb>;
-        const fonts: Record<string, FontMetrics | 'vlw'> = {};
-        const renderFonts: Record<string, RenderFont> = {};
-        const names = new Set(
-            layout.elements.filter(e => e.type === 'text' || e.type === 'value').map(e => (e as { font: string }).font),
-        );
-        for (const name of names) {
-            const onAll = await this.fontOnAllAps(merged, name);
-            if (name.toLowerCase().endsWith('.ttf')) {
-                const font = target && (await this.fontOnAp(target, name)) ? await this.font(target, name) : undefined;
-                if (font) {
-                    renderFonts[name] = font;
-                    if (onAll) {
-                        fonts[name] = font.metrics;
-                    }
-                }
-            } else if (onAll) {
-                fonts[name] = 'vlw';
-            }
-        }
         const states: Record<string, StateSnapshot | undefined> = {};
         for (const id of collectStateIds(layout)) {
             const state = await this.host.getForeignStateAsync(id);
             states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
         }
-        const { compile, raster } = renderLayout(layout, {
-            width,
-            height,
-            palette,
-            fonts,
+        const output = await this.renderFor({
+            layout,
             params,
             states,
-            limits: this.limits(),
-            renderFonts,
+            forceImage,
+            width,
+            height,
+            palette: paletteOf(type),
             bpp: Number(type?.bpp ?? 0) || undefined,
+            target,
+            apKeys: [...merged.entries.keys()],
+            previous: this.previous.get(merged.mac),
         });
-        if (compile.ok && !forceImage) {
-            return { path: 'json', key: `json:${compile.json}`, json: compile.json, raster, result: compile };
+        return output.prepared;
+    }
+
+    /**
+     * Renders a layout for the editor preview with the same steps as before sending: fonts from the drawing AP (or the
+     * fonts shipped with the adapter), test values instead of states where given, same path rule.
+     *
+     * @param input - layout, tag (or size), test values (`<state id>` or `param.<key>`), forced image way
+     * @param input.layout - layout object
+     * @param input.mac - tag whose type, palette and APs are used
+     * @param input.size - size when no tag is given
+     * @param input.size.w - width in pixels
+     * @param input.size.h - height in pixels
+     * @param input.values - test values
+     * @param input.forceImage - force the image way
+     */
+    public async preview(input: {
+        layout: Layout;
+        mac?: string;
+        size?: { w: number; h: number };
+        values?: Record<string, ioBroker.StateValue>;
+        forceImage?: boolean;
+    }): Promise<PreviewResult> {
+        const { merged, target, type, width, height } = await this.targetOf(input);
+        const values = input.values ?? {};
+        const params: Record<string, unknown> = {};
+        const states: Record<string, StateSnapshot | undefined> = {};
+        for (const [key, value] of Object.entries(values)) {
+            if (key.startsWith('param.')) {
+                params[key.slice(6)] = value;
+            }
         }
-        const missing = [...names].filter(name => !renderFonts[name]);
-        if (missing.length > 0) {
+        for (const id of collectStateIds(input.layout)) {
+            if (id in values) {
+                states[id] = { val: values[id], ts: 0, lc: 0 };
+            } else {
+                const state = await this.host.getForeignStateAsync(id);
+                states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
+            }
+        }
+        const apKeys = merged ? [...merged.entries.keys()] : [...this.host.clients.keys()];
+        const output = await this.renderFor({
+            layout: input.layout,
+            params,
+            states,
+            forceImage: input.forceImage === true,
+            width,
+            height,
+            palette: paletteOf(type),
+            bpp: Number(type?.bpp ?? 0) || undefined,
+            target: target ?? apKeys[0],
+            apKeys,
+            previous: merged ? this.previous.get(merged.mac) : undefined,
+            noThrow: true,
+        });
+        return {
+            width,
+            height,
+            palette: output.palette,
+            bpp: Number(type?.bpp ?? 0) || undefined,
+            states,
+            params,
+            fonts: output.fontSources,
+            raster: output.prepared.raster,
+            result: output.prepared.result,
+            path: output.prepared.path,
+            jpegBytes: output.prepared.jpeg?.length,
+            missingFonts: output.missingFonts,
+        };
+    }
+
+    /**
+     * Bytes of a TrueType font exactly as the renderer uses it: from the AP when it is there, otherwise the copy
+     * shipped with the adapter.
+     *
+     * @param name - font file name
+     * @param apKey - AP to read from (the drawing AP of the tag)
+     */
+    public async fontFile(name: string, apKey?: string): Promise<{ data: Uint8Array; source: string } | undefined> {
+        if (apKey && (await this.fontOnAp(apKey, name))) {
+            const data = await this.fontBytes(apKey, name);
+            if (data) {
+                return { data, source: `ap:${apKey}` };
+            }
+        }
+        const shipped = await this.fontBytes(SHIPPED, name);
+        return shipped ? { data: shipped, source: 'shipped' } : undefined;
+    }
+
+    /**
+     * Target description of the editor preview: the same `RenderSetup` the adapter uses before sending, plus where each
+     * font comes from and the images of the layout.
+     *
+     * @param input - layout and tag (or size)
+     * @param input.layout - layout
+     * @param input.mac - tag
+     * @param input.size - size when no tag is given
+     * @param input.size.w - width in pixels
+     * @param input.size.h - height in pixels
+     */
+    public async previewSetup(input: {
+        layout: Layout;
+        mac?: string;
+        size?: { w: number; h: number };
+    }): Promise<{ setup: RenderSetup; fontSources: Record<string, string>; images: Record<string, RgbImageLike> }> {
+        const { merged, target, type, width, height } = await this.targetOf(input);
+        const apKeys = merged ? [...merged.entries.keys()] : [...this.host.clients.keys()];
+        const loaded = await this.setupFor({
+            layout: input.layout,
+            width,
+            height,
+            palette: paletteOf(type),
+            bpp: Number(type?.bpp ?? 0) || undefined,
+            target: target ?? apKeys[0],
+            apKeys,
+            previous: merged ? this.previous.get(merged.mac) : undefined,
+        });
+        return { setup: loaded.setup, fontSources: loaded.fontSources, images: loaded.images };
+    }
+
+    private async targetOf(input: { mac?: string; size?: { w: number; h: number } }): Promise<{
+        merged?: MergedTag;
+        target?: string;
+        type?: TagType;
+        width: number;
+        height: number;
+    }> {
+        const merged = input.mac ? this.host.registry.get(input.mac.toUpperCase()) : undefined;
+        const target = merged ? this.host.writeTarget(merged) : undefined;
+        const type = merged ? await this.host.tagType(merged.measurement.hwType, target) : undefined;
+        const width = type?.width ?? input.size?.w ?? 0;
+        const height = type?.height ?? input.size?.h ?? 0;
+        if (!(width > 0 && height > 0)) {
+            throw new Error('size unknown');
+        }
+        return { merged, target, type, width, height };
+    }
+
+    private async renderFor(input: {
+        layout: Layout;
+        params: Record<string, unknown>;
+        states: Record<string, StateSnapshot | undefined>;
+        forceImage: boolean;
+        width: number;
+        height: number;
+        palette: Record<string, Rgb>;
+        bpp?: number;
+        target?: string;
+        apKeys: string[];
+        previous?: Record<string, TrendMemory>;
+        noThrow?: boolean;
+    }): Promise<{
+        prepared: Prepared;
+        palette: Record<string, Rgb>;
+        fontSources: Record<string, string>;
+        missingFonts: string[];
+    }> {
+        const loaded = await this.setupFor(input);
+        const { compile, raster } = renderWithSetup(input.layout, loaded.setup, {
+            renderFonts: loaded.renderFonts,
+            params: input.params,
+            states: input.states,
+            forceImage: input.forceImage,
+            images: loaded.images,
+        });
+        const { names, renderFonts, fontSources } = loaded;
+        const missingFonts = [...names].filter(
+            name => !renderFonts[name] && (compile.path === 'image' || name.toLowerCase().endsWith('.ttf')),
+        );
+        if (compile.path === 'json') {
+            return {
+                prepared: { path: 'json', key: `json:${compile.json}`, json: compile.json, raster, result: compile },
+                palette: input.palette,
+                fontSources,
+                missingFonts,
+            };
+        }
+        if (missingFonts.length > 0 && !input.noThrow) {
             throw new Error(
-                `the layout needs the image way, but font(s) ${missing.join(', ')} are not available as TrueType at AP ${target ?? '?'}`,
+                `the layout needs the image way, but font(s) ${missingFonts.join(', ')} are not available as TrueType (AP ${input.target ?? '?'} or shipped); VLW fonts cannot be drawn as image`,
             );
         }
         return {
-            path: 'image',
-            key: `image:${createHash('sha1').update(raster.indices).digest('hex')}`,
-            json: compile.json,
-            jpeg: encodeJpeg(raster),
-            raster,
-            result: { ...compile, path: 'image' },
+            prepared: {
+                path: 'image',
+                key: `image:${createHash('sha1').update(raster.indices).digest('hex')}`,
+                json: compile.json,
+                jpeg: encodeJpeg(raster),
+                raster,
+                result: compile,
+            },
+            palette: input.palette,
+            fontSources,
+            missingFonts,
         };
+    }
+
+    /**
+     * Target description, fonts and images of a render, as the editor needs them to render the same raster itself.
+     *
+     * @param input - layout, size, palette, drawing AP and the APs of the tag
+     * @param input.layout - layout
+     * @param input.width - width in pixels
+     * @param input.height - height in pixels
+     * @param input.palette - palette of the tag type
+     * @param input.bpp - bits per pixel of the tag type
+     * @param input.target - drawing AP
+     * @param input.apKeys - APs that may draw the tag
+     * @param input.previous - trend values of the last send
+     */
+    public async setupFor(input: {
+        layout: Layout;
+        width: number;
+        height: number;
+        palette: Record<string, Rgb>;
+        bpp?: number;
+        target?: string;
+        apKeys: string[];
+        previous?: Record<string, TrendMemory>;
+    }): Promise<{
+        setup: RenderSetup;
+        names: Set<string>;
+        renderFonts: Record<string, RenderFont>;
+        fontSources: Record<string, string>;
+        images: Record<string, RgbImageLike>;
+    }> {
+        const onAll: RenderSetup['onAll'] = {};
+        const renderFonts: Record<string, RenderFont> = {};
+        const fontSources: Record<string, string> = {};
+        const names = layoutFontNames(input.layout);
+        for (const name of names) {
+            const ttf = name.toLowerCase().endsWith('.ttf');
+            if (await this.fontOnAll(input.apKeys, name)) {
+                onAll[name] = ttf ? 'ttf' : 'vlw';
+            }
+            if (ttf) {
+                const file = await this.fontFile(name, input.target);
+                if (file) {
+                    renderFonts[name] = await this.renderFont(file.source, name, file.data);
+                    fontSources[name] = file.source;
+                }
+            }
+        }
+        return {
+            setup: {
+                width: input.width,
+                height: input.height,
+                palette: input.palette,
+                bpp: input.bpp,
+                onAll,
+                limits: this.limits(),
+                sharpTextBelowPx: this.sharpTextBelowPx(),
+                previous: input.previous,
+            },
+            names,
+            renderFonts,
+            fontSources,
+            images: await this.layoutImages(input.layout),
+        };
+    }
+
+    private sharpTextBelowPx(): number {
+        const raw = (this.host.config as { sharpTextBelowPx?: unknown }).sharpTextBelowPx;
+        const value = raw === '' || raw === null || raw === undefined ? NaN : Number(raw);
+        return Number.isFinite(value) && value >= 0 ? value : DEFAULT_SHARP_TEXT_BELOW_PX;
+    }
+
+    private async layoutImages(layout: Layout): Promise<Record<string, RgbImageLike>> {
+        const images: Record<string, RgbImageLike> = {};
+        for (const element of flatElements(layout.elements)) {
+            if (element.type !== 'image') {
+                continue;
+            }
+            const key = `${element.adapter}/${element.path}`;
+            if (images[key]) {
+                continue;
+            }
+            if (!IMAGE_ADAPTER.test(element.adapter) || !IMAGE_PATH.test(element.path) || element.path.includes('..')) {
+                this.host.log.warn(`Image ${key} not allowed (only own files, 0_userdata.0 and vis projects)`);
+                continue;
+            }
+            try {
+                const file = await this.host.readFileAsync(element.adapter, element.path);
+                const data = Buffer.isBuffer(file.file) ? file.file : Buffer.from(file.file, 'binary');
+                if (data.length > MAX_IMAGE_BYTES) {
+                    throw new Error(`file has ${data.length} bytes, at most ${MAX_IMAGE_BYTES}`);
+                }
+                images[key] = decodeImage(data, MAX_IMAGE_SIDE);
+            } catch (error) {
+                this.host.log.debug(`Image ${key} not readable: ${(error as Error).message}`);
+            }
+        }
+        return images;
     }
 
     private async writePreview(mac: string, raster: Raster): Promise<void> {
@@ -1011,41 +1301,51 @@ export class ContentService {
         return (JSON.parse(state.val) as { name: string }[]).some(entry => entry.name === name);
     }
 
-    private async fontOnAllAps(merged: MergedTag, name: string): Promise<boolean> {
+    private async fontOnAll(apKeys: string[], name: string): Promise<boolean> {
         const file = name.includes('.') ? name : `${name}.vlw`;
-        for (const apKey of merged.entries.keys()) {
-            const state = await this.host.getStateAsync(`aps.${apKey}.info.fonts`);
-            if (typeof state?.val !== 'string') {
-                return false;
-            }
-            const list = JSON.parse(state.val) as { name: string }[];
-            if (!list.some(entry => entry.name === file)) {
+        if (apKeys.length === 0) {
+            return false;
+        }
+        for (const apKey of apKeys) {
+            if (!(await this.fontOnAp(apKey, file))) {
                 return false;
             }
         }
         return true;
     }
 
-    private font(apKey: string, name: string): Promise<RenderFont | undefined> {
-        const key = `${apKey}|${name}`;
-        let cached = this.fonts.get(key);
+    private fontBytes(source: string, name: string): Promise<Uint8Array | undefined> {
+        const key = `${source}|${name}`;
+        let cached = this.fontData.get(key);
         if (!cached) {
-            const client = this.host.clients.get(apKey);
             cached = (async () => {
-                if (!client) {
-                    return undefined;
-                }
                 try {
-                    return loadFont(name, new Uint8Array(await client.getFile(`/fonts/${name}`)));
+                    if (source === SHIPPED) {
+                        return await readShippedFont(name);
+                    }
+                    const client = this.host.clients.get(source);
+                    return client ? new Uint8Array(await client.getFile(`/fonts/${name}`)) : undefined;
                 } catch (error) {
-                    this.host.log.warn(`Font ${name} from AP ${apKey} not readable: ${(error as Error).message}`);
-                    this.fonts.delete(key);
+                    if (source !== SHIPPED) {
+                        this.host.log.warn(`Font ${name} from AP ${source} not readable: ${(error as Error).message}`);
+                    }
+                    this.fontData.delete(key);
                     return undefined;
                 }
             })();
-            this.fonts.set(key, cached);
+            this.fontData.set(key, cached);
         }
         return cached;
+    }
+
+    private async renderFont(source: string, name: string, data: Uint8Array): Promise<RenderFont> {
+        const key = `${source.replace(/^ap:/, '')}|${name}`;
+        let cached = this.fonts.get(key);
+        if (!cached) {
+            cached = Promise.resolve(loadFont(name, data));
+            this.fonts.set(key, cached);
+        }
+        return (await cached)!;
     }
 
     private async loadLayout(input: unknown): Promise<Layout> {

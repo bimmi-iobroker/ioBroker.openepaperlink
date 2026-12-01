@@ -20,5 +20,9 @@
     "Firmware JSON at most (elements)": "Firmware JSON at most (elements)",
     "Estimated render time on the AP at most (s)": "Estimated render time on the AP at most (s)",
     "Re-trigger transfers stuck at the drawing AP (lost notification)": "Re-trigger transfers stuck at the drawing AP (lost notification)",
-    "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.": "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP."
+    "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.": "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.",
+    "Access point settings": "Access point settings",
+    "Ghosts": "Ghosts",
+    "Layouts": "Layouts",
+    "Send TrueType text below this size as sharp image (px, 0 = off)": "Send TrueType text below this size as sharp image (px, 0 = off)"
 }

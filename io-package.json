@@ -70,15 +70,7 @@
         "connectionType": "local",
         "dataSource": "push",
         "adminUI": {
-            "config": "json",
-            "tab": "html"
-        },
-        "adminTab": {
-            "name": {
-                "en": "E-paper tags",
-                "de": "E-Paper-Etiketten"
-            },
-            "singleton": false
+            "config": "json"
         },
         "dependencies": [
             {
@@ -109,6 +101,7 @@
         "maxJsonBytes": 32768,
         "maxJsonElements": 1200,
         "maxRenderSeconds": 4.8,
+        "sharpTextBelowPx": 14,
         "retriggerStuckPending": true
     },
     "objects": [],

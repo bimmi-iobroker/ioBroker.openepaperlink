@@ -60,6 +60,9 @@ export class MockAp {
     public readonly queues = new Map<string, QueueItem[]>();
     public lowMemoryNext = false;
     public uploadCounter = 0;
+    public fsFree = 5_000_000;
+    public readonly md5Overrides = new Map<string, string>();
+    public putStatus: number | undefined;
     private server: http.Server | undefined;
     private udp: dgram.Socket | undefined;
     private readonly sockets = new Set<Socket>();
@@ -109,7 +112,7 @@ export class MockAp {
                         runstate: this.runstate,
                         apstate: 1,
                         heap: 100000,
-                        littlefsfree: 5_000_000,
+                        littlefsfree: this.fsFree,
                     },
                 });
             }
@@ -162,6 +165,11 @@ export class MockAp {
         return this.calls.filter(call => call.path.startsWith(pathPrefix));
     }
 
+    /** Number of `/littlefs_put` requests received (answered or not). */
+    public get putRequests(): number {
+        return this.callsTo('/littlefs_put').length;
+    }
+
     private async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
         const url = new URL(req.url ?? '/', 'http://mock');
         const raw = await readBody(req);
@@ -180,6 +188,8 @@ export class MockAp {
         }
         if (req.method === 'GET') {
             this.handleGet(url, res);
+        } else if (req.method === 'DELETE' && url.pathname === '/edit') {
+            this.deleteFile(form, res);
         } else {
             this.handlePost(url.pathname, form, res, multipart);
         }
@@ -235,6 +245,24 @@ export class MockAp {
             }
             return;
         }
+        if (p === '/check_file') {
+            const filePath = url.searchParams.get('path');
+            if (filePath === null) {
+                reply(res, 400, '');
+                return;
+            }
+            const data = this.files.get(filePath);
+            replyJson(
+                res,
+                data
+                    ? {
+                          filesize: data.length,
+                          md5: this.md5Overrides.get(filePath) ?? createHash('md5').update(data).digest('hex'),
+                      }
+                    : { filesize: 0, md5: '' },
+            );
+            return;
+        }
         if (p === '/edit') {
             const download = url.searchParams.get('download');
             const list = url.searchParams.get('list');
@@ -268,6 +296,10 @@ export class MockAp {
     ): void {
         if (p === '/save_cfg') {
             this.saveCfg(form, res);
+            return;
+        }
+        if (p === '/littlefs_put') {
+            this.putFile(res, multipart);
             return;
         }
         if (p === '/save_apcfg') {
@@ -367,6 +399,55 @@ export class MockAp {
             return;
         }
         reply(res, 404, 'Not found');
+    }
+
+    /**
+     * Firmware behaviour of `DELETE /edit`: removes `"/" + path` without checking that it exists and answers
+     * `DELETE: <path>`; without `path` it answers 404.
+     *
+     * @param form - form fields
+     * @param res - response
+     */
+    private deleteFile(form: Record<string, string>, res: http.ServerResponse): void {
+        if (form.path === undefined) {
+            reply(res, 404, 'Not found');
+            return;
+        }
+        const target = `/${form.path}`;
+        const data = this.files.get(target);
+        if (data) {
+            this.files.delete(target);
+            this.fsFree += data.length;
+            this.send({ sys: { littlefsfree: this.fsFree } });
+        }
+        reply(res, 200, `DELETE: ${form.path}`);
+    }
+
+    /**
+     * Firmware behaviour of `/littlefs_put`: the target path must arrive before the file data, otherwise nothing is
+     * written. Both cases answer an empty 200 (measured at a real AP); only `/check_file` tells whether the file is
+     * there. A full file system answers 507.
+     *
+     * @param res - response
+     * @param multipart - parsed body
+     */
+    private putFile(res: http.ServerResponse, multipart?: ParsedMultipart): void {
+        const target = multipart?.fields.path;
+        if (!multipart?.file || target === undefined || !multipart.pathBeforeFile) {
+            reply(res, 200, '');
+            return;
+        }
+        const previous = this.files.get(target)?.length ?? 0;
+        const needed = multipart.file.length - previous;
+        if (this.putStatus !== undefined || needed > this.fsFree) {
+            this.files.set(target, Buffer.alloc(0));
+            reply(res, this.putStatus ?? 507, 'Error. Disk full?');
+            return;
+        }
+        this.files.set(target, multipart.file);
+        this.fsFree -= needed;
+        reply(res, 200, '');
+        this.send({ sys: { littlefsfree: this.fsFree } });
     }
 
     private saveCfg(form: Record<string, string>, res: http.ServerResponse): void {
@@ -776,11 +857,12 @@ interface ParsedMultipart {
     fields: Record<string, string>;
     file?: Buffer;
     macBeforeFile: boolean;
+    pathBeforeFile: boolean;
 }
 
 function parseMultipart(body: Buffer, contentType: string): ParsedMultipart {
     const boundary = /boundary=([^;]+)/.exec(contentType)?.[1] ?? '';
-    const result: ParsedMultipart = { fields: {}, macBeforeFile: false };
+    const result: ParsedMultipart = { fields: {}, macBeforeFile: false, pathBeforeFile: false };
     const marker = Buffer.from(`--${boundary}`);
     let pos = body.indexOf(marker);
     while (pos >= 0) {
@@ -802,6 +884,9 @@ function parseMultipart(body: Buffer, contentType: string): ParsedMultipart {
             result.fields[name] = content.toString('utf8');
             if (name === 'mac' && !result.file) {
                 result.macBeforeFile = true;
+            }
+            if (name === 'path' && !result.file) {
+                result.pathBeforeFile = true;
             }
         }
         pos = next;

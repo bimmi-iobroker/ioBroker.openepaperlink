@@ -16,8 +16,9 @@ Stand: Etappe 0 (Recherche, Probe, Spec), 30.11.2026. Sprache der Spec: Deutsch.
 1. **Übertragung hybrid, JSON zuerst:** eigenes Layoutmodell, als Firmware-JSON an den AP (AP zeichnet scharf wie seine
    eingebauten Inhalte); Bild nur als Notweg, dann in nativer Auflösung, exakter Palette, ohne Raster bei Text und Linien,
    im verlustärmsten Format, belegt per Pixelvergleich mit der AP-Vorschau.
-2. **Editor und Einstellungen als eigener Reiter im ioBroker-Admin**, Einstellungen wie in der Weboberfläche des AP, je
-   Etikett und je AP. VIS-Widget höchstens später.
+2. **Editor und Einstellungen im ioBroker-Admin**, seit 01.12.2026 in den Instanzeinstellungen statt in einem eigenen
+   Reiter (Entscheidung Betreiber), Editor eingebettet mit Umschalter auf Vollbild; Einstellungen wie in der Weboberfläche
+   des AP, je Etikett und je AP. VIS-Widget höchstens später.
 3. **Beide Richtungen:** AP auswählen oder finden, alles Weitere vom AP holen (Etiketten, Typen, Auflösungen, Farben,
    Einstellungen, Live-Zustand); Änderungen im Adapter zum AP, Änderungen am AP in den Adapter; zeichnender AP je Etikett
    vom AP übernehmen, anzeigen und änderbar.

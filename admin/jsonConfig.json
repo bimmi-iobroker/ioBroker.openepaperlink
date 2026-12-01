@@ -189,6 +189,18 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "sharpTextBelowPx": {
+                    "type": "number",
+                    "label": "Send TrueType text below this size as sharp image (px, 0 = off)",
+                    "min": 0,
+                    "max": 64,
+                    "step": 1,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "retriggerStuckPending": {
                     "type": "checkbox",
                     "label": "Re-trigger transfers stuck at the drawing AP (lost notification)",
@@ -218,6 +230,60 @@
                     "type": "custom",
                     "url": "custom/customComponents.js",
                     "name": "ConfigCustomOpenepaperlinkSet/Components/TagList",
+                    "bundlerType": "module",
+                    "i18n": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "_apList": {
+            "type": "panel",
+            "label": "Access point settings",
+            "items": {
+                "_apListView": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomOpenepaperlinkSet/Components/ApList",
+                    "bundlerType": "module",
+                    "i18n": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "_ghosts": {
+            "type": "panel",
+            "label": "Ghosts",
+            "items": {
+                "_ghostView": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomOpenepaperlinkSet/Components/GhostPanel",
+                    "bundlerType": "module",
+                    "i18n": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "_layouts": {
+            "type": "panel",
+            "label": "Layouts",
+            "items": {
+                "_layoutEditor": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomOpenepaperlinkSet/Components/LayoutEditor",
                     "bundlerType": "module",
                     "i18n": true,
                     "xs": 12,
