@@ -1,4 +1,5 @@
 import * as dgram from 'node:dgram';
+import { runtimeTimers, type Timers } from '../timers';
 import type { ApItem } from './types';
 
 export const DISCOVERY_PORT = 16033;
@@ -22,6 +23,7 @@ export interface UdpDiscoveryOptions {
     targets: { address: string; port: number }[];
     timeoutMs: number;
     bindAddress?: string;
+    timers?: Timers;
 }
 
 export const DEFAULT_UDP_DISCOVERY: UdpDiscoveryOptions = {
@@ -106,7 +108,7 @@ export async function discoverByUdp(
                 });
             });
         }
-        await new Promise(resolve => setTimeout(resolve, opts.timeoutMs));
+        await (opts.timers ?? runtimeTimers).delay(opts.timeoutMs);
     } finally {
         socket.close();
     }

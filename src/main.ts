@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
+import { readDevSettings } from './lib/ap/dev-settings';
 import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
 import {
     CONTENT_MODE_EXTERNAL_IMAGE,
@@ -46,6 +47,7 @@ import { LayoutApi } from './lib/ui/layout-api';
 import { UiApi } from './lib/ui/ui-api';
 import { parseTrigger } from './lib/trigger/trigger-config';
 import { TriggerScheduler, type SchedulerHost } from './lib/trigger/trigger-scheduler';
+import { adapterTimers } from './lib/timers';
 
 interface ApEntry {
     host: string;
@@ -149,10 +151,11 @@ class Openepaperlink extends utils.Adapter {
 
     private async onReady(): Promise<void> {
         await this.setState('info.connection', false, true);
-        const devGuard = createWriteGuard();
+        const devSettings = readDevSettings(utils.getAbsoluteInstanceDataDir(this));
+        const devGuard = createWriteGuard(devSettings);
         if (devGuard.active) {
             this.log.warn(
-                'Development write guard active (OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW / OEPL_FILE_ALLOW / OEPL_FILE_ALLOW_FILE)',
+                'Development write guard active (dev-settings.json: OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW / OEPL_FILE_ALLOW / OEPL_FILE_ALLOW_FILE)',
             );
         }
         await this.ensureInstanceObjects(['images', 'settings', 'settings.sendAllowlist']);
@@ -168,15 +171,18 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('settings.sendAllowlist');
         const aps = this.configuredAps();
         this.devMode = checkDevMode(
-            process.env,
+            devSettings,
             aps.map(ap => ap.host),
         );
-        const history = new HistoryReader({
-            sendToAsync: (instance, command, message, options) =>
-                this.sendToAsync(instance, command, message as ioBroker.MessagePayload, options),
-            getForeignObjectAsync: id => this.getForeignObjectAsync(id),
-            getForeignStateAsync: id => this.getForeignStateAsync(id),
-        });
+        const history = new HistoryReader(
+            {
+                sendToAsync: (instance, command, message, options) =>
+                    this.sendToAsync(instance, command, message as ioBroker.MessagePayload, options),
+                getForeignObjectAsync: id => this.getForeignObjectAsync(id),
+                getForeignStateAsync: id => this.getForeignStateAsync(id),
+            },
+            { timers: adapterTimers(this) },
+        );
         this.content = new ContentService(this, {
             noLayoutLimits: this.devMode.noLayoutLimits === true,
             history,
@@ -185,7 +191,7 @@ class Openepaperlink extends utils.Adapter {
         const symbols = await loadSymbolCatalog();
         this.previews = new PreviewService(this);
         await this.content.init();
-        const triggersOn = devTriggersEnabled(this.devMode, process.env);
+        const triggersOn = devTriggersEnabled(this.devMode, devSettings);
         this.scheduler = new TriggerScheduler(this.schedulerHost(), {
             enabled: triggersOn,
             clock: {
@@ -305,6 +311,7 @@ class Openepaperlink extends utils.Adapter {
             pollIntervalMs: Math.max(10, Number(this.config.pollInterval) || 60) * 1000,
             guard: this.guard,
             onAttempt: attempt => this.content.onAttempt(ap.key, attempt),
+            timers: adapterTimers(this),
         });
         this.clients.set(ap.key, client);
         client.on('fullSync', tags => this.safe('full sync', this.onFullSync(ap.key, tags)));
@@ -1313,8 +1320,9 @@ class Openepaperlink extends utils.Adapter {
         }
         const viaAps = Promise.all([...this.clients.values()].map(client => client.refreshApConfig()));
         const timeoutMs = Math.max(1, Number(this.config.discoveryTimeout) || 3) * 1000;
-        const udp = await discoverByUdp({ port: Number(this.config.discoveryPort) || 16033, timeoutMs }, text =>
-            this.log.info(text),
+        const udp = await discoverByUdp(
+            { port: Number(this.config.discoveryPort) || 16033, timeoutMs, timers: adapterTimers(this) },
+            text => this.log.info(text),
         ).catch(error => {
             this.log.warn(`UDP search failed: ${(error as Error).message}`);
             return [] as DiscoveredAp[];

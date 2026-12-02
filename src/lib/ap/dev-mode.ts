@@ -1,3 +1,5 @@
+import type { DevSettings } from './dev-settings';
+
 export interface DevMode {
     mode: 'off' | 'mock' | 'echt';
     error?: string;
@@ -9,10 +11,10 @@ export interface DevMode {
  * 127.0.0.1 (mock access points); `echt` only with an active write guard that allows tag MACs from
  * `OEPL_WRITE_ALLOWLIST` and blocks every AP setting (`OEPL_APCFG_ALLOW` set and empty).
  *
- * @param env - environment variables
+ * @param env - development settings (`dev-settings.json` of the instance)
  * @param hosts - configured AP hosts ("host" or "host:port")
  */
-export function checkDevMode(env: NodeJS.ProcessEnv, hosts: string[]): DevMode {
+export function checkDevMode(env: DevSettings, hosts: string[]): DevMode {
     const result = checkMode(env, hosts);
     if (env.OEPL_DEV_NO_LAYOUT_LIMITS === undefined || env.OEPL_DEV_NO_LAYOUT_LIMITS === '') {
         return result;
@@ -26,7 +28,7 @@ export function checkDevMode(env: NodeJS.ProcessEnv, hosts: string[]): DevMode {
     return { ...result, noLayoutLimits: env.OEPL_DEV_NO_LAYOUT_LIMITS === '1' };
 }
 
-function checkMode(env: NodeJS.ProcessEnv, hosts: string[]): DevMode {
+function checkMode(env: DevSettings, hosts: string[]): DevMode {
     const mode = env.OEPL_DEV_MODE;
     if (mode === undefined || mode === '') {
         return { mode: 'off' };
@@ -58,8 +60,8 @@ function checkMode(env: NodeJS.ProcessEnv, hosts: string[]): DevMode {
  * `echt`, where they run only with `OEPL_DEV_TRIGGERS=1` (no unplanned sends to the access points of the house).
  *
  * @param mode - result of `checkDevMode`
- * @param env - environment variables
+ * @param env - development settings (`dev-settings.json` of the instance)
  */
-export function devTriggersEnabled(mode: DevMode, env: NodeJS.ProcessEnv): boolean {
+export function devTriggersEnabled(mode: DevMode, env: DevSettings): boolean {
     return mode.mode !== 'echt' || env.OEPL_DEV_TRIGGERS === '1';
 }

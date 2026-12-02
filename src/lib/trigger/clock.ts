@@ -1,3 +1,5 @@
+import { runtimeTimers } from '../timers';
+
 /** Time source and timers of the trigger scheduler. */
 export interface Clock {
     now(): number;
@@ -8,11 +10,12 @@ export interface Clock {
 /** Longest delay a Node.js timer accepts. */
 export const MAX_TIMER_MS = 2_147_483_647;
 
-/** Clock of the running system (`Date.now`, global timers). */
+/** Clock of the running system (`Date.now`, Node.js timers), the default outside an adapter instance. */
 export const systemClock: Clock = {
     now: () => Date.now(),
-    setTimeout: (callback, ms) => setTimeout(() => void callback(), Math.min(Math.max(0, ms), MAX_TIMER_MS)),
-    clearTimeout: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    setTimeout: (callback, ms) =>
+        runtimeTimers.setTimeout(() => void callback(), Math.min(Math.max(0, ms), MAX_TIMER_MS)),
+    clearTimeout: handle => runtimeTimers.clearTimeout(handle),
 };
 
 interface ManualTimer {

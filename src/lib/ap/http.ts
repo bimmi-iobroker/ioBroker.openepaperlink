@@ -1,3 +1,4 @@
+import { runtimeTimers, type Timers } from '../timers';
 import * as http from 'node:http';
 import { gunzipSync } from 'node:zlib';
 
@@ -42,6 +43,7 @@ export interface HttpRequestOptions {
     form?: Record<string, string | number>;
     multipart?: MultipartBody;
     timeoutMs: number;
+    timers?: Timers;
 }
 
 /**
@@ -104,15 +106,16 @@ export function httpRequest(address: string, options: HttpRequestOptions): Promi
     const contentType = options.multipart
         ? `multipart/form-data; boundary=${boundary}`
         : 'application/x-www-form-urlencoded';
+    const timers = options.timers ?? runtimeTimers;
     return new Promise((resolve, reject) => {
         let settled = false;
-        let timer: NodeJS.Timeout | undefined = undefined;
+        let timer: unknown = undefined;
         const finish = (error: Error | null, response?: HttpResponse): void => {
             if (settled) {
                 return;
             }
             settled = true;
-            clearTimeout(timer);
+            timers.clearTimeout(timer);
             if (error) {
                 reject(error);
             } else {
@@ -156,7 +159,7 @@ export function httpRequest(address: string, options: HttpRequestOptions): Promi
                 res.on('error', error => finish(error));
             },
         );
-        timer = setTimeout(() => {
+        timer = timers.setTimeout(() => {
             finish(new HttpTimeoutError(`${options.method} ${options.path} timed out after ${options.timeoutMs} ms`));
             req.destroy();
         }, options.timeoutMs);

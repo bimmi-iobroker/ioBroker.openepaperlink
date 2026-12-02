@@ -6,41 +6,41 @@
             "0.1.1": {
                 "en": "Editor measures wrapped text and states inside texts correctly",
                 "de": "Editor misst umbrochenen Text und eingesetzte Datenpunkte richtig",
-                "ru": "Editor measures wrapped text and states inside texts correctly",
-                "pt": "Editor measures wrapped text and states inside texts correctly",
-                "nl": "Editor measures wrapped text and states inside texts correctly",
-                "fr": "Editor measures wrapped text and states inside texts correctly",
-                "it": "Editor measures wrapped text and states inside texts correctly",
-                "es": "Editor measures wrapped text and states inside texts correctly",
-                "pl": "Editor measures wrapped text and states inside texts correctly",
-                "uk": "Editor measures wrapped text and states inside texts correctly",
-                "zh-cn": "Editor measures wrapped text and states inside texts correctly"
+                "ru": "Редактор правильно измеряет перенесённый текст и состояния внутри текстов",
+                "pt": "O editor mede corretamente o texto com quebra de linha e os estados dentro dos textos",
+                "nl": "Editor meet afgebroken tekst en states binnen teksten correct",
+                "fr": "L'éditeur mesure correctement le texte à la ligne et les états insérés dans les textes",
+                "it": "L'editor misura correttamente il testo a capo e gli stati all'interno dei testi",
+                "es": "El editor mide correctamente el texto con saltos de línea y los estados dentro de los textos",
+                "pl": "Edytor poprawnie mierzy zawijany tekst i stany wewnątrz tekstów",
+                "uk": "Редактор правильно вимірює перенесений текст і стани всередині текстів",
+                "zh-cn": "编辑器可正确测量自动换行的文本和文本中的状态"
             },
             "0.1.0": {
                 "en": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
                 "de": "Import von VIS-Ansichten mit Vorlagen, Vorschlag des zeichnenden AP, Sendesperre, auslösende Datenpunkte, Zeilenumbruch",
-                "ru": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "pt": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "nl": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "fr": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "it": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "es": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "pl": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "uk": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "zh-cn": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap"
+                "ru": "Импорт представлений VIS с шаблонами, предложение рисующей точки доступа, блокировка отправки, состояния-триггеры, перенос текста",
+                "pt": "Importação de vistas VIS com modelos, sugestão do ponto de acesso de desenho, bloqueio de envio, estados de disparo, quebra de texto",
+                "nl": "Import van VIS-weergaven met sjablonen, voorstel voor het tekenende access point, verzendblokkering, triggerende states, tekstomloop",
+                "fr": "Import des vues VIS avec modèles, suggestion du point d'accès de dessin, verrou d'envoi, états déclencheurs, retour à la ligne",
+                "it": "Importazione delle viste VIS con template, suggerimento dell'access point di disegno, blocco invio, stati di attivazione, testo a capo",
+                "es": "Importación de vistas VIS con plantillas, sugerencia del punto de acceso de dibujo, bloqueo de envío, estados disparadores, ajuste de texto",
+                "pl": "Import widoków VIS z szablonami, propozycja rysującego punktu dostępowego, blokada wysyłania, stany wyzwalające, zawijanie tekstu",
+                "uk": "Імпорт представлень VIS із шаблонами, пропозиція точки доступу для малювання, блокування надсилання, стани-тригери, перенесення тексту",
+                "zh-cn": "导入带模板的 VIS 视图，建议绘制接入点，发送保护，触发状态，文本换行"
             },
             "0.0.1": {
                 "en": "initial version",
                 "de": "Erste Version",
-                "ru": "initial version",
-                "pt": "initial version",
-                "nl": "initial version",
-                "fr": "initial version",
-                "it": "initial version",
-                "es": "initial version",
-                "pl": "initial version",
-                "uk": "initial version",
-                "zh-cn": "initial version"
+                "ru": "Первая версия",
+                "pt": "Versão inicial",
+                "nl": "Eerste versie",
+                "fr": "Version initiale",
+                "it": "Versione iniziale",
+                "es": "Versión inicial",
+                "pl": "Pierwsza wersja",
+                "uk": "Перша версія",
+                "zh-cn": "初始版本"
             }
         },
         "titleLang": {
@@ -73,6 +73,7 @@
             "bimmi <3323812+slimline33@users.noreply.github.com>"
         ],
         "keywords": [
+            "ioBroker",
             "openepaperlink",
             "epaper",
             "e-paper",
@@ -105,7 +106,7 @@
         ],
         "globalDependencies": [
             {
-                "admin": ">=7.6.17"
+                "admin": ">=7.6.20"
             }
         ],
         "messagebox": true,

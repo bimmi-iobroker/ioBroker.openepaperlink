@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import type { DevSettings } from './dev-settings';
 
 export interface WriteGuard {
     allowTag(mac: string): boolean;
@@ -14,9 +15,9 @@ export interface WriteGuard {
  * per line that is read again on every check (missing or empty file: no upload allowed).
  * Any of these variables activates the guard; without them nothing is restricted.
  *
- * @param env - environment variables
+ * @param env - development settings (`dev-settings.json` of the instance)
  */
-export function createWriteGuard(env: NodeJS.ProcessEnv = process.env): WriteGuard {
+export function createWriteGuard(env: DevSettings = {}): WriteGuard {
     const tagList = parseList(env.OEPL_WRITE_ALLOWLIST)?.map(mac => mac.toUpperCase());
     const apKeys = parseList(env.OEPL_APCFG_ALLOW);
     const fileList = parseList(env.OEPL_FILE_ALLOW);

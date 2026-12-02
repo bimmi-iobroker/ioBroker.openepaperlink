@@ -63,12 +63,26 @@ function dynamicKeys(): string[] {
     return labels.filter(isTranslatableLabel);
 }
 
+/** Languages of the admin UI besides English, as required for ioBroker adapters. */
+const LANGUAGES = ['de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ru', 'uk', 'zh-cn'];
+
 describe('i18n', () => {
     const en = readJson('en.json');
     const de = readJson('de.json');
+    const translations = LANGUAGES.map(lang => ({ lang, texts: readJson(`${lang}.json`) }));
 
-    it('en.json and de.json have the same keys', () => {
-        expect(Object.keys(de).sort()).to.deep.equal(Object.keys(en).sort());
+    it('every language has the keys of en.json and only these', () => {
+        for (const { lang, texts } of translations) {
+            expect(Object.keys(texts).sort(), lang).to.deep.equal(Object.keys(en).sort());
+        }
+    });
+
+    it('every translation is a non-empty text', () => {
+        for (const { lang, texts } of translations) {
+            for (const [key, value] of Object.entries(texts)) {
+                expect(typeof value === 'string' && value.trim().length > 0, `${lang}: ${key}`).to.equal(true);
+            }
+        }
     });
 
     it('en.json maps every key to itself', () => {
@@ -91,15 +105,21 @@ describe('i18n', () => {
 
     it('placeholders match between the languages', () => {
         const count = (text: string): number => text.split('%s').length - 1;
-        for (const key of Object.keys(en)) {
-            expect(count(de[key] ?? ''), key).to.equal(count(key));
+        const params = (text: string): string => (text.match(/\{\{[^}]*\}\}/g) ?? []).join(' ');
+        for (const { lang, texts } of translations) {
+            for (const key of Object.keys(en)) {
+                expect(count(texts[key] ?? ''), `${lang}: ${key}`).to.equal(count(key));
+                expect(params(texts[key] ?? ''), `${lang}: ${key}`).to.equal(params(key));
+            }
         }
     });
 
     it('uses no em or en dashes', () => {
         const dashes = new RegExp(`[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]`);
-        for (const [key, value] of Object.entries(de)) {
-            expect(dashes.test(key) || dashes.test(value), key).to.equal(false);
+        for (const { lang, texts } of translations) {
+            for (const [key, value] of Object.entries(texts)) {
+                expect(dashes.test(key) || dashes.test(value), `${lang}: ${key}`).to.equal(false);
+            }
         }
     });
 });

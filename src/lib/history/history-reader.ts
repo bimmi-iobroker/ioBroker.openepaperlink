@@ -1,3 +1,4 @@
+import { runtimeTimers, type Timers } from '../timers';
 import type { HistoryRequest } from '../../../packages/render/src/chart';
 import type { ChartPoint } from '../../../packages/render/src/model';
 import { isHistoryInstance } from '../ui/layout-api';
@@ -25,6 +26,8 @@ export interface HistoryReaderOptions {
     pagingDeadlineMs?: number;
     /** Clock in ms for remembered failures and the paging deadline; default `Date.now`. */
     now?: () => number;
+    /** Timers for the answer timeout; default the Node.js timers. */
+    timers?: Timers;
 }
 
 interface SeriesResult {
@@ -58,6 +61,7 @@ export class HistoryReader {
     private readonly maxPages: number;
     private readonly pagingDeadlineMs: number;
     private readonly clock: () => number;
+    private readonly timers: Timers;
 
     /**
      * @param host - adapter functions
@@ -72,6 +76,7 @@ export class HistoryReader {
         this.maxPages = options.maxPages ?? 100;
         this.pagingDeadlineMs = options.pagingDeadlineMs ?? 30_000;
         this.clock = options.now ?? Date.now;
+        this.timers = options.timers ?? runtimeTimers;
     }
 
     /**
@@ -272,9 +277,9 @@ export class HistoryReader {
     }
 
     private async query(instance: string, stateId: string, options: Record<string, unknown>): Promise<ChartPoint[]> {
-        let timer: NodeJS.Timeout | undefined;
+        let timer: unknown;
         const timeout = new Promise<never>((_, reject) => {
-            timer = setTimeout(
+            timer = this.timers.setTimeout(
                 () => reject(new Error(`did not answer within ${this.timeoutMs / 1000} s`)),
                 this.timeoutMs,
             );
@@ -288,7 +293,7 @@ export class HistoryReader {
         } catch (error) {
             throw new Error(`history instance ${instance} ${describeError(error)} (${stateId})`);
         } finally {
-            clearTimeout(timer);
+            this.timers.clearTimeout(timer);
         }
         if (!answer || typeof answer !== 'object') {
             throw new Error(`history instance ${instance} gave no valid answer for ${stateId}`);

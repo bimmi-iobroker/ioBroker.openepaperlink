@@ -1,3 +1,4 @@
+import { runtimeTimers, type Timers } from '../timers';
 import { HttpStatusError, httpRequest, type HttpRequestOptions, type HttpResponse, type MultipartBody } from './http';
 
 export interface QueueTiming {
@@ -48,12 +49,14 @@ export class HttpQueue {
      * @param timing - timeouts and backoff
      * @param onAttempt - called for every single attempt, used for accounting of uploads
      * @param transport - HTTP transport, replaceable in tests
+     * @param timers - timers for timeouts, pauses and backoff
      */
     public constructor(
         private readonly address: string,
         timing: Partial<QueueTiming> = {},
         private readonly onAttempt?: (attempt: RequestAttempt) => void,
         private readonly transport: Transport = httpRequest,
+        private readonly timers: Timers = runtimeTimers,
     ) {
         this.timing = { ...DEFAULT_TIMING, ...timing };
     }
@@ -82,7 +85,7 @@ export class HttpQueue {
 
     private async pauseAfter(request: QueuedRequest): Promise<void> {
         if (request.upload && !this.closed) {
-            await delay(this.timing.uploadGapMs);
+            await this.timers.delay(this.timing.uploadGapMs);
         }
     }
 
@@ -101,13 +104,16 @@ export class HttpQueue {
                     form: request.form,
                     multipart: request.multipart,
                     timeoutMs: this.timing.timeoutMs,
+                    timers: this.timers,
                 });
                 if (response.status === 409) {
                     this.report(request, attempt, 'conflict', '409');
                     if (conflicts >= maxConflict) {
                         throw new HttpStatusError(409, response.body.toString('utf8'));
                     }
-                    await delay(this.timing.backoffMs[Math.min(conflicts, this.timing.backoffMs.length - 1)]);
+                    await this.timers.delay(
+                        this.timing.backoffMs[Math.min(conflicts, this.timing.backoffMs.length - 1)],
+                    );
                     conflicts++;
                     continue;
                 }
@@ -125,7 +131,7 @@ export class HttpQueue {
                 if (request.method !== 'GET' || failures >= this.timing.backoffMs.length) {
                     throw error;
                 }
-                await delay(this.timing.backoffMs[failures]);
+                await this.timers.delay(this.timing.backoffMs[failures]);
                 failures++;
             }
         }
@@ -150,8 +156,4 @@ function requestMac(request: QueuedRequest): string | undefined {
         return String(fromForm);
     }
     return request.multipart?.fields.find(([name]) => name === 'mac')?.[1];
-}
-
-function delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
 }

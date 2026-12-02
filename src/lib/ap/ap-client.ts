@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { HttpStatusError, parseHostPort, type HttpResponse } from './http';
 import { HttpQueue, type QueueTiming, type RequestAttempt, type Transport } from './http-queue';
 import type { WriteGuard } from './write-guard';
+import { runtimeTimers, type Timers } from '../timers';
 import {
     RUNSTATE_RUN,
     type ApConfig,
@@ -83,6 +84,7 @@ export interface ApClientOptions {
     transport?: Transport;
     fetchFallback?: (url: string) => Promise<unknown>;
     onAttempt?: (attempt: RequestAttempt) => void;
+    timers?: Timers;
 }
 
 export const DEFAULT_CLIENT_OPTIONS: ApClientOptions = {
@@ -126,14 +128,15 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     public lastSys: SysStatus | undefined;
     public lastApConfigAt: number | undefined;
     private readonly options: ApClientOptions;
+    private readonly timers: Timers;
     private socket: WebSocket | undefined;
     private reconnectDelay: number;
-    private reconnectTimer: NodeJS.Timeout | undefined;
-    private pollTimer: NodeJS.Timeout | undefined;
-    private configTimer: NodeJS.Timeout | undefined;
+    private reconnectTimer: unknown;
+    private pollTimer: unknown;
+    private configTimer: unknown;
     private stopped = true;
     private lastMessageAt = 0;
-    private watchdogTimer: NodeJS.Timeout | undefined;
+    private watchdogTimer: unknown;
     private readonly tagTypes = new Map<number, Promise<TagType | undefined>>();
 
     /**
@@ -149,7 +152,14 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         super();
         this.options = { ...DEFAULT_CLIENT_OPTIONS, ...options };
         this.reconnectDelay = this.options.reconnectMinMs;
-        this.queue = new HttpQueue(address, this.options.timing, this.options.onAttempt, this.options.transport);
+        this.timers = this.options.timers ?? runtimeTimers;
+        this.queue = new HttpQueue(
+            address,
+            this.options.timing,
+            this.options.onAttempt,
+            this.options.transport,
+            this.timers,
+        );
     }
 
     /** Starts WebSocket or polling and the periodic AP settings read. */
@@ -157,21 +167,24 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         this.stopped = false;
         if (this.options.mode === 'ws') {
             this.connectSocket();
-            this.watchdogTimer = setInterval(() => this.checkSilence(), Math.max(1000, this.options.silenceMs / 3));
+            this.watchdogTimer = this.timers.setInterval(
+                () => this.checkSilence(),
+                Math.max(1000, this.options.silenceMs / 3),
+            );
         } else {
             void this.pollOnce();
-            this.pollTimer = setInterval(() => void this.pollOnce(), this.options.pollIntervalMs);
+            this.pollTimer = this.timers.setInterval(() => void this.pollOnce(), this.options.pollIntervalMs);
         }
-        this.configTimer = setInterval(() => void this.refreshApConfig(), this.options.configIntervalMs);
+        this.configTimer = this.timers.setInterval(() => void this.refreshApConfig(), this.options.configIntervalMs);
     }
 
     /** Stops all timers and closes the WebSocket. */
     public stop(): void {
         this.stopped = true;
-        clearTimeout(this.reconnectTimer);
-        clearInterval(this.pollTimer);
-        clearInterval(this.configTimer);
-        clearInterval(this.watchdogTimer);
+        this.timers.clearTimeout(this.reconnectTimer);
+        this.timers.clearInterval(this.pollTimer);
+        this.timers.clearInterval(this.configTimer);
+        this.timers.clearInterval(this.watchdogTimer);
         this.queue.close();
         if (this.socket) {
             this.socket.onclose = null;
@@ -717,10 +730,10 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         if (this.stopped) {
             return;
         }
-        clearTimeout(this.reconnectTimer);
+        this.timers.clearTimeout(this.reconnectTimer);
         const wait = this.reconnectDelay;
         this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.options.reconnectMaxMs);
-        this.reconnectTimer = setTimeout(() => this.connectSocket(), wait);
+        this.reconnectTimer = this.timers.setTimeout(() => this.connectSocket(), wait);
     }
 
     /**
