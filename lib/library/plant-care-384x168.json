@@ -1,0 +1,161 @@
+{
+    "schema": 1,
+    "id": "plant-care-384x168",
+    "name": "Plant care 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "HYDROPONICS Lettuce"
+        },
+        {
+            "key": "heading",
+            "type": "string",
+            "default": "Optimal values:"
+        },
+        {
+            "key": "ecMin",
+            "type": "state"
+        },
+        {
+            "key": "ecMax",
+            "type": "state"
+        },
+        {
+            "key": "phMin",
+            "type": "state"
+        },
+        {
+            "key": "phMax",
+            "type": "state"
+        }
+    ],
+    "elements": [
+        {
+            "id": "header-box",
+            "type": "box",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 32,
+            "fill": "black"
+        },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 192,
+            "y": 3,
+            "text": "{{param.title}}",
+            "font": "@default",
+            "size": 23,
+            "color": "white",
+            "align": "center",
+            "maxWidth": 374,
+            "ellipsis": true
+        },
+        {
+            "id": "heading",
+            "type": "text",
+            "x": 13,
+            "y": 45,
+            "text": "{{param.heading}}",
+            "font": "@default",
+            "size": 23,
+            "color": "black"
+        },
+        {
+            "id": "ec-min",
+            "type": "value",
+            "x": 13,
+            "y": 79,
+            "source": {
+                "state": "{{param.ecMin}}"
+            },
+            "format": {
+                "decimals": 1,
+                "unit": " mS"
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "prefix": "EC: "
+        },
+        {
+            "id": "ec-max",
+            "type": "value",
+            "x": 153,
+            "y": 79,
+            "source": {
+                "state": "{{param.ecMax}}"
+            },
+            "format": {
+                "decimals": 1,
+                "unit": " mS"
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "prefix": "to "
+        },
+        {
+            "id": "ph-min",
+            "type": "value",
+            "x": 13,
+            "y": 113,
+            "source": {
+                "state": "{{param.phMin}}"
+            },
+            "format": {
+                "decimals": 1,
+                "unit": ""
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "prefix": "pH: "
+        },
+        {
+            "id": "ph-max",
+            "type": "value",
+            "x": 153,
+            "y": 113,
+            "source": {
+                "state": "{{param.phMax}}"
+            },
+            "format": {
+                "decimals": 1,
+                "unit": ""
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "prefix": "to "
+        },
+        {
+            "id": "plant",
+            "type": "symbol",
+            "x": 327,
+            "y": 53,
+            "font": "oepl-mdi.ttf",
+            "symbol": "sprout",
+            "code": 57410,
+            "size": 83,
+            "color": "black",
+            "align": "center"
+        }
+    ],
+    "testValues": {
+        "param.ecMin": 0.8,
+        "param.ecMax": 1.8,
+        "param.phMin": 5.8,
+        "param.phMax": 6.8
+    }
+}

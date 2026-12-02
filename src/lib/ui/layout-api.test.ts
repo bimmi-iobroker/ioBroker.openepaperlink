@@ -232,7 +232,16 @@ describe('layout commands', () => {
         expect(checkLayout({ ...layout, elements: [{ type: 'box', x: 0, y: 0, w: 100000, h: 1 }] }).join()).to.match(
             /outside/,
         );
+        expect(checkLayout({ ...layout, elements: [{ type: 'line', x1: 0, y1: 0, x2: 5000, y2: 0 }] }).join()).to.match(
+            /outside/,
+        );
         const many = Array.from({ length: 2001 }, () => ({ type: 'box', x: 0, y: 0, w: 1, h: 1 }));
         expect(checkLayout({ ...layout, elements: many }).join()).to.match(/more than 2000/);
+    });
+
+    it('accepts symbol codes and value ranges above the pixel limit', () => {
+        const symbol = { type: 'symbol', x: 4, y: 4, font: 'oepl-mdi.ttf', symbol: 'sprout', code: 0xe042, size: 32 };
+        const bar = { type: 'bar', x: 0, y: 40, w: 100, h: 10, source: { value: 2500 }, min: 0, max: 5000 };
+        expect(checkLayout({ ...layout, elements: [symbol, bar] })).to.deep.equal([]);
     });
 });

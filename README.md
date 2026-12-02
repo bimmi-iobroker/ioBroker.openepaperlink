@@ -30,8 +30,8 @@ values to ioBroker states, and the adapter sends the content when the states cha
   cron, or only by command.
 - Battery protection for automatic sends: collect pause, minimum interval (at least the sleep time of the AP), no
   repeat of the same picture, quiet time, daily limit, no send while a transfer is pending.
-- Templates with parameters, a library of ready layouts (date, value with trend, 2 and 4 fields, fill level, chart,
-  notice) for 296x128 and 384x168, export and import as JSON file without private state ids.
+- Templates with parameters and a library of 14 ready layouts for 296x128 and 384x168 (see below), export and import
+  as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
 - Script interface by `sendTo`.
 
@@ -50,6 +50,18 @@ values to ioBroker states, and the adapter sends the content when the states cha
    image), the size and the estimated render time.
 
 Every new tag starts with content source "AP" and trigger "command", so nothing is sent until you assign a layout.
+
+## Layout library
+
+The library in the layout editor holds general building blocks (date, value with trend, 2 and 4 fields, fill level,
+chart, notice) and complete examples (water level, plant care, greeting with reminder, quote of the day, doors and
+windows, device status, now playing). Each comes in 296x128 and 384x168; copy one, then pick your states. The images
+show the 296x128 versions with example values, drawn by the renderer of the adapter.
+
+![Layout library](docs/images/library.png)
+
+Examples with symbols need the symbol font `oepl-mdi.ttf` on the access point for the JSON way (upload in the editor);
+without it they are sent as image.
 
 ## Objects
 
@@ -107,6 +119,8 @@ The adapter ships fonts that are uploaded to the access points on request:
 
 ### **WORK IN PROGRESS**
 - (bimmi) new adapter logo
+- (bimmi) seven example layouts in the library, two-field layout fits its values
+- (bimmi) layouts with symbols or value ranges above 4096 can be saved
 - (bimmi) admin UI in Spanish, French, Italian, Dutch, Polish, Portuguese, Russian, Ukrainian and Chinese
 - (bimmi) timers of the instance for all connections, development settings from a file of the instance
 - (bimmi) tests on Node.js 22, 24 and 26 with Linux, Windows and macOS

@@ -553,5 +553,12 @@
     "%s views imported, %s templates": "Импортировано представлений: %s, шаблонов: %s",
     "Notes of the import (%s)": "Примечания импорта (%s)",
     "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "При следующей отправке метку рисует %s (предложение: AP, к которой подключена метка, уведомление между AP не нужно)",
-    "State ids without * or ?, at most 50": "ID состояний без * или ?, не более 50"
+    "State ids without * or ?, at most 50": "ID состояний без * или ?, не более 50",
+    "Water level": "Уровень воды",
+    "Plant care": "Уход за растениями",
+    "Greeting with reminder": "Приветствие с напоминанием",
+    "Quote of the day": "Цитата дня",
+    "Doors and windows": "Двери и окна",
+    "Device status": "Состояние устройства",
+    "Now playing": "Сейчас играет"
 }

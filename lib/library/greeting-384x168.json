@@ -1,0 +1,100 @@
+{
+    "schema": 1,
+    "id": "greeting-384x168",
+    "name": "Greeting with reminder 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Good morning!"
+        },
+        {
+            "key": "message",
+            "type": "string",
+            "default": "A fresh cup of coffee chases every worry away."
+        },
+        {
+            "key": "reminder",
+            "type": "state"
+        },
+        {
+            "key": "reminderText",
+            "type": "string",
+            "default": "Last descaled: "
+        }
+    ],
+    "elements": [
+        {
+            "id": "title",
+            "type": "text",
+            "x": 192,
+            "y": 8,
+            "text": "{{param.title}}",
+            "font": "@default",
+            "size": 34,
+            "color": "black",
+            "align": "center",
+            "maxWidth": 363,
+            "ellipsis": true
+        },
+        {
+            "id": "icon",
+            "type": "symbol",
+            "x": 36,
+            "y": 66,
+            "font": "oepl-mdi.ttf",
+            "symbol": "weather-sunny",
+            "code": 57355,
+            "size": 47,
+            "color": "black",
+            "align": "center"
+        },
+        {
+            "id": "message",
+            "type": "text",
+            "x": 73,
+            "y": 58,
+            "text": "{{param.message}}",
+            "font": "@default",
+            "size": 21,
+            "color": "black",
+            "maxWidth": 301,
+            "wrap": true
+        },
+        {
+            "id": "rule",
+            "type": "line",
+            "x1": 10,
+            "y1": 137,
+            "x2": 374,
+            "y2": 137,
+            "color": "black",
+            "width": 1
+        },
+        {
+            "id": "reminder",
+            "type": "value",
+            "x": 374,
+            "y": 142,
+            "source": {
+                "state": "{{param.reminder}}"
+            },
+            "format": {
+                "date": "DD.MM.YYYY"
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 18,
+            "color": "black",
+            "align": "right",
+            "prefix": "{{param.reminderText}}"
+        }
+    ],
+    "testValues": {
+        "param.reminder": 1767427200000
+    }
+}

@@ -26,7 +26,21 @@ export const LIBRARY_COMMANDS: ReadonlySet<string> = new Set([
 type Answer = { ok: boolean; error?: string; code?: string } & Record<string, unknown>;
 
 /** Kinds of library templates. */
-export type LibraryKind = 'date' | 'valueTrend' | 'field2' | 'field4' | 'level' | 'chart' | 'notice';
+export type LibraryKind =
+    | 'date'
+    | 'valueTrend'
+    | 'field2'
+    | 'field4'
+    | 'level'
+    | 'chart'
+    | 'notice'
+    | 'waterLevel'
+    | 'plantCare'
+    | 'greeting'
+    | 'quote'
+    | 'doorsWindows'
+    | 'deviceStatus'
+    | 'nowPlaying';
 
 /** Entry of `lib/library/index.json`. */
 export interface LibraryIndexEntry {

@@ -152,5 +152,159 @@
         },
         "kind": "notice",
         "file": "notice-384x168.json"
+    },
+    {
+        "id": "water-level-296x128",
+        "name": "Water level",
+        "nameKey": "library_water_level",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "waterLevel",
+        "file": "water-level-296x128.json"
+    },
+    {
+        "id": "water-level-384x168",
+        "name": "Water level",
+        "nameKey": "library_water_level",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "waterLevel",
+        "file": "water-level-384x168.json"
+    },
+    {
+        "id": "plant-care-296x128",
+        "name": "Plant care",
+        "nameKey": "library_plant_care",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "plantCare",
+        "file": "plant-care-296x128.json"
+    },
+    {
+        "id": "plant-care-384x168",
+        "name": "Plant care",
+        "nameKey": "library_plant_care",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "plantCare",
+        "file": "plant-care-384x168.json"
+    },
+    {
+        "id": "greeting-296x128",
+        "name": "Greeting with reminder",
+        "nameKey": "library_greeting",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "greeting",
+        "file": "greeting-296x128.json"
+    },
+    {
+        "id": "greeting-384x168",
+        "name": "Greeting with reminder",
+        "nameKey": "library_greeting",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "greeting",
+        "file": "greeting-384x168.json"
+    },
+    {
+        "id": "quote-296x128",
+        "name": "Quote of the day",
+        "nameKey": "library_quote",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "quote",
+        "file": "quote-296x128.json"
+    },
+    {
+        "id": "quote-384x168",
+        "name": "Quote of the day",
+        "nameKey": "library_quote",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "quote",
+        "file": "quote-384x168.json"
+    },
+    {
+        "id": "doors-windows-296x128",
+        "name": "Doors and windows",
+        "nameKey": "library_doors_windows",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "doorsWindows",
+        "file": "doors-windows-296x128.json"
+    },
+    {
+        "id": "doors-windows-384x168",
+        "name": "Doors and windows",
+        "nameKey": "library_doors_windows",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "doorsWindows",
+        "file": "doors-windows-384x168.json"
+    },
+    {
+        "id": "device-status-296x128",
+        "name": "Device status",
+        "nameKey": "library_device_status",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "deviceStatus",
+        "file": "device-status-296x128.json"
+    },
+    {
+        "id": "device-status-384x168",
+        "name": "Device status",
+        "nameKey": "library_device_status",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "deviceStatus",
+        "file": "device-status-384x168.json"
+    },
+    {
+        "id": "now-playing-296x128",
+        "name": "Now playing",
+        "nameKey": "library_now_playing",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "nowPlaying",
+        "file": "now-playing-296x128.json"
+    },
+    {
+        "id": "now-playing-384x168",
+        "name": "Now playing",
+        "nameKey": "library_now_playing",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "nowPlaying",
+        "file": "now-playing-384x168.json"
     }
 ]

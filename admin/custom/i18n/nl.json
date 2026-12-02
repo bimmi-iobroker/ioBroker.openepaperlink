@@ -553,5 +553,12 @@
     "%s views imported, %s templates": "%s weergaven geïmporteerd, %s sjablonen",
     "Notes of the import (%s)": "Opmerkingen bij de import (%s)",
     "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "Bij de volgende verzending tekent %s het label (voorgesteld: de AP waarmee het label verbonden is, geen melding tussen de AP's nodig)",
-    "State ids without * or ?, at most 50": "Datapunt-ID's zonder * of ?, hoogstens 50"
+    "State ids without * or ?, at most 50": "Datapunt-ID's zonder * of ?, hoogstens 50",
+    "Water level": "Waterstand",
+    "Plant care": "Plantenverzorging",
+    "Greeting with reminder": "Groet met herinnering",
+    "Quote of the day": "Spreuk van de dag",
+    "Doors and windows": "Deuren en ramen",
+    "Device status": "Apparaatstatus",
+    "Now playing": "Speelt nu"
 }

@@ -1,0 +1,113 @@
+{
+    "schema": 1,
+    "id": "water-level-384x168",
+    "name": "Water level 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "WATER LEVEL"
+        },
+        {
+            "key": "value",
+            "type": "state"
+        },
+        {
+            "key": "unit",
+            "type": "string",
+            "default": " m"
+        }
+    ],
+    "elements": [
+        {
+            "id": "header-box",
+            "type": "box",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 32,
+            "fill": "black"
+        },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 192,
+            "y": 3,
+            "text": "{{param.title}}",
+            "font": "@default",
+            "size": 23,
+            "color": "white",
+            "align": "center",
+            "maxWidth": 374,
+            "ellipsis": true
+        },
+        {
+            "id": "trend",
+            "type": "trend",
+            "x": 13,
+            "y": 55,
+            "w": 47,
+            "h": 47,
+            "source": {
+                "state": "{{param.value}}"
+            },
+            "mode": "previous",
+            "tolerance": 0.001,
+            "style": "arrow",
+            "color": "black"
+        },
+        {
+            "id": "level",
+            "type": "value",
+            "x": 371,
+            "y": 47,
+            "source": {
+                "state": "{{param.value}}"
+            },
+            "format": {
+                "decimals": 3,
+                "unit": "{{param.unit}}"
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 60,
+            "color": "black",
+            "align": "right"
+        },
+        {
+            "id": "footer-box",
+            "type": "box",
+            "x": 0,
+            "y": 137,
+            "w": 384,
+            "h": 31,
+            "fill": "black"
+        },
+        {
+            "id": "updated",
+            "type": "value",
+            "x": 192,
+            "y": 139,
+            "source": {
+                "state": "{{param.value}}",
+                "use": "ts"
+            },
+            "format": {
+                "date": "DD.MM.YYYY hh:mm"
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 21,
+            "color": "white",
+            "align": "center",
+            "prefix": "Updated: "
+        }
+    ],
+    "testValues": {
+        "param.value": 3.904
+    }
+}

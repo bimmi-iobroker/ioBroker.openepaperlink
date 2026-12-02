@@ -1,0 +1,139 @@
+{
+    "schema": 1,
+    "id": "device-status-296x128",
+    "name": "Device status 296x128",
+    "size": {
+        "w": 296,
+        "h": 128
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "WASHING MACHINE"
+        },
+        {
+            "key": "status",
+            "type": "state"
+        },
+        {
+            "key": "progress",
+            "type": "state"
+        },
+        {
+            "key": "remaining",
+            "type": "state"
+        }
+    ],
+    "elements": [
+        {
+            "id": "header-box",
+            "type": "box",
+            "x": 0,
+            "y": 0,
+            "w": 296,
+            "h": 24,
+            "fill": "black"
+        },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 148,
+            "y": 2,
+            "text": "{{param.title}}",
+            "font": "@default",
+            "size": 18,
+            "color": "white",
+            "align": "center",
+            "maxWidth": 288,
+            "ellipsis": true
+        },
+        {
+            "id": "icon",
+            "type": "symbol",
+            "x": 28,
+            "y": 30,
+            "font": "oepl-mdi.ttf",
+            "symbol": "washing-machine",
+            "code": 57353,
+            "size": 34,
+            "color": "black",
+            "align": "center"
+        },
+        {
+            "id": "status",
+            "type": "value",
+            "x": 56,
+            "y": 36,
+            "source": {
+                "state": "{{param.status}}"
+            },
+            "format": {},
+            "fallback": "--",
+            "font": "@default",
+            "size": 22,
+            "color": "black",
+            "maxWidth": 150,
+            "ellipsis": true
+        },
+        {
+            "id": "percent",
+            "type": "value",
+            "x": 286,
+            "y": 36,
+            "source": {
+                "state": "{{param.progress}}"
+            },
+            "format": {
+                "decimals": 0,
+                "unit": " %"
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 22,
+            "color": "black",
+            "align": "right"
+        },
+        {
+            "id": "progress",
+            "type": "bar",
+            "x": 10,
+            "y": 70,
+            "w": 276,
+            "h": 18,
+            "source": {
+                "state": "{{param.progress}}"
+            },
+            "min": 0,
+            "max": 100,
+            "direction": "right",
+            "fill": "black",
+            "background": "white",
+            "border": "black",
+            "borderWidth": 1
+        },
+        {
+            "id": "remaining",
+            "type": "value",
+            "x": 148,
+            "y": 96,
+            "source": {
+                "state": "{{param.remaining}}"
+            },
+            "format": {
+                "decimals": 0,
+                "unit": " min left"
+            },
+            "fallback": "--",
+            "font": "@default",
+            "size": 18,
+            "color": "black",
+            "align": "center"
+        }
+    ],
+    "testValues": {
+        "param.status": "Spinning",
+        "param.progress": 72,
+        "param.remaining": 14
+    }
+}

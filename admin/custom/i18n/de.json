@@ -553,5 +553,12 @@
     "%s views imported, %s templates": "%s Ansichten importiert, %s Vorlagen",
     "Notes of the import (%s)": "Hinweise des Imports (%s)",
     "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "Mit der nächsten Sendung zeichnet %s das Etikett (Vorschlag: der AP, mit dem das Etikett verbunden ist, keine Benachrichtigung zwischen den APs nötig)",
-    "State ids without * or ?, at most 50": "Datenpunkt-IDs ohne * oder ?, höchstens 50"
+    "State ids without * or ?, at most 50": "Datenpunkt-IDs ohne * oder ?, höchstens 50",
+    "Water level": "Pegel",
+    "Plant care": "Pflanzenpflege",
+    "Greeting with reminder": "Gruß mit Erinnerung",
+    "Quote of the day": "Spruch des Tages",
+    "Doors and windows": "Türen und Fenster",
+    "Device status": "Gerätestatus",
+    "Now playing": "Gerade läuft"
 }

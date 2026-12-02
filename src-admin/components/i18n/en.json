@@ -553,5 +553,12 @@
     "%s views imported, %s templates": "%s views imported, %s templates",
     "Notes of the import (%s)": "Notes of the import (%s)",
     "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)",
-    "State ids without * or ?, at most 50": "State ids without * or ?, at most 50"
+    "State ids without * or ?, at most 50": "State ids without * or ?, at most 50",
+    "Water level": "Water level",
+    "Plant care": "Plant care",
+    "Greeting with reminder": "Greeting with reminder",
+    "Quote of the day": "Quote of the day",
+    "Doors and windows": "Doors and windows",
+    "Device status": "Device status",
+    "Now playing": "Now playing"
 }

@@ -1,0 +1,104 @@
+{
+    "schema": 1,
+    "id": "now-playing-384x168",
+    "name": "Now playing 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "NOW PLAYING"
+        },
+        {
+            "key": "artist",
+            "type": "state"
+        },
+        {
+            "key": "track",
+            "type": "state"
+        }
+    ],
+    "elements": [
+        {
+            "id": "header-box",
+            "type": "box",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 32,
+            "fill": "black"
+        },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 192,
+            "y": 3,
+            "text": "{{param.title}}",
+            "font": "@default",
+            "size": 23,
+            "color": "white",
+            "align": "center",
+            "maxWidth": 374,
+            "ellipsis": true
+        },
+        {
+            "id": "artist-label",
+            "type": "text",
+            "x": 13,
+            "y": 42,
+            "text": "Artist",
+            "font": "@default",
+            "size": 18,
+            "color": "black"
+        },
+        {
+            "id": "artist",
+            "type": "value",
+            "x": 13,
+            "y": 63,
+            "source": {
+                "state": "{{param.artist}}"
+            },
+            "format": {},
+            "fallback": "",
+            "font": "@default",
+            "size": 29,
+            "color": "black",
+            "maxWidth": 358,
+            "ellipsis": true
+        },
+        {
+            "id": "track-label",
+            "type": "text",
+            "x": 13,
+            "y": 102,
+            "text": "Title",
+            "font": "@default",
+            "size": 18,
+            "color": "black"
+        },
+        {
+            "id": "track",
+            "type": "value",
+            "x": 13,
+            "y": 123,
+            "source": {
+                "state": "{{param.track}}"
+            },
+            "format": {},
+            "fallback": "",
+            "font": "@default",
+            "size": 29,
+            "color": "black",
+            "maxWidth": 358,
+            "ellipsis": true
+        }
+    ],
+    "testValues": {
+        "param.artist": "The Example Band",
+        "param.track": "Sunday Morning Song"
+    }
+}

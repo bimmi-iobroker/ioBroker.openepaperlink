@@ -12,6 +12,7 @@ import { CHAR_WIDTH_ESTIMATE } from '../src-admin/components/editor/logic/geomet
 import { createTile, headerHeight, type TileKind, type TileOptions } from '../src-admin/components/editor/logic/tiles';
 import { checkLayout } from '../src/lib/ui/layout-api';
 import { LIBRARY_FONT, type LibraryIndexEntry, type LibraryKind } from '../src/lib/ui/library-api';
+import { buildDemo, DEMO_NAMES } from './library-demos';
 
 const OUT = path.join(__dirname, '..', 'lib', 'library');
 const SIZES = [
@@ -36,6 +37,7 @@ const NAMES: Record<LibraryKind, string> = {
     level: 'Fill level',
     chart: 'Chart',
     notice: 'Notice',
+    ...DEMO_NAMES,
 };
 
 function options(size: { w: number; h: number }): TileOptions {
@@ -127,6 +129,10 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
         case 'field2': {
             const group = tile('field2', size, 'fields');
             const params = bindFields(group, 2, [' °C', ' %']);
+            const fit = Math.floor((size.w / 2 - 2 * PADDING) / (CHAR_WIDTH_ESTIMATE * 8));
+            for (const value of children(group, 'value') as Extract<LayoutElement, { type: 'value' }>[]) {
+                value.size = Math.max(10, Math.min(value.size, fit));
+            }
             return {
                 params: [title('Overview'), ...params],
                 elements: [header(size), group],
@@ -226,6 +232,8 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
                 testValues: {},
             };
         }
+        default:
+            return buildDemo(kind, size);
     }
 }
 

@@ -20,6 +20,13 @@ export const LIBRARY_LABELS: Readonly<Record<string, string>> = {
     library_level: 'Fill level',
     library_chart: 'Chart',
     library_notice: 'Notice',
+    library_water_level: 'Water level',
+    library_plant_care: 'Plant care',
+    library_greeting: 'Greeting with reminder',
+    library_quote: 'Quote of the day',
+    library_doors_windows: 'Doors and windows',
+    library_device_status: 'Device status',
+    library_now_playing: 'Now playing',
 };
 
 const MSG_INVALID_JSON = 'The file is not valid JSON';

@@ -553,5 +553,12 @@
     "%s views imported, %s templates": "%s vistas importadas, %s plantillas",
     "Notes of the import (%s)": "Notas de la importación (%s)",
     "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "Con el próximo envío, %s dibuja la etiqueta (sugerido: el AP al que está conectada la etiqueta, no se necesita notificación entre los AP)",
-    "State ids without * or ?, at most 50": "ID de estado sin * ni ?, como máximo 50"
+    "State ids without * or ?, at most 50": "ID de estado sin * ni ?, como máximo 50",
+    "Water level": "Nivel de agua",
+    "Plant care": "Cuidado de plantas",
+    "Greeting with reminder": "Saludo con recordatorio",
+    "Quote of the day": "Frase del día",
+    "Doors and windows": "Puertas y ventanas",
+    "Device status": "Estado del dispositivo",
+    "Now playing": "Reproduciendo"
 }

@@ -553,5 +553,12 @@
     "%s views imported, %s templates": "Імпортовано представлень: %s, шаблонів: %s",
     "Notes of the import (%s)": "Примітки імпорту (%s)",
     "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "З наступним надсиланням %s малюватиме мітку (пропозиція: AP, до якого підключена мітка, сповіщення між AP не потрібне)",
-    "State ids without * or ?, at most 50": "ID станів без * або ?, не більше 50"
+    "State ids without * or ?, at most 50": "ID станів без * або ?, не більше 50",
+    "Water level": "Рівень води",
+    "Plant care": "Догляд за рослинами",
+    "Greeting with reminder": "Привітання з нагадуванням",
+    "Quote of the day": "Цитата дня",
+    "Doors and windows": "Двері та вікна",
+    "Device status": "Стан пристрою",
+    "Now playing": "Зараз грає"
 }

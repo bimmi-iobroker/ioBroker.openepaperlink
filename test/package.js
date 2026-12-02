@@ -17,7 +17,7 @@ describe('Template library in the package', () => {
         const files = new Set(packed[0].files.map(file => file.path));
         expect(files.has('lib/library/index.json')).to.equal(true);
         const index = JSON.parse(fs.readFileSync(path.join(root, 'lib', 'library', 'index.json'), 'utf8'));
-        expect(index).to.have.length(14);
+        expect(index).to.have.length(28);
         for (const entry of index) {
             expect(files.has(`lib/library/${entry.file}`), entry.file).to.equal(true);
         }

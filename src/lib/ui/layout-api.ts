@@ -6,6 +6,26 @@ const HISTORY_INSTANCE = /^(history|influxdb|sql)\.\d+$/;
 /** Largest layout or tag side in pixels the adapter renders. */
 export const MAX_SIDE = 1024;
 const MAX_COORDINATE = 4096;
+/** Element fields measured in pixels; other numbers (symbol codes, bar and chart ranges) have no pixel limit. */
+const GEOMETRY_KEYS = new Set([
+    'x',
+    'y',
+    'w',
+    'h',
+    'x1',
+    'y1',
+    'x2',
+    'y2',
+    'r',
+    'rx',
+    'ry',
+    'size',
+    'maxWidth',
+    'lineHeight',
+    'width',
+    'borderWidth',
+    'radius',
+]);
 const MAX_ELEMENTS = 2000;
 const ELEMENT_TYPES = new Set([
     'text',
@@ -158,7 +178,7 @@ export function checkLayout(layout: unknown): string[] {
             for (const [key, value] of Object.entries(element)) {
                 if (typeof value === 'number' && !Number.isFinite(value)) {
                     problems.push(`${where}.${key} is not a finite number`);
-                } else if (typeof value === 'number' && Math.abs(value) > MAX_COORDINATE) {
+                } else if (typeof value === 'number' && GEOMETRY_KEYS.has(key) && Math.abs(value) > MAX_COORDINATE) {
                     problems.push(`${where}.${key} is outside -${MAX_COORDINATE} to ${MAX_COORDINATE}`);
                 }
             }

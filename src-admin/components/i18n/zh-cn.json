@@ -553,5 +553,12 @@
     "%s views imported, %s templates": "已导入 %s 个视图，%s 个模板",
     "Notes of the import (%s)": "导入提示 (%s)",
     "With the next send, %s draws the tag (suggested: the AP the tag is connected to, no notification between the APs needed)": "下次发送时，由 %s 绘制该价签（建议：价签所连接的 AP，无需 AP 之间的通知）",
-    "State ids without * or ?, at most 50": "状态 ID 不含 * 或 ?，最多 50 个"
+    "State ids without * or ?, at most 50": "状态 ID 不含 * 或 ?，最多 50 个",
+    "Water level": "水位",
+    "Plant care": "植物养护",
+    "Greeting with reminder": "问候与提醒",
+    "Quote of the day": "每日一句",
+    "Doors and windows": "门窗",
+    "Device status": "设备状态",
+    "Now playing": "正在播放"
 }

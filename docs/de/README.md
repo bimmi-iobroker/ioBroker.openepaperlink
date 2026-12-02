@@ -30,8 +30,8 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
   per Befehl.
 - Batterieschutz für automatische Sendungen: Sammelpause, Mindestabstand (mindestens die Schlafzeit des AP), kein
   doppeltes Bild, Ruhezeit, Tageslimit, keine Sendung, solange eine Übertragung offen ist.
-- Vorlagen mit Parametern, eine Bibliothek fertiger Layouts (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve,
-  Hinweis) für 296x128 und 384x168, Export und Import als JSON-Datei ohne private Datenpunkt-Pfade.
+- Vorlagen mit Parametern und eine Bibliothek mit 14 fertigen Layouts für 296x128 und 384x168 (siehe unten), Export
+  und Import als JSON-Datei ohne private Datenpunkt-Pfade.
 - Import von VIS-1-Ansichten als Startlayouts, mit Bildern und Vorlagen für gleich aufgebaute Ansichten.
 - Skript-Schnittstelle per `sendTo`.
 
@@ -53,6 +53,18 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 
 Jedes neue Etikett beginnt mit der Inhaltsquelle "AP" und dem Auslöser "Befehl"; gesendet wird also erst, wenn du ein
 Layout zuweist.
+
+## Layout-Bibliothek
+
+Die Bibliothek im Layout-Editor enthält allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve,
+Hinweis) und vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
+Gerätestatus, Gerade läuft). Jedes gibt es in 296x128 und 384x168; kopieren, dann die eigenen Datenpunkte wählen. Die
+Bilder zeigen die Fassungen in 296x128 mit Beispielwerten, gezeichnet vom Renderer des Adapters.
+
+![Layout-Bibliothek](../images/library.png)
+
+Beispiele mit Symbolen brauchen für den JSON-Weg die Symbolschrift `oepl-mdi.ttf` auf dem Access Point (Hochladen im
+Editor); ohne sie gehen sie als Bild.
 
 ## Objekte
 

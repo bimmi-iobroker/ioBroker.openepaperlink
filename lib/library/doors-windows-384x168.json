@@ -1,0 +1,231 @@
+{
+    "schema": 1,
+    "id": "doors-windows-384x168",
+    "name": "Doors and windows 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "DOORS AND WINDOWS"
+        },
+        {
+            "key": "label1",
+            "type": "string",
+            "default": "Front door"
+        },
+        {
+            "key": "open1",
+            "type": "state"
+        },
+        {
+            "key": "label2",
+            "type": "string",
+            "default": "Kitchen window"
+        },
+        {
+            "key": "open2",
+            "type": "state"
+        },
+        {
+            "key": "label3",
+            "type": "string",
+            "default": "Garage"
+        },
+        {
+            "key": "open3",
+            "type": "state"
+        }
+    ],
+    "elements": [
+        {
+            "id": "header-box",
+            "type": "box",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 32,
+            "fill": "black"
+        },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 192,
+            "y": 3,
+            "text": "{{param.title}}",
+            "font": "@default",
+            "size": 23,
+            "color": "white",
+            "align": "center",
+            "maxWidth": 374,
+            "ellipsis": true
+        },
+        {
+            "id": "icon1",
+            "type": "symbol",
+            "x": 29,
+            "y": 37,
+            "font": "oepl-mdi.ttf",
+            "symbol": "door-closed",
+            "code": 57463,
+            "size": 36,
+            "color": "black",
+            "align": "center",
+            "variants": [
+                {
+                    "when": {
+                        "source": {
+                            "state": "{{param.open1}}"
+                        },
+                        "op": "==",
+                        "value": true
+                    },
+                    "symbol": "door-open",
+                    "code": 57462
+                }
+            ]
+        },
+        {
+            "id": "label1",
+            "type": "text",
+            "x": 60,
+            "y": 45,
+            "text": "{{param.label1}}",
+            "font": "@default",
+            "size": 23,
+            "color": "black"
+        },
+        {
+            "id": "open-text1",
+            "type": "text",
+            "x": 371,
+            "y": 45,
+            "text": "OPEN",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "align": "right",
+            "visibleIf": {
+                "source": {
+                    "state": "{{param.open1}}"
+                },
+                "op": "==",
+                "value": true
+            }
+        },
+        {
+            "id": "icon2",
+            "type": "symbol",
+            "x": 29,
+            "y": 80,
+            "font": "oepl-mdi.ttf",
+            "symbol": "window-closed",
+            "code": 57456,
+            "size": 36,
+            "color": "black",
+            "align": "center",
+            "variants": [
+                {
+                    "when": {
+                        "source": {
+                            "state": "{{param.open2}}"
+                        },
+                        "op": "==",
+                        "value": true
+                    },
+                    "symbol": "window-open",
+                    "code": 57457
+                }
+            ]
+        },
+        {
+            "id": "label2",
+            "type": "text",
+            "x": 60,
+            "y": 88,
+            "text": "{{param.label2}}",
+            "font": "@default",
+            "size": 23,
+            "color": "black"
+        },
+        {
+            "id": "open-text2",
+            "type": "text",
+            "x": 371,
+            "y": 88,
+            "text": "OPEN",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "align": "right",
+            "visibleIf": {
+                "source": {
+                    "state": "{{param.open2}}"
+                },
+                "op": "==",
+                "value": true
+            }
+        },
+        {
+            "id": "icon3",
+            "type": "symbol",
+            "x": 29,
+            "y": 123,
+            "font": "oepl-mdi.ttf",
+            "symbol": "garage",
+            "code": 57350,
+            "size": 36,
+            "color": "black",
+            "align": "center",
+            "variants": [
+                {
+                    "when": {
+                        "source": {
+                            "state": "{{param.open3}}"
+                        },
+                        "op": "==",
+                        "value": true
+                    },
+                    "symbol": "garage-open",
+                    "code": 57351
+                }
+            ]
+        },
+        {
+            "id": "label3",
+            "type": "text",
+            "x": 60,
+            "y": 131,
+            "text": "{{param.label3}}",
+            "font": "@default",
+            "size": 23,
+            "color": "black"
+        },
+        {
+            "id": "open-text3",
+            "type": "text",
+            "x": 371,
+            "y": 131,
+            "text": "OPEN",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "align": "right",
+            "visibleIf": {
+                "source": {
+                    "state": "{{param.open3}}"
+                },
+                "op": "==",
+                "value": true
+            }
+        }
+    ],
+    "testValues": {
+        "param.open1": false,
+        "param.open2": true,
+        "param.open3": false
+    }
+}

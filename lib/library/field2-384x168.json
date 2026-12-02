@@ -95,7 +95,7 @@
                     "x": 96,
                     "y": 44,
                     "font": "@default",
-                    "size": 64,
+                    "size": 41,
                     "color": "black",
                     "align": "center",
                     "source": {
@@ -133,7 +133,7 @@
                     "x": 288,
                     "y": 44,
                     "font": "@default",
-                    "size": 64,
+                    "size": 41,
                     "color": "black",
                     "align": "center",
                     "source": {

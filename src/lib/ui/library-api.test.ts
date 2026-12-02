@@ -26,6 +26,18 @@ const DIR = 'openepaperlink.0.layouts';
 const INDEX = JSON.parse(fs.readFileSync(path.join(LIBRARY, 'index.json'), 'utf8')) as LibraryIndexEntry[];
 const SIGNIKA = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'signika', 'Signika-SB.ttf')));
 const BARLOW = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'barlow', 'Barlow-SemiBold.ttf')));
+const MDI = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi.ttf')));
+const SYMBOL_FONT = 'oepl-mdi.ttf';
+const BUILDING_BLOCKS = new Set(['date', 'valueTrend', 'field2', 'field4', 'level', 'chart', 'notice']);
+const EXAMPLES = new Set([
+    'waterLevel',
+    'plantCare',
+    'greeting',
+    'quote',
+    'doorsWindows',
+    'deviceStatus',
+    'nowPlaying',
+]);
 const BWR: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
 
 function fakeHost(): LibraryHost & { files: Map<string, string> } {
@@ -66,12 +78,10 @@ function strings(value: unknown, key = '', found: [string, string][] = []): [str
 }
 
 describe('template library files', () => {
-    it('has 7 kinds in 296x128 and 384x168 with unique ids and translation keys', () => {
-        expect(INDEX).to.have.length(14);
-        expect(new Set(INDEX.map(item => item.id)).size).to.equal(14);
-        expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(
-            new Set(['date', 'valueTrend', 'field2', 'field4', 'level', 'chart', 'notice']),
-        );
+    it('has 7 building blocks and 7 examples in 296x128 and 384x168 with unique ids and translation keys', () => {
+        expect(INDEX).to.have.length(28);
+        expect(new Set(INDEX.map(item => item.id)).size).to.equal(28);
+        expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(new Set([...BUILDING_BLOCKS, ...EXAMPLES]));
         for (const kind of new Set(INDEX.map(item => item.kind))) {
             const sizes = INDEX.filter(item => item.kind === kind).map(item => `${item.size.w}x${item.size.h}`);
             expect(sizes, kind).to.deep.equal(['296x128', '384x168']);
@@ -101,8 +111,9 @@ describe('template library files', () => {
                 expect(match, `${entry.id}: ${state}`).not.to.equal(null);
                 expect(required.has(match![1]), `${entry.id}: ${state}`).to.equal(true);
             }
+            const allowed = EXAMPLES.has(entry.kind) ? [LIBRARY_FONT, SYMBOL_FONT] : [LIBRARY_FONT];
             for (const [, font] of found.filter(([key]) => key === 'font')) {
-                expect(font, entry.id).to.equal(LIBRARY_FONT);
+                expect(allowed, `${entry.id}: ${font}`).to.include(font);
             }
             expect(JSON.stringify(exportLayout(layout).layout), entry.id).to.equal(
                 JSON.stringify(exportLayout(exportLayout(layout).layout).layout),
@@ -116,7 +127,7 @@ describe('template library files', () => {
         }
     });
 
-    it('compiles every non-chart template with invented values in both fonts without red elements', () => {
+    it('compiles every non-chart template with invented values in both fonts without red elements (examples with the bundled symbol font)', () => {
         const overLimit: string[] = [];
         for (const entry of INDEX.filter(item => item.kind !== 'chart')) {
             for (const font of [FALLBACK_FONT, PREFERRED_FONT]) {
@@ -133,7 +144,11 @@ describe('template library files', () => {
                     width: entry.size.w,
                     height: entry.size.h,
                     palette: BWR,
-                    fonts: { [FALLBACK_FONT]: SIGNIKA, [PREFERRED_FONT]: BARLOW },
+                    fonts: {
+                        [FALLBACK_FONT]: SIGNIKA,
+                        [PREFERRED_FONT]: BARLOW,
+                        ...(EXAMPLES.has(entry.kind) ? { [SYMBOL_FONT]: MDI } : {}),
+                    },
                     states,
                 });
                 for (const report of result.reports) {
@@ -160,7 +175,7 @@ describe('library commands', () => {
         const answer = await handleLibraryMessage('getLibrary', {}, fakeHost());
         expect(answer?.ok).to.equal(true);
         const items = answer?.items as LibraryItem[];
-        expect(items).to.have.length(14);
+        expect(items).to.have.length(28);
         const trend = items.find(item => item.id === 'value-trend-296x128');
         expect(trend).to.include({ name: 'Value with trend', nameKey: 'library_value_trend', kind: 'valueTrend' });
         expect(trend?.size).to.deep.equal({ w: 296, h: 128 });

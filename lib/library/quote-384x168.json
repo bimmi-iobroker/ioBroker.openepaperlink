@@ -1,0 +1,63 @@
+{
+    "schema": 1,
+    "id": "quote-384x168",
+    "name": "Quote of the day 384x168",
+    "size": {
+        "w": 384,
+        "h": 168
+    },
+    "params": [
+        {
+            "key": "title",
+            "type": "string",
+            "default": "Quote of the day"
+        },
+        {
+            "key": "text",
+            "type": "state"
+        }
+    ],
+    "elements": [
+        {
+            "id": "frame",
+            "type": "box",
+            "x": 8,
+            "y": 8,
+            "w": 368,
+            "h": 152,
+            "border": "black",
+            "borderWidth": 2
+        },
+        {
+            "id": "title",
+            "type": "text",
+            "x": 192,
+            "y": 16,
+            "text": "{{param.title}}",
+            "font": "@default",
+            "size": 21,
+            "color": "black",
+            "align": "center"
+        },
+        {
+            "id": "text",
+            "type": "value",
+            "x": 192,
+            "y": 55,
+            "source": {
+                "state": "{{param.text}}"
+            },
+            "format": {},
+            "fallback": "",
+            "font": "@default",
+            "size": 23,
+            "color": "black",
+            "align": "center",
+            "maxWidth": 348,
+            "wrap": true
+        }
+    ],
+    "testValues": {
+        "param.text": "Simplicity is the soul of efficiency."
+    }
+}
