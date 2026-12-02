@@ -387,6 +387,27 @@ nur über `saveLayout` in `openepaperlink.0.layouts`). Unter 900 px Fensterbreit
 Etikettenliste, die AP-Einstellungen und die Geister bleiben am Handy bedienbar (3.7). Vorgabeschrift neuer Text- und
 Wertelemente ist Barlow SemiBold, wenn sie auf allen APs liegt, sonst Signika-SB. Der Renderer lädt nur mit dem Editor.
 
+**Rahmen, Einrasten und Mitte (Version 0.1.2).** Auswahlrahmen, Klickfläche, Ausrichten, Gruppenrahmen und Ziehen messen
+Texte und Werte mit demselben Text wie die Vorschau: Test- oder Live-Werte, Parameter, `{{state:id}}` auch in Präfix,
+Einheit und Ersatztext, Umbruch und Kürzen in der Breite, die der AP lässt, und die Ausrichtung je Zeile (gemeinsame
+Funktionen `elementText` und `textLines` des Renderers). Die Mitte des Etiketts liegt bei `floor(Breite/2)`; dorthin rasten
+Kante oder Mitte eines Elements ein (Abstand 4 px, vor dem Raster), und der Renderer setzt mittig ausgerichteten Text genau
+dort an. Der Knopf "Auf dem Etikett waagrecht zentrieren" in der Ebenenliste setzt bei mittig ausgerichteten Texten und
+Werten den Ankerpunkt auf die Mitte, bei allen anderen Elementen die Mitte des Rahmens, auch innerhalb verschobener Gruppen.
+Zarte gestrichelte Mittellinien (nur im Editor, nie auf dem Etikett) schaltet ein Knopf der Werkzeugleiste; die Wahl gilt je
+Gerät (localStorage).
+
+**Datenpunkt einfügen.** Jedes Textfeld, das auf dem Etikett erscheint (Text, Präfix, Einheit, Ersatztext), hat einen Knopf,
+der den Objektbrowser öffnet und `{{state:<id>}}` an der Schreibmarke einfügt. Jedes Feld für eine Datenpunkt-ID hat den
+Objektbrowser (Quelle von Wert, Balken und Trend, Reihen der Kurve, Bedingungen, Parameter vom Typ Datenpunkt, Parameter des
+Etiketts, auslösende Datenpunkte). In der deutschen Oberfläche heißt "state" durchgehend "Datenpunkt".
+
+**Meldungen und Hinweise.** Gründe der Ampel, Größenanzeige und Importhinweise kommen vom Renderer und Import auf Englisch und
+werden in der Oberfläche übersetzt (bekannte Muster, unbekannte Texte bleiben). Nur die Importhinweise eines Layouts lassen
+sich wegklicken; die Wahl gilt je Layout und Gerät (localStorage). Alles, was vom aktuellen Zustand abhängt (Grenzen
+überschritten, fehlende Schrift, Parameter, Kurvendaten, abweichende Größe), bleibt sichtbar, solange es gilt. Weicht die
+Layoutgröße vom Etikett ab, bietet die Meldung "Layout auf die Etikettgröße setzen" an (Elemente bleiben an ihrer Stelle).
+
 ## 3.7 Einstellungsseite (Instanzeinstellungen)
 
 **Kein eigener Reiter** (Entscheidung Betreiber 01.12.2026): Etikettenliste, AP-Einstellungen, Geister und Editor liegen
@@ -571,7 +592,15 @@ aussieht. Überschreitet die Wartezeit `nextcheckin` plus 2 min, wird der Status
 Timeout).
 
 Für alle Modi: **Ruhezeit** je Etikett (z. B. 23 bis 6 Uhr, nachholen danach), **Tagesgrenze** (Vorgabe 48 Sendungen,
-danach nur noch per Befehl, Warnung), Zähler `content.sendsToday`. Der AP verwirft byte-gleiche Bilder zusätzlich selbst
+danach nur noch per Befehl, Warnung), Zähler `content.sendsToday`.
+
+**Tagesgrenze je Etikett (Version 0.1.2):** `content.trigger.maxPerDay` (ganze Zahl von 1 bis zum Instanzwert
+`maxSendsPerDay`; leer oder gleich dem Instanzwert = Instanzwert) darf die Grenze für ein Etikett nur senken. Das Feld
+"Höchstens pro Tag" zeigt daneben `content.sendsToday`; die Etikettkarte zeigt "Tagesgrenze erreicht", sobald der Zähler die
+Grenze erreicht und der Auslöser nicht "nur per Befehl" ist. Es zählen alle Sendungen des Tages (auch per Befehl), gesperrt
+werden nur Auslöser; Befehle senden weiter. Um Mitternacht beginnt der Zähler neu. Mindestabstand und Ruhezeit wirken
+zuerst: Ein in der Ruhezeit zurückgehaltenes Ergebnis zählt erst, wenn es gesendet wird. Die Meldung in
+`content.lastError` nennt die Grenze "of this tag", wenn sie vom Etikett kommt. Der AP verwirft byte-gleiche Bilder zusätzlich selbst
 (01, 1.6). LUT bleibt "auto" (Teil-Update, voll beim ersten Update nach 03:00 UTC), wählbar je Etikett. Die AP-Einstellung
 `sleeptime1/2` sperrt das Rendern auf dem AP zusätzlich zur Ruhezeit des Adapters; der Adapter sendet in dieser Zeit nicht und
 zeigt den Grund an (01, 1.4). Zeitwerte im Layout (z. B. "Stand")
@@ -629,6 +658,14 @@ Optional: Taste blättert die Seiten (3.13). Inhaltsart 26 des AP wird nicht ben
   `instance`, Testwerte und Versionszähler entfallen; der Import vergibt bei Namensgleichheit eine neue ID und überschreibt
   nie. Die Bibliothek liegt im Paket unter `lib/library/` (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve,
   Hinweis, je 296x128 und 384x168); die Schrift wird beim Kopieren nach 3.8 gewählt.
+- **Beispiel-Layouts (Version 0.1.2):** Die Bibliothek enthält zusätzlich sieben Beispiele, je 296x128 und 384x168, mit
+  Testwerten und Namen in allen Sprachen der Oberfläche: Wasserstand, Pflanzenpflege, Gruß mit Erinnerung, Spruch des
+  Tages, Türen und Fenster, Gerätestatus und "läuft gerade". Ihre Datenpunkte sind Parameter vom Typ Datenpunkt ohne
+  Vorgabe, also beim Zuweisen zu belegen; private Pfade stehen nicht darin.
+- **Datenpunkt-Auswahl:** Parameter vom Typ Datenpunkt wählt man im Etikett-Dialog und im Editor über den Objektbrowser;
+  Text, Präfix, Einheit und Ersatztext nehmen `{{state:<id>}}` auf, eingefügt per Knopf an der Schreibmarke (3.6). Der
+  Renderer löst `{{state:<id>}}` in Texten sowie in Präfix, Einheit und Ersatztext von Werten auf; die IDs zählen als
+  Datenpunkte des Layouts (Abonnement für den Auslöser "Änderung").
 
 ## 3.14 Überwachung
 

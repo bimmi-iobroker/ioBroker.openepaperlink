@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.2-beta.0",
+        "version": "0.1.2",
         "news": {
+            "0.1.2": {
+                "en": "Editor frames and snaps texts as the preview shows them, centre button and centre lines, insert data point into texts, translated messages, hideable import notes, switch of a wrong drawing AP, own daily limit per tag",
+                "de": "Editor rahmt und rastet Texte so ein, wie die Vorschau sie zeigt, Zentrier-Knopf und Mittellinien, Datenpunkt in Texte einfügen, übersetzte Meldungen, wegklickbare Importhinweise, Wechsel eines falschen zeichnenden AP, eigene Tagesgrenze je Etikett",
+                "ru": "Редактор обрамляет и привязывает тексты так, как их показывает предпросмотр, кнопка центрирования и центральные линии, вставка точки данных в тексты, переведённые сообщения, скрываемые примечания импорта, смена неверного рисующего AP, собственный дневной лимит для этикетки",
+                "pt": "O editor enquadra e encaixa textos como a pré-visualização os mostra, botão de centralizar e linhas centrais, inserir ponto de dados em textos, mensagens traduzidas, notas de importação ocultáveis, troca de um AP de desenho errado, limite diário próprio por etiqueta",
+                "nl": "Editor omkadert en lijnt teksten uit zoals de voorbeeldweergave ze toont, centreerknop en middenlijnen, datapunt in teksten invoegen, vertaalde meldingen, verbergbare importopmerkingen, wissel van een verkeerde tekenende AP, eigen daglimiet per label",
+                "fr": "L'éditeur encadre et aligne les textes comme l'aperçu les affiche, bouton de centrage et lignes centrales, insertion de points de données dans les textes, messages traduits, remarques d'import masquables, changement d'un AP de dessin erroné, limite journalière propre par étiquette",
+                "it": "L'editor incornicia e aggancia i testi come li mostra l'anteprima, pulsante di centratura e linee centrali, inserimento di punti dati nei testi, messaggi tradotti, note di importazione nascondibili, cambio di un AP che disegna errato, limite giornaliero proprio per etichetta",
+                "es": "El editor enmarca y ajusta los textos como los muestra la vista previa, botón de centrado y líneas centrales, insertar punto de datos en textos, mensajes traducidos, notas de importación ocultables, cambio de un AP que dibuja incorrecto, límite diario propio por etiqueta",
+                "pl": "Edytor obramowuje i przyciąga teksty tak, jak pokazuje je podgląd, przycisk wyśrodkowania i linie środkowe, wstawianie punktu danych do tekstów, przetłumaczone komunikaty, ukrywalne uwagi importu, zmiana błędnego rysującego AP, własny dzienny limit etykiety",
+                "uk": "Редактор обрамлює та прив’язує тексти так, як їх показує попередній перегляд, кнопка центрування та центральні лінії, вставлення точки даних у тексти, перекладені повідомлення, приховувані примітки імпорту, зміна хибного AP, що малює, власний денний ліміт етикетки",
+                "zh-cn": "编辑器按预览显示的方式框选和对齐文本，居中按钮和中心线，在文本中插入数据点，消息已翻译，可隐藏导入提示，更换错误的绘制 AP，每个价签的独立每日上限"
+            },
             "0.1.2-beta.0": {
                 "en": "New logo, admin UI in nine more languages, seven example layouts, layouts with symbols can be saved, timers of the instance",
                 "de": "Neues Logo, Admin-Oberfläche in neun weiteren Sprachen, sieben Beispiel-Layouts, Layouts mit Symbolen lassen sich speichern, Timer der Instanz",

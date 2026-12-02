@@ -117,6 +117,16 @@ The adapter ships fonts that are uploaded to the access points on request:
     ### **WORK IN PROGRESS**
 -->
 
+### 0.1.2 (2026-12-02)
+- (bimmi) editor frames, hits, aligns and snaps texts as the preview shows them (test or live values, parameters, wrap)
+- (bimmi) button to centre elements horizontally on the label, centre lines of the label (per device)
+- (bimmi) insert a data point into text, prefix, unit and fallback; data points also in prefix, unit and fallback
+- (bimmi) messages of the renderer and the VIS import translated, import notes can be hidden per layout
+- (bimmi) clear message and switch when another access point than the connected one draws the tag, set the layout
+  to the tag size
+- (bimmi) own daily limit per tag below the instance value, "daily limit reached" on the tag card
+- (bimmi) object browser for the triggering data points
+
 ### 0.1.2-beta.0 (2026-12-02)
 - (bimmi) new adapter logo
 - (bimmi) seven example layouts in the library, two-field layout fits its values

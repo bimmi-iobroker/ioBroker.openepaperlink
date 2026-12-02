@@ -20,6 +20,8 @@ function makeTag(overrides: Partial<TagView>): TagView {
         source: 'ap',
         contentState: 'shown',
         sendsToday: 0,
+        dailyLimit: 48,
+        triggerMode: 'command',
         lastSent: null,
         lastShown: null,
         expectedAt: null,

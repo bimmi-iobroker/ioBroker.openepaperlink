@@ -336,10 +336,7 @@ function compileElement(element: LeafElement, id: string, session: Session, flag
 
 function compileTextElement(element: TextElement | ValueElement, session: Session, flag: Flag, color: ColorOf): void {
     const { context } = session;
-    const text =
-        element.type === 'text'
-            ? applyStates(applyParams(element.text, session.params), context.states)
-            : valueText(element, context);
+    const text = elementText(element, context.states, session.params);
     const textColor = element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
     const font = context.fonts[element.font];
     if (!font) {
@@ -602,19 +599,40 @@ function defaultParams(layout: Layout, given: Record<string, unknown>): Record<s
     return { ...result, ...given };
 }
 
-function valueText(element: ValueElement, context: CompileContext): string {
+/**
+ * Text a `text` or `value` element shows: `{{param.key}}` and `{{state:id}}` filled in for a text; for a value the
+ * formatted value with prefix and unit, or the fallback text, where prefix, unit and fallback may contain
+ * `{{state:id}}` as well.
+ *
+ * @param element - text or value element (parameters of value elements already filled in by `instantiate`)
+ * @param states - state values
+ * @param params - parameter values for `{{param.key}}` in texts
+ */
+export function elementText(
+    element: TextElement | ValueElement,
+    states: Record<string, StateSnapshot | undefined> | undefined,
+    params: Record<string, unknown> = {},
+): string {
+    if (element.type === 'text') {
+        return applyStates(applyParams(element.text, params), states);
+    }
+    const fallback = element.fallback === undefined ? '-' : applyStates(element.fallback, states);
     const raw =
         'state' in element.source
-            ? snapshotValue(context.states?.[element.source.state], element.source.use)
+            ? snapshotValue(states?.[element.source.state], element.source.use)
             : element.source.value;
     if (raw === null || raw === undefined || raw === '') {
-        return element.fallback ?? '-';
+        return fallback;
     }
-    const formatted = formatValue(raw, element.format);
+    const format =
+        element.format?.unit !== undefined
+            ? { ...element.format, unit: applyStates(element.format.unit, states) }
+            : element.format;
+    const formatted = formatValue(raw, format);
     if (formatted === '') {
-        return element.fallback ?? '-';
+        return fallback;
     }
-    return `${element.prefix ?? ''}${formatted}`;
+    return `${applyStates(element.prefix ?? '', states)}${formatted}`;
 }
 
 function valueColor(element: ValueElement, context: CompileContext): string | undefined {
@@ -647,6 +665,92 @@ export function sanitizeText(text: string): string {
     return result;
 }
 
+/** One line of a text element as the AP draws it. */
+export interface TextLine {
+    /** Line text after wrapping and shortening. */
+    text: string;
+    /** `x` of the element (alignment point). */
+    x: number;
+    /** Top line of this line. */
+    y: number;
+    /** Left edge of the drawn line; only with TrueType metrics. */
+    start?: number;
+    /** Width by the AP rule (`textWidth`); only with TrueType metrics. */
+    width?: number;
+    /** The line was shortened to fit the available width. */
+    shortened: boolean;
+}
+
+/**
+ * Width a text element may use: `maxWidth`, else the space to the right edge (left aligned), to the left edge (right
+ * aligned) or twice the smaller distance to an edge (centred).
+ *
+ * @param element - text or value element (absolute `x`)
+ * @param tagWidth - tag width in pixels
+ */
+export function availableTextWidth(element: TextElement | ValueElement, tagWidth: number): number {
+    if (element.maxWidth !== undefined) {
+        return element.maxWidth;
+    }
+    return element.align === 'right'
+        ? element.x
+        : element.align === 'center'
+          ? 2 * Math.min(element.x, tagWidth - element.x)
+          : tagWidth - element.x;
+}
+
+/**
+ * Splits the shown text of a text or value element into the lines the AP draws: word wrap (`wrap`, TrueType only)
+ * within the available width, line feeds, each line shortened to the available width (with `...` when `ellipsis`
+ * is set), empty lines dropped; start and width by the AP rule when TrueType metrics are given. The editor measures
+ * its frames with the same lines.
+ *
+ * @param element - text or value element (absolute `x`)
+ * @param rawText - shown text (see `elementText`)
+ * @param font - TrueType metrics, `vlw` or undefined
+ * @param tagWidth - tag width in pixels
+ */
+export function textLines(
+    element: TextElement | ValueElement,
+    rawText: string,
+    font: FontMetrics | 'vlw' | undefined,
+    tagWidth: number,
+): TextLine[] {
+    const lineHeight = element.lineHeight ?? element.size;
+    const available = availableTextWidth(element, tagWidth);
+    const metrics = font && font !== 'vlw' ? font : undefined;
+    const lines =
+        element.wrap && metrics
+            ? wrapWords(metrics, sanitizeText(rawText).replace(/\s+/g, ' ').trim(), element.size, available)
+            : sanitizeText(rawText).split('\n');
+    const result: TextLine[] = [];
+    lines.forEach((line, index) => {
+        if (line.length === 0) {
+            return;
+        }
+        const y = element.y + index * lineHeight;
+        if (!metrics) {
+            result.push({ text: line, x: element.x, y, shortened: false });
+            return;
+        }
+        let text = line;
+        let shortened = false;
+        if (textWidth(metrics, text, element.size) > available) {
+            text = truncate(metrics, text, element.size, available, !!element.ellipsis);
+            shortened = true;
+        }
+        const width = textWidth(metrics, text, element.size);
+        const start =
+            element.align === 'right'
+                ? element.x - width
+                : element.align === 'center'
+                  ? element.x - Math.floor(width / 2)
+                  : element.x;
+        result.push({ text, x: element.x, y, start, width, shortened });
+    });
+    return result;
+}
+
 function compileText(
     element: TextElement | ValueElement,
     rawText: string,
@@ -657,59 +761,29 @@ function compileText(
 ): FirmwareElement[] {
     const align = element.align === 'center' ? 1 : element.align === 'right' ? 2 : 0;
     const fontName = element.font.toLowerCase().endsWith('.vlw') ? element.font.slice(0, -4) : element.font;
-    const lineHeight = element.lineHeight ?? element.size;
-    const available0 =
-        element.maxWidth ??
-        (align === 0 ? tagWidth - element.x : align === 2 ? element.x : 2 * Math.min(element.x, tagWidth - element.x));
-    const lines =
-        element.wrap && font && font !== 'vlw'
-            ? wrapWords(font, sanitizeText(rawText).replace(/\s+/g, ' ').trim(), element.size, available0)
-            : sanitizeText(rawText).split('\n');
     const result: FirmwareElement[] = [];
     if (font === 'vlw') {
         flag('yellow', `VLW font ${element.font} is anti-aliased, the AP dithers the edges`);
     }
-    lines.forEach((line, index) => {
-        let text = line;
-        if (text.length === 0) {
-            return;
+    for (const line of textLines(element, rawText, font, tagWidth)) {
+        if (line.shortened) {
+            flag('green', 'text shortened to fit');
         }
-        if (font && font !== 'vlw') {
-            const available =
-                element.maxWidth ??
-                (align === 0
-                    ? tagWidth - element.x
-                    : align === 2
-                      ? element.x
-                      : 2 * Math.min(element.x, tagWidth - element.x));
-            if (textWidth(font, text, element.size) > available) {
-                text = truncate(font, text, element.size, available, !!element.ellipsis);
-                flag('green', 'text shortened to fit');
-            }
-            const width = textWidth(font, text, element.size);
-            const start = align === 0 ? element.x : align === 2 ? element.x - width : element.x - Math.floor(width / 2);
-            if (start < 0 || firstBearing(font, text, element.size) < 0) {
+        if (font && font !== 'vlw' && line.start !== undefined) {
+            if (line.start < 0 || firstBearing(font, line.text, element.size) < 0) {
                 flag('red', 'text reaches left of its start point and would be cut by the AP');
             }
         }
-        const length = [...text].length;
+        const length = [...line.text].length;
         if (length > 255) {
             flag('red', 'text longer than 255 characters');
         } else if (length > 200) {
             flag('yellow', 'text longer than 200 characters');
         }
         result.push({
-            text: [
-                Math.round(element.x),
-                Math.round(element.y + index * lineHeight),
-                text,
-                fontName,
-                color,
-                align,
-                element.size,
-            ],
+            text: [Math.round(line.x), Math.round(line.y), line.text, fontName, color, align, element.size],
         });
-    });
+    }
     return result;
 }
 

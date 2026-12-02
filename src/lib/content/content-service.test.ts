@@ -1062,6 +1062,123 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(h.count('sending anyway (command)')).to.equal(1);
         });
 
+        it('stops trigger sends at the own daily limit of the tag, commands still send, the next day sends again', async () => {
+            h.avoidMidnight();
+            h.states.set(`tags.${TAG}.content.trigger`, JSON.stringify({ mode: 'change', maxPerDay: 1 }));
+            expect((await h.content.render(TAG, { layout: variant(1), origin: 'trigger' })).ok).to.equal(true);
+            await waitFor(() => h.state('content.state') === 'shown');
+            const over = await h.content.render(TAG, { layout: variant(2), origin: 'trigger' });
+            expect(over.skipped).to.equal('dailyLimit');
+            expect(String(h.state('content.lastError'))).to.include('daily limit of 1 sends of this tag');
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            const command = await h.content.render(TAG, { layout: variant(3) });
+            expect(command.ok).to.equal(true);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            await waitFor(() => h.state('content.state') === 'shown');
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            h.offset += 24 * 60 * 60_000;
+            await h.content.tick();
+            expect(h.state('content.sendsToday')).to.equal(0);
+            const tomorrow = await h.content.render(TAG, { layout: variant(4), origin: 'trigger' });
+            expect(tomorrow.skipped).to.equal(undefined);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(3);
+        });
+
+        it('takes the instance value when the own daily limit is not below it', async () => {
+            (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+            h.states.set(`tags.${TAG}.content.trigger`, JSON.stringify({ mode: 'change', maxPerDay: 5 }));
+            expect((await h.content.render(TAG, { layout: variant(1), origin: 'trigger' })).ok).to.equal(true);
+            await waitFor(() => h.state('content.state') === 'shown');
+            const over = await h.content.render(TAG, { layout: variant(2), origin: 'trigger' });
+            expect(over.skipped).to.equal('dailyLimit');
+            expect(String(h.state('content.lastError'))).to.include('daily limit of 1 sends reached');
+        });
+
+        it('applies the own daily limit to a held back trigger result after "xfer complete"', async () => {
+            h.states.set(`tags.${TAG}.content.trigger`, JSON.stringify({ mode: 'change', maxPerDay: 1 }));
+            network.autoTransfer = false;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            const held = await h.content.render(TAG, { layout: variant(2), origin: 'trigger' });
+            expect(held.queued).to.equal(true);
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => h.state('content.state') === 'shown');
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await delay(150);
+            await h.content.tick();
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            expect(h.count('of this tag')).to.be.greaterThan(0);
+        });
+
+        it('defers a held back trigger result into the quiet time without counting it against the own limit', async () => {
+            network.autoTransfer = false;
+            await h.content.render(TAG, { layout: variant(1) });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            const now = new Date(Date.now() + h.offset);
+            const hour = now.getHours();
+            h.states.set(
+                `tags.${TAG}.content.trigger`,
+                JSON.stringify({
+                    mode: 'change',
+                    maxPerDay: 2,
+                    quiet: { from: `${pad(hour)}:00`, to: `${pad((hour + 2) % 24)}:00` },
+                }),
+            );
+            expect((await h.content.render(TAG, { layout: variant(2), origin: 'trigger' })).queued).to.equal(true);
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => h.deferred.length === 1);
+            expect(h.state('content.sendsToday')).to.equal(1);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+        });
+
+        it('with the scheduler: minimum interval first, then the own daily limit', async () => {
+            h.avoidMidnight();
+            const clock = new ManualClock(Date.now() + h.offset);
+            h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(STAMPED));
+            h.states.set(
+                `tags.${TAG}.content.trigger`,
+                JSON.stringify({ mode: 'interval', intervalMin: 1, minIntervalMin: 2, maxPerDay: 2 }),
+            );
+            const scheduler = new TriggerScheduler(
+                {
+                    namespace: h.namespace,
+                    log: h.log,
+                    config: h.config,
+                    getStateAsync: id => h.getStateAsync(id),
+                    getStatesAsync: () => Promise.resolve({}),
+                    setState: (id, value) => h.setState(id, value),
+                    getForeignStateAsync: id => h.getForeignStateAsync(id),
+                    subscribeForeignStatesAsync: () => Promise.resolve(),
+                    unsubscribeForeignStatesAsync: () => Promise.resolve(),
+                    loadLayout: input => h.content.loadLayout(input),
+                    sendAssigned: (mac, extra) => h.content.sendAssigned(mac, extra),
+                    maxSleepMin: () => 0,
+                    nextCheckin: () => undefined,
+                },
+                { clock },
+            );
+            await scheduler.refresh(TAG);
+            try {
+                await clock.advance(61_000);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+                await waitFor(() => h.state('content.state') === 'shown');
+                h.states.set('test.0.level', 4.2);
+                await clock.advance(60_000);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+                await clock.advance(120_000);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+                await waitFor(() => h.state('content.state') === 'shown');
+                h.states.set('test.0.level', 4.9);
+                await clock.advance(180_000);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+                expect(String(h.state('content.lastError'))).to.include('daily limit of 2 sends of this tag');
+            } finally {
+                scheduler.stop();
+            }
+        });
+
         it('keeps the origin of a held back result: a trigger result respects the daily limit after "xfer complete"', async () => {
             (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
             network.autoTransfer = false;

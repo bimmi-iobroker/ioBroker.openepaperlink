@@ -33,6 +33,10 @@ export interface TagView {
     source: 'ap' | 'layout' | '';
     contentState: ContentStateName;
     sendsToday: number;
+    /** Daily limit of automatic sends of this tag (own `maxPerDay` or the instance value). */
+    dailyLimit: number;
+    /** Mode of the trigger (`content.trigger`). */
+    triggerMode: 'change' | 'interval' | 'command';
     lastSent: number | null;
     lastShown: number | null;
     expectedAt: number | null;

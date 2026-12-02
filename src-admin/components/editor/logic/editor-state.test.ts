@@ -1,7 +1,15 @@
 import { expect } from 'chai';
 import { describe, it } from 'mocha';
-import type { BoxElement, GroupElement, Layout, LayoutElement } from '../../../../packages/render/src/model';
+import type {
+    BoxElement,
+    GroupElement,
+    Layout,
+    LayoutElement,
+    TextElement,
+} from '../../../../packages/render/src/model';
+import type { FontMetrics } from '../../../../packages/render/src/ttf';
 import {
+    absoluteElementBounds,
     createEditorState,
     DUPLICATE_OFFSET,
     editorReducer,
@@ -401,5 +409,77 @@ describe('editor state: test values, saving, undo', () => {
         );
         expect(state.history.past).to.have.length(1);
         expect(el(state, 'a')).to.include({ x: 12 });
+    });
+});
+
+describe('editor state: measuring with preview values and centring', () => {
+    const halfWidth: FontMetrics = {
+        unitsPerEm: 1000,
+        ascender: 800,
+        glyphIndex: code => code,
+        advance: () => 500,
+        leftSideBearing: () => 0,
+    };
+    const joke: TextElement = {
+        type: 'text',
+        id: 'joke',
+        x: 200,
+        y: 30,
+        text: '{{state:a.0.joke}}',
+        font: 'test.ttf',
+        size: 20,
+        align: 'center',
+    };
+    const layout = (): Layout => ({
+        schema: 1,
+        id: 'm',
+        name: 'M',
+        size: { w: 384, h: 168 },
+        elements: [joke, box('b', 7, 100, { w: 31 })],
+    });
+    const values = {
+        states: { 'a.0.joke': { val: 'Hallo Welt' } },
+        params: {},
+        width: 384,
+    };
+    const start = (): EditorState =>
+        run(createEditorState(layout(), { labelSize: { w: 384, h: 168 }, fonts: { 'test.ttf': halfWidth } }), {
+            type: 'setMeasureValues',
+            values,
+        });
+
+    it('frames a text with the value the preview shows', () => {
+        const state = start();
+        expect(absoluteElementBounds(state, state.layout, 'joke')).to.deep.equal({ x: 153, y: 30, w: 95, h: 20 });
+        const plain = createEditorState(layout(), { labelSize: { w: 384, h: 168 }, fonts: { 'test.ttf': halfWidth } });
+        expect(absoluteElementBounds(plain, plain.layout, 'joke')?.w).to.equal(20);
+    });
+
+    it('keeps the values over a load', () => {
+        const state = run(start(), { type: 'load', layout: layout() });
+        expect(state.measureValues).to.equal(values);
+    });
+
+    it('centres a centred text by its anchor and a box by its frame on floor(width/2)', () => {
+        const state = run(start(), { type: 'centerHorizontally', ids: ['joke', 'b'] });
+        expect((el(state, 'joke') as TextElement).x).to.equal(192);
+        const moved = el(state, 'b') as BoxElement;
+        expect(moved.x + Math.floor(moved.w / 2)).to.equal(192);
+        expect(state.dirty).to.equal(true);
+        const again = run(state, { type: 'centerHorizontally', ids: ['joke', 'b'] });
+        expect(again).to.equal(state);
+    });
+
+    it('centres a member of a moved group on the label, not inside the group', () => {
+        const grouped: Layout = {
+            ...layout(),
+            elements: [{ type: 'group', id: 'g', x: 40, y: 0, elements: [joke] }],
+        };
+        const state = run(
+            createEditorState(grouped, { labelSize: { w: 384, h: 168 }, fonts: { 'test.ttf': halfWidth } }),
+            { type: 'setMeasureValues', values },
+            { type: 'centerHorizontally', ids: ['joke'] },
+        );
+        expect((el(state, 'joke') as TextElement).x).to.equal(152);
     });
 });

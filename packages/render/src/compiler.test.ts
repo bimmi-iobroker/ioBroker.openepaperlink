@@ -2,7 +2,15 @@ import { expect } from 'chai';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { firmwareColor, type Rgb } from './colors';
-import { collectStateIds, compileLayout, sanitizeText, triangulate, type CompileContext } from './compiler';
+import {
+    collectStateIds,
+    compileLayout,
+    elementText,
+    sanitizeText,
+    textLines,
+    triangulate,
+    type CompileContext,
+} from './compiler';
 import { formatDate, formatValue } from './format';
 import type { Layout } from './model';
 import { readFontMetrics, textWidth } from './ttf';
@@ -233,6 +241,56 @@ describe('Layout compiler', () => {
         const items = parse(compileLayout(layout, context({ states })).json);
         expect(items[0].text[2]).to.equal('pH 5.5 to six ()');
         expect(collectStateIds(layout).sort()).to.deep.equal(['a.0.max', 'a.0.min', 'a.0.none']);
+    });
+
+    it('inserts state values into prefix, unit and fallback of a value and collects their ids', () => {
+        const layout: Layout = {
+            schema: 1,
+            elements: [
+                {
+                    type: 'value',
+                    x: 0,
+                    y: 0,
+                    source: { state: 'a.0.level' },
+                    prefix: '{{state:a.0.name}}: ',
+                    format: { decimals: 1, unit: ' {{state:a.0.unit}}' },
+                    fallback: 'no {{state:a.0.name}}',
+                    font: 'Barlow-Regular.ttf',
+                    size: 20,
+                },
+            ],
+        };
+        const states = { 'a.0.level': { val: 3.25 }, 'a.0.name': { val: 'Tank' }, 'a.0.unit': { val: 'm' } };
+        expect(parse(compileLayout(layout, context({ states })).json)[0].text[2]).to.equal('Tank: 3.3 m');
+        const missing = { 'a.0.name': { val: 'Tank' } };
+        expect(parse(compileLayout(layout, context({ states: missing })).json)[0].text[2]).to.equal('no Tank');
+        expect(collectStateIds(layout).sort()).to.deep.equal(['a.0.level', 'a.0.name', 'a.0.unit']);
+        expect(elementText(layout.elements[0] as never, states)).to.equal('Tank: 3.3 m');
+    });
+
+    it('splits a centred wrapped text into lines centred on x, the same lines the editor measures', () => {
+        const element = {
+            type: 'text' as const,
+            x: 148,
+            y: 10,
+            text: 'Why did the scarecrow win an award? Because he was outstanding in his field',
+            font: 'Barlow-Regular.ttf',
+            size: 20,
+            align: 'center' as const,
+            wrap: true,
+            maxWidth: 200,
+            lineHeight: 22,
+        };
+        const lines = textLines(element, element.text, FONT, 296);
+        expect(lines.length).to.be.greaterThan(1);
+        lines.forEach((line, index) => {
+            expect(line.y).to.equal(10 + index * 22);
+            expect(line.width).to.equal(textWidth(FONT, line.text, 20));
+            expect(line.width!).to.be.at.most(200);
+            expect(line.start).to.equal(148 - Math.floor(line.width! / 2));
+        });
+        const items = parse(compileLayout({ schema: 1, elements: [element] }, context()).json);
+        expect(items.map(item => item.text[2])).to.deep.equal(lines.map(line => line.text));
     });
 
     it('marks centred text and right aligned text with their AP alignment code', () => {

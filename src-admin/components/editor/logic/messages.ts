@@ -1,0 +1,204 @@
+/** A message pattern of the renderer or importer and the translation key with `%s` for each captured part. */
+interface MessagePattern {
+    pattern: RegExp;
+    key: string;
+}
+
+const COMPILE_PATTERNS: MessagePattern[] = [
+    { pattern: /^layout size (\S+) differs from tag (\S+)$/, key: 'Layout size %s differs from the tag %s' },
+    { pattern: /^hidden by visibleIf$/, key: 'Hidden by the visibility rule' },
+    { pattern: /^JSON has (\d+) bytes, limit (\d+)$/, key: 'JSON has %s bytes, limit %s' },
+    { pattern: /^(\d+) elements, limit (\d+)$/, key: '%s elements, limit %s' },
+    {
+        pattern: /^estimated render time (\S+) s, limit (\S+) s$/,
+        key: 'Estimated render time %s s, limit %s s',
+    },
+    { pattern: /^unknown colour (.+)$/, key: 'Unknown colour %s' },
+    {
+        pattern: /^colour (.+) is not in the tag palette \(the AP dithers it\)$/,
+        key: 'Colour %s is not in the tag palette (the AP dithers it)',
+    },
+    {
+        pattern: /^element type (.+) is not supported in the JSON way$/,
+        key: 'Element type %s is not supported in the JSON way',
+    },
+    { pattern: /^font (.+) is missing on at least one AP$/, key: 'Font %s is missing on at least one AP' },
+    {
+        pattern:
+            /^font (.+) has (\d+) composite glyphs the AP firmware cannot read \(nested or scaled components\); the AP would restart, so the layout goes as image$/,
+        key: 'Font %s has %s composite glyphs the AP firmware cannot read; the layout goes as image',
+    },
+    { pattern: /^small text: sharper as image$/, key: 'Small text: sharper as image' },
+    { pattern: /^chart needs 1 or 2 series$/, key: 'Chart needs 1 or 2 series' },
+    { pattern: /^chart needs a time range above 0 hours$/, key: 'Chart needs a time range above 0 hours' },
+    {
+        pattern: /^chart has no id, no history data can be assigned \(no id\)$/,
+        key: 'Chart has no id, no history data can be assigned',
+    },
+    { pattern: /^no history data$/, key: 'No history data' },
+    { pattern: /^no data in the last (\S+) h$/, key: 'No data in the last %s h' },
+    { pattern: /^series (\d+) has no data$/, key: 'Series %s has no data' },
+    {
+        pattern: /^symbol code (\S+) is outside the basic plane \(U\+0000 to U\+FFFF\)$/,
+        key: 'Symbol code %s is outside the basic plane (U+0000 to U+FFFF)',
+    },
+    {
+        pattern: /^symbol font (.+) is missing on an AP, (.+) drawn as shapes$/,
+        key: 'Symbol font %s is missing on an AP, %s drawn as shapes',
+    },
+    {
+        pattern: /^symbol font missing: (.+) is not on all APs and (.+) has no shape replacement$/,
+        key: 'Symbol font %s is not on all APs and %s has no shape replacement',
+    },
+    {
+        pattern: /^VLW font (.+) is anti-aliased, the AP dithers the edges$/,
+        key: 'VLW font %s is anti-aliased, the AP dithers the edges',
+    },
+    {
+        pattern: /^trend from the history has no id, no history value can be assigned \(no id\)$/,
+        key: 'Trend from the history has no id, no history value can be assigned',
+    },
+    { pattern: /^bar needs max greater than min$/, key: 'Bar needs a maximum greater than the minimum' },
+    { pattern: /^image needs the image way$/, key: 'Image needs the image way' },
+    { pattern: /^image (.+) is missing$/, key: 'Image %s is missing' },
+    { pattern: /^text shortened to fit$/, key: 'Text shortened to fit' },
+    {
+        pattern: /^text reaches left of its start point and would be cut by the AP$/,
+        key: 'Text reaches left of its start point and would be cut by the AP',
+    },
+    { pattern: /^text longer than 255 characters$/, key: 'Text longer than 255 characters' },
+    { pattern: /^text longer than 200 characters$/, key: 'Text longer than 200 characters' },
+    { pattern: /^polygon needs at least three points$/, key: 'Polygon needs at least three points' },
+    {
+        pattern: /^polygon could not be split into triangles \(self-intersecting\)$/,
+        key: 'Polygon could not be split into triangles (self-intersecting)',
+    },
+];
+
+const IMPORT_PATTERNS: MessagePattern[] = [
+    { pattern: /^font size "(.*)" not understood, (\S+) px used$/, key: 'Font size "%s" not understood, %s px used' },
+    {
+        pattern: /^colour (.+) is not in the basic palette, the AP maps it$/,
+        key: 'Colour %s is not in the basic palette, the AP maps it',
+    },
+    {
+        pattern: /^visibility condition "(.*)" not supported, element always visible$/,
+        key: 'Visibility condition "%s" not supported, element always visible',
+    },
+    {
+        pattern: /^binding (\S+) with formula "(.*)" shows the plain value$/,
+        key: 'Binding %s with formula "%s" shows the plain value',
+    },
+    {
+        pattern:
+            /^bindings in one line with mixed fonts placed side by side by the current values, check the positions$/,
+        key: 'Bindings in one line with mixed fonts placed side by side by the current values, check the positions',
+    },
+    {
+        pattern: /^background or border colour is not in the basic palette, the AP maps it$/,
+        key: 'Background or border colour is not in the basic palette, the AP maps it',
+    },
+    {
+        pattern: /^singular "(.*)" and plural "(.*)" differ, plural used$/,
+        key: 'Singular "%s" and plural "%s" differ, plural used',
+    },
+    { pattern: /^line break in prefix or suffix dropped$/, key: 'Line break in prefix or suffix dropped' },
+    { pattern: /^no state and no text, not imported$/, key: 'No data point and no text, not imported' },
+    {
+        pattern: /^time stamp taken from the time of the value \(ts\)$/,
+        key: 'Time stamp taken from the time of the value (ts)',
+    },
+    { pattern: /^image without source, not imported$/, key: 'Image without source, not imported' },
+    { pattern: /^external image (.+) not imported$/, key: 'External image %s not imported' },
+    { pattern: /^image path (.+) not readable, not imported$/, key: 'Image path %s not readable, not imported' },
+    {
+        pattern: /^image (.+) outside the VIS file storage, not imported$/,
+        key: 'Image %s outside the VIS file storage, not imported',
+    },
+    {
+        pattern: /^"stretch" ignored, the image is scaled into its frame$/,
+        key: '"stretch" ignored, the image is scaled into its frame',
+    },
+    {
+        pattern: /^shape colour is not in the basic palette, the AP maps it$/,
+        key: 'Shape colour is not in the basic palette, the AP maps it',
+    },
+    { pattern: /^shape "(.*)" not supported, not imported$/, key: 'Shape "%s" not supported, not imported' },
+    {
+        pattern: /^polygon border drawn 1 px wide \(was (\S+) px\)$/,
+        key: 'Polygon border drawn 1 px wide (was %s px)',
+    },
+    { pattern: /^not taken over: (.+)$/, key: 'Not taken over: %s' },
+    { pattern: /^view without size, size of the tag used$/, key: 'View without size, size of the tag used' },
+    { pattern: /^not a widget, not imported$/, key: 'Not a widget, not imported' },
+    { pattern: /^widget kind not supported, not imported$/, key: 'Widget kind not supported, not imported' },
+    { pattern: /^outside the view, not imported$/, key: 'Outside the view, not imported' },
+    { pattern: /^Barlow is not on all APs, (.+) used$/, key: 'Barlow is not on all APs, %s used' },
+    { pattern: /^image (.+) not copied: (.+)$/, key: 'Image %s not copied: %s' },
+];
+
+/** Translation keys of all known renderer and importer messages (for the translation files). */
+export const MESSAGE_KEYS: readonly string[] = [...COMPILE_PATTERNS, ...IMPORT_PATTERNS].map(entry => entry.key);
+
+type Translate = (key: string, ...args: (string | number)[]) => string;
+
+function translateWith(patterns: readonly MessagePattern[], t: Translate, text: string): string | undefined {
+    for (const { pattern, key } of patterns) {
+        const match = pattern.exec(text);
+        if (match) {
+            return t(key, ...match.slice(1));
+        }
+    }
+    return undefined;
+}
+
+function translateLabelled(patterns: readonly MessagePattern[], t: Translate, text: string): string {
+    const whole = translateWith(patterns, t, text);
+    if (whole !== undefined) {
+        return whole;
+    }
+    const split = /^(.+?): (.+)$/.exec(text);
+    if (split) {
+        const rest = translateWith(patterns, t, split[2]);
+        if (rest !== undefined) {
+            return `${split[1]}: ${rest}`;
+        }
+    }
+    return text;
+}
+
+/**
+ * Translates a reason of the renderer (traffic light, size display); a reason of a group member keeps its
+ * `id: ` prefix. Unknown texts stay as they are.
+ *
+ * @param t translate function of the UI
+ * @param reason English reason of the compiler
+ * @returns translated text
+ */
+export function reasonText(t: Translate, reason: string): string {
+    return translateLabelled(COMPILE_PATTERNS, t, reason);
+}
+
+/**
+ * Translates a note of the VIS import (`<widget> (<kind>): <text>`); the widget label stays. Unknown texts stay as
+ * they are.
+ *
+ * @param t translate function of the UI
+ * @param note English note stored in the layout
+ * @returns translated text
+ */
+export function importNoteText(t: Translate, note: string): string {
+    return translateLabelled(IMPORT_PATTERNS, t, note);
+}
+
+/**
+ * Import notes not yet hidden by the user.
+ *
+ * @param notes notes of the layout
+ * @param hidden notes the user has hidden for this layout
+ * @returns notes to show
+ */
+export function visibleNotes(notes: readonly string[] | undefined, hidden: readonly string[]): string[] {
+    const set = new Set(hidden);
+    return (notes ?? []).filter(note => !set.has(note));
+}

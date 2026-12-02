@@ -15,6 +15,7 @@ import type { FontMetrics } from '../../../../packages/render/src/ttf';
 import {
     elementBounds,
     fitElement,
+    measureTextLines,
     moveElement,
     moveLinePoint,
     resizeElement,
@@ -163,6 +164,54 @@ describe('editor geometry: bounds', () => {
         expect(elementBounds({ type: 'group', x: 3, y: 4, elements: [] })).to.deep.equal({ x: 3, y: 4, w: 0, h: 0 });
         expect(elementBounds({ ...group, elements: [], w: 10, h: 5 })).to.deep.equal({ x: 100, y: 50, w: 10, h: 5 });
         expect(unionRects([])).to.equal(undefined);
+    });
+});
+
+describe('editor geometry: texts as the preview shows them', () => {
+    const states = { 'a.0.joke': { val: 'Hallo Welt' } };
+
+    it('measures {{state:id}} with the value of the preview, without values as "--"', () => {
+        const joke = text({ text: '{{state:a.0.joke}}', x: 100, align: 'center' });
+        expect(elementBounds(joke, { fonts })).to.deep.equal({ x: 90, y: 20, w: 20, h: 20 });
+        expect(elementBounds(joke, { fonts, states })).to.deep.equal({ x: 53, y: 20, w: 95, h: 20 });
+    });
+
+    it('takes prefix, unit and fallback of a value with states', () => {
+        const value: ValueElement = {
+            type: 'value',
+            x: 10,
+            y: 20,
+            font: 'test.ttf',
+            size: 20,
+            source: { state: 'a.0.level' },
+            prefix: '{{state:a.0.name}} ',
+            format: { unit: ' m' },
+        };
+        const measured = elementBounds(value, {
+            fonts,
+            states: { 'a.0.level': { val: 3 }, 'a.0.name': { val: 'ab' } },
+        });
+        expect(measured.w).to.equal(50);
+    });
+
+    it('wraps a centred text within the tag width and frames every line', () => {
+        const long = text({ text: 'aaaa bbbb cccc dddd', x: 50, align: 'center', wrap: true });
+        const lines = measureTextLines(long, { fonts, tagWidth: 100 });
+        expect(lines.length).to.be.greaterThan(1);
+        const bounds = elementBounds(long, { fonts, tagWidth: 100 });
+        for (const line of lines) {
+            expect(line.x).to.be.at.least(bounds.x);
+            expect(line.x + line.w).to.be.at.most(bounds.x + bounds.w);
+        }
+        expect(bounds.x + Math.floor(bounds.w / 2)).to.equal(50);
+        expect(bounds.h).to.equal(lines.length * 20);
+    });
+
+    it('measures a child of a group with the absolute origin for the tag width', () => {
+        const long = text({ text: 'aaaa bbbb cccc dddd', x: 0, wrap: true });
+        const atStart = measureTextLines(long, { fonts, tagWidth: 100 });
+        const shifted = measureTextLines(long, { fonts, tagWidth: 100, originX: 40 });
+        expect(shifted.length).to.be.greaterThan(atStart.length);
     });
 });
 

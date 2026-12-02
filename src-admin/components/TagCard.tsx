@@ -5,7 +5,7 @@ import { batteryInfo } from './logic/battery';
 import { STATUS_LABELS, roomName, tagStatus, type TagStatus } from './logic/filter';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
-import { radioPathChanged } from './logic/drawing-ap';
+import { failedAtOtherAp, lastErrorText, radioPathChanged } from './logic/drawing-ap';
 
 const STATUS_COLORS: Record<TagStatus, 'default' | 'info' | 'success' | 'error' | 'warning'> = {
     waiting: 'info',
@@ -166,7 +166,17 @@ export default function TagCard(props: {
                         {tagStatus(tag).map(status => (
                             <Tooltip
                                 key={status}
-                                title={status === 'error' ? tag.lastError : ''}
+                                title={
+                                    status === 'error'
+                                        ? failedAtOtherAp(tag)
+                                            ? ctx.t(
+                                                  'Not shown: the content waits at the drawing AP %s, but the tag is connected to %s. Switch the drawing AP in the tag settings.',
+                                                  apName(aps, tag.drawingAp),
+                                                  apName(aps, tag.linkAp),
+                                              )
+                                            : lastErrorText(ctx.t, tag.lastError)
+                                        : ''
+                                }
                             >
                                 <Chip
                                     size="small"
@@ -179,6 +189,21 @@ export default function TagCard(props: {
                                 />
                             </Tooltip>
                         ))}
+                        {tag.triggerMode !== 'command' && tag.sendsToday >= tag.dailyLimit ? (
+                            <Tooltip
+                                title={ctx.t(
+                                    'Daily limit of %s automatic sends reached: until midnight the tag only gets sends by command.',
+                                    tag.dailyLimit,
+                                )}
+                            >
+                                <Chip
+                                    size="small"
+                                    color="warning"
+                                    data-testid={`tag-daily-limit-${tag.mac}`}
+                                    label={ctx.t('Daily limit reached')}
+                                />
+                            </Tooltip>
+                        ) : null}
                         {radioPathChanged(tag) ? (
                             <Tooltip
                                 title={ctx.t(

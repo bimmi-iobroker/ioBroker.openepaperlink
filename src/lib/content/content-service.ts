@@ -37,7 +37,7 @@ import type { DecodedImage } from '../preview/raw-decoder';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
 import { StuckPendingWatcher, parseTransferError, parseTransferLog, STUCK_TOLERANCE_MS } from './stuck-pending';
 import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
-import { inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
+import { dailyLimitOf, inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
 import { loadSymbolCatalog } from '../ui/editor-api';
 import { isLayoutId } from '../ui/layout-api';
 import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
@@ -191,6 +191,7 @@ export interface RenderAnswer {
 export class ContentService {
     private readonly tags = new Map<string, TagContent>();
     private readonly sending = new Set<string>();
+    private readonly ownDailyLimits = new Map<string, number | undefined>();
     private readonly fonts = new Map<string, Promise<RenderFont | undefined>>();
     private readonly fontData = new Map<string, Promise<Uint8Array | undefined>>();
     private readonly previous = new Map<string, Record<string, TrendMemory>>();
@@ -526,11 +527,19 @@ export class ContentService {
                 return true;
             }
         }
-        const answer = await this.send(merged, queued.prepared, queued.origin === 'command');
+        const daily = dailyLimitOf(this.host.config.maxSendsPerDay, { maxPerDay: this.ownDailyLimits.get(merged.mac) });
+        const answer = await this.send(merged, queued.prepared, queued.origin === 'command', false, false, daily);
         if (answer.skipped === 'apSleep' && answer.until !== undefined) {
             this.deferTrigger(merged.mac, answer.until, 'sleep time of the AP');
         }
         return true;
+    }
+
+    private async dailyLimit(mac: string): Promise<{ limit: number; own: boolean }> {
+        const parsed = parseTrigger((await this.host.getStateAsync(`tags.${mac}.content.trigger`))?.val);
+        const trigger = parsed.ok ? parsed.trigger : undefined;
+        this.ownDailyLimits.set(mac, trigger?.maxPerDay);
+        return dailyLimitOf(this.host.config.maxSendsPerDay, trigger);
     }
 
     private async quietUntil(mac: string): Promise<number | undefined> {
@@ -785,6 +794,7 @@ export class ContentService {
         if (origin === 'trigger' && (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
             return { ...this.describe(prepared), ok: true, skipped: 'sourceAp' };
         }
+        const daily = await this.dailyLimit(mac);
         if (this.blocked(merged)) {
             const keepCommand = origin === 'trigger' && content.queued?.origin === 'command';
             content.queued = keepCommand
@@ -794,7 +804,7 @@ export class ContentService {
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
         }
-        return this.send(merged, prepared, origin === 'command');
+        return this.send(merged, prepared, origin === 'command', false, false, daily);
     }
 
     private unchanged(content: TagContent, prepared: Prepared, compareNeutral: boolean): boolean {
@@ -829,10 +839,10 @@ export class ContentService {
         }
     }
 
-    private async dailyLimitReached(mac: string, limit: number): Promise<RenderAnswer> {
+    private async dailyLimitReached(mac: string, limit: number, own = false): Promise<RenderAnswer> {
         const content = this.content(mac);
         const today = dayKey(new Date(this.now()));
-        const error = `daily limit of ${limit} sends reached, triggers send again tomorrow (commands still send)`;
+        const error = `daily limit of ${limit} sends${own ? ' of this tag' : ''} reached, triggers send again tomorrow (commands still send)`;
         if (content.limitWarnDay !== today) {
             content.limitWarnDay = today;
             this.host.log.warn(`Tag ${mac}: ${error}`);
@@ -1050,6 +1060,7 @@ export class ContentService {
         byCommand: boolean,
         retrigger = false,
         resend = false,
+        daily?: { limit: number; own: boolean },
     ): Promise<RenderAnswer> {
         const mac = merged.mac;
         if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
@@ -1078,11 +1089,11 @@ export class ContentService {
             return this.fail(mac, blocked.reason);
         }
         const content = this.content(mac);
-        const limit = Math.max(1, Number(this.host.config.maxSendsPerDay) || 48);
         const counts = !retrigger && !resend;
+        const { limit, own } = daily ?? dailyLimitOf(this.host.config.maxSendsPerDay, undefined);
         if (counts && content.sendsToday >= limit) {
             if (!byCommand) {
-                return this.dailyLimitReached(mac, limit);
+                return this.dailyLimitReached(mac, limit, own);
             }
             this.host.log.warn(`Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`);
         }

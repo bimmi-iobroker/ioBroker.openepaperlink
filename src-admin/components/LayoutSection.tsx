@@ -19,7 +19,7 @@ import { request } from './api';
 import { useLatest } from './hooks';
 import type { FeedbackMessage } from './Feedback';
 import { parseLayoutParams } from './logic/content-form';
-import { suggestedDrawingAp, wantedForSave } from './logic/drawing-ap';
+import { failedAtOtherAp, suggestedDrawingAp, wantedForSave } from './logic/drawing-ap';
 import { apName } from './TagCard';
 import { formatAbsolute, formatRelative } from './logic/format';
 import {
@@ -236,7 +236,7 @@ export default function LayoutSection(props: {
         setJsonMode(false);
     };
 
-    const save = async (): Promise<void> => {
+    const save = async (wantedNow: string = wanted): Promise<void> => {
         if (!paramsOk || !triggerResult.ok) {
             return;
         }
@@ -248,7 +248,7 @@ export default function LayoutSection(props: {
             layout,
             params,
             trigger: triggerResult.trigger,
-            drawingApWanted: wanted,
+            drawingApWanted: wantedNow,
         });
         setBusy(false);
         if (answer.code === 'blocked') {
@@ -261,7 +261,7 @@ export default function LayoutSection(props: {
             return;
         }
         setSaved({ layout, params, trigger: triggerText });
-        setSavedWanted(wanted);
+        setSavedWanted(wantedNow);
         setParamsText(params);
         props.onMessage({ severity: 'success', text: ctx.t('Assignment saved') });
         props.onSaved();
@@ -407,6 +407,35 @@ export default function LayoutSection(props: {
                         </Typography>
                     ) : null}
                 </Grid>
+                {suggested && failedAtOtherAp(props.tag) ? (
+                    <Grid size={12}>
+                        <Alert
+                            severity="error"
+                            data-testid="tag-wrong-drawing-ap"
+                            action={
+                                <Button
+                                    color="inherit"
+                                    size="small"
+                                    disabled={busy || switchAp}
+                                    data-testid="tag-wrong-drawing-ap-switch"
+                                    onClick={() => {
+                                        setSwitchAp(true);
+                                        void save(suggested);
+                                    }}
+                                >
+                                    {ctx.t('Switch drawing AP to %s', apName(props.aps, suggested))}
+                                </Button>
+                            }
+                        >
+                            {ctx.t(
+                                'Not shown: the content waits at the drawing AP %s, but the tag is connected to %s and fetches it only there. Switch the drawing AP to %s and send again.',
+                                apName(props.aps, props.tag.drawingAp),
+                                apName(props.aps, props.tag.linkAp),
+                                apName(props.aps, suggested),
+                            )}
+                        </Alert>
+                    </Grid>
+                ) : null}
                 {suggested ? (
                     <Grid size={12}>
                         <FormControlLabel
@@ -439,6 +468,7 @@ export default function LayoutSection(props: {
                             ctx={ctx}
                             form={trigger}
                             limits={limits}
+                            sendsToday={props.tag.sendsToday}
                             onChange={form => {
                                 setTriggerTouched(true);
                                 setTrigger(form);

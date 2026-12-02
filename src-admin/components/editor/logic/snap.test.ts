@@ -61,4 +61,19 @@ describe('editor snapping', () => {
         const corner = snapResize(rect, 'sw', -8, 3, options({ grid: 0 }));
         expect(corner).to.deep.equal({ dx: -10, dy: 3, guides: [{ axis: 'x', pos: 0 }] });
     });
+
+    it('snaps the centre of an odd width to floor(width/2) of the label with grid 4', () => {
+        const wide = { w: 384, h: 168 };
+        const result = snapMove({ x: 170, y: 40, w: 41, h: 10 }, 3, 0, options({ labelSize: wide }));
+        expect(result.dx).to.equal(2);
+        expect(result.guides).to.deep.include({ axis: 'x', pos: 192 });
+        expect(170 + result.dx + Math.floor(41 / 2)).to.equal(192);
+    });
+
+    it('takes an element of 1 px (empty text) only by its position, so it does not pull next to the centre', () => {
+        const wide = { w: 384, h: 168 };
+        const empty = { x: 192, y: 60, w: 1, h: 20 };
+        const result = snapMove({ x: 123, y: 16, w: 139, h: 21 }, 3, 0, options({ labelSize: wide, others: [empty] }));
+        expect(123 + result.dx + Math.floor(139 / 2)).to.equal(192);
+    });
 });

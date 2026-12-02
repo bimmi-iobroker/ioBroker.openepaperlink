@@ -36,7 +36,11 @@ function targets(axis: Axis, options: SnapOptions): number[] {
     for (const rect of options.others) {
         const start = axis === 'x' ? rect.x : rect.y;
         const extent = axis === 'x' ? rect.w : rect.h;
-        result.push(start, start + Math.floor(extent / 2), start + extent);
+        if (extent > 1) {
+            result.push(start, start + Math.floor(extent / 2), start + extent);
+        } else {
+            result.push(start);
+        }
     }
     return result;
 }

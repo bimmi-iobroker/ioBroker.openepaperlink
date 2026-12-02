@@ -4,7 +4,7 @@
     "name": "Probe-like 384x168",
     "size": { "w": 384, "h": 168 },
     "params": [
-        { "key": "title", "type": "string", "default": "GRUNDWASSER" },
+        { "key": "title", "type": "string", "default": "LEVEL" },
         { "key": "stand", "type": "string", "default": "29.11.2026 22:12" }
     ],
     "elements": [

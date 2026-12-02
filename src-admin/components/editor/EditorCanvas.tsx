@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Alert, Box, CircularProgress, useTheme } from '@mui/material';
 import type { Raster } from '../../../packages/render/src/index';
 import type { LayoutElement } from '../../../packages/render/src/model';
-import type { EditorAction, EditorState } from './logic/editor-state';
+import { absoluteElementBounds, measureOptions, type EditorAction, type EditorState } from './logic/editor-state';
 import { elementBounds, HANDLES, type Handle, type Rect } from './logic/geometry';
 import { findElement, isLocked, parentOffset } from './logic/tree';
 import { rasterToRgba } from './preview';
@@ -18,6 +18,8 @@ export interface EditorCanvasProps {
     message?: string;
     loading?: boolean;
     canvasRef: React.RefObject<HTMLCanvasElement | null>;
+    /** Show the faint centre cross of the label (editor only, never in the preview image). */
+    centerCross?: boolean;
 }
 
 type Drag =
@@ -50,13 +52,7 @@ const HANDLE_CURSORS: Record<Handle, string> = {
 let gestureCounter = 0;
 
 function absoluteBounds(state: EditorState, id: string): Rect | undefined {
-    const element = findElement(state.layout.elements, id);
-    if (!element) {
-        return undefined;
-    }
-    const offset = parentOffset(state.layout.elements, id);
-    const rect = elementBounds(element, { fonts: state.fonts });
-    return { x: rect.x + offset.x, y: rect.y + offset.y, w: rect.w, h: rect.h };
+    return absoluteElementBounds(state, state.layout, id);
 }
 
 function contains(rect: Rect, x: number, y: number, tolerance: number): boolean {
@@ -70,9 +66,10 @@ function contains(rect: Rect, x: number, y: number, tolerance: number): boolean 
 
 function topmostAt(state: EditorState, x: number, y: number, tolerance: number): string | undefined {
     const elements = state.layout.elements;
+    const options = measureOptions(state);
     for (let i = elements.length - 1; i >= 0; i--) {
         const element = elements[i];
-        if (element.id !== undefined && contains(elementBounds(element, { fonts: state.fonts }), x, y, tolerance)) {
+        if (element.id !== undefined && contains(elementBounds(element, options), x, y, tolerance)) {
             return element.id;
         }
     }
@@ -287,6 +284,29 @@ export default function EditorCanvas(props: EditorCanvasProps): React.JSX.Elemen
                         height={height * zoom}
                         style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}
                     >
+                        {props.centerCross ? (
+                            <g
+                                data-testid="editor-center-cross"
+                                pointerEvents="none"
+                                stroke={theme.palette.text.disabled}
+                                strokeOpacity={0.45}
+                                strokeWidth={1}
+                                strokeDasharray="2 4"
+                            >
+                                <line
+                                    x1={Math.floor(width / 2) * zoom}
+                                    x2={Math.floor(width / 2) * zoom}
+                                    y1={0}
+                                    y2={height * zoom}
+                                />
+                                <line
+                                    x1={0}
+                                    x2={width * zoom}
+                                    y1={Math.floor(height / 2) * zoom}
+                                    y2={Math.floor(height / 2) * zoom}
+                                />
+                            </g>
+                        ) : null}
                         {state.selection.map(id => {
                             const rect = absoluteBounds(state, id);
                             if (!rect) {

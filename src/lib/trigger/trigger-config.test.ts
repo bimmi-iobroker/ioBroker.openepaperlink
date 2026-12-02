@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { DEFAULT_TRIGGER, inQuiet, parseTrigger, quietEnd } from './trigger-config';
+import { dailyLimitOf, DEFAULT_TRIGGER, inQuiet, parseTrigger, quietEnd } from './trigger-config';
 
 const at = (h: number, mi: number, d = 1): number => new Date(2026, 11, d, h, mi).getTime();
 
@@ -84,5 +84,17 @@ describe('trigger configuration (content.trigger)', () => {
         expect(parseTrigger({ mode: 'change', watch: ['system.*'] }).error).to.match(/wildcards/);
         expect(parseTrigger({ mode: 'change', watch: ['a b'] }).error).to.match(/watch/);
         expect(parseTrigger({ mode: 'interval', intervalMin: 5, watch: ['a.0.x'] }).error).to.match(/watch/);
+    });
+
+    it('accepts a daily limit of the tag and takes the smaller of tag and instance value', () => {
+        expect(parseTrigger({ mode: 'change', maxPerDay: 6 }).trigger).to.deep.equal({ mode: 'change', maxPerDay: 6 });
+        for (const bad of [0, -1, 1.5, 10_001, '6']) {
+            expect(parseTrigger({ mode: 'change', maxPerDay: bad }).ok, String(bad)).to.equal(false);
+        }
+        expect(dailyLimitOf(48, { maxPerDay: 6 })).to.deep.equal({ limit: 6, own: true });
+        expect(dailyLimitOf(48, { maxPerDay: 60 })).to.deep.equal({ limit: 48, own: false });
+        expect(dailyLimitOf(48, undefined)).to.deep.equal({ limit: 48, own: false });
+        expect(dailyLimitOf(0, {})).to.deep.equal({ limit: 48, own: false });
+        expect(dailyLimitOf(10, { maxPerDay: 10 })).to.deep.equal({ limit: 10, own: false });
     });
 });

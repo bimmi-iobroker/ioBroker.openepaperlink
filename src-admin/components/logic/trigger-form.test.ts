@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { describe, it } from 'mocha';
 import {
     checkCron,
+    dailyLimitOfTrigger,
     estimateSendsPerDay,
     exceedsDailyLimit,
     formToTrigger,
@@ -25,6 +26,7 @@ describe('trigger form', () => {
             quietTo: '06:00',
             timeOnly: false,
             watch: '',
+            maxPerDay: '',
         });
         expect(triggerToForm('{broken')).to.include({ mode: 'command' });
         expect(triggerToForm({ mode: 'weird' })).to.include({ mode: 'command' });
@@ -157,5 +159,34 @@ describe('trigger form', () => {
         expect(back).to.deep.equal({ ok: true, trigger: { mode: 'change', watch: ['a.0.x', 'b.0.y'] } });
         expect(formToTrigger({ ...form, watch: '' }, {})).to.deep.equal({ ok: true, trigger: { mode: 'change' } });
         expect(formToTrigger({ ...form, watch: 'system.*' }, {}).ok).to.equal(false);
+    });
+
+    it('keeps a daily limit of the tag from 1 to the instance value, empty = instance value', () => {
+        const stored = triggerToForm({ mode: 'change', maxPerDay: 6 });
+        expect(stored.maxPerDay).to.equal('6');
+        expect(formToTrigger(stored, { maxSendsPerDay: 48 })).to.deep.equal({
+            ok: true,
+            trigger: { mode: 'change', maxPerDay: 6 },
+        });
+        expect(formToTrigger({ ...stored, maxPerDay: '' }, {})).to.deep.equal({
+            ok: true,
+            trigger: { mode: 'change' },
+        });
+        expect(formToTrigger({ ...stored, maxPerDay: '48' }, { maxSendsPerDay: 48 })).to.deep.equal({
+            ok: true,
+            trigger: { mode: 'change' },
+        });
+        for (const bad of ['0', '49', '2.5', 'x']) {
+            const result = formToTrigger({ ...stored, maxPerDay: bad }, { maxSendsPerDay: 48 });
+            expect(result.ok, bad).to.equal(false);
+            expect(result.ok ? undefined : result.errors.maxPerDay?.args, bad).to.deep.equal([1, 48]);
+        }
+        expect(formToTrigger({ ...stored, mode: 'command' }, {})).to.deep.equal({
+            ok: true,
+            trigger: { mode: 'command' },
+        });
+        expect(dailyLimitOfTrigger({ maxPerDay: 6 }, { maxSendsPerDay: 48 })).to.equal(6);
+        expect(dailyLimitOfTrigger({}, { maxSendsPerDay: 20 })).to.equal(20);
+        expect(exceedsDailyLimit({ mode: 'interval', intervalMin: 60, maxPerDay: 6 })).to.equal(true);
     });
 });

@@ -1,4 +1,4 @@
-import { wrapWords } from '../../../../packages/render/src/compiler';
+import { elementText, textLines } from '../../../../packages/render/src/compiler';
 import { applyParams, applyStates, formatValue } from '../../../../packages/render/src/format';
 import type {
     Align,
@@ -7,6 +7,7 @@ import type {
     LayoutElement,
     LineElement,
     PolygonElement,
+    StateSnapshot,
     SymbolElement,
     TextElement,
     ValueElement,
@@ -38,8 +39,19 @@ export interface MeasureOptions {
     params?: Readonly<Record<string, unknown>>;
     /** Text shown for a text or value element (e.g. the preview value); overrides the default. */
     textOf?: (element: TextElement | ValueElement) => string;
-    /** State values for `{{state:id}}` in texts; without them each placeholder is measured as `--`. */
-    states?: Readonly<Record<string, { val: string | number | boolean | null } | undefined>>;
+    /**
+     * State values as the preview uses them (test or live values). With them texts and values are measured with the
+     * text the renderer draws (`elementText`); without them each `{{state:id}}` counts as `--` and a value as its
+     * fixed value or fallback.
+     */
+    states?: Readonly<Record<string, StateSnapshot | undefined>>;
+    /**
+     * Tag width in pixels: texts without `maxWidth` wrap and are shortened within the width the AP leaves them, like
+     * the renderer. Without it only `maxWidth` limits a text.
+     */
+    tagWidth?: number;
+    /** Absolute x of the coordinate origin of the measured element (offset of its parent groups). */
+    originX?: number;
 }
 
 type TextLike = TextElement | ValueElement | SymbolElement;
@@ -58,6 +70,23 @@ export function sampleValueText(element: ValueElement): string {
     return prefix + (element.fallback ?? `--${element.format?.unit ?? ''}`);
 }
 
+function withParams(
+    element: TextElement | ValueElement,
+    params: Readonly<Record<string, unknown>> | undefined,
+): TextElement | ValueElement {
+    if (!params || element.type === 'text') {
+        return element;
+    }
+    const fill = (text: string | undefined): string | undefined =>
+        text === undefined ? undefined : applyParams(text, params);
+    return {
+        ...element,
+        prefix: fill(element.prefix),
+        fallback: fill(element.fallback),
+        format: element.format ? { ...element.format, unit: fill(element.format.unit) } : element.format,
+    };
+}
+
 function displayText(element: TextLike, options: MeasureOptions): string {
     if (element.type === 'symbol') {
         return String.fromCodePoint(element.code);
@@ -65,21 +94,17 @@ function displayText(element: TextLike, options: MeasureOptions): string {
     if (options.textOf) {
         return options.textOf(element);
     }
+    if (options.states) {
+        return elementText(withParams(element, options.params), options.states, options.params ?? {});
+    }
     if (element.type === 'value') {
         return sampleValueText(element);
     }
     const text = options.params ? applyParams(element.text, options.params) : element.text;
-    return applyStates(
-        text.replace(/\{\{\s*state:[^{}\s]+\s*\}\}/g, match => (options.states ? match : '--')),
-        options.states,
-    );
+    return applyStates(text.replace(/\{\{\s*state:[^{}\s]+\s*\}\}/g, '--'));
 }
 
-function lineWidth(element: TextLike, line: string, options: MeasureOptions): number {
-    const metrics = options.fonts?.[element.font];
-    if (metrics) {
-        return textWidth(metrics, line, element.size);
-    }
+function estimateWidth(element: TextLike, line: string): number {
     return Math.ceil(CHAR_WIDTH_ESTIMATE * element.size * [...line].length);
 }
 
@@ -93,26 +118,63 @@ function alignStart(x: number, width: number, align: Align | undefined): number 
     return x;
 }
 
-function textBounds(element: TextLike, options: MeasureOptions): Rect {
+function symbolBounds(element: SymbolElement, options: MeasureOptions): Rect {
     const text = displayText(element, options);
-    const metrics = element.type !== 'symbol' ? options.fonts?.[element.font] : undefined;
-    const lines =
-        element.type !== 'symbol' && element.wrap && metrics && element.maxWidth !== undefined
-            ? wrapWords(metrics, text.replace(/\s+/g, ' ').trim(), element.size, element.maxWidth)
-            : text.split('\n');
-    let width = Math.max(0, ...lines.map(line => lineWidth(element, line, options)));
-    if (element.type !== 'symbol' && element.maxWidth !== undefined) {
-        width = Math.min(width, element.maxWidth);
-    }
-    width = Math.max(1, Math.round(width));
-    const step = element.type !== 'symbol' ? (element.lineHeight ?? element.size) : element.size;
-    const height = Math.max(1, Math.round((lines.length - 1) * step + element.size));
+    const metrics = options.fonts?.[element.font];
+    const width = Math.max(
+        1,
+        Math.round(metrics ? textWidth(metrics, text, element.size) : estimateWidth(element, text)),
+    );
     return {
         x: Math.round(alignStart(element.x, width, element.align)),
         y: Math.round(element.y),
         w: width,
-        h: height,
+        h: Math.max(1, Math.round(element.size)),
     };
+}
+
+/**
+ * Lines of a text or value element as the renderer draws them, in the coordinates of its parent: wrapped and
+ * shortened like the compiler (`textLines`), each with its own start by the alignment.
+ *
+ * @param element text or value element
+ * @param options font metrics, values, parameters, tag width, origin
+ * @returns lines with left edge, top line and width
+ */
+export function measureTextLines(
+    element: TextElement | ValueElement,
+    options: MeasureOptions = {},
+): { text: string; x: number; y: number; w: number }[] {
+    const text = displayText(element, options);
+    const metrics = options.fonts?.[element.font];
+    const originX = options.originX ?? 0;
+    const absolute =
+        options.tagWidth === undefined
+            ? { ...element, x: element.x + originX, maxWidth: element.maxWidth ?? Number.MAX_SAFE_INTEGER }
+            : { ...element, x: element.x + originX };
+    const lines = textLines(absolute, text, metrics, options.tagWidth ?? Number.MAX_SAFE_INTEGER);
+    return lines.map(line => {
+        let width = line.width ?? estimateWidth(element, line.text);
+        if (line.width === undefined && element.maxWidth !== undefined) {
+            width = Math.min(width, element.maxWidth);
+        }
+        width = Math.max(1, Math.round(width));
+        const start = line.start ?? alignStart(absolute.x, width, element.align);
+        return { text: line.text, x: Math.round(start - originX), y: Math.round(line.y), w: width };
+    });
+}
+
+function textBounds(element: TextLike, options: MeasureOptions): Rect {
+    if (element.type === 'symbol') {
+        return symbolBounds(element, options);
+    }
+    const size = Math.max(1, Math.round(element.size));
+    const lines = measureTextLines(element, options);
+    const union = unionRects(lines.map(line => ({ x: line.x, y: line.y, w: line.w, h: size })));
+    if (!union) {
+        return { x: Math.round(alignStart(element.x, 1, element.align)), y: Math.round(element.y), w: 1, h: size };
+    }
+    return union;
 }
 
 function lineBounds(element: LineElement): Rect {
@@ -145,7 +207,8 @@ function polygonBounds(element: PolygonElement): Rect {
 }
 
 function groupBounds(element: GroupElement, options: MeasureOptions): Rect {
-    const rects = element.elements.map(child => elementBounds(child, options)).filter(rect => rect.w > 0 || rect.h > 0);
+    const inner = { ...options, originX: (options.originX ?? 0) + element.x };
+    const rects = element.elements.map(child => elementBounds(child, inner)).filter(rect => rect.w > 0 || rect.h > 0);
     if (element.w !== undefined && element.h !== undefined) {
         rects.push({ x: 0, y: 0, w: element.w, h: element.h });
     }

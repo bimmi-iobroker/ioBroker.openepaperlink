@@ -8,6 +8,7 @@ export interface TriggerValue {
     quiet?: { from: string; to: string };
     timeOnly?: boolean;
     watch?: string[];
+    maxPerDay?: number;
 }
 
 /** Form fields of the trigger section; numbers as typed text, empty = default. */
@@ -24,11 +25,13 @@ export interface TriggerForm {
     timeOnly: boolean;
     /** Mode "change": triggering states, one per line or comma separated; empty = all states of the layout */
     watch: string;
+    /** Automatic sends of this tag per day; empty = instance value */
+    maxPerDay: string;
 }
 
 /** Form field that can carry an error. */
 export type TriggerField =
-    'debounceSec' | 'minIntervalMin' | 'intervalMin' | 'cron' | 'quietFrom' | 'quietTo' | 'watch';
+    'debounceSec' | 'minIntervalMin' | 'intervalMin' | 'cron' | 'quietFrom' | 'quietTo' | 'watch' | 'maxPerDay';
 
 /** Error of a field: English message key and its arguments. */
 export interface TriggerError {
@@ -63,6 +66,7 @@ const MSG_TIME = 'Time as HH:MM';
 const MSG_CRON_FIELDS = 'Cron needs 5 fields: minute hour day month weekday';
 const MSG_CRON_FIELD = 'Cron field %s not understood';
 const MSG_WATCH = 'State ids without * or ?, at most 50';
+const MSG_WHOLE = 'Enter a whole number from %s to %s';
 
 /** Message keys of the trigger form (for the translation check). */
 export const TRIGGER_FORM_MESSAGES = [
@@ -73,6 +77,7 @@ export const TRIGGER_FORM_MESSAGES = [
     MSG_CRON_FIELDS,
     MSG_CRON_FIELD,
     MSG_WATCH,
+    MSG_WHOLE,
 ];
 
 /** Names of the cron fields in the order of the expression (English message keys). */
@@ -194,6 +199,7 @@ export function triggerToForm(raw: unknown): TriggerForm {
         quietTo: typeof quiet?.to === 'string' ? quiet.to : '06:00',
         timeOnly: input.timeOnly === true,
         watch: Array.isArray(input.watch) ? input.watch.filter(id => typeof id === 'string').join('\n') : '',
+        maxPerDay: num(input.maxPerDay),
     };
 }
 
@@ -294,6 +300,16 @@ export function formToTrigger(form: TriggerForm, limits: TriggerLimits = {}): Tr
     if (form.timeOnly) {
         trigger.timeOnly = true;
     }
+    const instanceMax = limits.maxSendsPerDay || DEFAULT_MAX_SENDS_PER_DAY;
+    const perDayText = (form.maxPerDay ?? '').trim();
+    if (perDayText !== '') {
+        const perDay = Number(perDayText);
+        if (!Number.isInteger(perDay) || perDay < 1 || perDay > instanceMax) {
+            errors.maxPerDay = { key: MSG_WHOLE, args: [1, instanceMax] };
+        } else if (perDay < instanceMax) {
+            trigger.maxPerDay = perDay;
+        }
+    }
     return Object.keys(errors).length ? { ok: false, errors } : { ok: true, trigger };
 }
 
@@ -334,5 +350,17 @@ export function estimateSendsPerDay(trigger: TriggerValue, limits: TriggerLimits
  */
 export function exceedsDailyLimit(trigger: TriggerValue, limits: TriggerLimits = {}): boolean {
     const estimate = estimateSendsPerDay(trigger, limits);
-    return estimate !== undefined && estimate > (limits.maxSendsPerDay ?? DEFAULT_MAX_SENDS_PER_DAY);
+    return estimate !== undefined && estimate > dailyLimitOfTrigger(trigger, limits);
+}
+
+/**
+ * Daily limit that applies to the tag: its own value when below the instance value, else the instance value.
+ *
+ * @param trigger checked trigger
+ * @param limits instance limits
+ * @returns sends per day
+ */
+export function dailyLimitOfTrigger(trigger: Pick<TriggerValue, 'maxPerDay'>, limits: TriggerLimits = {}): number {
+    const instance = limits.maxSendsPerDay || DEFAULT_MAX_SENDS_PER_DAY;
+    return trigger.maxPerDay !== undefined && trigger.maxPerDay < instance ? trigger.maxPerDay : instance;
 }

@@ -3,6 +3,7 @@ import type {
     GroupElement,
     Layout,
     LayoutElement,
+    StateSnapshot,
     ioBrokerLikeValue,
 } from '../../../../packages/render/src/model';
 import type { FontMetrics } from '../../../../packages/render/src/ttf';
@@ -82,6 +83,15 @@ export interface EditorState {
     readonly gesture?: { readonly key: string; readonly base: Layout };
     /** Guides of the last snapped move or resize. */
     readonly guides: readonly Guide[];
+    /** Values the preview draws with; frames, hits, snapping and grouping measure texts with them. */
+    readonly measureValues?: MeasureValues;
+}
+
+/** Values of the preview for measuring: states (test or live), resolved parameters and the drawn tag width. */
+export interface MeasureValues {
+    readonly states: Readonly<Record<string, StateSnapshot | undefined>>;
+    readonly params: Readonly<Record<string, unknown>>;
+    readonly width: number;
 }
 
 /** Settings of a new editor state. */
@@ -147,6 +157,8 @@ export type EditorAction = (
     | { type: 'setSnap'; snap: boolean }
     | { type: 'setLabelSize'; size: Size }
     | { type: 'setFonts'; fonts: Readonly<Record<string, FontMetrics>> }
+    | { type: 'setMeasureValues'; values: MeasureValues | undefined }
+    | ({ type: 'centerHorizontally' } & Targets)
     | { type: 'markSaved'; version?: number }
     | { type: 'undo' }
     | { type: 'redo' }
@@ -193,8 +205,40 @@ function clampZoom(zoom: number): number {
     return Number.isFinite(zoom) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom))) : ZOOM_MIN;
 }
 
+/**
+ * Measure options of the editor: fonts and the values, parameters and width the preview draws with.
+ *
+ * @param state editor state
+ * @param originX absolute x of the parent origin of the measured element
+ * @returns options for `elementBounds`
+ */
+export function measureOptions(state: EditorState, originX = 0): MeasureOptions {
+    const values = state.measureValues;
+    return values
+        ? { fonts: state.fonts, states: values.states, params: values.params, tagWidth: values.width, originX }
+        : { fonts: state.fonts, originX };
+}
+
 function measure(state: EditorState): MeasureOptions {
-    return { fonts: state.fonts };
+    return measureOptions(state);
+}
+
+/**
+ * Bounding rectangle of an element on the label (offset of its groups added), measured like the preview draws it.
+ *
+ * @param state editor state
+ * @param layout layout to look in
+ * @param id element id
+ * @returns rectangle or undefined when the element does not exist
+ */
+export function absoluteElementBounds(state: EditorState, layout: Layout, id: string): Rect | undefined {
+    const element = findElement(layout.elements, id);
+    if (!element) {
+        return undefined;
+    }
+    const offset = parentOffset(layout.elements, id);
+    const rect = elementBounds(element, measureOptions(state, offset.x));
+    return { x: rect.x + offset.x, y: rect.y + offset.y, w: rect.w, h: rect.h };
 }
 
 function targetIds(state: EditorState, ids: readonly string[] | undefined): string[] {
@@ -281,13 +325,7 @@ function applyPatch(element: LayoutElement, patch: ElementPatch | { locked?: boo
 }
 
 function absoluteBounds(state: EditorState, layout: Layout, id: string): Rect | undefined {
-    const element = findElement(layout.elements, id);
-    if (!element) {
-        return undefined;
-    }
-    const offset = parentOffset(layout.elements, id);
-    const rect = elementBounds(element, measure(state));
-    return { x: rect.x + offset.x, y: rect.y + offset.y, w: rect.w, h: rect.h };
+    return absoluteElementBounds(state, layout, id);
 }
 
 function snapOptions(state: EditorState, layout: Layout, exclude: ReadonlySet<string>): SnapOptions {
@@ -348,7 +386,7 @@ function resize(state: EditorState, action: Extract<EditorAction, { type: 'resiz
         ({ dx, dy, guides } = snapResize(rect, action.handle, dx, dy, snapOptions(state, base, new Set([action.id]))));
     }
     const elements = updateElements(base.elements, new Set([action.id]), current =>
-        resizeElement(current, action.handle, dx, dy, measure(state)),
+        resizeElement(current, action.handle, dx, dy, measureOptions(state, parentOffset(base.elements, action.id).x)),
     );
     return commit(state, setElements(base, elements), action.now, {
         coalesceKey: action.gesture,
@@ -464,7 +502,8 @@ function groupElements(state: EditorState, ids: readonly string[], now: number |
         if (members.length !== chosen.length) {
             return list;
         }
-        const rect = unionRects(members.map(member => elementBounds(member, measure(state)))) ?? {
+        const originX = members[0]?.id !== undefined ? parentOffset(state.layout.elements, members[0].id).x : 0;
+        const rect = unionRects(members.map(member => elementBounds(member, measureOptions(state, originX)))) ?? {
             x: 0,
             y: 0,
             w: 0,
@@ -592,6 +631,38 @@ function updateLayout(state: EditorState, patch: LayoutPatch, now: number | unde
     return { ...committed, labelSize: sizeOf(layout, state.labelSize) };
 }
 
+const CENTER_ROUNDS = 3;
+
+function centerHorizontally(state: EditorState, ids: readonly string[], now: number | undefined): EditorState {
+    const chosen = editable(state.layout.elements, ids);
+    if (chosen.length === 0) {
+        return state;
+    }
+    const middle = Math.floor((state.measureValues?.width ?? state.labelSize.w) / 2);
+    let layout = state.layout;
+    for (const id of chosen) {
+        for (let round = 0; round < CENTER_ROUNDS; round++) {
+            const element = findElement(layout.elements, id);
+            const rect = absoluteElementBounds(state, layout, id);
+            if (!element || !rect) {
+                break;
+            }
+            const dx =
+                (element.type === 'text' || element.type === 'value') && element.align === 'center'
+                    ? middle - (element.x + parentOffset(layout.elements, id).x)
+                    : middle - (rect.x + Math.floor(rect.w / 2));
+            if (dx === 0) {
+                break;
+            }
+            layout = setElements(
+                layout,
+                updateElements(layout.elements, new Set([id]), current => moveElement(current, dx, 0)),
+            );
+        }
+    }
+    return layout === state.layout ? state : commit(state, layout, now);
+}
+
 /**
  * Reducer of the layout editor. Layout changes are recorded for undo; view, zoom, selection and value mode are not
  * and never change `dirty`. Locked elements (or children of locked groups) are not moved, resized, deleted or
@@ -615,7 +686,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
                 fonts: state.fonts,
                 version: action.version,
             });
-            return fresh;
+            return state.measureValues ? { ...fresh, measureValues: state.measureValues } : fresh;
         }
         case 'updateLayout':
             return updateLayout(state, action.patch, now);
@@ -702,6 +773,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
             return { ...state, labelSize: sizeOf(state.layout, { w: action.size.w, h: action.size.h }) };
         case 'setFonts':
             return { ...state, fonts: action.fonts };
+        case 'setMeasureValues':
+            return { ...state, measureValues: action.values };
+        case 'centerHorizontally':
+            return centerHorizontally(state, targetIds(state, action.ids), now);
         case 'markSaved':
             return {
                 ...state,

@@ -40,7 +40,7 @@ function StateParam(props: {
                 slotProps={{ htmlInput: { 'data-testid': `tag-param-${field.key}`, spellCheck: false } }}
                 onChange={event => props.onChange(event.target.value)}
             />
-            <Tooltip title={ctx.t('Select state')}>
+            <Tooltip title={ctx.t('Select data point')}>
                 <IconButton
                     onClick={() => setOpen(true)}
                     data-testid={`tag-param-${field.key}-select`}

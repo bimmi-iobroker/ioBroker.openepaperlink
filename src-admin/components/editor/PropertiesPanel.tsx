@@ -124,7 +124,7 @@ function SourceEditor(props: {
                 label={ctx.t('Source')}
                 value={isState ? 'state' : 'value'}
                 options={[
-                    { value: 'state', label: ctx.t('State') },
+                    { value: 'state', label: ctx.t('Data point') },
                     { value: 'value', label: ctx.t('Fixed value') },
                 ]}
                 onChange={kind => props.onChange(kind === 'state' ? { state: '' } : { value: null })}
@@ -238,8 +238,11 @@ function FormatEditor(props: {
                 onChange={factor => set({ factor })}
             />
             <TextProp
+                ctx={ctx}
                 label={ctx.t('Unit')}
                 value={format.unit}
+                stateInsert
+                testId="editor-prop-unit"
                 onChange={unit => set({ unit })}
             />
             <Box sx={{ gridColumn: 'span 2' }}>
@@ -318,7 +321,7 @@ function VariantsEditor(props: {
 const PARAM_TYPE_LABELS: Record<ParamType, string> = {
     string: 'Text',
     number: 'Number',
-    state: 'State',
+    state: 'Data point',
     color: 'Colour',
     symbol: 'Symbol',
 };
@@ -841,7 +844,9 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         label={ctx.t('Text')}
                         value={element.text}
                         multiline
-                        helperText={ctx.t('Placeholders: {{param.key}}')}
+                        stateInsert
+                        testId="editor-prop-text"
+                        helperText={ctx.t('Placeholders: {{param.key}}, {{state:id}}')}
                         binding={bind('string', element.name ?? element.text)}
                         onChange={text => update({ text })}
                     />
@@ -886,13 +891,19 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                     />
                     <Grid2>
                         <TextProp
+                            ctx={ctx}
                             label={ctx.t('Prefix')}
                             value={element.prefix}
+                            stateInsert
+                            testId="editor-prop-prefix"
                             onChange={prefix => update({ prefix: prefix || undefined })}
                         />
                         <TextProp
+                            ctx={ctx}
                             label={ctx.t('Fallback text')}
                             value={element.fallback}
+                            stateInsert
+                            testId="editor-prop-fallback"
                             onChange={fallback => update({ fallback: fallback || undefined })}
                         />
                     </Grid2>

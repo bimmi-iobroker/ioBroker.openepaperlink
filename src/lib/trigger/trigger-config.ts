@@ -17,6 +17,8 @@ export interface TriggerConfig {
     timeOnly?: boolean;
     /** Mode "change": only these states trigger (default all states of the layout). */
     watch?: string[];
+    /** Automatic sends of this tag per day (below the instance value); without it the instance value applies. */
+    maxPerDay?: number;
 }
 
 /** Default of `content.trigger`: send only by command. */
@@ -25,7 +27,21 @@ export const DEFAULT_TRIGGER: TriggerConfig = { mode: 'command' };
 /** Default debounce of the mode "change" in seconds. */
 export const DEFAULT_DEBOUNCE_SEC = 10;
 
-const KEYS = new Set(['mode', 'debounceSec', 'minIntervalMin', 'intervalMin', 'cron', 'quiet', 'timeOnly', 'watch']);
+const KEYS = new Set([
+    'mode',
+    'debounceSec',
+    'minIntervalMin',
+    'intervalMin',
+    'cron',
+    'quiet',
+    'timeOnly',
+    'watch',
+    'maxPerDay',
+]);
+const MAX_PER_DAY = 10_000;
+
+/** Default of the instance setting `maxSendsPerDay`. */
+export const DEFAULT_MAX_SENDS_PER_DAY = 48;
 const MAX_WATCH = 50;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const MAX_MINUTES = 7 * 24 * 60;
@@ -83,6 +99,13 @@ function normalize(raw: unknown): TriggerConfig {
     if (input.minIntervalMin !== undefined) {
         trigger.minIntervalMin = checkNumber(input.minIntervalMin, 'minIntervalMin', 1, MAX_MINUTES);
     }
+    if (input.maxPerDay !== undefined) {
+        const value = checkNumber(input.maxPerDay, 'maxPerDay', 1, MAX_PER_DAY);
+        if (!Number.isInteger(value)) {
+            throw new Error(`maxPerDay must be a whole number from 1 to ${MAX_PER_DAY}`);
+        }
+        trigger.maxPerDay = value;
+    }
     if (input.cron !== undefined) {
         if (typeof input.cron !== 'string') {
             throw new Error('cron must be a text');
@@ -132,6 +155,21 @@ function normalize(raw: unknown): TriggerConfig {
         }
     }
     return trigger;
+}
+
+/**
+ * Daily limit of a tag: its own `maxPerDay` when below the instance value, else the instance value (at least 1).
+ *
+ * @param instanceValue - instance setting `maxSendsPerDay` (0 or missing = default 48)
+ * @param trigger - trigger of the tag
+ */
+export function dailyLimitOf(
+    instanceValue: unknown,
+    trigger: Pick<TriggerConfig, 'maxPerDay'> | undefined,
+): { limit: number; own: boolean } {
+    const instance = Math.max(1, Number(instanceValue) || DEFAULT_MAX_SENDS_PER_DAY);
+    const own = trigger?.maxPerDay;
+    return own !== undefined && own < instance ? { limit: own, own: true } : { limit: instance, own: false };
 }
 
 function minuteOfDay(text: string): number {

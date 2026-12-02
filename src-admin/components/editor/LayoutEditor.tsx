@@ -18,6 +18,7 @@ import {
     Typography,
     useTheme,
 } from '@mui/material';
+import FilterCenterFocusIcon from '@mui/icons-material/FilterCenterFocus';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import RedoIcon from '@mui/icons-material/Redo';
@@ -25,7 +26,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import SendIcon from '@mui/icons-material/Send';
 import UndoIcon from '@mui/icons-material/Undo';
 import { collectStateIds } from '../../../packages/render/src/compiler';
-import type { Layout } from '../../../packages/render/src/model';
+import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
 import type {
     GetFontsAnswer,
     GetTagsAnswer,
@@ -51,8 +52,11 @@ import {
     ZOOM_MIN,
     type EditorAction,
     type EditorState,
+    type MeasureValues,
     type Size,
 } from './logic/editor-state';
+import { CENTER_CROSS_KEY, hiddenNotesKey, readPref, writePref } from './logic/device-prefs';
+import { importNoteText, visibleNotes } from './logic/messages';
 import { canRedo, canUndo } from './logic/history';
 import { keyToAction } from './logic/keyboard';
 import { DEFAULT_COLOR_NAMES, newLayout, validateLayout, type LayoutIssue } from './logic/layout-io';
@@ -186,6 +190,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     const [askSend, setAskSend] = useState(false);
     const [childDialog, setChildDialog] = useState(false);
     const [jpeg, setJpeg] = useState<{ bytes?: number; loading: boolean }>({ loading: false });
+    const [centerCross, setCenterCross] = useState<boolean>(() => readPref(CENTER_CROSS_KEY, true));
+    const [hiddenNotes, setHiddenNotes] = useState<{ key: string; notes: string[] }>({ key: '', notes: [] });
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const rootRef = useRef<HTMLDivElement | null>(null);
     const dialogOpen = childDialog || pendingOpen !== null || conflict !== null || askSend;
@@ -318,6 +324,51 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     const setup = preview.setup?.setup;
     const compile = preview.result?.compile ?? null;
     const palette = useMemo(() => (setup ? Object.keys(setup.palette) : ['white', 'black']), [setup]);
+
+    const drawnWidth = setup?.width ?? sizeW;
+    const measureValues = useMemo<MeasureValues>(() => {
+        const states: Record<string, StateSnapshot | undefined> = {};
+        for (const id of stateIds) {
+            const value = values[id];
+            states[id] = value ? { val: value.val, ts: value.ts ?? 0, lc: value.lc ?? 0 } : undefined;
+        }
+        const params: Record<string, unknown> = {};
+        for (const def of renderLayout.params ?? []) {
+            if (def.default !== undefined) {
+                params[def.key] = def.default;
+            }
+        }
+        for (const [key, value] of Object.entries(values)) {
+            if (key.startsWith('param.') && value) {
+                params[key.slice(6)] = value.val;
+            }
+        }
+        return { states, params, width: drawnWidth };
+    }, [stateIds, values, renderLayout.params, drawnWidth]);
+    useEffect(() => {
+        editorDispatch({ type: 'setMeasureValues', values: measureValues });
+    }, [measureValues, openId, editorDispatch]);
+
+    const notesKey = openId ? hiddenNotesKey(inst, openId) : '';
+    const hiddenForLayout =
+        hiddenNotes.key === notesKey ? hiddenNotes.notes : notesKey ? readPref<string[]>(notesKey, []) : [];
+    const shownNotes = visibleNotes(state.layout.importNotes, hiddenForLayout);
+    const hideNotes = (): void => {
+        if (!notesKey) {
+            return;
+        }
+        const notes = [...new Set([...hiddenForLayout, ...(state.layout.importNotes ?? [])])];
+        writePref(notesKey, notes);
+        setHiddenNotes({ key: notesKey, notes });
+    };
+    const toggleCenterCross = (): void => {
+        setCenterCross(prev => {
+            writePref(CENTER_CROSS_KEY, !prev);
+            return !prev;
+        });
+    };
+    const fixedSizeDiffers =
+        !!tag && !!fixedSize && (fixedSize.w !== tag.width || fixedSize.h !== tag.height) && !!openId;
 
     useEffect(() => {
         const metrics = Object.fromEntries(Object.entries(preview.fonts).map(([name, font]) => [name, font.metrics]));
@@ -730,6 +781,19 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                             }
                             label={ctx.t('Snap')}
                         />
+                        <Tooltip title={ctx.t('Centre lines of the label (only in the editor)')}>
+                            <ToggleButton
+                                value="centerCross"
+                                size="small"
+                                selected={centerCross}
+                                data-testid="editor-center-cross-toggle"
+                                aria-label={ctx.t('Centre lines of the label (only in the editor)')}
+                                onChange={toggleCenterCross}
+                                sx={{ px: 0.75, py: 0.25 }}
+                            >
+                                <FilterCenterFocusIcon fontSize="small" />
+                            </ToggleButton>
+                        </Tooltip>
                         <Box sx={{ width: 80 }}>
                             <NumField
                                 label={ctx.t('Grid')}
@@ -922,6 +986,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             message={previewMessage}
                                             loading={!preview.setup && !preview.setupError}
                                             canvasRef={canvasRef}
+                                            centerCross={centerCross}
                                         />
                                     </Box>
                                     <Box sx={{ px: 1, maxWidth: 520 }}>
@@ -934,21 +999,56 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             jpegLoading={jpeg.loading}
                                             limits={setup?.limits}
                                         />
-                                        {state.layout.importNotes?.length ? (
+                                        {fixedSizeDiffers && tag && fixedSize ? (
+                                            <Alert
+                                                severity="warning"
+                                                data-testid="editor-size-differs"
+                                                sx={{ mt: 1 }}
+                                                action={
+                                                    <Button
+                                                        size="small"
+                                                        color="inherit"
+                                                        data-testid="editor-size-fit"
+                                                        onClick={() =>
+                                                            editorDispatch({
+                                                                type: 'updateLayout',
+                                                                patch: { size: { w: tag.width, h: tag.height } },
+                                                            })
+                                                        }
+                                                    >
+                                                        {ctx.t('Set the layout to the tag size')}
+                                                    </Button>
+                                                }
+                                            >
+                                                {ctx.t(
+                                                    'The layout is %s, the tag %s: elements keep their place, the rest of the tag stays empty.',
+                                                    `${fixedSize.w}x${fixedSize.h}`,
+                                                    `${tag.width}x${tag.height}`,
+                                                )}
+                                            </Alert>
+                                        ) : null}
+                                        {shownNotes.length ? (
                                             <Alert
                                                 severity="info"
                                                 data-testid="editor-import-notes"
                                                 sx={{ mt: 1 }}
+                                                onClose={hideNotes}
+                                                slotProps={{
+                                                    closeButton: {
+                                                        title: ctx.t('Hide these notes for this layout'),
+                                                        'data-testid': 'editor-import-notes-hide',
+                                                    } as object,
+                                                }}
                                             >
                                                 <Box sx={{ fontWeight: 600 }}>
-                                                    {ctx.t('Notes of the import (%s)', state.layout.importNotes.length)}
+                                                    {ctx.t('Notes of the import (%s)', shownNotes.length)}
                                                 </Box>
-                                                {state.layout.importNotes.map(note => (
+                                                {shownNotes.map(note => (
                                                     <Box
                                                         key={note}
                                                         sx={{ fontSize: 12 }}
                                                     >
-                                                        {note}
+                                                        {importNoteText(ctx.t, note)}
                                                     </Box>
                                                 ))}
                                             </Alert>
@@ -1056,6 +1156,19 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                             tag ? tag.alias || tag.mac : '',
                         )}
                     </Typography>
+                    {tag?.linkAp && tag.drawingAp && tag.linkAp !== tag.drawingAp ? (
+                        <Alert
+                            severity="warning"
+                            data-testid="editor-send-other-ap"
+                            sx={{ mt: 1 }}
+                        >
+                            {ctx.t(
+                                'The content goes to the drawing AP %s, but the tag is connected to %s and fetches it only there. Switch the drawing AP in the tag settings first.',
+                                tag.drawingAp,
+                                tag.linkAp,
+                            )}
+                        </Alert>
+                    ) : null}
                 </ConfirmDialog>
             </EditorFrame>
             <Feedback

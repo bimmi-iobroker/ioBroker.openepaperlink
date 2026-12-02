@@ -5,6 +5,7 @@ import { formatBytes } from '../logic/format';
 import type { UiContext } from '../types';
 import { TrafficLight } from './LayersPanel';
 import type { EditorAction, EditorState } from './logic/editor-state';
+import { reasonText } from './logic/messages';
 
 /** Properties of the size display. */
 export interface SizePanelProps {
@@ -126,7 +127,7 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                                     variant="caption"
                                     color="text.secondary"
                                 >
-                                    {reason}
+                                    {reasonText(ctx.t, reason)}
                                 </Typography>
                             ))}
                         </Box>

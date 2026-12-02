@@ -146,6 +146,13 @@ export function elementStateIds(elements: LayoutElement[]): string[] {
                 textStateIds(element.text).forEach(id => ids.add(id));
                 break;
             case 'value':
+                if ('state' in element.source) {
+                    ids.add(element.source.state);
+                }
+                [element.prefix, element.fallback, element.format?.unit].forEach(text =>
+                    textStateIds(text ?? '').forEach(id => ids.add(id)),
+                );
+                break;
             case 'bar':
                 if ('state' in element.source) {
                     ids.add(element.source.state);

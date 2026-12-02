@@ -9,7 +9,7 @@ import { checkLayout, isLayoutId } from './layout-api';
 import { findGhosts } from './ghosts';
 import { handleLibraryMessage, LIBRARY_COMMANDS } from './library-api';
 import { filterContentCards, rotationsFor, tagCommandsFor } from './tag-helpers';
-import { parseTrigger } from '../trigger/trigger-config';
+import { dailyLimitOf, parseTrigger } from '../trigger/trigger-config';
 import type {
     ApView,
     ContentCardView,
@@ -263,6 +263,8 @@ export class UiApi {
             const contentMode = merged ? merged.settings.contentMode : (num(s('settings.contentMode')) ?? 0);
             const source = text(s('content.source'));
             const contentState = text(s('content.state'));
+            const parsedTrigger = parseTrigger(s('content.trigger')?.val);
+            const trigger = parsedTrigger.ok ? parsedTrigger.trigger : undefined;
             views.push({
                 mac,
                 alias: merged?.alias ?? text(s('settings.alias')),
@@ -285,6 +287,8 @@ export class UiApi {
                     ? contentState
                     : '') as TagView['contentState'],
                 sendsToday: num(s('content.sendsToday')) ?? 0,
+                dailyLimit: dailyLimitOf(this.host.config.maxSendsPerDay, trigger).limit,
+                triggerMode: trigger?.mode ?? 'command',
                 lastSent: num(s('content.lastSent')),
                 lastShown: num(s('content.lastShown')),
                 expectedAt: num(s('content.expectedAt')),

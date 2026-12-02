@@ -5,6 +5,8 @@ import { AP_FORM_MESSAGES } from './ap-form';
 import { AP_FIELD_LABELS, AP_VALUE_LABELS, TIMEZONES, isTranslatableLabel } from './ap-labels';
 import { CONTENT_FORM_MESSAGES, LUT_OPTIONS, TAG_COMMAND_LABELS } from './content-form';
 import { LIBRARY_LABELS, LIBRARY_MESSAGES } from '../editor/logic/library';
+import { MESSAGE_KEYS } from '../editor/logic/messages';
+import { LAST_ERROR_TEXTS } from './drawing-ap';
 import { SORT_LABELS, STATE_FILTER_LABELS, STATUS_LABELS } from './filter';
 import { PARAM_FORM_MESSAGES } from './param-form';
 import { CRON_FIELD_LABELS, TRIGGER_FORM_MESSAGES } from './trigger-form';
@@ -59,6 +61,8 @@ function dynamicKeys(): string[] {
         ...PARAM_FORM_MESSAGES,
         ...Object.values(LIBRARY_LABELS),
         ...LIBRARY_MESSAGES,
+        ...MESSAGE_KEYS,
+        ...Object.values(LAST_ERROR_TEXTS),
     ];
     return labels.filter(isTranslatableLabel);
 }

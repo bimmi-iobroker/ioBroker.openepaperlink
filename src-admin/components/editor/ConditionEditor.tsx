@@ -180,7 +180,7 @@ function ComparisonFields(props: {
                 label={ctx.t('Compare')}
                 value={sourceKind}
                 options={[
-                    { value: 'state', label: ctx.t('State') },
+                    { value: 'state', label: ctx.t('Data point') },
                     { value: 'param', label: ctx.t('Parameter') },
                     { value: 'value', label: ctx.t('Fixed value') },
                 ]}

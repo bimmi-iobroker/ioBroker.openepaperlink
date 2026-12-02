@@ -11,12 +11,14 @@ import LayersIcon from '@mui/icons-material/Layers';
 import LayersClearIcon from '@mui/icons-material/LayersClear';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
+import AlignHorizontalCenterIcon from '@mui/icons-material/AlignHorizontalCenter';
 import VerticalAlignBottomIcon from '@mui/icons-material/VerticalAlignBottom';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
 import type { ElementReport } from '../../../packages/render/src/index';
 import type { LayoutElement } from '../../../packages/render/src/model';
 import type { UiContext } from '../types';
 import type { EditorAction, EditorState } from './logic/editor-state';
+import { reasonText } from './logic/messages';
 import { isDisabledTile } from './logic/tiles';
 import { findElement, isLocked } from './logic/tree';
 import { tileLabel, typeLabel } from './TilePalette';
@@ -54,7 +56,9 @@ export function TrafficLight(props: TrafficLightProps): React.JSX.Element {
               : props.level === 'red'
                 ? theme.palette.error.main
                 : theme.palette.action.disabled;
-    const title = props.reasons.length ? props.reasons.join('; ') : props.ctx.t('No remarks');
+    const title = props.reasons.length
+        ? props.reasons.map(reason => reasonText(props.ctx.t, reason)).join('; ')
+        : props.ctx.t('No remarks');
     return (
         <Tooltip title={title}>
             <Box
@@ -203,12 +207,20 @@ export default function LayersPanel(props: LayersPanelProps): React.JSX.Element 
             return isGroup && expanded ? [row, ...renderRows(element.elements, depth + 1)] : [row];
         });
 
-    const action = (title: string, icon: React.ReactNode, disabled: boolean, run: () => void): React.JSX.Element => (
+    const action = (
+        title: string,
+        icon: React.ReactNode,
+        disabled: boolean,
+        run: () => void,
+        testId?: string,
+    ): React.JSX.Element => (
         <Tooltip title={title}>
             <span>
                 <IconButton
                     size="small"
                     disabled={disabled}
+                    aria-label={title}
+                    data-testid={testId}
                     onClick={run}
                 >
                     {icon}
@@ -232,6 +244,13 @@ export default function LayersPanel(props: LayersPanelProps): React.JSX.Element 
                 )}
                 {action(ctx.t('To the bottom'), <VerticalAlignBottomIcon fontSize="small" />, !hasSelection, () =>
                     dispatch({ type: 'order', to: 'bottom' }),
+                )}
+                {action(
+                    ctx.t('Centre horizontally on the label'),
+                    <AlignHorizontalCenterIcon fontSize="small" />,
+                    !hasSelection || allLocked,
+                    () => dispatch({ type: 'centerHorizontally' }),
+                    'editor-center-horizontal',
                 )}
                 {action(ctx.t('Duplicate'), <ContentCopyIcon fontSize="small" />, !hasSelection, () =>
                     dispatch({ type: 'duplicate' }),

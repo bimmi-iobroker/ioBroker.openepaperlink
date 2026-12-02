@@ -1,0 +1,70 @@
+import { expect } from 'chai';
+import { CENTER_CROSS_KEY, hiddenNotesKey, readPref, writePref, type PrefStorage } from './device-prefs';
+import { importNoteText, MESSAGE_KEYS, reasonText, visibleNotes } from './messages';
+
+const t = (key: string, ...args: (string | number)[]): string => {
+    let index = 0;
+    return `[${key.replace(/%s/g, () => String(args[index++]))}]`;
+};
+
+describe('editor messages', () => {
+    it('translates renderer reasons, also with the id of a group member', () => {
+        expect(reasonText(t, 'layout size 296x128 differs from tag 384x168')).to.equal(
+            '[Layout size 296x128 differs from the tag 384x168]',
+        );
+        expect(reasonText(t, 'title: text shortened to fit')).to.equal('title: [Text shortened to fit]');
+        expect(reasonText(t, 'symbol font missing: a.ttf is not on all APs and sun has no shape replacement')).to.equal(
+            '[Symbol font a.ttf is not on all APs and sun has no shape replacement]',
+        );
+        expect(reasonText(t, 'something new')).to.equal('something new');
+    });
+
+    it('translates import notes and keeps the widget label', () => {
+        expect(importNoteText(t, 'w00046 (tplHtml): outside the view, not imported')).to.equal(
+            'w00046 (tplHtml): [Outside the view, not imported]',
+        );
+        expect(importNoteText(t, 'view without size, size of the tag used')).to.equal(
+            '[View without size, size of the tag used]',
+        );
+        expect(importNoteText(t, 'Barlow is not on all APs, Signika-SB.ttf used')).to.equal(
+            '[Barlow is not on all APs, Signika-SB.ttf used]',
+        );
+        expect(importNoteText(t, 'image vis.0/a/b.png not copied: no meta object')).to.equal(
+            '[Image vis.0/a/b.png not copied: no meta object]',
+        );
+    });
+
+    it('has one key per pattern without duplicates', () => {
+        expect(new Set(MESSAGE_KEYS).size).to.equal(MESSAGE_KEYS.length);
+    });
+
+    it('hides the notes the user dismissed for a layout and keeps new ones', () => {
+        expect(visibleNotes(['a', 'b', 'c'], ['b'])).to.deep.equal(['a', 'c']);
+        expect(visibleNotes(undefined, ['b'])).to.deep.equal([]);
+    });
+
+    it('stores device settings as JSON and survives broken storage', () => {
+        const data = new Map<string, string>();
+        const store: PrefStorage = {
+            getItem: key => data.get(key) ?? null,
+            setItem: (key, value) => void data.set(key, value),
+        };
+        expect(readPref(CENTER_CROSS_KEY, true, store)).to.equal(true);
+        writePref(CENTER_CROSS_KEY, false, store);
+        expect(readPref(CENTER_CROSS_KEY, true, store)).to.equal(false);
+        writePref(hiddenNotesKey('openepaperlink.0', 'demo'), ['x'], store);
+        expect(readPref<string[]>(hiddenNotesKey('openepaperlink.0', 'demo'), [], store)).to.deep.equal(['x']);
+        data.set('openepaperlink.editor.broken', '{');
+        expect(readPref('broken', 7, store)).to.equal(7);
+        const failing: PrefStorage = {
+            getItem: () => {
+                throw new Error('denied');
+            },
+            setItem: () => {
+                throw new Error('denied');
+            },
+        };
+        expect(readPref('x', 1, failing)).to.equal(1);
+        writePref('x', 2, failing);
+    });
+});

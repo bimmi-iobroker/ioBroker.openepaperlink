@@ -1,9 +1,24 @@
 import type React from 'react';
-import { Alert, Checkbox, FormControlLabel, Grid, MenuItem, TextField } from '@mui/material';
+import { useState } from 'react';
+import {
+    Alert,
+    Box,
+    Checkbox,
+    FormControlLabel,
+    Grid,
+    IconButton,
+    MenuItem,
+    TextField,
+    Tooltip,
+    useTheme,
+} from '@mui/material';
+import ListIcon from '@mui/icons-material/List';
+import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
 import {
     AP_MAXSLEEP_MIN,
     DEFAULT_DEBOUNCE_SEC,
     DEFAULT_MAX_SENDS_PER_DAY,
+    dailyLimitOfTrigger,
     estimateSendsPerDay,
     exceedsDailyLimit,
     formToTrigger,
@@ -24,6 +39,45 @@ function errorText(ctx: UiContext, error: TriggerError | undefined): string | un
     return ctx.t(error.key, ...args);
 }
 
+function WatchSelect(props: { ctx: UiContext; onPick: (id: string) => void }): React.JSX.Element {
+    const { ctx } = props;
+    const theme = useTheme();
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <Tooltip title={ctx.t('Add data point')}>
+                <IconButton
+                    data-testid="tag-trigger-watch-select"
+                    aria-label={ctx.t('Add data point')}
+                    onClick={() => setOpen(true)}
+                    sx={{ width: 44, height: 44, flexShrink: 0 }}
+                >
+                    <ListIcon />
+                </IconButton>
+            </Tooltip>
+            {open ? (
+                <DialogSelectID
+                    dialogName="openepaperlink.watch"
+                    imagePrefix="../.."
+                    socket={ctx.socket as unknown as Connection}
+                    theme={theme as unknown as IobTheme}
+                    themeType={ctx.themeType}
+                    lang={ctx.lang}
+                    selected=""
+                    onClose={() => setOpen(false)}
+                    onOk={selected => {
+                        const id = Array.isArray(selected) ? selected[0] : selected;
+                        if (id) {
+                            props.onPick(id);
+                        }
+                        setOpen(false);
+                    }}
+                />
+            ) : null}
+        </>
+    );
+}
+
 /**
  * Trigger section of the tag dialog (3.9): mode, debounce, minimum interval (empty = instance value), interval or
  * cron, quiet time and "time alone triggers"; the daily limit of the instance as hint.
@@ -32,6 +86,7 @@ function errorText(ctx: UiContext, error: TriggerError | undefined): string | un
  * @param props.ctx UI context
  * @param props.form form fields
  * @param props.limits instance limits
+ * @param props.sendsToday sends of the tag today (`content.sendsToday`), shown next to the daily limit
  * @param props.onChange called with the changed form
  * @returns the fields
  */
@@ -39,6 +94,7 @@ export default function TriggerFields(props: {
     ctx: UiContext;
     form: TriggerForm;
     limits: TriggerLimits;
+    sendsToday?: number;
     onChange: (form: TriggerForm) => void;
 }): React.JSX.Element {
     const { ctx, form, limits } = props;
@@ -98,21 +154,33 @@ export default function TriggerFields(props: {
                         )}
                     </Grid>
                     <Grid size={12}>
-                        <TextField
-                            fullWidth
-                            multiline
-                            minRows={1}
-                            sx={FIELD_SX}
-                            label={ctx.t('Triggering states')}
-                            value={form.watch}
-                            error={!!errors.watch}
-                            helperText={
-                                errorText(ctx, errors.watch) ??
-                                ctx.t('One state id per line; empty = every state of the layout triggers')
-                            }
-                            slotProps={{ htmlInput: { 'data-testid': 'tag-trigger-watch', spellCheck: false } }}
-                            onChange={event => set({ watch: event.target.value })}
-                        />
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+                            <TextField
+                                fullWidth
+                                multiline
+                                minRows={1}
+                                sx={FIELD_SX}
+                                label={ctx.t('Triggering states')}
+                                value={form.watch}
+                                error={!!errors.watch}
+                                helperText={
+                                    errorText(ctx, errors.watch) ??
+                                    ctx.t('One state id per line; empty = every state of the layout triggers')
+                                }
+                                slotProps={{ htmlInput: { 'data-testid': 'tag-trigger-watch', spellCheck: false } }}
+                                onChange={event => set({ watch: event.target.value })}
+                            />
+                            <WatchSelect
+                                ctx={ctx}
+                                onPick={id => {
+                                    const current = form.watch.trim();
+                                    const ids = current.split(/[\n,]/).map(entry => entry.trim());
+                                    if (!ids.includes(id)) {
+                                        set({ watch: current ? `${current}\n${id}` : id });
+                                    }
+                                }}
+                            />
+                        </Box>
                     </Grid>
                 </>
             ) : null}
@@ -156,6 +224,17 @@ export default function TriggerFields(props: {
                             instanceMin > 0
                                 ? ctx.t('Empty = instance value (%s min); only longer values take effect', instanceMin)
                                 : ctx.t('Empty = maxsleep of the AP (usually %s min)', AP_MAXSLEEP_MIN),
+                        )}
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                        {text(
+                            'maxPerDay',
+                            ctx.t('At most per day'),
+                            ctx.t(
+                                'Empty = instance value (%s). Sent today: %s. At the limit only commands send until midnight.',
+                                maxPerDay,
+                                props.sendsToday ?? 0,
+                            ),
                         )}
                     </Grid>
                     <Grid size={12}>
@@ -206,7 +285,7 @@ export default function TriggerFields(props: {
                         {ctx.t(
                             'Up to about %s sends per day, more than the daily limit of %s: later changes of the day are only sent by command.',
                             estimateSendsPerDay(result.trigger, limits) ?? 0,
-                            maxPerDay,
+                            dailyLimitOfTrigger(result.trigger, limits),
                         )}
                     </Alert>
                 ) : (
@@ -214,10 +293,15 @@ export default function TriggerFields(props: {
                         severity="info"
                         data-testid="tag-trigger-limit"
                     >
-                        {ctx.t(
-                            'Daily limit: at most %s automatic sends per tag (instance setting), after that only by command.',
-                            maxPerDay,
-                        )}
+                        {result.ok && result.trigger.maxPerDay !== undefined
+                            ? ctx.t(
+                                  'Daily limit of this tag: at most %s automatic sends, after that only by command until midnight.',
+                                  result.trigger.maxPerDay,
+                              )
+                            : ctx.t(
+                                  'Daily limit: at most %s automatic sends per tag (instance setting), after that only by command.',
+                                  maxPerDay,
+                              )}
                     </Alert>
                 )}
             </Grid>

@@ -26,7 +26,7 @@ function parse(json: string): FirmwareElement[] {
 }
 
 const PROBE_JSON =
-    '[{"box":[0,0,384,34,1]},{"text":[192,2,"GRUNDWASSER","Signika-SB.ttf",0,1,28]},' +
+    '[{"box":[0,0,384,34,1]},{"text":[192,2,"LEVEL","Signika-SB.ttf",0,1,28]},' +
     '{"triangle":[12,84,46,50,80,84,1]},{"triangle":[12,84,80,84,46,118,1]},' +
     '{"triangle":[15,84,46,53,77,84,0]},{"triangle":[15,84,77,84,46,115,0]},' +
     '{"triangle":[46,62,31,80,61,80,1]},{"box":[41,80,10,24,1]},' +
@@ -461,7 +461,7 @@ describe('Trend', () => {
         expect(run(null).trendValues).to.deep.equal({});
     });
 
-    it('compiles the probe-like layout to the probe of stage 0 (11 elements, 430 bytes)', () => {
+    it('compiles the probe-like layout to the structure of the probe of stage 0 (11 elements, 424 bytes)', () => {
         const layout = JSON.parse(
             fs.readFileSync(path.join(RENDER_FIXTURES, 'probe-like-384x168.json'), 'utf8'),
         ) as Layout;
@@ -473,7 +473,7 @@ describe('Trend', () => {
         expect(result.path).to.equal('json');
         expect(result.json).to.equal(PROBE_JSON);
         expect(result.elements).to.equal(11);
-        expect(result.bytes).to.equal(430);
+        expect(result.bytes).to.equal(424);
     });
 });
 

@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Box,
     Checkbox,
@@ -13,6 +13,7 @@ import {
     Tooltip,
     useTheme,
 } from '@mui/material';
+import DataObjectIcon from '@mui/icons-material/DataObject';
 import ListIcon from '@mui/icons-material/List';
 import LinkIcon from '@mui/icons-material/Link';
 import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
@@ -20,6 +21,7 @@ import type { ParamDef } from '../../../packages/render/src/model';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
 import { boundParamKey, paramForField, placeholder, type ParamType } from './logic/params';
+import { insertAtCaret, statePlaceholder } from './logic/text-insert';
 
 const DENSE = { size: 'small' as const, fullWidth: true };
 
@@ -86,6 +88,85 @@ export interface TextPropProps {
     /** Offers binding the field to a layout parameter. */
     binding?: ParamBinding;
     ctx?: UiContext;
+    /** Offers the button "Insert data point" (object browser, `{{state:<id>}}` at the caret); needs `ctx`. */
+    stateInsert?: boolean;
+    testId?: string;
+}
+
+/** Properties of the object browser dialog. */
+interface StateDialogProps {
+    ctx: UiContext;
+    selected: string;
+    dialogName: string;
+    onClose: () => void;
+    onPick: (id: string) => void;
+}
+
+function StateDialog(props: StateDialogProps): React.JSX.Element {
+    const theme = useTheme();
+    return (
+        <DialogSelectID
+            dialogName={props.dialogName}
+            imagePrefix="../.."
+            socket={props.ctx.socket as unknown as Connection}
+            theme={theme as unknown as IobTheme}
+            themeType={props.ctx.themeType}
+            lang={props.ctx.lang}
+            selected={props.selected}
+            onClose={props.onClose}
+            onOk={selected => {
+                const id = Array.isArray(selected) ? selected[0] : selected;
+                if (id) {
+                    props.onPick(id);
+                }
+                props.onClose();
+            }}
+        />
+    );
+}
+
+/** Properties of the button "Insert data point". */
+export interface StateInsertButtonProps {
+    ctx: UiContext;
+    onPick: (id: string) => void;
+    testId?: string;
+    /** Size of the icon button (default small). */
+    size?: 'small' | 'medium';
+}
+
+/**
+ * Button "Insert data point": opens the object browser of ioBroker and reports the chosen id.
+ *
+ * @param props context, handler, test id
+ * @returns the button and, when open, the object browser
+ */
+export function StateInsertButton(props: StateInsertButtonProps): React.JSX.Element {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <Tooltip title={props.ctx.t('Insert data point')}>
+                <IconButton
+                    size={props.size ?? 'small'}
+                    data-testid={props.testId}
+                    aria-label={props.ctx.t('Insert data point')}
+                    onMouseDown={event => event.preventDefault()}
+                    onClick={() => setOpen(true)}
+                    sx={{ mt: 0.5 }}
+                >
+                    <DataObjectIcon fontSize="small" />
+                </IconButton>
+            </Tooltip>
+            {open ? (
+                <StateDialog
+                    ctx={props.ctx}
+                    selected=""
+                    dialogName="openepaperlink.insert"
+                    onClose={() => setOpen(false)}
+                    onPick={props.onPick}
+                />
+            ) : null}
+        </>
+    );
 }
 
 /**
@@ -96,6 +177,26 @@ export interface TextPropProps {
  */
 export function TextProp(props: TextPropProps): React.JSX.Element {
     const bound = boundParamKey(props.value);
+    const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+    const caret = useRef<{ start: number | null; end: number | null }>({ start: null, end: null });
+    const remember = (): void => {
+        const input = inputRef.current;
+        if (input) {
+            caret.current = { start: input.selectionStart, end: input.selectionEnd };
+        }
+    };
+    const insertState = (id: string): void => {
+        const result = insertAtCaret(props.value ?? '', statePlaceholder(id), caret.current.start, caret.current.end);
+        props.onChange(result.text);
+        caret.current = { start: result.caret, end: result.caret };
+        requestAnimationFrame(() => {
+            const input = inputRef.current;
+            if (input) {
+                input.focus();
+                input.setSelectionRange(result.caret, result.caret);
+            }
+        });
+    };
     const field = (
         <TextField
             {...DENSE}
@@ -105,21 +206,37 @@ export function TextProp(props: TextPropProps): React.JSX.Element {
             minRows={props.multiline ? 2 : undefined}
             helperText={bound && props.ctx ? props.ctx.t('Bound to parameter %s', bound) : props.helperText}
             disabled={props.disabled}
-            onChange={event => props.onChange(event.target.value)}
+            inputRef={inputRef}
+            slotProps={{ htmlInput: { 'data-testid': props.testId, onSelect: remember, onKeyUp: remember } }}
+            onBlur={remember}
+            onChange={event => {
+                caret.current = { start: event.target.selectionStart, end: event.target.selectionEnd };
+                props.onChange(event.target.value);
+            }}
         />
     );
-    if (!props.binding || !props.ctx) {
+    const withInsert = props.stateInsert && props.ctx && !props.disabled;
+    if ((!props.binding || !props.ctx) && !withInsert) {
         return field;
     }
     return (
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
             {field}
-            <ParamBindButton
-                ctx={props.ctx}
-                value={props.value ?? ''}
-                binding={props.binding}
-                onChange={props.onChange}
-            />
+            {withInsert && props.ctx ? (
+                <StateInsertButton
+                    ctx={props.ctx}
+                    testId={props.testId ? `${props.testId}-insert` : undefined}
+                    onPick={insertState}
+                />
+            ) : null}
+            {props.binding && props.ctx ? (
+                <ParamBindButton
+                    ctx={props.ctx}
+                    value={props.value ?? ''}
+                    binding={props.binding}
+                    onChange={props.onChange}
+                />
+            ) : null}
         </Box>
     );
 }
@@ -496,7 +613,6 @@ export interface StateFieldProps {
  */
 export function StateField(props: StateFieldProps): React.JSX.Element {
     const { ctx } = props;
-    const theme = useTheme();
     const [open, setOpen] = useState(false);
     const bound = boundParamKey(props.value);
     return (
@@ -506,7 +622,7 @@ export function StateField(props: StateFieldProps): React.JSX.Element {
         >
             <TextField
                 {...DENSE}
-                label={props.label ?? ctx.t('State')}
+                label={props.label ?? ctx.t('Data point')}
                 value={props.value}
                 error={props.value === ''}
                 helperText={bound ? ctx.t('Bound to parameter %s', bound) : undefined}
@@ -520,9 +636,10 @@ export function StateField(props: StateFieldProps): React.JSX.Element {
                     onChange={props.onChange}
                 />
             ) : null}
-            <Tooltip title={ctx.t('Select state')}>
+            <Tooltip title={ctx.t('Select data point')}>
                 <IconButton
                     size="small"
+                    data-testid="editor-state-field-select"
                     onClick={() => setOpen(true)}
                     sx={{ mt: 0.5 }}
                 >
@@ -530,22 +647,12 @@ export function StateField(props: StateFieldProps): React.JSX.Element {
                 </IconButton>
             </Tooltip>
             {open ? (
-                <DialogSelectID
+                <StateDialog
+                    ctx={ctx}
                     dialogName="openepaperlink.editor"
-                    imagePrefix="../.."
-                    socket={ctx.socket as unknown as Connection}
-                    theme={theme as unknown as IobTheme}
-                    themeType={ctx.themeType}
-                    lang={ctx.lang}
                     selected={bound ? '' : props.value}
                     onClose={() => setOpen(false)}
-                    onOk={selected => {
-                        const id = Array.isArray(selected) ? selected[0] : selected;
-                        if (id) {
-                            props.onChange(id);
-                        }
-                        setOpen(false);
-                    }}
+                    onPick={props.onChange}
                 />
             ) : null}
         </Box>
