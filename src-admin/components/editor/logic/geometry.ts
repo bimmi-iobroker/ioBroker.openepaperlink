@@ -1,4 +1,5 @@
-import { applyParams, formatValue } from '../../../../packages/render/src/format';
+import { wrapWords } from '../../../../packages/render/src/compiler';
+import { applyParams, applyStates, formatValue } from '../../../../packages/render/src/format';
 import type {
     Align,
     CircleElement,
@@ -37,6 +38,8 @@ export interface MeasureOptions {
     params?: Readonly<Record<string, unknown>>;
     /** Text shown for a text or value element (e.g. the preview value); overrides the default. */
     textOf?: (element: TextElement | ValueElement) => string;
+    /** State values for `{{state:id}}` in texts; without them each placeholder is measured as `--`. */
+    states?: Readonly<Record<string, { val: string | number | boolean | null } | undefined>>;
 }
 
 type TextLike = TextElement | ValueElement | SymbolElement;
@@ -65,7 +68,11 @@ function displayText(element: TextLike, options: MeasureOptions): string {
     if (element.type === 'value') {
         return sampleValueText(element);
     }
-    return options.params ? applyParams(element.text, options.params) : element.text;
+    const text = options.params ? applyParams(element.text, options.params) : element.text;
+    return applyStates(
+        text.replace(/\{\{\s*state:[^{}\s]+\s*\}\}/g, match => (options.states ? match : '--')),
+        options.states,
+    );
 }
 
 function lineWidth(element: TextLike, line: string, options: MeasureOptions): number {
@@ -87,7 +94,12 @@ function alignStart(x: number, width: number, align: Align | undefined): number 
 }
 
 function textBounds(element: TextLike, options: MeasureOptions): Rect {
-    const lines = displayText(element, options).split('\n');
+    const text = displayText(element, options);
+    const metrics = element.type !== 'symbol' ? options.fonts?.[element.font] : undefined;
+    const lines =
+        element.type !== 'symbol' && element.wrap && metrics && element.maxWidth !== undefined
+            ? wrapWords(metrics, text.replace(/\s+/g, ' ').trim(), element.size, element.maxWidth)
+            : text.split('\n');
     let width = Math.max(0, ...lines.map(line => lineWidth(element, line, options)));
     if (element.type !== 'symbol' && element.maxWidth !== undefined) {
         width = Math.min(width, element.maxWidth);

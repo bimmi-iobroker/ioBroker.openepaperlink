@@ -337,4 +337,23 @@ describe('editor geometry: resize', () => {
             h: 4,
         });
     });
+
+    it('measures wrapped text in lines and state placeholders as short values', () => {
+        const wrapped = elementBounds(text({ text: 'aaaa bbbb cccc', maxWidth: 25, wrap: true, lineHeight: 12 }), {
+            fonts,
+        });
+        const single = elementBounds(text({ text: 'aaaa bbbb cccc', maxWidth: 25 }), { fonts });
+        expect(wrapped.h).to.be.greaterThan(single.h);
+        expect(wrapped.w).to.be.at.most(25);
+        const placeholder = elementBounds(
+            { type: 'text', x: 0, y: 0, text: 'pH {{state:a.0.very.long.state.id}}', font: 'F', size: 10 },
+            {},
+        );
+        expect(placeholder.w).to.equal(Math.ceil(0.55 * 10 * 'pH --'.length));
+        const valued = elementBounds(
+            { type: 'text', x: 0, y: 0, text: 'pH {{state:a.0.x}}', font: 'F', size: 10 },
+            { states: { 'a.0.x': { val: 12.5 } } },
+        );
+        expect(valued.w).to.equal(Math.ceil(0.55 * 10 * 'pH 12.5'.length));
+    });
 });

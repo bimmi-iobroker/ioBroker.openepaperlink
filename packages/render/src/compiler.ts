@@ -713,7 +713,16 @@ function compileText(
     return result;
 }
 
-function wrapWords(font: FontMetrics, text: string, size: number, available: number): string[] {
+/**
+ * Splits a text into lines at word boundaries so that each line fits `available` pixels (a single longer word keeps its
+ * own line); used for `wrap`.
+ *
+ * @param font - font metrics
+ * @param text - text without line breaks
+ * @param size - font size in pixels
+ * @param available - width in pixels
+ */
+export function wrapWords(font: FontMetrics, text: string, size: number, available: number): string[] {
     const lines: string[] = [];
     let line = '';
     for (const word of text.split(' ').filter(Boolean)) {

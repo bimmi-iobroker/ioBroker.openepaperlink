@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "news": {
+            "0.1.1": {
+                "en": "Editor measures wrapped text and states inside texts correctly",
+                "de": "Editor misst umbrochenen Text und eingesetzte Datenpunkte richtig",
+                "ru": "Editor measures wrapped text and states inside texts correctly",
+                "pt": "Editor measures wrapped text and states inside texts correctly",
+                "nl": "Editor measures wrapped text and states inside texts correctly",
+                "fr": "Editor measures wrapped text and states inside texts correctly",
+                "it": "Editor measures wrapped text and states inside texts correctly",
+                "es": "Editor measures wrapped text and states inside texts correctly",
+                "pl": "Editor measures wrapped text and states inside texts correctly",
+                "uk": "Editor measures wrapped text and states inside texts correctly",
+                "zh-cn": "Editor measures wrapped text and states inside texts correctly"
+            },
             "0.1.0": {
                 "en": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
                 "de": "Import von VIS-Ansichten mit Vorlagen, Vorschlag des zeichnenden AP, Sendesperre, auslösende Datenpunkte, Zeilenumbruch",

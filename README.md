@@ -70,6 +70,9 @@ Not related to the archived package `iobroker.open-epaper-link`.
     ### **WORK IN PROGRESS**
 -->
 
+### 0.1.1 (2026-12-02)
+* (bimmi) editor measures wrapped text and states inside texts correctly
+
 ### 0.1.0 (2026-12-02)
 * (bimmi) import of VIS 1 views with templates, suggestion of the drawing access point, send guard, trigger states,
   text wrap, states inside texts, transparent PNG images
