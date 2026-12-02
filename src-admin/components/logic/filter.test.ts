@@ -27,7 +27,10 @@ function makeTag(overrides: Partial<TagView>): TagView {
         expectedAt: null,
         lastError: '',
         pending: 0,
+        adapterContent: true,
         previewUrl: null,
+        previewKind: null,
+        previewError: '',
         hwType: 0,
         model: '',
         width: 296,
@@ -92,6 +95,24 @@ describe('filter', () => {
 
         it('returns nothing for an idle tag without content state', () => {
             expect(tagStatus(makeTag({ contentState: '' }))).to.deep.equal([]);
+        });
+
+        it('marks content the AP draws by itself instead of shown', () => {
+            expect(tagStatus(makeTag({ adapterContent: false, contentState: '' }))).to.deep.equal(['apContent']);
+        });
+
+        it('keeps a waiting send next to the AP content', () => {
+            expect(tagStatus(makeTag({ adapterContent: false, contentState: 'waiting' }))).to.deep.equal([
+                'waiting',
+                'apContent',
+            ]);
+        });
+
+        it('shows no AP content for ghosts and tags no AP knows', () => {
+            expect(tagStatus(makeTag({ adapterContent: false, contentState: '', ghost: true }))).to.deep.equal([
+                'ghost',
+            ]);
+            expect(tagStatus(makeTag({ adapterContent: false, contentState: '', knownAt: [] }))).to.deep.equal([]);
         });
     });
 

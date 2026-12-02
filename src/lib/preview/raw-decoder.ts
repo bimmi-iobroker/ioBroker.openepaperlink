@@ -1,5 +1,6 @@
 import { inflateSync } from 'node:zlib';
 import type { TagType } from '../ap/types';
+import { decodeG5 } from './g5-decoder';
 
 const MAX_SIDE = 4096;
 
@@ -29,19 +30,53 @@ export function compressionThreshold(value: string | number | undefined): number
 }
 
 /**
+ * Unpacks a G5 preview (6 byte header: header size, row width and rows per plane as uint16 LE, plane count) into black
+ * and red plane like an uncompressed preview. The AP stores the plain planes without header when G5 would not be
+ * smaller; such a file has exactly the size of one or two planes.
+ *
+ * @param raw - file content
+ * @param rasterW - row width of the buffer
+ * @param rasterH - rows of the buffer
+ */
+export function unpackG5(raw: Buffer, rasterW: number, rasterH: number): { data: Buffer; planes: number } {
+    const planeBytes = Math.ceil((rasterW * rasterH) / 8);
+    if (raw.length === planeBytes || raw.length === planeBytes * 2) {
+        return { data: raw, planes: raw.length / planeBytes };
+    }
+    if (raw.length < 7 || raw[0] !== 6) {
+        throw new Error(`G5 preview without valid header (${raw.length} bytes)`);
+    }
+    const width = raw.readUInt16LE(1);
+    const height = raw.readUInt16LE(3);
+    const planes = raw[5];
+    if (width !== rasterW || height !== rasterH || (planes !== 1 && planes !== 2)) {
+        throw new Error(
+            `G5 header ${width}x${height} with ${planes} planes does not fit the raster ${rasterW}x${rasterH}`,
+        );
+    }
+    const bits = decodeG5(raw.subarray(6), width, height * planes);
+    const pixels = width * height;
+    const data = Buffer.alloc(planeBytes * planes);
+    for (let plane = 0; plane < planes; plane++) {
+        for (let i = 0; i < pixels; i++) {
+            if (bits[plane * pixels + i]) {
+                data[plane * planeBytes + (i >> 3)] |= 0x80 >> (i & 7);
+            }
+        }
+    }
+    return { data, planes };
+}
+
+/**
  * Decodes an AP preview (`/current/<MAC>.raw`) into an upright RGB image: optional zlib with 4 byte length and
- * header, black and red plane (MSB first) or a packed bit stream for 3 or 4 bpp. G5 compressed previews are not
- * supported.
+ * header or G5 with header, black and red plane (MSB first) or a packed bit stream for 3 or 4 bpp. zlib takes
+ * precedence over G5 like on the AP.
  *
  * @param raw - file content
  * @param options - tag type, tag firmware, rotation and inversion as set on the drawing AP
  */
 export function decodePreview(raw: Buffer, options: DecodeOptions): DecodedImage {
     const type = options.tagType;
-    const g5 = compressionThreshold(type.g5_compression);
-    if (g5 !== undefined && options.tagFirmware >= g5) {
-        throw new Error('G5 compressed previews are not supported');
-    }
     if (!(type.width > 0 && type.height > 0 && type.width <= MAX_SIDE && type.height <= MAX_SIDE)) {
         throw new Error(`implausible tag size ${type.width}x${type.height}`);
     }
@@ -58,6 +93,11 @@ export function decodePreview(raw: Buffer, options: DecodeOptions): DecodedImage
         const headerSize = inflated[0];
         planes = headerSize >= 6 ? inflated[5] : undefined;
         data = inflated.subarray(headerSize);
+    } else {
+        const g5 = compressionThreshold(type.g5_compression);
+        if (g5 !== undefined && options.tagFirmware >= g5) {
+            ({ data, planes } = unpackG5(raw, rasterW, rasterH));
+        }
     }
     const bpp = Number(type.bpp ?? 1);
     const palette = Object.values(type.colortable ?? { white: [255, 255, 255], black: [0, 0, 0] });

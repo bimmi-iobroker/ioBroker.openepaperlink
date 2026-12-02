@@ -77,7 +77,7 @@ Editor); ohne sie gehen sie als Bild.
 | `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, LUT, Invertierung, zeichnender AP (wird an den AP geschrieben) |
 | `tags.<MAC>.content.*` | Quelle, Layout, Parameter, Auslöser, Zustand der letzten Sendung, Weg, Größe, Sendungen heute, letzter Fehler |
 | `tags.<MAC>.cmd.*` | senden, aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
-| `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Pixelvergleich |
+| `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Grund für eine fehlende AP-Vorschau, Pixelvergleich |
 | `settings.sendAllowlist` | Etiketten, die bei eingeschalteter Sendesperre beschrieben werden dürfen (JSON-Liste der MACs) |
 
 ## Skript-Schnittstelle
@@ -105,6 +105,11 @@ sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)))
   einmal je Meldung und dreimal je Etikett und Tag (abschaltbar).
 - **Zeichnender Access Point:** Beim Zuweisen eines Layouts wird der Access Point vorgeschlagen, mit dem das Etikett
   verbunden ist; dann ist keine Benachrichtigung zwischen den Access Points nötig.
+- **Vorschau auf den Etikett-Kacheln:** Die Kachel zeigt die Vorschau des Access Points (auch G5-komprimiert). Fehlt sie,
+  zeigt sie die Vorschau des Adapters mit der Marke "Vorschau Adapter", aber nur, solange dessen Layout der Inhalt des
+  Etiketts ist. Den Grund für eine fehlende AP-Vorschau nennen die Kachel und `preview.apError`. "Angezeigt" steht nur
+  bei Inhalt, den der Adapter gesendet hat; steht das Etikett am Access Point auf einer anderen Inhaltsart (etwa nach
+  dem Neuanlernen), zeigt die Kachel "Inhalt vom AP".
 - Kein Bezug zum archivierten Paket `iobroker.open-epaper-link`.
 
 ## Schriften und Symbole von Dritten

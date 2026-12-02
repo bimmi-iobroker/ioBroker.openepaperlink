@@ -447,6 +447,7 @@ class Openepaperlink extends utils.Adapter {
             this.initialSyncs.add(apKey);
             if (this.initialSyncs.size === this.clients.size) {
                 await this.markUnknownTags();
+                void this.previews.updateAll(this.registry.tags().map(tag => tag.mac));
             }
         }
     }

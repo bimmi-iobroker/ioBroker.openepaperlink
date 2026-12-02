@@ -204,8 +204,11 @@ nicht ("Not found: ...") und zeichnet nicht mehr. Ein JSON-Template (`/current/<
 **Vorschau:** `GET /current/<MAC>.raw` nach der Übertragung (nur bei `preview` 1, `AP/src/newproto.cpp:441-456`), vorher
 `GET /getdata?mac=<MAC>&md5=0000000000000000` (`AP/src/web.cpp:299-347`, `AP/src/newproto.cpp:942-954`). Aufbau bei
 zlib-Etiketten (`AP/src/makeimage.cpp:294-339`, `:478-511`): 4 Byte Länge (LE), zlib-Strom; entpackt 1 Byte Kopflänge (6),
-2 x uint16 Rasterbreite/-höhe, 1 Byte Ebenenzahl, dann Schwarz- und ggf. Rotebene, MSB zuerst. Ohne zlib: nur Ebenen; G5
-(`g5_compression`) nicht nachbauen, Code unter Business Source License (`AP/src/g5/g5dec.inl:1-14`). Weitere Fälle
+2 x uint16 Rasterbreite/-höhe, 1 Byte Ebenenzahl, dann Schwarz- und ggf. Rotebene, MSB zuerst. Ohne zlib: nur Ebenen. G5
+(`g5_compression`, Etikett-Firmware ab dem Hex-Wert, z. B. M2 mit "29" = 41): 6-Byte-Kopf wie bei zlib, danach ein
+G4-ähnlicher Strom (CCITT T.6 mit geändertem Horizontalmodus), beide Ebenen als ein Bild doppelter Höhe. Der Code des AP
+steht unter Business Source License (`AP/src/g5/g5dec.inl:1-14`) und wird nicht übernommen; der Adapter hat einen eigenen
+Dekoder (Entscheidung Betreiber 02.12.2026, Nachbau nach einer Formatbeschreibung, ohne Code des AP). Weitere Fälle
 (`AP/src/makeimage.cpp:135-137`, `:194-227`, `:294-312`): bei `bpp` 3/4 gepackter Bitstrom statt Ebenen, bei vier Farben mit
 zwei Ebenen setzt Index 3 beide Bits, `invert` tauscht die Indizes 0 und 1. Gemessen: Raster
 168x384 für 384x168 mit `rotatebuffer` 3; bei Etikett-`rotate` 2 ergibt Drehung um 270° das aufrechte Bild.

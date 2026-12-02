@@ -11,6 +11,7 @@ const STATUS_COLORS: Record<TagStatus, 'default' | 'info' | 'success' | 'error' 
     waiting: 'info',
     shown: 'success',
     error: 'error',
+    apContent: 'default',
     offline: 'warning',
     ghost: 'default',
 };
@@ -29,40 +30,62 @@ export function apName(aps: ApView[], key: string | null): string {
     return aps.find(ap => ap.key === key)?.alias || key;
 }
 
-function Preview(props: { tag: TagView }): React.JSX.Element {
-    const { tag } = props;
+function Preview(props: { ctx: UiContext; tag: TagView }): React.JSX.Element {
+    const { ctx, tag } = props;
     const ratio = tag.width > 0 && tag.height > 0 ? `${tag.width} / ${tag.height}` : '2 / 1';
+    const failed = tag.previewError ? ctx.t('AP preview not readable: %s', tag.previewError) : '';
     return (
-        <Box
-            sx={{
-                aspectRatio: ratio,
-                maxHeight: 180,
-                width: '100%',
-                bgcolor: 'action.hover',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                borderRadius: 1,
-            }}
+        <Tooltip
+            title={
+                tag.previewKind === 'adapter'
+                    ? [ctx.t('Preview of the adapter, no AP preview yet'), failed].filter(Boolean).join(' ')
+                    : failed
+            }
         >
-            {tag.previewUrl ? (
-                <Box
-                    component="img"
-                    src={tag.previewUrl}
-                    alt={tag.alias || tag.mac}
-                    loading="lazy"
-                    sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                />
-            ) : (
-                <Typography
-                    variant="body2"
-                    color="text.secondary"
-                >
-                    {tag.width} x {tag.height}
-                </Typography>
-            )}
-        </Box>
+            <Box
+                sx={{
+                    position: 'relative',
+                    aspectRatio: ratio,
+                    maxHeight: 180,
+                    width: '100%',
+                    bgcolor: 'action.hover',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                    borderRadius: 1,
+                }}
+            >
+                {tag.previewUrl ? (
+                    <Box
+                        component="img"
+                        src={tag.previewUrl}
+                        alt={tag.alias || tag.mac}
+                        loading="lazy"
+                        sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                    />
+                ) : (
+                    <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ textAlign: 'center', px: 1 }}
+                    >
+                        {tag.width} x {tag.height}
+                        {failed ? <br /> : null}
+                        {failed ? ctx.t('AP preview not readable') : null}
+                    </Typography>
+                )}
+                {tag.previewKind === 'adapter' ? (
+                    <Chip
+                        size="small"
+                        variant="outlined"
+                        data-testid={`tag-preview-adapter-${tag.mac}`}
+                        label={ctx.t('Adapter preview')}
+                        sx={{ position: 'absolute', left: 4, bottom: 4, bgcolor: 'background.paper' }}
+                    />
+                ) : null}
+            </Box>
+        </Tooltip>
     );
 }
 
@@ -123,7 +146,10 @@ export default function TagCard(props: {
                 sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
             >
                 <Box sx={{ p: 1 }}>
-                    <Preview tag={tag} />
+                    <Preview
+                        ctx={ctx}
+                        tag={tag}
+                    />
                 </Box>
                 <CardContent sx={{ pt: 0, flexGrow: 1 }}>
                     <Typography
@@ -175,7 +201,12 @@ export default function TagCard(props: {
                                                   apName(aps, tag.linkAp),
                                               )
                                             : lastErrorText(ctx.t, tag.lastError)
-                                        : ''
+                                        : status === 'apContent'
+                                          ? ctx.t(
+                                                'The tag shows the content mode "%s" of the AP, not a layout sent by the adapter.',
+                                                tag.contentModeName,
+                                            )
+                                          : ''
                                 }
                             >
                                 <Chip

@@ -195,7 +195,8 @@ openepaperlink.0
     events.buttonCount               value    seit Adapterstart
     preview.url                      text.url  PNG im Datei-Speicher
     preview.png                      text      optional (Vorgabe aus): PNG als data:-URL, siehe E9
-    preview.apUrl                    text.url  dekodierte AP-Vorschau
+    preview.apUrl                    text.url  dekodierte AP-Vorschau (leer, wenn die letzte Vorschau scheiterte)
+    preview.apError                  text      Grund, warum die AP-Vorschau fehlt (leer bei Erfolg)
     preview.pixelMatch               indicator   eigenes Bild = AP-Vorschau (nur Bildweg)
   layouts                            meta.user  Layouts, Vorlagen, Bibliothek (Dateien, gehen ins Backup)
   previews                           meta.folder  PNG-Vorschauen (regenerierbar, nicht ins Backup)
@@ -346,8 +347,8 @@ leer, daher nur mit Absicherung).
 - **Regeln, belegt in der Probe:** native Auflösung laut Tagtype, nicht vorgedreht, nur Palettenfarben, `dither=0`,
   `showtimestamp` 0, `mac` vor der Datei im Formular. Fotos (Element `image`) werden auf die Palette gebracht: Schwellwert
   für Grafik, optional Fehlerverteilung nur innerhalb der Bildfläche; Text und Linien werden nie gerastert.
-- **Selbsttest:** Nach jeder Bildsendung holt der Adapter die AP-Vorschau, dekodiert sie (zlib, Rohformat, 3/4 bpp, `invert`;
-  kein G5, dort `pixelMatch = null` mit Hinweis) und vergleicht pixelweise mit dem eigenen Raster (`preview.pixelMatch`).
+- **Selbsttest:** Nach jeder Bildsendung holt der Adapter die AP-Vorschau, dekodiert sie (zlib, G5, Rohformat, 3/4 bpp,
+  `invert`) und vergleicht pixelweise mit dem eigenen Raster (`preview.pixelMatch`).
   Stand vor der Sendung am zeichnenden AP schon ein Eintrag an, wird nicht gewertet (`null`): Der AP benennt bei "xfer
   complete" den ältesten Eintrag zur Vorschau um (3.9).
   Abweichung = Warnung im Log; zusätzlich wird die WS-Meldung "low on memory" ausgewertet (Rückfall des AP auf 8 oder 1 bpp,
@@ -420,6 +421,17 @@ damit sich die Frage später noch stellen lässt.
 - **Etikettenliste** als Kacheln: Vorschau, Alias, Raum (ioBroker-Raum der Etikett-Geräte), Batterie, zuletzt gesehen,
   verbindender und zeichnender AP, Status (wartet, angezeigt, Sendungen heute). Filter und Suche. Mobil bedienbar
   (eine Spalte, große Ziele, `xs` bis `xl`).
+- **Vorschau auf der Kachel:** zuerst die dekodierte AP-Vorschau (`preview.apUrl`, geholt nach jeder Übertragung und
+  einmal nach dem Start des Adapters). Fehlt sie, zeigt die Kachel die eigene Vorschau des Adapters (`preview.url`) mit
+  der Marke "Vorschau Adapter", aber nur, solange das Layout des Adapters der Inhalt des Etiketts ist: Layout zugewiesen,
+  `content.source` "layout" und am zeichnenden AP die Inhaltsart des Adapters (19 JSON-Vorlage oder 24 externes Bild).
+  Sonst nur der Platzhalter mit der Größe; ein Bild, das nicht mehr auf dem Etikett steht, wäre schlimmer als keins.
+  Scheitert die AP-Vorschau, steht der Grund in `preview.apError`, auf der Kachel ("AP-Vorschau nicht lesbar") und einmal
+  je Etikett und Grund als Warnung im Log.
+- **Status "Angezeigt"** nur für Inhalt, den der Adapter gesendet hat und der am zeichnenden AP noch gilt (Regel wie
+  oben). Steht das Etikett am AP auf einer anderen Inhaltsart, etwa 0 nach dem Neuanlernen, entfallen "Angezeigt",
+  "Gesendet" und "Fehler" der alten Sendung; die Kachel zeigt stattdessen "Inhalt vom AP" mit der Inhaltsart im Hinweis.
+  "Wartet" bleibt sichtbar.
 - **Klick öffnet die Etikett-Einstellungen wie im AP** (01, 1.3): Alias, Inhaltsart mit den Parametern aus
   `content_cards.json` des AP, Rotate, LUT, Invert, Befehle; zusätzlich Inhaltsart **"Layout aus ioBroker"** mit Layout oder
   Vorlage, Parametern, Seiten, Auslöser, Ruhezeit, "Probe senden", Zuständigkeit (zeichnender AP).

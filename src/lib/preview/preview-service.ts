@@ -20,6 +20,8 @@ export interface PreviewHost {
  * Fetches the AP preview after a transfer, decodes it and stores it as PNG in the file storage.
  */
 export class PreviewService {
+    private readonly reported = new Map<string, string>();
+
     /**
      * @param host - adapter
      */
@@ -36,7 +38,23 @@ export class PreviewService {
     }
 
     /**
-     * Reads, decodes and stores the AP preview of a tag.
+     * Reads the AP previews of all tags one after the other, for example after the start of the adapter.
+     *
+     * @param macs - tag MACs
+     */
+    public async updateAll(macs: string[]): Promise<void> {
+        for (const mac of macs) {
+            try {
+                await this.update(mac);
+            } catch (error) {
+                this.host.log.debug(`Tag ${mac}: preview not updated: ${(error as Error).message}`);
+            }
+        }
+    }
+
+    /**
+     * Reads, decodes and stores the AP preview of a tag. A failure clears `preview.apUrl` (an old picture would no longer
+     * match the tag), writes the reason to `preview.apError` and is logged as warning once per tag and reason.
      *
      * @param mac - tag MAC
      */
@@ -51,10 +69,9 @@ export class PreviewService {
         const settings = merged.settings;
         const type = await this.host.tagType(merged.measurement.hwType, merged.drawingAp ?? merged.linkAp);
         if (!type) {
-            this.host.log.debug(`Tag ${mac}: no tag type, preview not decoded`);
-            await this.host.onPreviewDecoded?.(mac, { error: 'no tag type' });
-            return undefined;
+            return this.fail(mac, `no tag type for hardware type ${merged.measurement.hwType}`);
         }
+        const unreadable: string[] = [];
         for (const apKey of order) {
             const client = this.host.clients.get(apKey);
             if (!client) {
@@ -63,29 +80,44 @@ export class PreviewService {
             let raw: Buffer;
             try {
                 raw = await client.getPreviewRaw(mac);
-            } catch {
+            } catch (error) {
+                unreadable.push(`${apKey}: ${(error as Error).message}`);
                 continue;
             }
+            let image: DecodedImage;
             try {
-                const image = decodePreview(raw, {
+                image = decodePreview(raw, {
                     tagType: type,
                     tagFirmware: Number(merged.measurement.ver ?? 0),
                     rotate: Number(settings.rotate ?? 0),
                     invert: Number(settings.invert ?? 0) === 1,
                 });
-                const file = `${mac}-ap.png`;
-                await this.host.writeFileAsync(`${this.host.namespace}.previews`, file, encodePng(image));
-                const url = `/files/${this.host.namespace}.previews/${file}`;
-                await this.host.setState(`tags.${mac}.preview.apUrl`, url, true);
-                await this.host.onPreviewDecoded?.(mac, { image });
-                return url;
             } catch (error) {
-                this.host.log.debug(`Tag ${mac}: preview from AP ${apKey} not decoded: ${(error as Error).message}`);
-                await this.host.onPreviewDecoded?.(mac, { error: (error as Error).message });
-                return undefined;
+                return this.fail(mac, `not decoded (AP ${apKey}): ${(error as Error).message}`);
             }
+            const file = `${mac}-ap.png`;
+            await this.host.writeFileAsync(`${this.host.namespace}.previews`, file, encodePng(image));
+            const url = `/files/${this.host.namespace}.previews/${file}`;
+            await this.host.setState(`tags.${mac}.preview.apUrl`, url, true);
+            await this.host.setState(`tags.${mac}.preview.apError`, '', true);
+            this.reported.delete(mac);
+            await this.host.onPreviewDecoded?.(mac, { image });
+            return url;
         }
-        await this.host.onPreviewDecoded?.(mac, { error: 'no AP preview readable' });
+        return this.fail(
+            mac,
+            unreadable.length > 0 ? `not readable (${unreadable.join('; ')})` : 'no AP knows the tag',
+        );
+    }
+
+    private async fail(mac: string, reason: string): Promise<undefined> {
+        if (this.reported.get(mac) !== reason) {
+            this.reported.set(mac, reason);
+            this.host.log.warn(`Tag ${mac}: AP preview ${reason}`);
+        }
+        await this.host.setState(`tags.${mac}.preview.apUrl`, '', true);
+        await this.host.setState(`tags.${mac}.preview.apError`, reason, true);
+        await this.host.onPreviewDecoded?.(mac, { error: reason });
         return undefined;
     }
 }

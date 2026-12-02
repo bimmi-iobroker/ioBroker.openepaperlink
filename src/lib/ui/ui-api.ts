@@ -10,9 +10,11 @@ import { findGhosts } from './ghosts';
 import { handleLibraryMessage, LIBRARY_COMMANDS } from './library-api';
 import { filterContentCards, rotationsFor, tagCommandsFor } from './tag-helpers';
 import { dailyLimitOf, parseTrigger } from '../trigger/trigger-config';
+import { cardContent } from './card-view';
 import type {
     ApView,
     ContentCardView,
+    ContentStateName,
     GhostObject,
     LayoutFile,
     TagSettings,
@@ -263,6 +265,16 @@ export class UiApi {
             const contentMode = merged ? merged.settings.contentMode : (num(s('settings.contentMode')) ?? 0);
             const source = text(s('content.source'));
             const contentState = text(s('content.state'));
+            const card = cardContent({
+                source,
+                layout: text(s('content.layout')),
+                contentMode,
+                contentState: (['waiting', 'sent', 'shown', 'error'].includes(contentState)
+                    ? contentState
+                    : '') as ContentStateName,
+                apUrl: text(s('preview.apUrl')),
+                ownUrl: text(s('preview.url')),
+            });
             const parsedTrigger = parseTrigger(s('content.trigger')?.val);
             const trigger = parsedTrigger.ok ? parsedTrigger.trigger : undefined;
             views.push({
@@ -283,9 +295,8 @@ export class UiApi {
                 contentMode,
                 contentModeName: names[String(contentMode)] ?? String(contentMode),
                 source: source === 'layout' || source === 'ap' ? source : '',
-                contentState: (['waiting', 'sent', 'shown', 'error'].includes(contentState)
-                    ? contentState
-                    : '') as TagView['contentState'],
+                contentState: card.contentState,
+                adapterContent: card.adapterContent,
                 sendsToday: num(s('content.sendsToday')) ?? 0,
                 dailyLimit: dailyLimitOf(this.host.config.maxSendsPerDay, trigger).limit,
                 triggerMode: trigger?.mode ?? 'command',
@@ -294,7 +305,9 @@ export class UiApi {
                 expectedAt: num(s('content.expectedAt')),
                 lastError: text(s('content.lastError')),
                 pending: num(s('status.pending')) ?? 0,
-                previewUrl: text(s('preview.apUrl')) || null,
+                previewUrl: card.previewUrl,
+                previewKind: card.previewKind,
+                previewError: text(s('preview.apError')),
                 hwType: merged?.measurement.hwType ?? num(s('info.hwType')) ?? 0,
                 model: text(s('info.model')),
                 width: num(s('info.width')) ?? 0,

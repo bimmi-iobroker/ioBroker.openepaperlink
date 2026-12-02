@@ -42,8 +42,14 @@ export interface TagView {
     expectedAt: number | null;
     lastError: string;
     pending: number;
+    /** The content on the tag comes from the adapter (layout assigned and still set at the drawing AP). */
+    adapterContent: boolean;
     /** Preview image as URL below the admin (`/files/...`) or null */
     previewUrl: string | null;
+    /** Origin of the preview: decoded AP preview or the own preview of the adapter. */
+    previewKind: 'ap' | 'adapter' | null;
+    /** Why the AP preview could not be decoded, empty without error. */
+    previewError: string;
     hwType: number;
     model: string;
     width: number;

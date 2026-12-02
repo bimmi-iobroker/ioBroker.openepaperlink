@@ -410,6 +410,12 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
         { id: 'preview.url', name: t('Own preview image', 'Eigenes Vorschaubild'), type: 'string', role: 'text.url' },
         { id: 'preview.apUrl', name: t('AP preview image', 'Vorschaubild des AP'), type: 'string', role: 'text.url' },
         {
+            id: 'preview.apError',
+            name: t('Why the AP preview is missing', 'Grund für fehlende AP-Vorschau'),
+            type: 'string',
+            role: 'text',
+        },
+        {
             id: 'preview.pixelMatch',
             name: t('Own image equals AP preview', 'Eigenes Bild gleich AP-Vorschau'),
             type: 'boolean',

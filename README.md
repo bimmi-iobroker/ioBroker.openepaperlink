@@ -74,7 +74,7 @@ without it they are sent as image.
 | `tags.<MAC>.settings.*` | alias, content mode, rotation, LUT, inversion, drawing AP (written to the AP) |
 | `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error |
 | `tags.<MAC>.cmd.*` | send, refresh, clear, reboot, scan, deep sleep |
-| `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, pixel comparison |
+| `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
 | `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
 
 ## Script interface
@@ -116,6 +116,15 @@ The adapter ships fonts that are uploaded to the access points on request:
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+- (bimmi) AP preview on the tag cards also for tags with G5 compressed previews (for example M2 1.54" and 2.9"), own
+  decoder
+- (bimmi) reason of a missing AP preview in `preview.apError`, on the tag card and once per tag and reason in the log;
+  the AP previews are read once after the start
+- (bimmi) the tag card shows the preview of the adapter while its layout is still the content of the tag, marked as such
+- (bimmi) "Shown" only for content the adapter sent and the drawing AP still uses; otherwise "AP content", for example
+  after the tag was paired again
 
 ### 0.1.2 (2026-12-02)
 - (bimmi) editor frames, hits, aligns and snaps texts as the preview shows them (test or live values, parameters, wrap)

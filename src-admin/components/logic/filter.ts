@@ -1,7 +1,7 @@
 import type { TagView } from '../../../src/lib/ui/ui-types';
 import { resolveText } from './format';
 
-export type TagStatus = 'waiting' | 'shown' | 'error' | 'offline' | 'ghost';
+export type TagStatus = 'waiting' | 'shown' | 'error' | 'apContent' | 'offline' | 'ghost';
 export type StateFilter = 'all' | 'offline' | 'lowBat' | 'waiting' | 'error' | 'ghost';
 export type SortKey = 'alias' | 'room' | 'lastSeen' | 'battery';
 
@@ -25,6 +25,7 @@ export const STATUS_LABELS: Record<TagStatus, string> = {
     waiting: 'Waiting',
     shown: 'Shown',
     error: 'Error',
+    apContent: 'AP content',
     offline: 'Offline',
     ghost: 'Ghost',
 };
@@ -61,6 +62,9 @@ export function tagStatus(tag: TagView): TagStatus[] {
     }
     if (tag.contentState === 'error') {
         result.push('error');
+    }
+    if (!tag.adapterContent && tag.knownAt.length > 0 && !tag.ghost) {
+        result.push('apContent');
     }
     if (!tag.available) {
         result.push('offline');

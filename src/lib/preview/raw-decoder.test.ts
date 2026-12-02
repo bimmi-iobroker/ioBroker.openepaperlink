@@ -94,7 +94,7 @@ describe('Preview decoder', () => {
         expect([0, 1, 2, 3].map(x => pixel(image, x, 0)[0])).to.deep.equal([0, 10, 20, 30]);
     });
 
-    it('decodes a real AP preview like an independent reference decoder', () => {
+    it('hwType 51 (M3 2.9", zlib): decodes a real AP preview like an independent reference decoder', () => {
         const dir = path.join(__dirname, '..', '..', '..', 'test', 'fixtures');
         const tagType = JSON.parse(fs.readFileSync(path.join(dir, 'tagtypes', '33.json'), 'utf8')) as TagType;
         const raw = fs.readFileSync(path.join(dir, 'preview', 'layout-bwr-384x168.raw'));
@@ -112,11 +112,11 @@ describe('Preview decoder', () => {
         expect(differing).to.equal(0);
     });
 
-    it('refuses G5 previews', () => {
-        const g5: TagType = { ...type, zlib_compression: undefined, g5_compression: '29' };
-        expect(() =>
-            decodePreview(Buffer.alloc(10), { tagType: g5, tagFirmware: 41, rotate: 0, invert: false }),
-        ).to.throw(/G5/);
+    it('prefers zlib over G5 when both apply', () => {
+        const both: TagType = { ...type, g5_compression: '29' };
+        const raw = zlibFile(planes(16, 8, [[1, 1]], []), 2);
+        const image = decodePreview(raw, { tagType: both, tagFirmware: 41, rotate: 0, invert: false });
+        expect(pixel(image, 1, 1)).to.deep.equal([0, 0, 0]);
     });
 
     it('rotates clockwise', () => {
