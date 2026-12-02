@@ -731,9 +731,9 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             return;
         }
         this.timers.clearTimeout(this.reconnectTimer);
-        const wait = this.reconnectDelay;
+        const delayMs = this.reconnectDelay;
         this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.options.reconnectMaxMs);
-        this.reconnectTimer = this.timers.setTimeout(() => this.connectSocket(), wait);
+        this.reconnectTimer = this.timers.setTimeout(() => this.connectSocket(), delayMs);
     }
 
     /**

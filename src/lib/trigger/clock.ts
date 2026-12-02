@@ -2,9 +2,9 @@ import { runtimeTimers } from '../timers';
 
 /** Time source and timers of the trigger scheduler. */
 export interface Clock {
-    now(): number;
-    setTimeout(callback: () => unknown, ms: number): unknown;
-    clearTimeout(handle: unknown): void;
+    now: () => number;
+    setTimeout: (callback: () => unknown, ms: number) => unknown;
+    clearTimeout: (handle: unknown) => void;
 }
 
 /** Longest delay a Node.js timer accepts. */
@@ -50,11 +50,11 @@ export class ManualClock implements Clock {
      * @param callback - called when the time is reached
      * @param ms - delay in ms
      */
-    public setTimeout(callback: () => unknown, ms: number): unknown {
+    public setTimeout = (callback: () => unknown, ms: number): unknown => {
         const id = this.nextId++;
         this.timers.push({ id, due: this.time + Math.max(0, ms), callback });
         return id;
-    }
+    };
 
     /**
      * Cancels a timer.

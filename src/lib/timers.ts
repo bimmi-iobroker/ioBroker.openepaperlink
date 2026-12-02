@@ -1,19 +1,19 @@
 /** Timer functions used by the library modules. The adapter passes its own timers, which end with the instance. */
 export interface Timers {
-    setTimeout(callback: () => void, ms: number): unknown;
-    clearTimeout(handle: unknown): void;
-    setInterval(callback: () => void, ms: number): unknown;
-    clearInterval(handle: unknown): void;
-    delay(ms: number): Promise<void>;
+    setTimeout: (callback: () => void, ms: number) => unknown;
+    clearTimeout: (handle: unknown) => void;
+    setInterval: (callback: () => void, ms: number) => unknown;
+    clearInterval: (handle: unknown) => void;
+    delay: (ms: number) => Promise<void>;
 }
 
 /** Host with the timer methods of an ioBroker adapter instance. */
 export interface AdapterTimerHost {
-    setTimeout(callback: () => void, ms: number): ioBroker.Timeout | undefined;
-    clearTimeout(handle: ioBroker.Timeout | undefined): void;
-    setInterval(callback: () => void, ms: number): ioBroker.Interval | undefined;
-    clearInterval(handle: ioBroker.Interval | undefined): void;
-    delay(ms: number): Promise<void>;
+    setTimeout: (callback: () => void, ms: number) => ioBroker.Timeout | undefined;
+    clearTimeout: (handle: ioBroker.Timeout | undefined) => void;
+    setInterval: (callback: () => void, ms: number) => ioBroker.Interval | undefined;
+    clearInterval: (handle: ioBroker.Interval | undefined) => void;
+    delay: (ms: number) => Promise<void>;
 }
 
 /**

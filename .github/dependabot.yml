@@ -18,7 +18,9 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
-    directory: "/src-admin"
+    directories:
+      - "/src-admin"
+      - "/packages/render"
     schedule:
       interval: weekly
       day: monday

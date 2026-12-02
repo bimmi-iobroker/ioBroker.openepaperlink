@@ -12,7 +12,7 @@ export interface PreviewHost {
     setState(id: string, value: ioBroker.StateValue, ack: boolean): unknown;
     writeFileAsync(adapter: string, path: string, data: Buffer | string): Promise<void>;
     tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined>;
-    setTimeout(callback: () => void, ms: number): ioBroker.Timeout | undefined;
+    setTimeout: (callback: () => void, ms: number) => ioBroker.Timeout | undefined;
     onPreviewDecoded?(mac: string, result: { image?: DecodedImage; error?: string }): Promise<void>;
 }
 
