@@ -1,68 +1,103 @@
 ![Logo](admin/openepaperlink.png)
+
 # ioBroker.openepaperlink
 
-**Tests:** ![Test and Release](https://github.com/slimline33/ioBroker.openepaperlink/workflows/Test%20and%20Release/badge.svg)
+[![Test and Release](https://github.com/slimline33/ioBroker.openepaperlink/actions/workflows/test-and-release.yml/badge.svg)](https://github.com/slimline33/ioBroker.openepaperlink/actions/workflows/test-and-release.yml)
 
 ## OpenEPaperLink adapter for ioBroker
 
-Adapter for [OpenEPaperLink](https://github.com/OpenEPaperLink/OpenEPaperLink) access points and electronic shelf labels.
+This adapter connects [OpenEPaperLink](https://github.com/OpenEPaperLink/OpenEPaperLink) access points (AP) and their
+electronic shelf labels (e-paper tags) to ioBroker. You design what a tag shows in the instance settings, bind texts and
+values to ioBroker states, and the adapter sends the content when the states change, with care for the tag batteries.
 
-**Status:** early development, not released yet.
+[Deutsche Beschreibung](docs/de/README.md)
 
-Goals:
+**Status:** beta. The adapter runs in daily use with two access points and about 15 tags. Feedback is welcome in the
+[issues](https://github.com/slimline33/ioBroker.openepaperlink/issues).
 
-- Connect one or more OpenEPaperLink access points, read tags, tag types and settings, and keep them in sync in both
-  directions.
-- Design label layouts in the instance settings and send them as JSON templates rendered by the access point, with a
-  lossless image fallback.
-- Triggers with battery protection, history charts, templates, LED and button events, script interface.
+## Features
 
-The specification (German) is in [docs/spec](docs/spec/README.md).
+- One or more access points, found by UDP search or entered by hand; connection by WebSocket or polling.
+- Every tag and access point as objects: battery, signal, last check-in, pending transfers, settings of both directions
+  (alias, content mode, rotation, LUT, inversion, AP settings with read back).
+- Layout editor in the instance settings: texts, values with format and unit, dates, boxes, lines, circles, polygons,
+  images, symbols (Material Design Icons, Weather Icons), charts from history data, visibility rules, preview with live
+  values.
+- Two ways to the tag: firmware JSON drawn by the access point, or an image rendered by the adapter when JSON cannot draw
+  the layout exactly (lossless baseline JPEG in the native size of the tag). After an image transfer the adapter compares
+  the AP preview with its own image.
+- Triggers per tag: on change of the states used by the layout (optionally only some of them), in an interval or by
+  cron, or only by command.
+- Battery protection for automatic sends: collect pause, minimum interval (at least the sleep time of the AP), no
+  repeat of the same picture, quiet time, daily limit, no send while a transfer is pending.
+- Templates with parameters, a library of ready layouts (date, value with trend, 2 and 4 fields, fill level, chart,
+  notice) for 296x128 and 384x168, export and import as JSON file without private state ids.
+- Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
+- Script interface by `sendTo`.
 
-### Image way and transfers
+## Requirements
 
-- A layout goes as firmware JSON when every element can be drawn exactly by the access point. Otherwise (red traffic
-  light, a limit exceeded, or "force image") the adapter renders it itself and uploads a baseline JPEG (quality 100,
-  4:4:4) in the native size of the tag. The renderer in `packages/render` follows the measured text and shape rules of
-  the access point and runs in Node and in the browser.
-- After an image transfer the adapter compares the access point preview with its own image (`preview.pixelMatch`) and
-  sends the image again when the access point deleted it (tag restart, `refresh`).
-- Limits for the JSON way (bytes, elements, estimated render time) are instance settings.
-- When the notification from the drawing to the connecting access point gets lost, a transfer hangs at the drawing access
-  point. The adapter detects this after the next check-in of the tag and re-triggers it (`clear` plus `refresh` or the
-  newest content), at most once per check-in and three times per tag and day. The option can be switched off.
+- js-controller 6.0.11 or newer, admin 7.6.20 or newer, Node.js 22 or newer
+- OpenEPaperLink access point with firmware 2.85 or newer (tested with 2.85 and 3.01)
 
-### Triggers, charts and templates
+## Getting started
 
-- Per tag trigger in `content.trigger`: on change of the states used by the layout, in an interval or by cron, or only by
-  command. Battery protection for automatic sends: collect pause (default 10 s), minimum interval (default `maxsleep` of
-  the drawing access point, settings may only make it longer), same result is not sent again (also after a restart),
-  quiet time per tag (caught up afterwards), daily limit, no send while a transfer is pending. Time values alone do not
-  cause a send unless chosen.
-- `chart` element: history of one or two states from `history`, `influxdb` or `sql` (average, min/max or last value per
-  pixel column), drawn as lines in the JSON way. `trend` can compare with the value some minutes ago from the history.
-- Layouts with parameters (`{{param.key}}` in texts and state ids) work as templates; a tag stores the template and its
-  values. A library of templates ships with the adapter (date, value with trend, 2 and 4 fields, fill level, chart, notice
-  for 296x128 and 384x168). Export and import as JSON file; state ids become parameters without default, so the file holds
-  no private paths.
+1. Create an instance. In the tab "Access points" press "Search access points", or enter the address of each access
+   point (host or host:port) with a short key such as `kitchen`.
+2. After saving, the instance connects and creates `aps.<key>.*` and `tags.<MAC>.*`. Tags appear in the tab "Tags".
+3. Open "Layouts", start from the library or an empty layout, place the elements and bind them to states.
+4. In "Tags" assign the layout to a tag and choose the trigger. "Send probe" sends once and shows the way (JSON or
+   image), the size and the estimated render time.
 
-### Moving from VIS screenshots
+Every new tag starts with content source "AP" and trigger "command", so nothing is sent until you assign a layout.
 
-- "Import from VIS" in the layout editor reads the views of a VIS 1 project and turns the widgets `tplHtml`,
-  `tplValueString`, `tplValueFloat`, `tplValueTimestamp`, `tplImage` and `tplShapes` into start layouts: position, size,
-  font size (also CSS keywords), colour, alignment, visibility, z order, line breaks and bindings `{state}` (as
-  `{{state:id}}` in texts). Anything else is listed as a note in the editor. Images are copied into the storage of the
-  instance. Views of the same structure can become one template with a parameter set per view. Existing layouts are
-  never overwritten.
-- When a layout is assigned, the access point the tag is connected to is suggested as drawing access point (no
-  notification between the access points needed); the switch happens with the next send. A changed radio path is shown
-  as a hint and changes only on request.
-- Trigger "on change" can be limited to some states (`watch`).
-- Send guard for a move or a trial run (instance setting): while it is on, only tags listed in the state
-  `settings.sendAllowlist` get contents, settings or commands; access point settings, restarts and font uploads are
-  blocked.
+## Objects
 
-Not related to the archived package `iobroker.open-epaper-link`.
+| Object | Content |
+|---|---|
+| `aps.<key>.info.*` | firmware, radio version, uptime, free memory, Wi-Fi signal, tag counts, AP state |
+| `aps.<key>.cmd.*` | restart, search |
+| `tags.<MAC>.info.*` | type, size, colours, LED, button, NFC, firmware |
+| `tags.<MAC>.status.*` | available, last seen, next check-in, battery, signal, temperature, pending, connecting and drawing AP |
+| `tags.<MAC>.settings.*` | alias, content mode, rotation, LUT, inversion, drawing AP (written to the AP) |
+| `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error |
+| `tags.<MAC>.cmd.*` | send, refresh, clear, reboot, scan, deep sleep |
+| `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, pixel comparison |
+| `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
+
+## Script interface
+
+All commands answer with `{ok, error?, ...}`. `help` lists every command.
+
+```js
+// send a stored layout to a tag now
+sendTo('openepaperlink.0', 'render', { mac: '0000021EAABBCCDD', layout: 'my-layout', params: { room: 'Kitchen' } }, answer => log(JSON.stringify(answer)));
+
+// tag commands: refresh, clear, reboot, scan, deepsleep
+sendTo('openepaperlink.0', 'tagCmd', { mac: '0000021EAABBCCDD', cmd: 'refresh' });
+
+// list tags and access points
+sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)));
+```
+
+## Notes
+
+- **Send guard:** for a move or a trial run the instance setting "Send guard" lets contents, tag settings and commands
+  reach only the tags in `settings.sendAllowlist`; AP settings, AP restarts and font uploads are blocked.
+- **Stuck transfers:** when the notification from the drawing to the connecting access point gets lost, a transfer
+  hangs. The adapter notices it after the next check-in and triggers it again, at most once per check-in and three times
+  per tag and day (can be switched off).
+- **Drawing access point:** when a layout is assigned, the access point the tag is connected to is suggested, so no
+  notification between access points is needed.
+- Not related to the archived package `iobroker.open-epaper-link`.
+
+## Third-party fonts and symbols
+
+The adapter ships fonts that are uploaded to the access points on request:
+
+- Barlow and Signika: SIL Open Font License 1.1 (`fonts/barlow/OFL.txt`, `fonts/signika/OFL.txt`)
+- Material Design Icons (subset): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
+- Weather Icons: SIL Open Font License 1.1, names MIT (`fonts/weathericons/`)
 
 ## Changelog
 <!--
@@ -70,15 +105,23 @@ Not related to the archived package `iobroker.open-epaper-link`.
     ### **WORK IN PROGRESS**
 -->
 
+### **WORK IN PROGRESS**
+- (bimmi) new adapter logo
+- (bimmi) admin UI in Spanish, French, Italian, Dutch, Polish, Portuguese, Russian, Ukrainian and Chinese
+- (bimmi) timers of the instance for all connections, development settings from a file of the instance
+- (bimmi) tests on Node.js 22, 24 and 26 with Linux, Windows and macOS
+
 ### 0.1.1 (2026-12-02)
-* (bimmi) editor measures wrapped text and states inside texts correctly
+- (bimmi) editor measures wrapped text and states inside texts correctly
 
 ### 0.1.0 (2026-12-02)
-* (bimmi) import of VIS 1 views with templates, suggestion of the drawing access point, send guard, trigger states,
+- (bimmi) import of VIS 1 views with templates, suggestion of the drawing access point, send guard, trigger states,
   text wrap, states inside texts, transparent PNG images
-* (bimmi) initial version
-* (bimmi) image way with own renderer, self test against the access point preview, re-trigger of stuck transfers
-* (bimmi) triggers with battery protection, history charts, trend from history, templates, library, export and import
+- (bimmi) image way with own renderer, self test against the access point preview, re-trigger of stuck transfers
+- (bimmi) triggers with battery protection, history charts, trend from history, templates, library, export and import
+
+### 0.0.1 (2026-11-30)
+- (bimmi) initial version
 
 ## License
 MIT License
