@@ -5,6 +5,8 @@ Bezug: Firmware **2.85**, Commit `46c8b73fa0fd141e6a8a5652b1d855a2c1763924` (18.
 genau diese Version und diesen sha (`buildversion` 2.85, gleicher `buildtime`); zwischen den APs gibt es keine
 Versionsabweichung. Einzelheiten der Testumgebung stehen nur in den internen Unterlagen (`docs/intern/BESTAND.md`).
 
+Nachtrag 02.12.2026: Die APs der Testumgebung laufen seit dem 02.12.2026 auf **3.01** (Commit `371cbf4`, Funkmodul C6 0x25). Gegen 2.85 entfällt keiner der hier beschriebenen Endpunkte, Felder oder WebSocket-Meldungen. Geändert: `/imgupload` verlangt `Content-Length` (sonst 411), nimmt höchstens 1 MB an (413) und antwortet bei Platzmangel mit 409 und `Retry-After` (`AP/src/web.cpp` `doImageUpload`, `AP/include/pendingupload.h:11`); `/get_db` hat zusätzlich `imgtype`, `imgcrc` und `od`, `hwType` kann über 0xFF liegen (nur selbst erzeugte BLE-Typen, Typdatei dann mit vier Hex-Stellen); `/sysinfo` und `/get_ap_config` haben zusätzliche Felder; der WebSocket sendet zusätzlich `upload` (Blockfortschritt) und `touch`; `sys.littlefsfree` ist die letzte Messung minus Reservierungen; `tag_cmd clear` löscht auch die Daten im Funkmodul. Der Multi-AP-Abgleich hat die Version 0xAA02 (`AP/include/commstructs.h`): APs mit 2.x und 3.x tauschen keine Etiketten-Infos aus. Funkmodule ab 0x23 sprechen nur das neue serielle Protokoll v2 und brauchen eine ESP32-Firmware ab 3.00. Die Zeilennummern dieses Dokuments beziehen sich weiter auf 2.85.
+
 Fundstellen: `Pfad:Zeile` relativ zur Repo-Wurzel, `AP/` steht für `ESP32_AP-Flasher/`. "Folgerung" = aus dem Code
 abgeleitet, "nicht belegt" = im Quelltext nicht zu finden, "gemessen" = in der Probe vom 30.11.2026 beobachtet.
 
