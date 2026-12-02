@@ -739,6 +739,13 @@ ioBroker.openepaperlink/
   `iobroker add openepaperlink` (`setup.ts:143`) oder im Admin.
 - **Nicht** über eine GitHub-URL des privaten Repos installieren: Dafür müsste ein Token in der URL stehen, das in
   Shell-Verlauf und Logs landet.
+- Geprüft in Etappe 7 (02.12.2026, js-controller 7.2.5): `iobroker url ./<paket>.tgz openepaperlink` installiert und lädt
+  die Admin-Dateien hoch; in `package.json` des ioBroker-Verzeichnisses steht danach
+  `"iobroker.openepaperlink": "file:<paket>.tgz"`, die Datei muss daher liegen bleiben, solange der Adapter installiert ist
+  (sonst scheitert jedes spätere `npm install`). Ein Trockenlauf `npm install --dry-run --omit=dev ./<paket>.tgz` zeigt vorher,
+  dass nur Pakete hinzukommen. Instanz anlegen mit `iobroker add openepaperlink --enabled false`, Einstellungen je Schlüssel
+  einzeln mit `iobroker object set system.adapter.openepaperlink.0 native.<schlüssel>=<wert>` (mehrere Schlüssel in einem
+  Aufruf werden als ein Text gelesen), dann `iobroker start openepaperlink.0`. Für einen Umzug: vorher `sendGuard` an.
 - Update: neues Paket genauso mit `iobroker url`, danach Neustart der Instanz.
 - **Rückweg:** Instanz entfernen mit `iobroker del openepaperlink.0` (`setup.ts:175`), Adapter samt allen Instanzen mit
   `iobroker del openepaperlink` (`setup.ts:169`); vorher Datensicherung des ioBroker-Systems. Der Altbestand (Skripte,
