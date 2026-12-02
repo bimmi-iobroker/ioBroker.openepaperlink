@@ -117,7 +117,7 @@ The adapter ships fonts that are uploaded to the access points on request:
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.2-beta.0 (2026-12-02)
 - (bimmi) new adapter logo
 - (bimmi) seven example layouts in the library, two-field layout fits its values
 - (bimmi) layouts with symbols or value ranges above 4096 can be saved

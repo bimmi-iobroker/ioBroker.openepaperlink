@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.1",
+        "version": "0.1.2-beta.0",
         "news": {
+            "0.1.2-beta.0": {
+                "en": "New logo, admin UI in nine more languages, seven example layouts, layouts with symbols can be saved, timers of the instance",
+                "de": "Neues Logo, Admin-Oberfläche in neun weiteren Sprachen, sieben Beispiel-Layouts, Layouts mit Symbolen lassen sich speichern, Timer der Instanz",
+                "ru": "Новый логотип, интерфейс администратора ещё на девяти языках, семь примеров макетов, макеты с символами можно сохранять, таймеры экземпляра",
+                "pt": "Novo logotipo, interface de administração em mais nove idiomas, sete layouts de exemplo, layouts com símbolos podem ser salvos, temporizadores da instância",
+                "nl": "Nieuw logo, beheerinterface in negen extra talen, zeven voorbeeldlay-outs, lay-outs met symbolen kunnen worden opgeslagen, timers van de instantie",
+                "fr": "Nouveau logo, interface d'administration dans neuf langues supplémentaires, sept mises en page d'exemple, les mises en page avec symboles peuvent être enregistrées, minuteries de l'instance",
+                "it": "Nuovo logo, interfaccia di amministrazione in altre nove lingue, sette layout di esempio, i layout con simboli possono essere salvati, timer dell'istanza",
+                "es": "Nuevo logotipo, interfaz de administración en nueve idiomas más, siete diseños de ejemplo, los diseños con símbolos se pueden guardar, temporizadores de la instancia",
+                "pl": "Nowe logo, interfejs administracyjny w dziewięciu kolejnych językach, siedem przykładowych układów, układy z symbolami można zapisać, timery instancji",
+                "uk": "Новий логотип, інтерфейс адміністратора ще дев’ятьма мовами, сім прикладів макетів, макети із символами можна зберігати, таймери екземпляра",
+                "zh-cn": "新徽标，管理界面新增九种语言，七个示例布局，带符号的布局可以保存，使用实例计时器"
+            },
             "0.1.1": {
                 "en": "Editor measures wrapped text and states inside texts correctly",
                 "de": "Editor misst umbrochenen Text und eingesetzte Datenpunkte richtig",
