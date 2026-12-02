@@ -1,4 +1,5 @@
 import type { GlyphOutline, RenderFont } from './font';
+import { drawPixelText } from './pixel-text';
 import type { Painter } from './shapes';
 
 /** Tuning of the glyph rasteriser, fixed by measurement against AP previews. */
@@ -57,7 +58,7 @@ interface Edge {
  * Draws a TrueType text like the AP: start at `x` (after alignment), top line `y` = `hhea.ascent`, integer advance
  * per glyph, space and ideographic space a quarter of the size, no kerning, pixels left of the start or outside the
  * raster dropped, wrap to the start one line (`size`) lower when a glyph advance passes the right edge, nothing after
- * a line feed.
+ * a line feed. A pixel font (`font.pixelFont`) is stamped instead (`drawPixelText`).
  *
  * @param painter - target with colour already set
  * @param font - render font
@@ -79,6 +80,10 @@ export function drawText(
     options: GlyphRasterOptions = GLYPH_RASTER,
 ): void {
     if (size <= 0) {
+        return;
+    }
+    if (font.pixelFont) {
+        drawPixelText(painter, font.pixelFont, x, y, text, align, size);
         return;
     }
     const metrics = font.metrics;

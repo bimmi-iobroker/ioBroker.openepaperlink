@@ -1,4 +1,5 @@
 import type { Layout, LayoutElement, ParamDef, ioBrokerLikeValue } from '../../../packages/render/src/model';
+import { pixelFontSizes } from '../../../packages/render/src/pixel-font';
 import type { UiAnswer } from '../../../src/lib/ui/ui-types';
 import { request } from '../api';
 import type { UiContext } from '../types';
@@ -121,7 +122,8 @@ export function valueText(value: ioBrokerLikeValue | undefined): string {
 }
 
 /**
- * Font names used by text, value and symbol elements and chart labels (also inside groups).
+ * Font names used by text, value and symbol elements and chart labels (also inside groups); a pixel font is listed
+ * once more as `<name>@<sizes>`, so that a new size loads the setup again.
  *
  * @param layout layout
  * @returns sorted font names
@@ -135,6 +137,9 @@ export function usedFonts(layout: Layout): string[] {
             names.add(element.labels.font);
         }
     });
+    for (const [font, sizes] of Object.entries(pixelFontSizes(layout.elements))) {
+        names.add(`${font}@${sizes.join(',')}`);
+    }
     return [...names].sort();
 }
 

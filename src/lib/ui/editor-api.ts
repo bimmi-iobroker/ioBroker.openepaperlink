@@ -54,6 +54,7 @@ export interface EditorHost {
             forceImage?: boolean;
         }): Promise<PreviewResult>;
         fontFile(name: string, apKey?: string): Promise<{ data: Uint8Array; source: string } | undefined>;
+        pixelFontData(name: string, sizes?: number[]): Promise<Uint8Array | undefined>;
         previewSetup(input: { layout: Layout; mac?: string; size?: { w: number; h: number } }): Promise<{
             setup: RenderSetup;
             fontSources: Record<string, string>;
@@ -178,6 +179,16 @@ export class EditorApi {
 
     private async getFont(message: Record<string, unknown>): Promise<Answer> {
         const name = typeof message.name === 'string' ? message.name : '';
+        if (/^[A-Za-z0-9]+Pixel-[A-Za-z0-9]+$/.test(name)) {
+            const sizes = Array.isArray(message.sizes)
+                ? message.sizes.filter((size): size is number => typeof size === 'number' && Number.isInteger(size))
+                : undefined;
+            const data = await this.host.content.pixelFontData(name, sizes);
+            if (!data) {
+                return { ok: false, code: 'notFound', error: `font ${name} not available` };
+            }
+            return { ok: true, name, source: 'pixel', data: Buffer.from(data).toString('base64') };
+        }
         if (!/^[A-Za-z0-9._-]{1,40}\.ttf$/.test(name)) {
             return { ok: false, code: 'invalid', error: 'invalid font name' };
         }

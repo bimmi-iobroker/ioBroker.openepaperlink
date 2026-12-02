@@ -1,3 +1,5 @@
+import { pixelAdvance, type PixelMetrics } from './pixel-font';
+
 export interface FontMetrics {
     unitsPerEm: number;
     ascender: number;
@@ -10,6 +12,8 @@ export interface FontMetrics {
      * at the AP corrupts its memory and restarts it (measured 01.12.2026).
      */
     unsafeComposites?: number;
+    /** Set for a pixel font: width, bearing and size choice come from its sizes instead of the fields above. */
+    pixel?: PixelMetrics;
 }
 
 /**
@@ -159,13 +163,22 @@ function readCmap4(view: DataView, cmapOffset: number): (codePoint: number) => n
 
 /**
  * Width of a text in pixels as the AP computes it: space and ideographic space are size/4, every other character
- * advances by `floor(advanceWidth * size / unitsPerEm)`, no kerning.
+ * advances by `floor(advanceWidth * size / unitsPerEm)`, no kerning. For a pixel font the sum of the advances of the
+ * picked size (space: the space glyph).
  *
  * @param font - font metrics
  * @param text - text
  * @param size - font size in pixels
  */
 export function textWidth(font: FontMetrics, text: string, size: number): number {
+    const strike = font.pixel?.strike(size);
+    if (strike) {
+        let sum = 0;
+        for (const char of text) {
+            sum += pixelAdvance(strike, char.codePointAt(0)!);
+        }
+        return sum;
+    }
     let width = 0;
     for (const char of text) {
         const code = char.codePointAt(0)!;
@@ -186,10 +199,15 @@ export function textWidth(font: FontMetrics, text: string, size: number): number
  * @param size - font size in pixels
  */
 export function firstBearing(font: FontMetrics, text: string, size: number): number {
+    const strike = font.pixel?.strike(size);
     for (const char of text) {
         const code = char.codePointAt(0)!;
         if (code === 0x20 || code === 0x3000) {
             return 0;
+        }
+        if (strike) {
+            const glyph = strike.glyphs.get(code);
+            return glyph && glyph.height > 0 ? glyph.left : 0;
         }
         return Math.trunc((font.leftSideBearing(font.glyphIndex(code)) * size) / font.unitsPerEm);
     }

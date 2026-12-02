@@ -46,7 +46,11 @@ function fontCacheFor(ctx: UiContext): FontCache {
     if (!entry) {
         const holder = { current: ctx };
         const cache = new FontCache(async (name, source) => {
-            const message = source.startsWith('ap:') ? { name, ap: source.slice(3) } : { name };
+            const message = source.startsWith('ap:')
+                ? { name, ap: source.slice(3) }
+                : source.startsWith('pixel:')
+                  ? { name, sizes: source.slice(6).split(',').filter(Boolean).map(Number) }
+                  : { name };
             const answer = await call<{ data?: string }>(holder.current, 'getFont', message);
             return answer.ok && answer.data ? fromBase64(answer.data) : undefined;
         });

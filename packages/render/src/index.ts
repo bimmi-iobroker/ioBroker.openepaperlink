@@ -8,6 +8,7 @@ export * from './font';
 export * from './format';
 export type * from './model';
 export * from './params';
+export * from './pixel-font';
 export * from './raster';
 export * from './render';
 export * from './resolve';

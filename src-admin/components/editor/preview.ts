@@ -1,7 +1,7 @@
 import type { ChartPoint } from '../../../packages/render/src/model';
 import {
     collectStateIds,
-    loadFont,
+    loadAnyFont,
     renderWithSetup,
     type Layout,
     type Raster,
@@ -44,8 +44,9 @@ export function fromBase64(text: string): Uint8Array {
 }
 
 /**
- * Cache of render fonts per file name and source (`ap:<key>` or `shipped`), filled through a loader that asks the
- * adapter (`getFont`), so the editor draws with the bytes the adapter uses.
+ * Cache of render fonts per file name and source (`ap:<key>`, `shipped`, or `pixel:<sizes>` for the sizes of a pixel
+ * font), filled through a loader that asks the adapter (`getFont`), so the editor draws with the bytes the adapter
+ * uses.
  */
 export class FontCache {
     private readonly fonts = new Map<string, Promise<RenderFont | undefined>>();
@@ -67,7 +68,7 @@ export class FontCache {
             const key = `${source}|${name}`;
             let cached = this.fonts.get(key);
             if (!cached) {
-                cached = this.load(name, source).then(data => (data ? loadFont(name, data) : undefined));
+                cached = this.load(name, source).then(data => (data ? loadAnyFont(name, data) : undefined));
                 this.fonts.set(key, cached);
             }
             const font = await cached;

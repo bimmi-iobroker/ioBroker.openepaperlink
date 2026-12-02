@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { decode as decodeJpeg } from 'jpeg-js';
 import type { Layout, LayoutElement, Rgb, RgbImageLike } from '../../../packages/render/src/index';
 import { decodePng } from '../../../packages/render/src/node/png';
@@ -51,6 +53,37 @@ export function shippedFonts(root: string = packageRoot()): Record<string, strin
         }
     }
     return result;
+}
+
+const PIXEL_NAME = /^[A-Za-z0-9]+Pixel-[A-Za-z0-9]+$/;
+
+/**
+ * Reads a shipped pixel font (`fonts/<family>/<name>.bin`, zlib-compressed `OEPF`) and returns it uncompressed after
+ * checking the SHA-256 in its header.
+ *
+ * @param name - pixel font name, e.g. `BarlowPixel-SemiBold`
+ * @param root - package folder
+ */
+export async function readShippedPixelFont(name: string, root: string = packageRoot()): Promise<Uint8Array | undefined> {
+    if (!PIXEL_NAME.test(name)) {
+        return undefined;
+    }
+    const base = join(root, 'fonts');
+    if (!existsSync(base)) {
+        return undefined;
+    }
+    for (const family of readdirSync(base, { withFileTypes: true })) {
+        const path = join(base, family.name, `${name}.bin`);
+        if (family.isDirectory() && existsSync(path)) {
+            const raw = new Uint8Array(inflateSync(await readFile(path)));
+            const hash = createHash('sha256').update(raw.subarray(37)).digest();
+            if (!hash.equals(Buffer.from(raw.subarray(5, 37)))) {
+                throw new Error(`pixel font ${name} is damaged (checksum)`);
+            }
+            return raw;
+        }
+    }
+    return undefined;
 }
 
 /**

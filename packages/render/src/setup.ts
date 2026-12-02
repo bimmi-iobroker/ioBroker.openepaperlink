@@ -39,7 +39,8 @@ export interface RenderInput {
 
 /**
  * Renders a layout for a target described by a `RenderSetup`: the JSON way may only use fonts on all APs, the image
- * way draws with every loaded TrueType font.
+ * way draws with every loaded TrueType font. Loaded pixel fonts are always usable (they need no file on the APs and
+ * make the layout go the image way).
  *
  * @param layout - layout
  * @param setup - target description
@@ -52,6 +53,11 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
             fonts[name] = 'vlw';
         } else if (input.renderFonts[name]) {
             fonts[name] = input.renderFonts[name].metrics;
+        }
+    }
+    for (const [name, font] of Object.entries(input.renderFonts)) {
+        if (font.metrics.pixel) {
+            fonts[name] = font.metrics;
         }
     }
     return renderLayout(layout, {

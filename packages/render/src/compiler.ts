@@ -82,8 +82,8 @@ export interface CompileContext {
     now?: number;
 }
 
-/** Why a layout goes its way: JSON, or image because of small text, a red element, a limit or by request. */
-export type PathReason = 'json' | 'sharp' | 'red' | 'limits' | 'forced';
+/** Why a layout goes its way: JSON, or image because of a pixel font, small text, a red element, a limit or by request. */
+export type PathReason = 'json' | 'pixel' | 'sharp' | 'red' | 'limits' | 'forced';
 
 export interface CompileResult {
     /** The layout can be sent as JSON (no red element, no exceeded limit); the chosen way is `path`. */
@@ -124,6 +124,7 @@ const VLW_SECONDS = 0.1;
 const BASE_SECONDS = 1.5;
 const SHAPE_SECONDS = 0.0005;
 const SMALL_TEXT_HINT = 'small text: sharper as image';
+const PIXEL_HINT = 'pixel font: drawn as image';
 
 type Flag = (level: Level, reason: string) => void;
 type ColorOf = (value: string | undefined, fallback?: string) => number | string;
@@ -138,6 +139,7 @@ interface Session {
     shapes: number;
     sharpBelow: number;
     sharpText: boolean;
+    pixelText: boolean;
     vlwText: boolean;
     trendValues: Record<string, number>;
 }
@@ -157,8 +159,9 @@ export function collectStateIds(layout: Layout): string[] {
  * Compiles a layout into a firmware JSON template. Groups are resolved, hidden elements (`visibleIf`) dropped and
  * colour rules (`colorIf`) applied first. Every top level element gets a traffic light: green (exact), yellow
  * (shown, but changed by the AP) or red (not possible as JSON); a group is as bad as its worst child. The layout goes
- * the image way when an element is red, a limit is exceeded, `forceImage` is set or a TrueType text is smaller than
- * `sharpTextBelowPx` (and `preferJson` is not set); `pathReason` tells which.
+ * the image way when an element is red, a limit is exceeded, `forceImage` is set, a text uses a pixel font or a
+ * TrueType text is smaller than `sharpTextBelowPx` (and `preferJson` is not set); `pathReason` tells which. A pixel
+ * font text below the smallest pixel size uses the TrueType font of the pixel font (`PixelMetrics.fallback`).
  *
  * @param layout - layout in the own layout model
  * @param context - tag size, palette, fonts, parameters and state values
@@ -177,6 +180,7 @@ export function compileLayout(layout: Layout, context: CompileContext): CompileR
         shapes: 0,
         sharpBelow: layout.preferJson ? 0 : (context.sharpTextBelowPx ?? DEFAULT_SHARP_TEXT_BELOW_PX),
         sharpText: false,
+        pixelText: false,
         vlwText: false,
         trendValues: {},
     };
@@ -242,7 +246,9 @@ export function compileLayout(layout: Layout, context: CompileContext): CompileR
               ? 'limits'
               : context.forceImage
                 ? 'forced'
-                : session.sharpText && !session.vlwText
+                : session.pixelText
+                  ? 'pixel'
+                  : session.sharpText && !session.vlwText
                   ? 'sharp'
                   : 'json';
     return {
@@ -334,17 +340,45 @@ function compileElement(element: LeafElement, id: string, session: Session, flag
     }
 }
 
-function compileTextElement(element: TextElement | ValueElement, session: Session, flag: Flag, color: ColorOf): void {
+function compileTextElement(
+    original: TextElement | ValueElement,
+    session: Session,
+    flag: Flag,
+    color: ColorOf,
+): void {
     const { context } = session;
+    let element = original;
+    let font = context.fonts[element.font];
+    const pixel = font && font !== 'vlw' ? font.pixel : undefined;
+    let pixelText = false;
+    if (pixel) {
+        const strike = pixel.strike(element.size);
+        if (!strike) {
+            flag(
+                'yellow',
+                `pixel font ${element.font} starts at ${pixel.minSize} px, ${element.size} px drawn as TrueType ${pixel.fallback}`,
+            );
+            element = { ...element, font: pixel.fallback };
+            font = context.fonts[element.font];
+        } else {
+            pixelText = true;
+            flag('green', PIXEL_HINT);
+            if (strike.size !== element.size) {
+                flag('green', `pixel font ${element.font} has no ${element.size} px, drawn in ${strike.size} px`);
+            }
+        }
+    }
     const text = elementText(element, context.states, session.params);
     const textColor = element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
-    const font = context.fonts[element.font];
     if (!font) {
         flag('red', `font ${element.font} is missing on at least one AP`);
     } else if (font !== 'vlw' && (font.unsafeComposites ?? 0) > 0) {
         flag('red', unsafeFontReason(element.font, font.unsafeComposites!));
     }
     const items = compileText(element, text, font, color(textColor), context.width, flag);
+    if (pixelText) {
+        session.pixelText = session.pixelText || items.length > 0;
+    }
     if (font === 'vlw' || isVlwName(element.font)) {
         session.vlwText = session.vlwText || items.length > 0;
     }
@@ -355,6 +389,7 @@ function compileTextElement(element: TextElement | ValueElement, session: Sessio
     }
     if (
         items.length > 0 &&
+        !pixelText &&
         font !== 'vlw' &&
         !isVlwName(element.font) &&
         session.sharpBelow > 0 &&

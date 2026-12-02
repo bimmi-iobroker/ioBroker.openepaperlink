@@ -6,8 +6,12 @@ import {
     DEFAULT_LIMITS,
     DEFAULT_SHARP_TEXT_BELOW_PX,
     loadFont,
+    parsePixelFont,
+    pixelFontSizes,
+    pixelRenderFont,
     rasterToRgb,
     renderWithSetup,
+    subsetPixelFontData,
     type ChartPoint,
     type CompileResult,
     type HistoryRequest,
@@ -20,7 +24,15 @@ import {
     type StateSnapshot,
     type TrendMemory,
 } from '../../../packages/render/src/index';
-import { decodeImage, flatElements, layoutFontNames, paletteOf, readShippedFont, SHIPPED } from './render-input';
+import {
+    decodeImage,
+    flatElements,
+    layoutFontNames,
+    paletteOf,
+    readShippedFont,
+    readShippedPixelFont,
+    SHIPPED,
+} from './render-input';
 import { encodeJpeg } from '../../../packages/render/src/node/jpeg';
 import { encodePng } from '../../../packages/render/src/node/png';
 import type { ApClient } from '../ap/ap-client';
@@ -194,6 +206,8 @@ export class ContentService {
     private readonly ownDailyLimits = new Map<string, number | undefined>();
     private readonly fonts = new Map<string, Promise<RenderFont | undefined>>();
     private readonly fontData = new Map<string, Promise<Uint8Array | undefined>>();
+    private readonly pixelFonts = new Map<string, Promise<RenderFont | undefined>>();
+    private readonly pixelData = new Map<string, Promise<Uint8Array | undefined>>();
     private readonly previous = new Map<string, Record<string, TrendMemory>>();
     private readonly updating = new Map<string, { mac: string; at: number }>();
     private readonly watcher: StuckPendingWatcher;
@@ -1518,7 +1532,28 @@ export class ContentService {
         const renderFonts: Record<string, RenderFont> = {};
         const fontSources: Record<string, string> = {};
         const names = layoutFontNames(input.layout);
+        const pixelSizes = pixelFontSizes(input.layout.elements);
+        for (const name of Object.keys(pixelSizes)) {
+            const font = await this.pixelRenderFont(name);
+            if (!font) {
+                continue;
+            }
+            renderFonts[name] = font;
+            const used = new Set<number>();
+            for (const size of pixelSizes[name]) {
+                const strike = font.metrics.pixel?.strike(size);
+                if (strike) {
+                    used.add(strike.size);
+                } else {
+                    names.add(font.metrics.pixel!.fallback);
+                }
+            }
+            fontSources[name] = `pixel:${[...used].sort((a, b) => a - b).join(',')}`;
+        }
         for (const name of names) {
+            if (renderFonts[name]?.pixelFont) {
+                continue;
+            }
             const ttf = name.toLowerCase().endsWith('.ttf');
             if (await this.fontOnAll(input.apKeys, name)) {
                 onAll[name] = ttf ? 'ttf' : 'vlw';
@@ -1638,6 +1673,35 @@ export class ContentService {
                 }
             })();
             this.fontData.set(key, cached);
+        }
+        return cached;
+    }
+
+    /**
+     * Uncompressed bytes of a shipped pixel font, optionally only some sizes (for the editor).
+     *
+     * @param name - pixel font name
+     * @param sizes - sizes to keep; all when omitted
+     */
+    public async pixelFontData(name: string, sizes?: number[]): Promise<Uint8Array | undefined> {
+        const font = await this.pixelRenderFont(name);
+        const raw = font ? await this.pixelData.get(name) : undefined;
+        if (!raw) {
+            return undefined;
+        }
+        return sizes ? subsetPixelFontData(raw, sizes) : raw;
+    }
+
+    private pixelRenderFont(name: string): Promise<RenderFont | undefined> {
+        let cached = this.pixelFonts.get(name);
+        if (!cached) {
+            const data = readShippedPixelFont(name).catch((error: Error) => {
+                this.host.log.warn(`Pixel font ${name} not readable: ${error.message}`);
+                return undefined;
+            });
+            this.pixelData.set(name, data);
+            cached = data.then(raw => (raw ? pixelRenderFont(parsePixelFont(raw)) : undefined));
+            this.pixelFonts.set(name, cached);
         }
         return cached;
     }

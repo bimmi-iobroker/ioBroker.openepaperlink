@@ -1,4 +1,5 @@
 import { parse, type Font } from 'opentype.js';
+import { isPixelFontData, parsePixelFont, pixelRenderFont, type PixelFont } from './pixel-font';
 import { readFontMetrics, type FontMetrics } from './ttf';
 
 /** Point of a glyph outline in font units, y up. */
@@ -18,6 +19,8 @@ export interface RenderFont {
     name: string;
     metrics: FontMetrics;
     outline(glyph: number): GlyphOutline;
+    /** Set for a pixel font: its glyphs are stamped instead of filled from outlines. */
+    pixelFont?: PixelFont;
 }
 
 /**
@@ -55,4 +58,14 @@ export function loadFont(name: string, data: Uint8Array): RenderFont {
             return { contours };
         },
     };
+}
+
+/**
+ * Loads a TrueType font or an uncompressed pixel font (`OEPF`), whichever the bytes are.
+ *
+ * @param name - font name as used in layouts
+ * @param data - file content
+ */
+export function loadAnyFont(name: string, data: Uint8Array): RenderFont {
+    return isPixelFontData(data) ? pixelRenderFont(parsePixelFont(data)) : loadFont(name, data);
 }
