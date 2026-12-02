@@ -87,11 +87,12 @@ export function decodeG5(stream: Uint8Array, width: number, rows: number): Uint8
         let color = 1;
         let refIndex = 0;
         while (a0 < width) {
-            while (refIndex < reference.length && (reference[refIndex] <= a0 || changeColor(refIndex) === color)) {
+            while (refIndex < reference.length && reference[refIndex] <= a0) {
                 refIndex++;
             }
-            const b1 = reference[refIndex] ?? width;
-            const b2 = reference[refIndex + 1] ?? width;
+            const b1Index = changeColor(refIndex) === color ? refIndex + 1 : refIndex;
+            const b1 = reference[b1Index] ?? width;
+            const b2 = reference[b1Index + 1] ?? width;
             const mode = readMode(reader);
             let next: number;
             if (mode.kind === 'pass') {
@@ -126,7 +127,6 @@ export function decodeG5(stream: Uint8Array, width: number, rows: number): Uint8
                 throw new Error(`G5 data ends in row ${row}`);
             }
             a0 = next;
-            refIndex = 0;
         }
         let value = 1;
         let changeIndex = 0;

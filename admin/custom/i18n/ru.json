@@ -639,5 +639,11 @@
     "Visibility condition \"%s\" not supported, element always visible": "Условие видимости \"%s\" не поддерживается, элемент всегда виден",
     "Widget kind not supported, not imported": "Вид виджета не поддерживается, не импортировано",
     "Barlow is not on all APs, %s used": "Barlow есть не на всех AP, используется %s",
-    "Image %s not copied: %s": "Изображение %s не скопировано: %s"
+    "Image %s not copied: %s": "Изображение %s не скопировано: %s",
+    "AP content": "Содержимое AP",
+    "The tag shows the content mode \"%s\" of the AP, not a layout sent by the adapter.": "Метка показывает режим содержимого \"%s\" AP, а не макет, отправленный адаптером.",
+    "AP preview not readable: %s": "Предпросмотр AP не читается: %s",
+    "AP preview not readable": "Предпросмотр AP не читается",
+    "Preview of the adapter, no AP preview yet": "Предпросмотр адаптера, предпросмотра AP ещё нет",
+    "Adapter preview": "Предпросмотр адаптера"
 }

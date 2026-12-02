@@ -639,5 +639,11 @@
     "Visibility condition \"%s\" not supported, element always visible": "Zichtbaarheidsvoorwaarde \"%s\" niet ondersteund, element altijd zichtbaar",
     "Widget kind not supported, not imported": "Widgetsoort niet ondersteund, niet geïmporteerd",
     "Barlow is not on all APs, %s used": "Barlow staat niet op alle AP's, %s gebruikt",
-    "Image %s not copied: %s": "Afbeelding %s niet gekopieerd: %s"
+    "Image %s not copied: %s": "Afbeelding %s niet gekopieerd: %s",
+    "AP content": "Inhoud van AP",
+    "The tag shows the content mode \"%s\" of the AP, not a layout sent by the adapter.": "Het label toont de inhoudsmodus \"%s\" van het AP, geen lay-out die de adapter heeft verzonden.",
+    "AP preview not readable: %s": "AP-voorbeeld niet leesbaar: %s",
+    "AP preview not readable": "AP-voorbeeld niet leesbaar",
+    "Preview of the adapter, no AP preview yet": "Voorbeeld van de adapter, nog geen AP-voorbeeld",
+    "Adapter preview": "Voorbeeld adapter"
 }

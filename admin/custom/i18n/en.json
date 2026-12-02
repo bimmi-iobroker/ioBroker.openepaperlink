@@ -639,5 +639,11 @@
     "Visibility condition \"%s\" not supported, element always visible": "Visibility condition \"%s\" not supported, element always visible",
     "Widget kind not supported, not imported": "Widget kind not supported, not imported",
     "Barlow is not on all APs, %s used": "Barlow is not on all APs, %s used",
-    "Image %s not copied: %s": "Image %s not copied: %s"
+    "Image %s not copied: %s": "Image %s not copied: %s",
+    "AP content": "AP content",
+    "The tag shows the content mode \"%s\" of the AP, not a layout sent by the adapter.": "The tag shows the content mode \"%s\" of the AP, not a layout sent by the adapter.",
+    "AP preview not readable: %s": "AP preview not readable: %s",
+    "AP preview not readable": "AP preview not readable",
+    "Preview of the adapter, no AP preview yet": "Preview of the adapter, no AP preview yet",
+    "Adapter preview": "Adapter preview"
 }

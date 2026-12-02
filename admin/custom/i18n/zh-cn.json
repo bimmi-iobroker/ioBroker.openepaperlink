@@ -639,5 +639,11 @@
     "Visibility condition \"%s\" not supported, element always visible": "不支持可见性条件 \"%s\"，元素始终可见",
     "Widget kind not supported, not imported": "不支持的小部件类型，未导入",
     "Barlow is not on all APs, %s used": "并非所有 AP 都有 Barlow，已使用 %s",
-    "Image %s not copied: %s": "图像 %s 未复制：%s"
+    "Image %s not copied: %s": "图像 %s 未复制：%s",
+    "AP content": "AP 内容",
+    "The tag shows the content mode \"%s\" of the AP, not a layout sent by the adapter.": "标签显示的是 AP 的内容模式\"%s\"，而不是适配器发送的布局。",
+    "AP preview not readable: %s": "无法读取 AP 预览：%s",
+    "AP preview not readable": "无法读取 AP 预览",
+    "Preview of the adapter, no AP preview yet": "适配器预览，尚无 AP 预览",
+    "Adapter preview": "适配器预览"
 }
