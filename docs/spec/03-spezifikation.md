@@ -589,7 +589,8 @@ damit sich die Frage später noch stellen lässt.
     Text lag in beiden Fällen 1 px tiefer als in der Vorschau des Adapters (gemeinsame Ursache im JSON-Textweg, nicht
     geklärt). Bei VLW setzt der AP das Leerzeichen fest auf `(ascent + descent) * 2 / 7` aus dem Dateikopf, bei 16 px also
     mindestens 4 statt 3 px. Kein AP-Neustart, Arbeitsspeicher unverändert. Gebaut ist nur der Bildweg: Er braucht keine
-    Datei je Größe und AP, und die Funkzeit ist gleich.
+    Datei je Größe und AP, und die Funkzeit ist gleich. Ein JSON-Weg für die Pixelschrift (Datei je Größe auf jedem AP, Ausgleich des Versatzes) ist
+    als eigener Auftrag vorgesehen (Entscheidung Betreiber 03.12.2026).
 
 ## 3.9 Auslöser und Batterieschutz (Entscheidung 5)
 
