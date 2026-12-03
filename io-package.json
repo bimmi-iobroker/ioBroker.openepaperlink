@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.7",
+        "version": "0.1.8",
         "news": {
+            "0.1.8": {
+                "en": "Firmware hints: overlapping comparisons run one after the other, so the hint on new AP firmware no longer stays on after the AP was updated",
+                "de": "Firmware-Hinweise: Überlappende Vergleiche laufen nacheinander, der Hinweis auf neue AP-Firmware bleibt nach dem Update des AP nicht mehr stehen",
+                "ru": "Подсказки о прошивке: перекрывающиеся сравнения выполняются по очереди, поэтому подсказка о новой прошивке точки доступа больше не остаётся после её обновления",
+                "pt": "Avisos de firmware: as comparações sobrepostas são executadas uma após a outra, pelo que o aviso de novo firmware do AP já não permanece após a atualização do AP",
+                "nl": "Firmwarehints: overlappende vergelijkingen lopen na elkaar, zodat de hint over nieuwe AP-firmware na de update van het AP niet meer blijft staan",
+                "fr": "Indications de firmware : les comparaisons qui se chevauchent s'exécutent l'une après l'autre, l'indication d'un nouveau firmware de l'AP ne reste plus affichée après la mise à jour de l'AP",
+                "it": "Avvisi firmware: i confronti sovrapposti vengono eseguiti uno dopo l'altro, quindi l'avviso di nuovo firmware dell'AP non resta più attivo dopo l'aggiornamento dell'AP",
+                "es": "Avisos de firmware: las comparaciones superpuestas se ejecutan una tras otra, por lo que el aviso de nuevo firmware del AP ya no permanece tras actualizar el AP",
+                "pl": "Wskazówki dotyczące firmware: nakładające się porównania wykonują się po kolei, więc wskazówka o nowym firmware AP nie pozostaje już po aktualizacji AP",
+                "uk": "Підказки щодо прошивки: порівняння, що перекриваються, виконуються по черзі, тому підказка про нову прошивку точки доступу більше не залишається після її оновлення",
+                "zh-cn": "固件提示：重叠的比较依次执行，接入点更新后不再保留新 AP 固件的提示"
+            },
             "0.1.7": {
                 "en": "Pixel fonts can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after confirmation; a layout goes as JSON when every AP of the tag has the files and firmware 3.01 or later, otherwise as image",
                 "de": "Pixelschriften können den JSON-Weg gehen: Der Adapter erzeugt je Größe (10 bis 40 px) eine VLW-Datei und lädt sie nach Rückfrage hoch; ein Layout geht als JSON, wenn alle APs des Etiketts die Dateien und Firmware 3.01 oder neuer haben, sonst als Bild",
@@ -80,19 +93,6 @@
                 "pl": "Edytor obramowuje i przyciąga teksty tak, jak pokazuje je podgląd, przycisk wyśrodkowania i linie środkowe, wstawianie punktu danych do tekstów, przetłumaczone komunikaty, ukrywalne uwagi importu, zmiana błędnego rysującego AP, własny dzienny limit etykiety",
                 "uk": "Редактор обрамлює та прив’язує тексти так, як їх показує попередній перегляд, кнопка центрування та центральні лінії, вставлення точки даних у тексти, перекладені повідомлення, приховувані примітки імпорту, зміна хибного AP, що малює, власний денний ліміт етикетки",
                 "zh-cn": "编辑器按预览显示的方式框选和对齐文本，居中按钮和中心线，在文本中插入数据点，消息已翻译，可隐藏导入提示，更换错误的绘制 AP，每个价签的独立每日上限"
-            },
-            "0.1.2-beta.0": {
-                "en": "New logo, admin UI in nine more languages, seven example layouts, layouts with symbols can be saved, timers of the instance",
-                "de": "Neues Logo, Admin-Oberfläche in neun weiteren Sprachen, sieben Beispiel-Layouts, Layouts mit Symbolen lassen sich speichern, Timer der Instanz",
-                "ru": "Новый логотип, интерфейс администратора ещё на девяти языках, семь примеров макетов, макеты с символами можно сохранять, таймеры экземпляра",
-                "pt": "Novo logotipo, interface de administração em mais nove idiomas, sete layouts de exemplo, layouts com símbolos podem ser salvos, temporizadores da instância",
-                "nl": "Nieuw logo, beheerinterface in negen extra talen, zeven voorbeeldlay-outs, lay-outs met symbolen kunnen worden opgeslagen, timers van de instantie",
-                "fr": "Nouveau logo, interface d'administration dans neuf langues supplémentaires, sept mises en page d'exemple, les mises en page avec symboles peuvent être enregistrées, minuteries de l'instance",
-                "it": "Nuovo logo, interfaccia di amministrazione in altre nove lingue, sette layout di esempio, i layout con simboli possono essere salvati, timer dell'istanza",
-                "es": "Nuevo logotipo, interfaz de administración en nueve idiomas más, siete diseños de ejemplo, los diseños con símbolos se pueden guardar, temporizadores de la instancia",
-                "pl": "Nowe logo, interfejs administracyjny w dziewięciu kolejnych językach, siedem przykładowych układów, układy z symbolami można zapisać, timery instancji",
-                "uk": "Новий логотип, інтерфейс адміністратора ще дев’ятьма мовами, сім прикладів макетів, макети із символами можна зберігати, таймери екземпляра",
-                "zh-cn": "新徽标，管理界面新增九种语言，七个示例布局，带符号的布局可以保存，使用实例计时器"
             }
         },
         "titleLang": {

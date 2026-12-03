@@ -162,6 +162,10 @@ Lizenz und ältere Versionshinweise stehen in der [englischen README](../../READ
 
 ## Änderungen
 
+### 0.1.8 (2026-12-03)
+- Firmware-Hinweise: Überlappende Vergleiche (zwei Firmware-Lesungen kurz nacheinander) laufen nacheinander, damit
+  ein älterer Vergleich `update.firmwareAvailable` nach dem Update des Access Points nicht mehr auf true stehen lässt
+
 ### 0.1.7 (2026-12-03)
 - Pixelschriften können den JSON-Weg gehen: Der Adapter erzeugt je Größe (10 bis 40 px) eine VLW-Datei und lädt sie nach
   Rückfrage hoch; ein Layout geht als JSON, wenn alle Access Points des Etiketts die Dateien und Firmware 3.01 oder neuer

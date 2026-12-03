@@ -157,7 +157,7 @@ TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.8 (2026-12-03)
 - (bimmi) firmware hints: overlapping comparisons (two firmware reads close together) run one after the other, so an
   older comparison can no longer leave `update.firmwareAvailable` true after the access point was updated
 
