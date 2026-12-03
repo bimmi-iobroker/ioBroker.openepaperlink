@@ -268,6 +268,7 @@ export class FirmwareHints {
     private stopped = false;
     private offers = new Map<string, ApFirmwareOffer>();
     private tagLists = new Map<string, unknown>();
+    private applying: Promise<void> = Promise.resolve();
 
     public constructor(
         private readonly host: HintHost,
@@ -338,8 +339,20 @@ export class FirmwareHints {
         }
     }
 
-    /** Compares the known offers with the installed versions again (after a firmware read or tag update). */
-    public async apply(): Promise<void> {
+    /**
+     * Compares the known offers with the installed versions again (after a firmware read or tag update). Calls run one
+     * after the other, each with the versions known when it starts, so the last call always writes last.
+     */
+    public apply(): Promise<void> {
+        const next = this.applying.then(
+            () => this.compare(),
+            () => this.compare(),
+        );
+        this.applying = next;
+        return next;
+    }
+
+    private async compare(): Promise<void> {
         for (const ap of this.host.aps()) {
             const offer = this.offers.get(ap.apKey);
             if (!offer?.release) {

@@ -189,20 +189,21 @@ export function defineHealthTests(getContext: () => HealthContext, github: FakeG
         expect(await state('aps.ap1.health.noCheckin')).to.equal(false);
         expect(await state('aps.ap1.health.radioDown')).to.equal(false);
         expect(Math.abs(Number(await state('aps.ap1.health.bootTime')) - ap1.bootAtMs)).to.be.below(3000);
+        await waitFor(async () => typeof (await state('aps.ap1.info.radioRead')) === 'number');
         expect(await state('aps.ap1.info.radioVersion')).to.equal(37);
-        expect(await state('aps.ap1.info.radioRead')).to.be.a('number');
     });
 
     it('shows firmware hints from the release list and the tag versions, with three requests', async function () {
         this.timeout(30000);
         const { state } = getContext();
-        await waitFor(async () => (await state('aps.ap1.update.firmware')) === '3.02', 20000);
+        await waitFor(async () => (await state('aps.ap2.update.radioAvailable')) === true, 20000);
+        expect(await state('aps.ap1.update.firmware')).to.equal('3.02');
         expect(await state('aps.ap1.update.firmwareAvailable')).to.equal(true);
         expect(await state('aps.ap1.update.radioVersion')).to.equal(39);
         expect(await state('aps.ap1.update.radioAvailable')).to.equal(true);
         expect(await state('aps.ap2.update.firmware')).to.equal('3.02');
-        await waitFor(async () => (await state(`tags.0000AA0000000004.info.firmwareLatest`)) === 48);
-        expect(await state(`tags.0000AA0000000004.info.firmwareUpdate`)).to.equal(true);
+        await waitFor(async () => (await state(`tags.0000AA0000000004.info.firmwareUpdate`)) === true);
+        expect(await state(`tags.0000AA0000000004.info.firmwareLatest`)).to.equal(48);
         expect(github.requests).to.have.length(3);
         expect(github.requests.every(request => request.userAgent.startsWith('ioBroker.openepaperlink/'))).to.equal(
             true,
@@ -261,8 +262,8 @@ export function defineHealthTests(getContext: () => HealthContext, github: FakeG
                 'Backtrace: 0x40000002 0x40000003',
             ],
         });
-        await waitFor(async () => (await state('aps.ap1.health.crashed')) === true, 60000);
-        expect(await state('aps.ap1.health.crashCount')).to.equal(1);
+        await waitFor(async () => (await state('aps.ap1.health.crashCount')) === 1, 60000);
+        expect(await state('aps.ap1.health.crashed')).to.equal(true);
         expect(await state('aps.ap1.health.restartReason')).to.equal('crash');
         expect(await state('aps.ap1.health.lastCrashText')).to.equal(
             'Crash in task demo_task, PC 0x40000002, cause 1, elf 00000000',
@@ -273,8 +274,10 @@ export function defineHealthTests(getContext: () => HealthContext, github: FakeG
         this.timeout(90000);
         const { ap2, state } = getContext();
         const before = await state('aps.ap2.health.lastRestart');
+        const textBefore = await state('aps.ap2.health.restartText');
         ap2.restart({ close: 'clean', logLines: ['Nightly reboot', 'Reboot. Reason: Software'] });
-        await waitFor(async () => (await state('aps.ap2.health.lastRestart')) !== before, 60000);
+        await waitFor(async () => (await state('aps.ap2.health.restartText')) !== textBefore, 60000);
+        expect(await state('aps.ap2.health.lastRestart')).not.to.equal(before);
         expect(await state('aps.ap2.health.restartReason')).to.equal('nightly');
         expect(await state('aps.ap2.health.crashed')).to.equal(false);
         expect(await state('aps.ap2.health.noCheckin')).to.equal(false);
@@ -283,29 +286,31 @@ export function defineHealthTests(getContext: () => HealthContext, github: FakeG
     it('reads the new versions after an update without connection loss', async function () {
         this.timeout(90000);
         const { ap2, state } = getContext();
+        const restartAt = Date.now();
         ap2.restart({
             close: 'none',
             uptimeSec: 2,
             logLines: ['Reboot. Reason: Software'],
             sysinfo: { buildversion: '3.02', sha: '0000002', ap_version: 38 },
         });
-        await waitFor(async () => (await state('aps.ap2.info.firmware')) === '3.02', 75000);
+        await waitFor(async () => Number(await state('aps.ap2.info.radioRead')) >= restartAt, 75000);
+        expect(await state('aps.ap2.info.firmware')).to.equal('3.02');
         expect(await state('aps.ap2.info.sha')).to.equal('0000002');
         expect(await state('aps.ap2.info.radioVersion')).to.equal(38);
         await waitFor(async () => (await state('aps.ap2.health.restartReason')) === 'update', 30000);
-        expect(await state('aps.ap2.update.firmwareAvailable')).to.equal(false);
+        await waitFor(async () => (await state('aps.ap2.update.firmwareAvailable')) === false);
     });
 
     it('never writes radio version 0 while the radio starts and reads it again once online', async function () {
         this.timeout(120000);
         const { ap2, state } = getContext();
-        const readBefore = Number(await state('aps.ap2.info.radioRead'));
+        const restartAt = Date.now();
         ap2.sysinfo.ap_version = 39;
         ap2.restart({ close: 'silent', radioDelayMs: 8000, uptimeSec: 5 });
         const guard = async (): Promise<void> => {
             expect(await state('aps.ap2.info.radioVersion')).not.to.equal(0);
         };
-        await waitFor(async () => Number(await state('aps.ap2.info.radioRead')) > readBefore, 100000, guard);
+        await waitFor(async () => Number(await state('aps.ap2.info.radioRead')) >= restartAt, 100000, guard);
         expect(await state('aps.ap2.info.radioVersion')).to.equal(39);
         expect(await state('aps.ap2.health.radioDown')).to.equal(false);
     });

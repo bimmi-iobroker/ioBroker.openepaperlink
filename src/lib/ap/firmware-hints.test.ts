@@ -229,6 +229,34 @@ describe('Firmware hints: service', () => {
         expect(infos).to.have.length(2);
     });
 
+    it('keeps the hint of the newest firmware read when comparisons overlap', async () => {
+        const { host, states } = makeHost(1_000_000);
+        const hints = new FirmwareHints(host);
+        await hints.start(true);
+        await hints.run();
+        let version = '3.01';
+        const aps = host.aps;
+        host.aps = () => aps().map(ap => ({ ...ap, version }));
+        let release: () => void = () => undefined;
+        const slow = new Promise<void>(resolve => (release = resolve));
+        const getState = host.getState;
+        let first = true;
+        host.getState = async id => {
+            if (first && id === 'aps.ap1.update.firmware') {
+                first = false;
+                await slow;
+            }
+            return getState(id);
+        };
+        const before = hints.apply();
+        version = '3.02';
+        const after = hints.apply();
+        await new Promise(resolve => setImmediate(resolve));
+        release();
+        await Promise.all([before, after]);
+        expect(states.get('aps.ap1.update.firmwareAvailable')).to.equal(false);
+    });
+
     it('does not ask again within 24 h after an adapter restart', async () => {
         const { host, states, timers } = makeHost(10 * CHECK_INTERVAL_MS);
         states.set('aps.ap1.update.checked', 10 * CHECK_INTERVAL_MS - 3_600_000);
