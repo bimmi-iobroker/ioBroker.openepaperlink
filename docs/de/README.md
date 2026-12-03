@@ -162,7 +162,7 @@ Lizenz und ältere Versionshinweise stehen in der [englischen README](../../READ
 
 ## Änderungen
 
-### **WORK IN PROGRESS**
+### 0.1.7 (2026-12-03)
 - Pixelschriften können den JSON-Weg gehen: Der Adapter erzeugt je Größe (10 bis 40 px) eine VLW-Datei und lädt sie nach
   Rückfrage hoch; ein Layout geht als JSON, wenn alle Access Points des Etiketts die Dateien und Firmware 3.01 oder neuer
   haben, sonst als Bild. Nach einem Update mit neuer Dateifassung gehen solche Layouts als Bild, bis die neuen Dateien

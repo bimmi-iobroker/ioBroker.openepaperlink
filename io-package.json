@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.6",
+        "version": "0.1.7",
         "news": {
+            "0.1.7": {
+                "en": "Pixel fonts can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after confirmation; a layout goes as JSON when every AP of the tag has the files and firmware 3.01 or later, otherwise as image",
+                "de": "Pixelschriften können den JSON-Weg gehen: Der Adapter erzeugt je Größe (10 bis 40 px) eine VLW-Datei und lädt sie nach Rückfrage hoch; ein Layout geht als JSON, wenn alle APs des Etiketts die Dateien und Firmware 3.01 oder neuer haben, sonst als Bild",
+                "ru": "Пиксельные шрифты могут идти путём JSON: адаптер создаёт файл VLW для каждого размера (от 10 до 40 px) и загружает его после подтверждения; макет идёт как JSON, если на всех точках доступа метки есть эти файлы и прошивка 3.01 или новее, иначе как изображение",
+                "pt": "As fontes de pixels podem seguir pela via JSON: o adaptador cria um ficheiro VLW por tamanho (10 a 40 px) e carrega-o após confirmação; um layout segue como JSON quando todos os AP da etiqueta têm os ficheiros e firmware 3.01 ou mais recente, caso contrário como imagem",
+                "nl": "Pixellettertypen kunnen de JSON-weg gaan: de adapter maakt per grootte (10 tot 40 px) een VLW-bestand en uploadt het na bevestiging; een lay-out gaat als JSON wanneer alle AP's van het label de bestanden en firmware 3.01 of nieuwer hebben, anders als afbeelding",
+                "fr": "Les polices pixel peuvent passer par la voie JSON : l'adaptateur crée un fichier VLW par taille (10 à 40 px) et le téléverse après confirmation ; une mise en page passe en JSON lorsque tous les AP de l'étiquette ont les fichiers et le firmware 3.01 ou plus récent, sinon en image",
+                "it": "I font pixel possono seguire la via JSON: l'adattatore crea un file VLW per dimensione (da 10 a 40 px) e lo carica dopo conferma; un layout va come JSON quando tutti gli AP dell'etichetta hanno i file e il firmware 3.01 o successivo, altrimenti come immagine",
+                "es": "Las fuentes de píxeles pueden ir por la vía JSON: el adaptador crea un archivo VLW por tamaño (10 a 40 px) y lo sube tras confirmación; un diseño va como JSON cuando todos los AP de la etiqueta tienen los archivos y firmware 3.01 o posterior, si no, como imagen",
+                "pl": "Czcionki pikselowe mogą iść drogą JSON: adapter tworzy plik VLW dla każdego rozmiaru (od 10 do 40 px) i wysyła go po potwierdzeniu; układ idzie jako JSON, gdy wszystkie AP etykiety mają te pliki i firmware 3.01 lub nowszy, w przeciwnym razie jako obraz",
+                "uk": "Піксельні шрифти можуть іти шляхом JSON: адаптер створює файл VLW для кожного розміру (від 10 до 40 px) і завантажує його після підтвердження; макет іде як JSON, якщо на всіх точках доступу мітки є ці файли та прошивка 3.01 або новіша, інакше як зображення",
+                "zh-cn": "像素字体可走 JSON 方式：适配器为每个字号（10 至 40 px）生成一个 VLW 文件，确认后上传；当标签的所有接入点都有这些文件且固件为 3.01 或更高时，布局以 JSON 发送，否则以图像发送"
+            },
             "0.1.6": {
                 "en": "Monitoring of the access points: versions read again after restarts, warning when no tag checks in at an AP, restarts and crashes per AP from /sysinfo and the AP log, radio offline after 10 min, ioBroker notifications for these events, optional hint on new AP, radio and tag firmware from GitHub (off by default, never installs)",
                 "de": "Überwachung der Access Points: Versionen nach Neustarts neu gelesen, Warnung, wenn sich an einem AP kein Etikett meldet, Neustarts und Abstürze je AP aus /sysinfo und dem AP-Log, Funkmodul nach 10 min offline, ioBroker-Benachrichtigungen zu diesen Ereignissen, optionaler Hinweis auf neue AP-, Funkmodul- und Etikett-Firmware von GitHub (Vorgabe aus, spielt nie etwas ein)",
@@ -80,19 +93,6 @@
                 "pl": "Nowe logo, interfejs administracyjny w dziewięciu kolejnych językach, siedem przykładowych układów, układy z symbolami można zapisać, timery instancji",
                 "uk": "Новий логотип, інтерфейс адміністратора ще дев’ятьма мовами, сім прикладів макетів, макети із символами можна зберігати, таймери екземпляра",
                 "zh-cn": "新徽标，管理界面新增九种语言，七个示例布局，带符号的布局可以保存，使用实例计时器"
-            },
-            "0.1.1": {
-                "en": "Editor measures wrapped text and states inside texts correctly",
-                "de": "Editor misst umbrochenen Text und eingesetzte Datenpunkte richtig",
-                "ru": "Редактор правильно измеряет перенесённый текст и состояния внутри текстов",
-                "pt": "O editor mede corretamente o texto com quebra de linha e os estados dentro dos textos",
-                "nl": "Editor meet afgebroken tekst en states binnen teksten correct",
-                "fr": "L'éditeur mesure correctement le texte à la ligne et les états insérés dans les textes",
-                "it": "L'editor misura correttamente il testo a capo e gli stati all'interno dei testi",
-                "es": "El editor mide correctamente el texto con saltos de línea y los estados dentro de los textos",
-                "pl": "Edytor poprawnie mierzy zawijany tekst i stany wewnątrz tekstów",
-                "uk": "Редактор правильно вимірює перенесений текст і стани всередині текстів",
-                "zh-cn": "编辑器可正确测量自动换行的文本和文本中的状态"
             }
         },
         "titleLang": {
