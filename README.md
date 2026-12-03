@@ -127,7 +127,7 @@ TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.5 (2026-12-03)
 - (bimmi) the preview of the JSON way follows the firmware of the drawing access point: from firmware 2.95 on with the
   TinyTTF text engine of the firmware (a space is as wide as the space glyph of the font, outlines filled at the pixel
   centre), up to 2.92 as before; width, shortening and alignment in the compiler follow the same engine. The firmware is

@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.4",
+        "version": "0.1.5",
         "news": {
+            "0.1.5": {
+                "en": "Preview and size checks of the JSON way follow the firmware of the drawing AP (TinyTTF text engine from 2.95), VLW fonts of the AP shown in the preview, small text threshold per font; changed: texts with spaces in the image way are set with the space width of the AP firmware",
+                "de": "Vorschau und Größenprüfung des JSON-Wegs folgen der Firmware des zeichnenden AP (Textsatz TinyTTF ab 2.95), VLW-Schriften des AP in der Vorschau, Schwelle für kleinen Text je Schrift; geändert: Texte mit Leerzeichen im Bildweg mit der Leerzeichenbreite der AP-Firmware",
+                "ru": "Предпросмотр и проверка размеров для JSON-вывода следуют прошивке рисующей точки доступа (движок текста TinyTTF с 2.95), VLW-шрифты точки доступа в предпросмотре, порог мелкого текста для каждого шрифта; изменено: тексты с пробелами при выводе изображением набираются с шириной пробела прошивки точки доступа",
+                "pt": "A pré-visualização e a verificação de tamanhos do envio JSON seguem o firmware do AP que desenha (motor de texto TinyTTF a partir de 2.95), fontes VLW do AP na pré-visualização, limiar de texto pequeno por fonte; alterado: textos com espaços no envio como imagem usam a largura do espaço do firmware do AP",
+                "nl": "Voorbeeld en groottecontrole van de JSON-weg volgen de firmware van de tekenende AP (tekstengine TinyTTF vanaf 2.95), VLW-lettertypen van de AP in het voorbeeld, drempel voor kleine tekst per lettertype; gewijzigd: teksten met spaties in de beeldweg krijgen de spatiebreedte van de AP-firmware",
+                "fr": "L'aperçu et le contrôle des tailles de l'envoi JSON suivent le firmware de l'AP qui dessine (moteur de texte TinyTTF à partir de 2.95), polices VLW de l'AP dans l'aperçu, seuil de petit texte par police ; modifié : les textes avec espaces de l'envoi en image prennent la largeur d'espace du firmware de l'AP",
+                "it": "Anteprima e controllo delle dimensioni dell'invio JSON seguono il firmware dell'AP che disegna (motore di testo TinyTTF da 2.95), font VLW dell'AP nell'anteprima, soglia del testo piccolo per font; modificato: i testi con spazi nell'invio come immagine usano la larghezza dello spazio del firmware dell'AP",
+                "es": "La vista previa y la comprobación de tamaños del envío JSON siguen el firmware del AP que dibuja (motor de texto TinyTTF desde 2.95), fuentes VLW del AP en la vista previa, umbral de texto pequeño por fuente; cambiado: los textos con espacios en el envío como imagen usan el ancho de espacio del firmware del AP",
+                "pl": "Podgląd i kontrola rozmiarów wysyłki JSON odpowiadają firmware rysującego AP (silnik tekstu TinyTTF od 2.95), czcionki VLW z AP w podglądzie, próg małego tekstu dla każdej czcionki; zmiana: teksty ze spacjami przy wysyłce jako obraz mają szerokość spacji z firmware AP",
+                "uk": "Попередній перегляд і перевірка розмірів JSON-виводу слідують прошивці точки доступу, що малює (рушій тексту TinyTTF з 2.95), VLW-шрифти точки доступу в попередньому перегляді, поріг дрібного тексту для кожного шрифту; змінено: тексти з пробілами при надсиланні зображенням мають ширину пробілу прошивки точки доступу",
+                "zh-cn": "JSON 方式的预览和尺寸检查遵循绘制 AP 的固件（2.95 起使用 TinyTTF 文字引擎），预览中显示 AP 上的 VLW 字体，每种字体单独的小字阈值；变更：图像方式中带空格的文字使用 AP 固件的空格宽度"
+            },
             "0.1.4": {
                 "en": "Pixel fonts made from Barlow (SemiBold and Regular 10 to 80 px, stronger SemiBold from 16 px) for the image way, selectable per text and value in the editor with a size list",
                 "de": "Pixelschriften aus Barlow (SemiBold und Regular 10 bis 80 px, kräftiges SemiBold ab 16 px) für den Bildweg, im Editor je Text und Wert wählbar, mit Größenliste",
@@ -80,19 +93,6 @@
                 "pl": "Import widoków VIS z szablonami, propozycja rysującego punktu dostępowego, blokada wysyłania, stany wyzwalające, zawijanie tekstu",
                 "uk": "Імпорт представлень VIS із шаблонами, пропозиція точки доступу для малювання, блокування надсилання, стани-тригери, перенесення тексту",
                 "zh-cn": "导入带模板的 VIS 视图，建议绘制接入点，发送保护，触发状态，文本换行"
-            },
-            "0.0.1": {
-                "en": "initial version",
-                "de": "Erste Version",
-                "ru": "Первая версия",
-                "pt": "Versão inicial",
-                "nl": "Eerste versie",
-                "fr": "Version initiale",
-                "it": "Versione iniziale",
-                "es": "Versión inicial",
-                "pl": "Pierwsza wersja",
-                "uk": "Перша версія",
-                "zh-cn": "初始版本"
             }
         },
         "titleLang": {
