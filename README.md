@@ -122,7 +122,7 @@ The adapter ships fonts that are uploaded to the access points on request:
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.4 (2026-12-03)
 - (bimmi) pixel fonts made from Barlow (SemiBold and Regular 10 to 80 px, stronger SemiBold from 16 px) for the image
   way: glyphs are stamped in whole pixels; selectable per text and value in the editor, with a size list
 
