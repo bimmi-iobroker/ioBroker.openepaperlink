@@ -255,7 +255,7 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 | Ampel | Bedingung | Folge |
 |---|---|---|
 | grün | Element ist mit Firmware-Elementen exakt darstellbar: Farben nur aus der Palette des Etiketts, TTF-Schrift auf allen beteiligten APs, Formen wie oben zerlegbar | JSON |
-| gelb | darstellbar, aber vom AP verändert: Nicht-Palettenfarbe (AP rastert), VLW-Schrift (Kantenglättung wird gerastert), Text länger als 200 Zeichen | JSON mit Hinweis; Nutzer kann "Bild erzwingen" |
+| gelb | darstellbar, aber nicht sicher vorhergesagt: Nicht-Palettenfarbe (AP rastert), VLW-Schrift (der Renderer kann VLW nicht vorzeigen; die VLW des AP sind einfarbig, 3.8), Text länger als 200 Zeichen | JSON mit Hinweis; Nutzer kann "Bild erzwingen" |
 | rot | nicht darstellbar: `image`, freie Drehung von Text, Schrift fehlt auf einem AP, Symbol außerhalb der Basisebene ohne Teilmenge (3.8), Text über 255 Zeichen, Text, der links über den Startpunkt hinausragt (Beschnitt) | **Layout geht als Bild** |
 
 **Weg "Bild (Schärfe)" für kleine Texte** (freigegeben 01.12.2026): Enthält ein Layout einen sichtbaren TrueType-Text
@@ -265,6 +265,12 @@ Text: als Bild schärfer"; je Layout lässt sich der JSON-Weg vorziehen (`prefer
 Hinting und tastet an der Pixelecke ab; bei 10 bis 13 px fallen dabei Striche weg (`°`, `%`, "m"; Vergleichsbilder intern).
 Wirkung an den vier Referenzlayouts (zwei aus Etappe 3, zwei aus der Probe in Etappe 0): Schwelle 12 px: 0 von 4 als Bild;
 **14 px: 1 von 4** (296x128 mit 13 px); 16 px: 1 von 4; 17 px: 3 von 4.
+
+**Weg "Bild (Pixelschrift)"** (02.12.2026): Ein sichtbarer Text oder Wert in einer Pixelschrift (3.8) bleibt grün mit dem
+Hinweis "Pixelschrift: als Bild", und das ganze Layout geht als Bild (Grund `pixel`, vor `sharp`, nach "Bild erzwingen").
+Der AP kann eine Pixelschrift im JSON-Weg nicht zeichnen; die Prüfung dazu steht in 3.8. Eine Größe unter der kleinsten
+Größe der Pixelschrift zeichnet die TrueType-Schrift desselben Schnitts (Ampel gelb, Hinweis), eine fehlende Größe dazwischen
+die nächstkleinere vorhandene (Ampel grün, Hinweis).
 
 **Kosten des Bildwegs** (gemessen in der Probe E0 und Etappe 3): Größer ist nur der Upload im LAN (Probe: JPEG 32 231 gegen
 JSON 430 Bytes; 384x168 in Etappe 3: 54 349 gegen 3 748 Bytes). Zum Etikett geht in beiden Fällen das vom AP aufbereitete
@@ -339,6 +345,19 @@ leer, daher nur mit Absicherung).
   daran ab, und mit nachgetragenen Befehlen werden die Glyphen zerrissen. Signika hat keine Hinting-Daten. FreeType als
   WebAssembly (`freetype-wasm`) hätte echtes Hinting gebracht, zeichnete in der Probe aber bei 13 px "48" als "46" und wäre
   1,1 MB groß; der Schärfe-Modus tritt deshalb an die Stelle des Hintings (Vergleichsbilder intern).
+- **Pixelschrift** (3.8): Glyphen werden nicht gerastert, sondern als fertige Bitmaps an ganze Pixel gestempelt; es gibt
+  keine Abtastung, keine Graustufen und keine weggefallenen Striche. Textsatz wie bei TrueType: Oberkante `y`, Grundlinie
+  `y + Größe`, Vorschub je Zeichen in ganzen Pixeln, Leerzeichen mit dem Vorschub der Leerzeichen-Glyphe (0,2 em, z. B. 3 px
+  bei 16 px, 5 px bei 24 px), kein Kerning; Breite, Kürzen, Umbruch und Ausrichtung rechnen mit diesen Vorschüben (mittig
+  `x - floor(Breite / 2)`, rechts `x - Breite`). Gezeichnet wird die größte vorhandene Größe, die nicht über der Textgröße
+  liegt. TrueType-Texte daneben zeichnet der Renderer wie in jedem Bild im Schärfe-Modus. Am Test-Etikett (384x168, Firmware
+  3.01) stimmte die AP-Vorschau des gesendeten Bilds mit der Vorschau des Adapters in allen Pixeln überein.
+- **Bekannte Abweichung seit Firmware 3.01** (gemessen 02.12.2026): Die Firmware 3.01 zeichnet TrueType mit einer neuen
+  Bibliothek (Abtastung in der Pixelmitte, andere Kurvenzerlegung, Umrisspunkte ungerundet, andere Laufweite). Der
+  AP-gleiche Textsatz oben ist an 2.85 gemessen; die Vorschau des JSON-Wegs ist für TrueType auf 3.01 deshalb nicht mehr
+  pixelgleich (Barlow läuft am AP enger). Der Bildweg ist nicht betroffen, weil dort der Adapter rastert. Die Anpassung des
+  Nachbaus ist ein eigener Auftrag (`oepl-renderer-301`); die Pixelschrift hat einen eigenen Zweig im Textsatz und hängt
+  nicht davon ab.
 - **Derselbe Renderer läuft im Editor** (Browser, Canvas `ImageData`) und im Adapter (Node): Vorschau = Ergebnis.
 - **Kodierung:** JPEG Baseline, Qualität 100, ohne Farb-Unterabtastung (4:4:4) mit `jpeg-js` (BSD-3-Clause, reines JS;
   geprüft in Etappe 3: Abtastfaktor `0x11` für Y, U und V, Rundlauf exakt). `sharp` entfällt (Etappe 3, freigegeben
@@ -403,6 +422,14 @@ der den Objektbrowser öffnet und `{{state:<id>}}` an der Schreibmarke einfügt.
 Objektbrowser (Quelle von Wert, Balken und Trend, Reihen der Kurve, Bedingungen, Parameter vom Typ Datenpunkt, Parameter des
 Etiketts, auslösende Datenpunkte). In der deutschen Oberfläche heißt "state" durchgehend "Datenpunkt".
 
+**Pixelschrift wählen.** Die Schriftwahl bei Text, Wert und Achsenbeschriftung der Kurve hat eine eigene Gruppe
+"Pixelschriften (Bildweg)" mit Barlow SemiBold Pixel, Barlow Regular Pixel und Barlow SemiBold Pixel kräftig. Sie stehen
+immer zur Wahl, weil sie keine Datei auf den APs brauchen. Bei einer Pixelschrift wird das Größenfeld zur Auswahl der
+vorhandenen Größen; eine fehlende Größe (aus Import oder Bibliothek) bleibt gewählt und zeigt, in welcher Größe sie
+gezeichnet wird. Die Größenanzeige nennt den Weg "Bild (Pixelschrift)". Der Editor lädt von einer Pixelschrift nur die
+Größen, die das Layout benutzt (`getFont` mit Name und Größen, Antwort ungepackt). Vorgabeschrift neuer Elemente und der
+Bibliothek bleibt Barlow SemiBold (TrueType).
+
 **Meldungen und Hinweise.** Gründe der Ampel, Größenanzeige und Importhinweise kommen vom Renderer und Import auf Englisch und
 werden in der Oberfläche übersetzt (bekannte Muster, unbekannte Texte bleiben). Nur die Importhinweise eines Layouts lassen
 sich wegklicken; die Wahl gilt je Layout und Gerät (localStorage). Alles, was vom aktuellen Zustand abhängt (Grenzen
@@ -466,7 +493,8 @@ damit sich die Frage später noch stellen lässt.
 
 ## 3.8 Schriften und Symbole
 
-- **Auf den APs** (Standard 2.85): neun VLW-Schriften aus Microsoft-Schriften (kantengeglättet, feste Größen) und zwei
+- **Auf den APs** (Standard 2.85): neun VLW-Schriften aus Microsoft-Schriften (feste Größen; gelesen 02.12.2026 sind alle
+  sieben geprüften Dateien einfarbig gespeichert, jedes Glyphen-Byte 0 oder 255, der AP stempelt sie ohne Mischung) und zwei
   TrueType: Signika-SB (OFL) und Weather Icons (OFL). Der Adapter liest die Liste je AP (`/edit?list=/fonts`) und zeigt
   Unterschiede zwischen den APs.
 - **Eigene Schriften auf den AP:** nur über `POST /littlefs_put` (Formularfeld `path` vor der Datei; schreibt gepuffert
@@ -516,16 +544,52 @@ damit sich die Frage später noch stellen lässt.
   benötigte Zeichen, was Platz und Ladezeit je Textelement spart (Messung in Etappe 4). Upload auf beide APs in Etappe 4
   mit Rückfrage je Upload (Entscheidung 7). **Vorgabeschrift ist Barlow SemiBold** (Entscheidung Betreiber 01.12.2026,
   "fett"), sobald sie auf allen APs liegt, sonst Signika-SB (3.6). Bahnschrift 20/30/70 (VLW, schon auf jedem AP) bleibt im
-  JSON-Weg zusätzlich wählbar (Ampel gelb, die Kantenglättung wird gerastert).
+  JSON-Weg zusätzlich wählbar (Ampel gelb, weil der Renderer VLW nicht vorzeigen kann).
 - **Mitgeliefert im Repo/npm-Paket** (Ordner `fonts/`, jeweils mit Lizenztext): ab Etappe 4 Signika-SB (OFL), Barlow
   Regular und SemiBold (OFL), Weather Icons (OFL) und die MDI-Teilmenge (Pictogrammers Free License, Schriften Apache 2.0,
   mit Änderungsvermerk in `fonts/mdi/NOTICE`); in Etappe 6 Carlito als Calibri-Ersatz (OFL) und DejaVu Sans (Bitstream
   Vera).
   **Nicht mitgeliefert:** Bahnschrift, Calibri, Tahoma, MS Reference Sans, Tw Cen MT, auch nicht als .vlw. Was schon auf dem
   AP liegt, darf der JSON-Weg benutzen; der Bildweg braucht eine TTF auf dem ioBroker-Host und nimmt dann den Ersatz.
-- **VLW:** Der Adapter liest und benutzt vorhandene VLW-Schriften (nur JSON-Weg, Ampel gelb wegen Kantenglättung), erzeugt
-  aber selbst keine; VLW entsteht im OEPL-Projekt mit einem Processing-Skript aus TrueType (01, 1.10). Für eigene Schriften
-  wird TrueType empfohlen.
+- **VLW:** Der Adapter liest und benutzt vorhandene VLW-Schriften (nur JSON-Weg, Ampel gelb, weil der Renderer VLW nicht
+  vorzeigen kann), erzeugt aber selbst keine; VLW entsteht im OEPL-Projekt mit einem Processing-Skript aus TrueType (01,
+  1.10). Für eigene Schriften wird TrueType empfohlen.
+- **Pixelschrift Barlow** (02.12.2026): Bitmap-Schriften aus Barlow für Texte in ganzen Pixeln, nur im Bildweg (3.4).
+  - Schnitte und Größen: `BarlowPixel-SemiBold` und `BarlowPixel-Regular` in 10 bis 40 px lückenlos und 41, 45, 46, 52,
+    60, 64, 80 px (38 Größen, die Textgrößen der Bibliothek und der Layouts im Betrieb); `BarlowPixel-SemiBoldStrong`
+    ("kräftig", waagrechte Striche 1 px dicker) ab 16 px (32 Größen); darunter zeichnet Barlow SemiBold. Zeichenvorrat wie
+    Barlow (523 Zeichen: ASCII, Latin-1, Latin Extended, Vietnamesisch, Satzzeichen, €, Mathematik).
+  - Bau zur Bauzeit, nicht zur Laufzeit: `npm run build:pixelfont` (`scripts/build-pixel-font.py`, Python mit
+    `freetype-py` 2.5.1, das FreeType 2.13.2 mitbringt; Version fest in `scripts/pixelfont/requirements.txt`). Jede Glyphe
+    wird mit dem Autohinter von FreeType einfarbig gerastert. Regeln danach: Akzente, die ihren Buchstaben berühren, rücken
+    1 oder 2 px nach oben; Umlautpunkte bleiben zwei Punkte; Guillemets werden als Winkel in Strichbreite gezeichnet; ein
+    Zeichen mit Akzent, das einen Strich verliert oder verschmilzt, wird aus dem fertigen Grundbuchstaben und dem Akzent neu
+    gesetzt; Korrekturen von Hand (`scripts/pixelfont/fixes-<schnitt>.txt`, je Größe und Zeichen ein Pixelbild) ersetzen
+    einzelne Glyphen, eine Korrektur am Grundbuchstaben gilt auch für seine Akzentzeichen. Der kräftige Schnitt geht vom
+    fertigen SemiBold aus und nimmt jedes Stück der verdickten Fassung nur, wenn Löcher und zusammenhängende Flächen gleich
+    bleiben (so laufen Innenräume nicht zu).
+  - Datei `fonts/barlow-pixel/BarlowPixel-<Schnitt>.bin`: Format `OEPF` Version 1 (Kopf mit SHA-256 über den Rohinhalt,
+    je Größe Ascent, Descent und Glyphentabelle mit Breite, Höhe, Versatz und Vorschub, danach die Zeilen als Bits, je
+    Zeile auf ganze Bytes aufgefüllt), ganz zlib-gepackt; beschrieben im Bauskript. Größe im Paket: SemiBold 299 548,
+    Regular 284 180, kräftig 293 189 Bytes, zusammen rund 0,88 MB. Der Adapter entpackt einen Schnitt erst, wenn ein Layout
+    oder der Editor ihn braucht, und prüft die SHA-256.
+  - Prüfungen (Tests je Schnitt und Größe): Strichbreiten von H, l, n, m, i und Querbalken von H nach einer Tabelle (Werte
+    des Autohinters), Rundungen von 0 und 8; kein leeres Zeichen; kein Strich fällt weg (Zahl der Löcher und der
+    zusammenhängenden Flächen gleich der Fassung bei 200 px), streng für ASCII, Latin-1, € und typografische Satzzeichen
+    (Ausnahmen bis 24 px nur für feine Symbole wie © ® ‰ ½, bei Regular dazu @ bis 16 px), für die übrigen Zeichen mit
+    begründeter Ausnahmeliste im Test (vietnamesische Doppelakzente, Brüche, hochgestellte Ziffern, Akzente auf Latin
+    Extended bis 12 px); Umlautpunkte getrennt; Referenzbilder je Schnitt und Größe; nur Text- und Hintergrundfarbe im
+    Raster; die Größenliste des Editors gleich der Datei. Die Actions bauen alle Dateien neu und vergleichen den entpackten
+    Inhalt bytegleich (`npm run check:pixelfont`).
+  - Lizenz: geänderte Fassung von Barlow unter OFL 1.1 (kein Reserved Font Name), Vermerk und Lizenz in
+    `fonts/barlow-pixel/`.
+  - **JSON-Weg geprüft, nicht gebaut** (Messung am Test-Etikett, Firmware 3.01, SemiBold 16 px, 03.12.2026): Variante A als
+    VLW mit Alpha nur 0 oder 255 (`.vlw.gz`, 6 231 Bytes für alle Zeichen einer Größe) und Variante B als TrueType mit
+    Umrissen aus Pixelrechtecken (`unitsPerEm` = 16 × Größe, 60 756 Bytes) zeichnete der AP beide pixelgenau, nur der ganze
+    Text lag in beiden Fällen 1 px tiefer als in der Vorschau des Adapters (gemeinsame Ursache im JSON-Textweg, nicht
+    geklärt). Bei VLW setzt der AP das Leerzeichen fest auf `(ascent + descent) * 2 / 7` aus dem Dateikopf, bei 16 px also
+    mindestens 4 statt 3 px. Kein AP-Neustart, Arbeitsspeicher unverändert. Gebaut ist nur der Bildweg: Er braucht keine
+    Datei je Größe und AP, und die Funkzeit ist gleich.
 
 ## 3.9 Auslöser und Batterieschutz (Entscheidung 5)
 
@@ -751,7 +815,7 @@ ioBroker.openepaperlink/
                         gebündelt (.buildconfig.json: esbuild-Bündel, npm-Pakete extern)
   admin/                jsonConfig.json, i18n/<lang>.json (mindestens en, de), Icons
   fonts/                mitgelieferte freie Schriften mit Lizenzdateien (im Paket, `files`)
-  scripts/              Bauskripte, z. B. build-mdi-subset (MDI-Teilmenge)
+  scripts/              Bauskripte, z. B. build-mdi-subset (MDI-Teilmenge), build-pixel-font.py (Pixelschrift, 3.8)
   lib/library/          mitgelieferte Vorlagen
   test/                 Unit (Compiler, Renderer, Dekoder), Integration (@iobroker/testing), Mock-AP
   docs/spec/            diese Spec (Deutsch); docs/de/README.md (deutsche Anleitung)

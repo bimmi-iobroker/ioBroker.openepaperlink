@@ -63,6 +63,10 @@ show the 296x128 versions with example values, drawn by the renderer of the adap
 Examples with symbols need the symbol font `oepl-mdi.ttf` on the access point for the JSON way (upload in the editor);
 without it they are sent as image.
 
+For small texts the editor offers pixel fonts (Barlow SemiBold Pixel, Barlow Regular Pixel and a stronger SemiBold from
+16 px): bitmap fonts made from Barlow, drawn in whole pixels without lost strokes. A layout with a pixel font is sent as
+image; the access point needs no font file for it.
+
 ## Objects
 
 | Object | Content |
@@ -108,6 +112,7 @@ sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)))
 The adapter ships fonts that are uploaded to the access points on request:
 
 - Barlow and Signika: SIL Open Font License 1.1 (`fonts/barlow/OFL.txt`, `fonts/signika/OFL.txt`)
+- Barlow Pixel (bitmap fonts made from Barlow, image way only): SIL Open Font License 1.1 (`fonts/barlow-pixel/`)
 - Material Design Icons (subset): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, names MIT (`fonts/weathericons/`)
 
@@ -116,6 +121,10 @@ The adapter ships fonts that are uploaded to the access points on request:
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+- (bimmi) pixel fonts made from Barlow (SemiBold and Regular 10 to 80 px, stronger SemiBold from 16 px) for the image
+  way: glyphs are stamped in whole pixels; selectable per text and value in the editor, with a size list
 
 ### 0.1.3 (2026-12-03)
 - (bimmi) AP preview on the tag cards also for tags with G5 compressed previews (for example M2 1.54" and 2.9"), own

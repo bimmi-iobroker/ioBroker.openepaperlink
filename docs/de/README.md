@@ -66,6 +66,11 @@ Bilder zeigen die Fassungen in 296x128 mit Beispielwerten, gezeichnet vom Render
 Beispiele mit Symbolen brauchen für den JSON-Weg die Symbolschrift `oepl-mdi.ttf` auf dem Access Point (Hochladen im
 Editor); ohne sie gehen sie als Bild.
 
+Für kleine Texte bietet der Editor Pixelschriften an (Barlow SemiBold Pixel, Barlow Regular Pixel und ab 16 px ein
+kräftiges SemiBold): Bitmap-Schriften aus Barlow, in ganzen Pixeln gezeichnet, ohne dass Striche wegfallen. Ein Layout mit
+Pixelschrift geht als Bild; der Access Point braucht dafür keine Schriftdatei. Gewählt wird je Text und Wert unter
+"Pixelschriften (Bildweg)", die Größe aus der Liste der vorhandenen Größen.
+
 ## Objekte
 
 | Objekt | Inhalt |
@@ -117,6 +122,7 @@ sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)))
 Der Adapter bringt Schriften mit, die auf Wunsch auf die Access Points geladen werden:
 
 - Barlow und Signika: SIL Open Font License 1.1 (`fonts/barlow/OFL.txt`, `fonts/signika/OFL.txt`)
+- Barlow Pixel (Bitmap-Schriften aus Barlow, nur Bildweg): SIL Open Font License 1.1 (`fonts/barlow-pixel/`)
 - Material Design Icons (Auszug): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, Namen MIT (`fonts/weathericons/`)
 
