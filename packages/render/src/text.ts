@@ -1,6 +1,7 @@
 import type { GlyphOutline, RenderFont } from './font';
 import { drawPixelText } from './pixel-text';
 import type { Painter } from './shapes';
+import { spaceAdvance, textWidth } from './ttf';
 
 /** Tuning of the glyph rasteriser, fixed by measurement against AP previews. */
 export interface GlyphRasterOptions {
@@ -55,8 +56,9 @@ interface Edge {
 }
 
 /**
- * Draws a TrueType text like the AP: start at `x` (after alignment), top line `y` = `hhea.ascent`, integer advance
- * per glyph, space and ideographic space a quarter of the size, no kerning, pixels left of the start or outside the
+ * Draws a TrueType text like the AP up to firmware 2.92: start at `x` (after alignment), top line `y` = `hhea.ascent`,
+ * integer advance per glyph, space and ideographic space by `spaceAdvance` (a quarter of the size unless the metrics
+ * follow the `tinyttf` engine), no kerning, pixels left of the start or outside the
  * raster dropped, wrap to the start one line (`size`) lower when a glyph advance passes the right edge, nothing after
  * a line feed. A pixel font (`font.pixelFont`) is stamped instead (`drawPixelText`).
  *
@@ -96,7 +98,7 @@ export function drawText(
     for (let index = 0; index < chars.length; index++) {
         const code = chars[index];
         if (code === 0x20 || code === 0x3000) {
-            penX += Math.floor(size / 4);
+            penX += spaceAdvance(metrics, code, size);
             continue;
         }
         const glyph = metrics.glyphIndex(code);
@@ -122,16 +124,7 @@ export function drawText(
 }
 
 function alignOffset(font: RenderFont, chars: number[], size: number, align: number): number {
-    let width = 0;
-    for (const code of chars) {
-        if (code === 0x20 || code === 0x3000) {
-            width += Math.floor(size / 4);
-        } else {
-            const glyph = font.metrics.glyphIndex(code);
-            width += Math.floor((font.metrics.advance(glyph) * size) / font.metrics.unitsPerEm);
-        }
-    }
-    width &= 0xffff;
+    const width = textWidth(font.metrics, String.fromCodePoint(...chars), size) & 0xffff;
     return align === 1 ? Math.floor(width / 2) : width;
 }
 

@@ -22,7 +22,11 @@ import {
     type Rgb,
     type RgbImageLike,
     type StateSnapshot,
+    type TextEngine,
     type TrendMemory,
+    isVlwFontName,
+    parseVlw,
+    vlwRenderFont,
 } from '../../../packages/render/src/index';
 import {
     decodeImage,
@@ -35,6 +39,7 @@ import {
 } from './render-input';
 import { encodeJpeg } from '../../../packages/render/src/node/jpeg';
 import { encodePng } from '../../../packages/render/src/node/png';
+import { unpackVlwFile } from '../../../packages/render/src/node/vlw-file';
 import type { ApClient } from '../ap/ap-client';
 import type { RequestAttempt } from '../ap/http-queue';
 import {
@@ -45,6 +50,7 @@ import {
     type TagRecord,
     type TagType,
 } from '../ap/types';
+import type { EngineChoice } from '../ap/firmware';
 import type { DecodedImage } from '../preview/raw-decoder';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
 import { StuckPendingWatcher, parseTransferError, parseTransferLog, STUCK_TOLERANCE_MS } from './stuck-pending';
@@ -73,6 +79,8 @@ export interface ContentHost {
     afterContentSent?(mac: string, target: string): Promise<void>;
     /** False when a write guard blocks writes to the tag (nothing is rendered, sent or re-triggered then). */
     writeAllowed?(mac: string): boolean;
+    /** Text engine of an AP from its firmware; without it the renderer uses the `classic` engine. */
+    textEngineOf?(apKey: string | undefined): Promise<EngineChoice>;
 }
 
 export interface ContentOptions {
@@ -130,6 +138,8 @@ interface Prepared {
     jpeg?: Uint8Array;
     raster?: Raster;
     result: CompileResult;
+    /** Text engine the content was rendered for. */
+    engine?: TextEngine;
 }
 
 interface TagContent {
@@ -1061,7 +1071,13 @@ export class ContentService {
         content.lastResendAt = now;
         content.lastResendSeen = lastseen;
         this.host.log.info(`Tag ${mac}: re-sending the image (${reason})`);
-        if (content.lastPrepared?.path === 'image' && content.lastPrepared.jpeg) {
+        const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
+        const engine = this.host.textEngineOf ? (await this.host.textEngineOf(target)).engine : undefined;
+        if (
+            content.lastPrepared?.path === 'image' &&
+            content.lastPrepared.jpeg &&
+            content.lastPrepared.engine === engine
+        ) {
             await this.send(merged, content.lastPrepared, true, false, true);
         } else {
             await this.sendAssigned(mac, { force: true, forceImage: true, resend: true });
@@ -1267,7 +1283,7 @@ export class ContentService {
         forceImage: boolean,
         history: HistoryData,
     ): Promise<Prepared> {
-        const target = this.host.writeTarget(merged);
+        const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
         const type = await this.host.tagType(merged.measurement.hwType, target);
         const width = type?.width ?? 0;
         const height = type?.height ?? 0;
@@ -1426,7 +1442,7 @@ export class ContentService {
         height: number;
     }> {
         const merged = input.mac ? this.host.registry.get(input.mac.toUpperCase()) : undefined;
-        const target = merged ? this.host.writeTarget(merged) : undefined;
+        const target = merged ? (this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged)) : undefined;
         const type = merged ? await this.host.tagType(merged.measurement.hwType, target) : undefined;
         const width = type?.width ?? input.size?.w ?? 0;
         const height = type?.height ?? input.size?.h ?? 0;
@@ -1468,12 +1484,22 @@ export class ContentService {
             now: input.history?.now ?? this.now(),
         });
         const { names, renderFonts, fontSources } = loaded;
-        const missingFonts = [...names].filter(
-            name => !renderFonts[name] && (compile.path === 'image' || name.toLowerCase().endsWith('.ttf')),
+        const engine = loaded.setup.textEngine;
+        const missingFonts = [...names].filter(name =>
+            compile.path === 'image'
+                ? !renderFonts[name] || !!renderFonts[name].vlwFont
+                : !renderFonts[name] && name.toLowerCase().endsWith('.ttf'),
         );
         if (compile.path === 'json') {
             return {
-                prepared: { path: 'json', key: `json:${compile.json}`, json: compile.json, raster, result: compile },
+                prepared: {
+                    path: 'json',
+                    key: `json:${compile.json}`,
+                    json: compile.json,
+                    raster,
+                    result: compile,
+                    engine,
+                },
                 palette: input.palette,
                 fontSources,
                 missingFonts,
@@ -1492,6 +1518,7 @@ export class ContentService {
                 jpeg: encodeJpeg(raster),
                 raster,
                 result: compile,
+                engine,
             },
             palette: input.palette,
             fontSources,
@@ -1564,8 +1591,15 @@ export class ContentService {
                     renderFonts[name] = await this.renderFont(file.source, name, file.data);
                     fontSources[name] = file.source;
                 }
+            } else if (onAll[name] === 'vlw' && input.target && (!name.includes('.') || isVlwFontName(name))) {
+                const font = await this.vlwRenderFont(input.target, name);
+                if (font) {
+                    renderFonts[name] = font;
+                    fontSources[name] = `ap:${input.target}`;
+                }
             }
         }
+        const { engine, notes } = await this.engineFor(input.target, input.apKeys);
         return {
             setup: {
                 width: input.width,
@@ -1576,12 +1610,70 @@ export class ContentService {
                 limits: this.limits(),
                 sharpTextBelowPx: this.sharpTextBelowPx(),
                 previous: input.previous,
+                textEngine: engine,
+                ...(notes.length > 0 ? { notes } : {}),
             },
             names,
             renderFonts,
             fontSources,
             images: await this.layoutImages(input.layout),
         };
+    }
+
+    private async engineFor(
+        target: string | undefined,
+        apKeys: string[],
+    ): Promise<{ engine: TextEngine | undefined; notes: string[] }> {
+        if (!this.host.textEngineOf) {
+            return { engine: undefined, notes: [] };
+        }
+        const choice = await this.host.textEngineOf(target);
+        const notes = choice.note ? [choice.note] : [];
+        for (const apKey of apKeys) {
+            if (apKey !== target && (await this.host.textEngineOf(apKey)).engine !== choice.engine) {
+                notes.push(`the APs of the tag set text differently (firmware), preview as AP ${target ?? '?'}`);
+                break;
+            }
+        }
+        return { engine: choice.engine, notes };
+    }
+
+    /**
+     * Unpacked bytes of a VLW font on an AP (`<name>.vlw`, else `<name>.vlw.gz`, as the firmware looks for it).
+     *
+     * @param name - font name as used in layouts, with or without `.vlw`
+     * @param apKey - AP to read from
+     */
+    public async vlwFile(name: string, apKey: string | undefined): Promise<Uint8Array | undefined> {
+        if (!apKey) {
+            return undefined;
+        }
+        const base = isVlwFontName(name) ? name.slice(0, -4) : name;
+        for (const file of [`${base}.vlw`, `${base}.vlw.gz`]) {
+            if (await this.fontOnAp(apKey, file)) {
+                const data = await this.fontBytes(apKey, file);
+                try {
+                    return data ? unpackVlwFile(data) : undefined;
+                } catch (error) {
+                    this.host.log.warn(`VLW font ${file} from AP ${apKey} not readable: ${(error as Error).message}`);
+                    return undefined;
+                }
+            }
+        }
+        return undefined;
+    }
+
+    private async vlwRenderFont(apKey: string, name: string): Promise<RenderFont | undefined> {
+        const data = await this.vlwFile(name, apKey);
+        if (!data) {
+            return undefined;
+        }
+        try {
+            return vlwRenderFont(name, parseVlw(data));
+        } catch (error) {
+            this.host.log.warn(`VLW font ${name} from AP ${apKey} not readable: ${(error as Error).message}`);
+            return undefined;
+        }
     }
 
     private sharpTextBelowPx(): number {
@@ -1646,7 +1738,10 @@ export class ContentService {
             return false;
         }
         for (const apKey of apKeys) {
-            if (!(await this.fontOnAp(apKey, file))) {
+            const present =
+                (await this.fontOnAp(apKey, file)) ||
+                (isVlwFontName(file) && (await this.fontOnAp(apKey, `${file}.gz`)));
+            if (!present) {
                 return false;
             }
         }

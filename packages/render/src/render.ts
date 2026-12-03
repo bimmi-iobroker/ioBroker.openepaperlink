@@ -12,7 +12,9 @@ import {
     type RgbImageLike,
 } from './raster';
 import { Painter } from './shapes';
-import { drawText, GLYPH_RASTER, GLYPH_RASTER_SHARP, type GlyphRasterOptions } from './text';
+import { drawText, GLYPH_RASTER_SHARP, type GlyphRasterOptions } from './text';
+import { metricsForEngine, type TextEngine } from './ttf';
+import { drawVlwText } from './vlw';
 
 /** Context of the renderer: the compile context plus the fonts with outlines. */
 export interface RenderContext extends CompileContext {
@@ -30,8 +32,13 @@ export interface FirmwareRenderContext {
     renderFonts: Record<string, RenderFont>;
     fallbackFont?: RenderFont;
     bpp?: number;
-    /** Glyph rasteriser tuning for texts; default the AP values (`GLYPH_RASTER`). */
+    /**
+     * Glyph rasteriser tuning for texts (image way: `GLYPH_RASTER_SHARP`, with advance and space of `textEngine`);
+     * unset draws TrueType texts like the AP of `textEngine` (`GLYPH_RASTER` for `classic`, TinyTTF for `tinyttf`).
+     */
     glyphRaster?: GlyphRasterOptions;
+    /** Text engine of the drawing AP; default `classic`. */
+    textEngine?: TextEngine;
     /** Images for `image` pseudo elements by key. */
     images?: Record<string, RgbImageLike>;
 }
@@ -43,9 +50,9 @@ export interface RenderResult {
 }
 
 /**
- * Compiles a layout and rasterises its drawing list in the way the layout goes: for the JSON way like the AP draws
- * the JSON template (`GLYPH_RASTER`), for the image way (small text, red element, limit, forced) with sharp text
- * (`GLYPH_RASTER_SHARP`) and the images drawn in.
+ * Compiles a layout and rasterises its drawing list in the way the layout goes: for the JSON way like the AP of
+ * `textEngine` draws the JSON template, for the image way (small text, red element, limit, forced) with sharp text
+ * (`GLYPH_RASTER_SHARP`, advance and space of `textEngine`) and the images drawn in.
  *
  * @param layout - layout
  * @param context - compile context plus render fonts
@@ -54,7 +61,7 @@ export function renderLayout(layout: Layout, context: RenderContext): RenderResu
     const compile = compileLayout(layout, context);
     const raster = renderFirmwareElements(compile.draw, {
         ...context,
-        glyphRaster: compile.path === 'image' ? GLYPH_RASTER_SHARP : GLYPH_RASTER,
+        glyphRaster: compile.path === 'image' ? GLYPH_RASTER_SHARP : undefined,
     });
     return { compile, raster };
 }
@@ -121,13 +128,13 @@ function drawElement(
     if (Array.isArray(element.text)) {
         const v = element.text;
         const fontName = String(v[3] ?? '');
-        const font = context.renderFonts[fontName] ?? context.fallbackFont;
+        const font = context.renderFonts[fontName] ?? context.renderFonts[`${fontName}.vlw`] ?? context.fallbackFont;
         if (!font) {
             return;
         }
         painter.color = colorIndex(v[4]);
         painter.text = true;
-        drawText(painter, font, num(v, 0), num(v, 1), String(v[2] ?? ''), num(v, 5), num(v, 6), context.glyphRaster);
+        drawFirmwareText(painter, font, v, context);
         painter.text = false;
     } else if (Array.isArray(element.image)) {
         const v = element.image;
@@ -183,6 +190,32 @@ function drawElement(
             }
         }
     }
+}
+
+const engineFonts = new WeakMap<RenderFont, RenderFont>();
+
+function drawFirmwareText(
+    painter: Painter,
+    font: RenderFont,
+    v: (number | string)[],
+    context: FirmwareRenderContext,
+): void {
+    const [x, y, text, align, size] = [num(v, 0), num(v, 1), String(v[2] ?? ''), num(v, 5), num(v, 6)];
+    if (font.vlwFont) {
+        drawVlwText(painter, font.vlwFont, x, y, text, align);
+        return;
+    }
+    const engine = context.textEngine ?? 'classic';
+    if (engine === 'tinyttf' && !context.glyphRaster && font.tinyttf && !font.pixelFont) {
+        font.tinyttf().draw(painter, x, y, text, align, size);
+        return;
+    }
+    let drawn = font;
+    if (engine === 'tinyttf' && !font.pixelFont) {
+        drawn = engineFonts.get(font) ?? { ...font, metrics: metricsForEngine(font.metrics, engine) };
+        engineFonts.set(font, drawn);
+    }
+    drawText(painter, drawn, x, y, text, align, size, context.glyphRaster);
 }
 
 function drawImage(

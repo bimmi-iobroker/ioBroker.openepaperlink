@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ParamError, type Layout, type RenderSetup, type RgbImageLike } from '../../../packages/render/src/index';
+import {
+    isVlwFontName,
+    ParamError,
+    type Layout,
+    type RenderSetup,
+    type RgbImageLike,
+} from '../../../packages/render/src/index';
 import type { PreviewResult } from '../content/content-service';
 import { packageRoot } from '../content/render-input';
 import type { SymbolCatalog } from '../content/template';
@@ -45,6 +51,7 @@ export function loadSymbolCatalog(): Promise<SymbolCatalog> {
 export interface EditorHost {
     readonly registry: TagRegistry;
     writeTarget(merged: MergedTag): string | undefined;
+    contentTarget?(merged: MergedTag): string | undefined;
     readonly content: {
         preview(input: {
             layout: Layout;
@@ -55,6 +62,7 @@ export interface EditorHost {
         }): Promise<PreviewResult>;
         fontFile(name: string, apKey?: string): Promise<{ data: Uint8Array; source: string } | undefined>;
         pixelFontData(name: string, sizes?: number[]): Promise<Uint8Array | undefined>;
+        vlwFile(name: string, apKey: string | undefined): Promise<Uint8Array | undefined>;
         previewSetup(input: { layout: Layout; mac?: string; size?: { w: number; h: number } }): Promise<{
             setup: RenderSetup;
             fontSources: Record<string, string>;
@@ -189,13 +197,21 @@ export class EditorApi {
             }
             return { ok: true, name, source: 'pixel', data: Buffer.from(data).toString('base64') };
         }
-        if (!/^[A-Za-z0-9._-]{1,40}\.ttf$/.test(name)) {
+        const vlw = isVlwFontName(name) || !name.includes('.');
+        if (!/^[A-Za-z0-9._-]{1,40}$/.test(name) || (!vlw && !name.endsWith('.ttf'))) {
             return { ok: false, code: 'invalid', error: 'invalid font name' };
         }
         let apKey = typeof message.ap === 'string' ? message.ap : undefined;
         if (!apKey && typeof message.mac === 'string') {
             const merged = this.host.registry.get(message.mac.toUpperCase());
-            apKey = merged ? this.host.writeTarget(merged) : undefined;
+            apKey = merged ? (this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged)) : undefined;
+        }
+        if (vlw) {
+            const data = await this.host.content.vlwFile(name, apKey);
+            if (!data) {
+                return { ok: false, code: 'notFound', error: `font ${name} not available` };
+            }
+            return { ok: true, name, source: `ap:${apKey}`, data: Buffer.from(data).toString('base64') };
         }
         const file = await this.host.content.fontFile(name, apKey);
         if (!file) {

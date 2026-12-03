@@ -16,6 +16,15 @@ describe('editor messages', () => {
         expect(reasonText(t, 'symbol font missing: a.ttf is not on all APs and sun has no shape replacement')).to.equal(
             '[Symbol font a.ttf is not on all APs and sun has no shape replacement]',
         );
+        expect(reasonText(t, 'VLW font calibrib16 has no glyph for µ ✓, the AP draws a box')).to.equal(
+            '[VLW font calibrib16 has no glyph for µ ✓, the AP draws a box]',
+        );
+        expect(reasonText(t, 'firmware of AP ap1 unknown, text set as from firmware 2.95')).to.equal(
+            '[Firmware of AP ap1 unknown, text set as from firmware 2.95]',
+        );
+        expect(reasonText(t, 'the APs of the tag set text differently (firmware), preview as AP ap2')).to.equal(
+            '[The APs of the tag set text differently (firmware), preview as AP ap2]',
+        );
         expect(reasonText(t, 'something new')).to.equal('something new');
     });
 

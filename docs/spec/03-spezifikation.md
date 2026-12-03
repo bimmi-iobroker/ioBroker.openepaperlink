@@ -255,7 +255,7 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 | Ampel | Bedingung | Folge |
 |---|---|---|
 | grün | Element ist mit Firmware-Elementen exakt darstellbar: Farben nur aus der Palette des Etiketts, TTF-Schrift auf allen beteiligten APs, Formen wie oben zerlegbar | JSON |
-| gelb | darstellbar, aber nicht sicher vorhergesagt: Nicht-Palettenfarbe (AP rastert), VLW-Schrift (der Renderer kann VLW nicht vorzeigen; die VLW des AP sind einfarbig, 3.8), Text länger als 200 Zeichen | JSON mit Hinweis; Nutzer kann "Bild erzwingen" |
+| gelb | darstellbar, aber nicht sicher vorhergesagt: Nicht-Palettenfarbe (AP rastert), VLW-Schrift, die geglättet ist, ein Zeichen des Texts nicht enthält (der AP zeichnet ein Kästchen) oder vom zeichnenden AP nicht gelesen werden konnte (3.8), Text länger als 200 Zeichen | JSON mit Hinweis; Nutzer kann "Bild erzwingen" |
 | rot | nicht darstellbar: `image`, freie Drehung von Text, Schrift fehlt auf einem AP, Symbol außerhalb der Basisebene ohne Teilmenge (3.8), Text über 255 Zeichen, Text, der links über den Startpunkt hinausragt (Beschnitt) | **Layout geht als Bild** |
 
 **Weg "Bild (Schärfe)" für kleine Texte** (freigegeben 01.12.2026): Enthält ein Layout einen sichtbaren TrueType-Text
@@ -265,6 +265,19 @@ Text: als Bild schärfer"; je Layout lässt sich der JSON-Weg vorziehen (`prefer
 Hinting und tastet an der Pixelecke ab; bei 10 bis 13 px fallen dabei Striche weg (`°`, `%`, "m"; Vergleichsbilder intern).
 Wirkung an den vier Referenzlayouts (zwei aus Etappe 3, zwei aus der Probe in Etappe 0): Schwelle 12 px: 0 von 4 als Bild;
 **14 px: 1 von 4** (296x128 mit 13 px); 16 px: 1 von 4; 17 px: 3 von 4.
+**Schwelle je Schrift ab Firmware 2.95** (03.12.2026): Mit dem Textsatz TinyTTF (unten) tastet der AP in der Pixelmitte ab,
+Striche fallen erst bei kleineren Größen weg. Für die mitgelieferten Schriften gilt dann eine gemessene Tabelle im Paket:
+unter dieser Größe geht das Layout als Bild.
+
+| Schrift | Bild unter | gemessen (Lückenprobe an drei Lagen) |
+|---|---|---|
+| Barlow SemiBold | 9 px | Lücken bei 8 px, lückenlos ab 9 px |
+| Barlow Regular | 15 px | Lücken bei 14 px, lückenlos ab 15 px |
+| Signika-SB | 8 px | Lücken bei 7 px, lückenlos ab 8 px |
+
+Andere Schriften und APs mit Firmware bis 2.92 nehmen den Instanzwert `sharpTextBelowPx` (Vorgabe für neue Instanzen weiter
+14 px); 0 schaltet die Regel für alle Schriften ab, `preferJson` je Layout ebenso. Ein Test prüft je Schrift den
+Tabellenwert und eine Größe darunter mit der Lückenprobe.
 
 **Weg "Bild (Pixelschrift)"** (02.12.2026): Ein sichtbarer Text oder Wert in einer Pixelschrift (3.8) bleibt grün mit dem
 Hinweis "Pixelschrift: als Bild", und das ganze Layout geht als Bild (Grund `pixel`, vor `sharp`, nach "Bild erzwingen").
@@ -307,9 +320,23 @@ Abbildung auf den JSON-Weg im Einzelnen:
 - Koordinaten in Pixeln des Etiketts in logischer Lage (Breite x Höhe laut Tagtype); die Drehung macht der AP über das
   Etikett-`rotate`. Kein `rotate`-Element im Template (würde den Puffer umdrehen).
 - Text-`y` im Layout ist bei TrueType die Oberkante `hhea.ascent` der Schrift, wie beim AP; der Compiler rechnet nicht um,
-  Renderer, Editor und VIS-Import übernehmen dieselbe Regel (D6, Korrektur Etappe 1). Breiten rechnet der Compiler wie der AP
-  (Vorschub `floor(advanceWidth * size / unitsPerEm)` je Zeichen, Leerzeichen `size/4`, `hmtx` ohne `numberOfHMetrics`,
-  `AP/src/truetype.cpp:462-475`, `:903-960`). VLW-Schriften: ohne Breitenrechnung und Kürzen, `y` wie angegeben.
+  Renderer, Editor und VIS-Import übernehmen dieselbe Regel (D6, Korrektur Etappe 1).
+- **Textsatz je Firmware** (03.12.2026): Die Firmware hat zwei TrueType-Bibliotheken. Bis 2.92 ("classic", gemessen an
+  2.85): Vorschub `floor(advanceWidth * size / unitsPerEm)` je Zeichen, Leerzeichen `size/4`, `hmtx` ohne
+  `numberOfHMetrics`, Abtastung an der Pixelecke. Ab 2.95 (TinyTTF, gemessen an 3.01): Vorschub ebenso, aber Leerzeichen mit
+  dem Vorschub der Leerzeichen-Glyphe (Barlow bei 16 px 3 statt 4 px), `hmtx` mit `numberOfHMetrics`, Kurven in
+  `ceil(sqrt(Länge / 1,6))` Stücken (1 bis 24), Füllung in der Pixelmitte nach der Nonzero-Regel, Rechnung in
+  Float32; ein Text, dessen Start nach der Ausrichtung links von 0 liegt, entfällt am AP ganz. Ausrichtung in beiden:
+  mittig `x - floor(Breite / 2)`, rechts `x - Breite`. Breite, Kürzen, Umbruch und Ausrichtung im Compiler folgen dem
+  Textsatz des **zeichnenden AP**. Dessen Firmware liest der Adapter beim Verbindungsaufbau aus `/sysinfo` (`buildversion`)
+  und erneut, wenn die `uptime` eines AP zurückspringt; der Vergleich ist ganzzahlig je Teil (2.100 liegt nach 2.95).
+  Unbekannte Firmware gilt als ab 2.95 (Hinweis im Editor), ein AP ohne `buildversion` als bis 2.92 (Hinweis). Zeichnen die
+  APs eines Etiketts verschieden, rechnet die Vorschau wie der zeichnende AP und zeigt einen Hinweis. Ändert sich der
+  Textsatz, rechnet ein erneutes Senden das Bild neu, statt das alte zu wiederholen. Beleg: AP-Vorschauen am Test-Etikett
+  (384x168, Firmware 3.01) mit Barlow SemiBold und Regular in 13, 16, 20 und 24 px, links, mittig und rechts, gerade und
+  ungerade Breiten: 0 abweichende Pixel auf der ganzen Fläche; die Referenzen aus 2.85 bleiben gültig. Kein Code aus der
+  Firmware; die Bibliothek TinyTTF (MIT) ist nach TypeScript übertragen, mit Lizenzvermerk (`THIRD-PARTY-NOTICES.md`).
+- VLW-Schriften: Breite, Kürzen und Ausrichtung nach TFT_eSPI 2.5.43 (3.8), `y` ist die Oberkante.
 - Farben: Die JSON-Farben der Firmware sind **feste RGB-Werte, keine Indizes** in die Tagtype-Palette (0 weiß, 1 schwarz,
   2 rot, 3 gelb, ...; `AP/src/contentmanager.cpp:2973-2991`). Der Compiler bildet jede Palettenfarbe über ihren RGB-Wert ab:
   die feste Konstante, wenn sie nach RGB565 genau diese Farbe ergibt, sonst `#rrggbb` mit dem exakten Palettenwert. Beispiel:
@@ -334,12 +361,13 @@ leer, daher nur mit Absicherung).
   ungerundet, Umrisspunkte nach dem Skalieren abgeschnitten, quadratische Kurven in 9 Strecken, jede Glyphe auf ihre
   gerundete Box beschnitten. Zur Laufzeit rendert der Adapter mit der Schriftdatei vom zeichnenden AP; hat der AP sie
   nicht, nimmt der Bildweg die mitgelieferte Datei aus `fonts/` (3.8). Kein Code aus der Firmware (Lizenz), nur Nachbau
-  nach Messung.
+  nach Messung. Die Vorschau des JSON-Wegs zeichnet mit dem Textsatz des zeichnenden AP (3.4): bis 2.92 wie oben, ab 2.95
+  mit der übertragenen TinyTTF-Bibliothek, VLW mit dem eigenen VLW-Leser (3.8).
 - **Schärfe-Modus für den Bildweg** (Etappe 4, Entscheidung Betreiber 01.12.2026): Der AP-gleiche Textsatz oben gilt für die
   Vorschau des JSON-Wegs. Geht ein Layout als Bild, rastert der Renderer Text schärfer: Abtastung in der Pixelmitte,
   Grundlinie gerundet, Umrisspunkte ungerundet, Ausfallschutz in Zeilen und Spalten (ein Abschnitt zwischen zwei Kanten
-  ohne Pixelmitte setzt das Pixel in seiner Mitte). Vorschub, Leerzeichen und Umbruch bleiben wie am AP, Breiten und Kürzen
-  ändern sich nicht. Ein Testfall belegt, dass senkrechte und waagrechte Striche bei 10 bis 13 px nicht mehr wegfallen.
+  ohne Pixelmitte setzt das Pixel in seiner Mitte). Vorschub, Leerzeichen und Umbruch bleiben wie am zeichnenden AP (ab
+  2.95 also das Leerzeichen der Schrift), Breiten und Kürzen ändern sich nicht. Ein Testfall belegt, dass senkrechte und waagrechte Striche bei 10 bis 13 px nicht mehr wegfallen.
   **TrueType-Hinting über `opentype.js` geht nicht:** Version 2.0.0 hat einen Interpreter, aber die Befehle `JROT` und
   `JROF` (0x78, 0x79) fehlen (dazu `SSW`, `SSWCI`, `ALIGNPTS`, `UTP`, `SCFS`); das Programm von Barlow (ttfautohint) bricht
   daran ab, und mit nachgetragenen Befehlen werden die Glyphen zerrissen. Signika hat keine Hinting-Daten. FreeType als
@@ -352,12 +380,6 @@ leer, daher nur mit Absicherung).
   `x - floor(Breite / 2)`, rechts `x - Breite`). Gezeichnet wird die größte vorhandene Größe, die nicht über der Textgröße
   liegt. TrueType-Texte daneben zeichnet der Renderer wie in jedem Bild im Schärfe-Modus. Am Test-Etikett (384x168, Firmware
   3.01) stimmte die AP-Vorschau des gesendeten Bilds mit der Vorschau des Adapters in allen Pixeln überein.
-- **Bekannte Abweichung seit Firmware 3.01** (gemessen 02.12.2026): Die Firmware 3.01 zeichnet TrueType mit einer neuen
-  Bibliothek (Abtastung in der Pixelmitte, andere Kurvenzerlegung, Umrisspunkte ungerundet, andere Laufweite). Der
-  AP-gleiche Textsatz oben ist an 2.85 gemessen; die Vorschau des JSON-Wegs ist für TrueType auf 3.01 deshalb nicht mehr
-  pixelgleich (Barlow läuft am AP enger). Der Bildweg ist nicht betroffen, weil dort der Adapter rastert. Die Anpassung des
-  Nachbaus folgt in einer späteren Version; die Pixelschrift hat einen eigenen Zweig im Textsatz und hängt
-  nicht davon ab.
 - **Derselbe Renderer läuft im Editor** (Browser, Canvas `ImageData`) und im Adapter (Node): Vorschau = Ergebnis.
 - **Kodierung:** JPEG Baseline, Qualität 100, ohne Farb-Unterabtastung (4:4:4) mit `jpeg-js` (BSD-3-Clause, reines JS;
   geprüft in Etappe 3: Abtastfaktor `0x11` für Y, U und V, Rundlauf exakt). `sharp` entfällt (Etappe 3, freigegeben
@@ -493,9 +515,9 @@ damit sich die Frage später noch stellen lässt.
 
 ## 3.8 Schriften und Symbole
 
-- **Auf den APs** (Standard 2.85): neun VLW-Schriften aus Microsoft-Schriften (feste Größen; gelesen 02.12.2026 sind alle
-  sieben geprüften Dateien einfarbig gespeichert, jedes Glyphen-Byte 0 oder 255, der AP stempelt sie ohne Mischung) und zwei
-  TrueType: Signika-SB (OFL) und Weather Icons (OFL). Der Adapter liest die Liste je AP (`/edit?list=/fonts`) und zeigt
+- **Auf den APs** (Standard 2.85): neun VLW-Schriften aus Microsoft-Schriften (feste Größen; gelesen 03.12.2026 sind alle
+  neun Standarddateien einfarbig gespeichert, jedes Glyphen-Byte 0 oder 255, der AP stempelt sie ohne Mischung; zwei später
+  ergänzte große Dateien auf einem AP sind geglättet) und zwei TrueType: Signika-SB (OFL) und Weather Icons (OFL). Der Adapter liest die Liste je AP (`/edit?list=/fonts`) und zeigt
   Unterschiede zwischen den APs.
 - **Eigene Schriften auf den AP:** nur über `POST /littlefs_put` (Formularfeld `path` vor der Datei; schreibt gepuffert
   unter der Dateisperre des AP, Antwort 507 bei vollem Speicher, `AP/src/ota.cpp:117-180`; sonst eine leere Antwort 200,
@@ -544,16 +566,25 @@ damit sich die Frage später noch stellen lässt.
   benötigte Zeichen, was Platz und Ladezeit je Textelement spart (Messung in Etappe 4). Upload auf beide APs in Etappe 4
   mit Rückfrage je Upload (Entscheidung 7). **Vorgabeschrift ist Barlow SemiBold** (Entscheidung Betreiber 01.12.2026,
   "fett"), sobald sie auf allen APs liegt, sonst Signika-SB (3.6). Bahnschrift 20/30/70 (VLW, schon auf jedem AP) bleibt im
-  JSON-Weg zusätzlich wählbar (Ampel gelb, weil der Renderer VLW nicht vorzeigen kann).
+  JSON-Weg zusätzlich wählbar (3.8, VLW).
 - **Mitgeliefert im Repo/npm-Paket** (Ordner `fonts/`, jeweils mit Lizenztext): ab Etappe 4 Signika-SB (OFL), Barlow
   Regular und SemiBold (OFL), Weather Icons (OFL) und die MDI-Teilmenge (Pictogrammers Free License, Schriften Apache 2.0,
   mit Änderungsvermerk in `fonts/mdi/NOTICE`); in Etappe 6 Carlito als Calibri-Ersatz (OFL) und DejaVu Sans (Bitstream
   Vera).
   **Nicht mitgeliefert:** Bahnschrift, Calibri, Tahoma, MS Reference Sans, Tw Cen MT, auch nicht als .vlw. Was schon auf dem
   AP liegt, darf der JSON-Weg benutzen; der Bildweg braucht eine TTF auf dem ioBroker-Host und nimmt dann den Ersatz.
-- **VLW:** Der Adapter liest und benutzt vorhandene VLW-Schriften (nur JSON-Weg, Ampel gelb, weil der Renderer VLW nicht
-  vorzeigen kann), erzeugt aber selbst keine; VLW entsteht im OEPL-Projekt mit einem Processing-Skript aus TrueType (01,
-  1.10). Für eigene Schriften wird TrueType empfohlen.
+- **VLW** (Vorschau seit 03.12.2026): Der Adapter benutzt vorhandene VLW-Schriften im JSON-Weg und liest sie zur Laufzeit
+  vom zeichnenden AP (`<name>.vlw`, sonst `<name>.vlw.gz` wie die Firmware, entpackt im Adapter), um sie vorzuzeigen. Der
+  Leser folgt TFT_eSPI 2.5.43 (eigener Nachbau nach Messung, kein Code übernommen): Glyphe bei `y + ascent - dY` und
+  `x + dX`, steht der Cursor genau auf 0, rückt die erste Glyphe um `-dX`; Leerzeichen `(ascent + descent) * 2 / 7`; ein
+  fehlendes Zeichen als Kästchen `Leerzeichen x ascent` mit Vorschub `Leerzeichen + 1`; Breite für die Ausrichtung mit
+  `dX + Breite` beim letzten Zeichen. Ampel grün für einfarbige Dateien mit allen Zeichen des Texts, gelb für geglättete
+  Dateien (der AP rastert die Kanten), fehlende Zeichen oder eine Datei, die nicht gelesen werden konnte. Er prüft auch
+  eigene Ein-Bit-Dateien (Kopf, Glyphentabelle, Bitmaps vollständig, doppelte Codes, nur 0 und 255). Beleg: AP-Vorschau
+  einer einfarbigen VLW (Barlow-Ableitung, 16 px) am Test-Etikett, 0 abweichende Pixel. VLW aus Microsoft-Schriften liest
+  der Adapter nur zur Laufzeit vom AP; sie liegen nie im Paket, im Repo oder in Testdaten. Der Adapter erzeugt selbst keine
+  VLW; VLW entsteht im OEPL-Projekt mit einem Processing-Skript aus TrueType (01, 1.10). Für eigene Schriften wird TrueType
+  empfohlen.
 - **Pixelschrift Barlow** (02.12.2026): Bitmap-Schriften aus Barlow für Texte in ganzen Pixeln, nur im Bildweg (3.4).
   - Schnitte und Größen: `BarlowPixel-SemiBold` und `BarlowPixel-Regular` in 10 bis 40 px lückenlos und 41, 45, 46, 52,
     60, 64, 80 px (38 Größen, die Textgrößen der Bibliothek und der Layouts im Betrieb); `BarlowPixel-SemiBoldStrong`
@@ -585,11 +616,12 @@ damit sich die Frage später noch stellen lässt.
     `fonts/barlow-pixel/`.
   - **JSON-Weg geprüft, nicht gebaut** (Messung am Test-Etikett, Firmware 3.01, SemiBold 16 px, 03.12.2026): Variante A als
     VLW mit Alpha nur 0 oder 255 (`.vlw.gz`, 6 231 Bytes für alle Zeichen einer Größe) und Variante B als TrueType mit
-    Umrissen aus Pixelrechtecken (`unitsPerEm` = 16 × Größe, 60 756 Bytes) zeichnete der AP beide pixelgenau, nur der ganze
-    Text lag in beiden Fällen 1 px tiefer als in der Vorschau des Adapters (gemeinsame Ursache im JSON-Textweg, nicht
-    geklärt). Bei VLW setzt der AP das Leerzeichen fest auf `(ascent + descent) * 2 / 7` aus dem Dateikopf, bei 16 px also
+    Umrissen aus Pixelrechtecken (`unitsPerEm` = 16 × Größe, 60 756 Bytes) zeichnete der AP beide pixelgenau. Der ganze
+    Text lag in beiden Proben 1 px tiefer als die Pixelschrift im Bildweg; Ursache war das Probewerkzeug, das die Oberkante
+    jeder Glyphe 1 px zu tief in die Dateien schrieb (geklärt 03.12.2026). Firmware und Renderer zeichnen VLW und TrueType
+    genau nach Datei, ein Ausgleich im Renderer ist nicht nötig. Bei VLW setzt der AP das Leerzeichen fest auf `(ascent + descent) * 2 / 7` aus dem Dateikopf, bei 16 px also
     mindestens 4 statt 3 px. Kein AP-Neustart, Arbeitsspeicher unverändert. Gebaut ist nur der Bildweg: Er braucht keine
-    Datei je Größe und AP, und die Funkzeit ist gleich. Ein JSON-Weg für die Pixelschrift (Datei je Größe auf jedem AP, Ausgleich des Versatzes) ist
+    Datei je Größe und AP, und die Funkzeit ist gleich. Ein JSON-Weg für die Pixelschrift (Datei je Größe auf jedem AP) ist
     als eigener Auftrag vorgesehen (Entscheidung Betreiber 03.12.2026).
 
 ## 3.9 Auslöser und Batterieschutz (Entscheidung 5)

@@ -11,7 +11,7 @@ import type {
     TextElement,
     ValueElement,
 } from '../../../../packages/render/src/model';
-import type { FontMetrics } from '../../../../packages/render/src/ttf';
+import { metricsForEngine, type FontMetrics } from '../../../../packages/render/src/ttf';
 import {
     elementBounds,
     fitElement,
@@ -52,6 +52,12 @@ describe('editor geometry: bounds', () => {
         expect(elementBounds(text({ text: 'a b' }), { fonts })).to.deep.equal({ x: 10, y: 20, w: 25, h: 20 });
         expect(elementBounds(text({ align: 'center' }), { fonts }).x).to.equal(-10);
         expect(elementBounds(text({ align: 'right' }), { fonts }).x).to.equal(-30);
+    });
+
+    it('measures a space by the text engine of the drawing AP', () => {
+        const tinyttf = { 'test.ttf': metricsForEngine(halfWidthFont, 'tinyttf') };
+        expect(elementBounds(text({ text: 'a b' }), { fonts: tinyttf }).w).to.equal(30);
+        expect(elementBounds(text({ text: 'a b', align: 'center' }), { fonts: tinyttf }).x).to.equal(-5);
     });
 
     it('estimates text width without metrics', () => {

@@ -117,12 +117,13 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                                   : '?'}
                         </Row>
                     ) : null}
-                    {compile.reasons.length ? (
+                    {compile.reasons.length || compile.notes?.length ? (
                         <Box
                             component="ul"
                             sx={{ m: 0, pl: 2.5 }}
+                            data-testid="editor-reasons"
                         >
-                            {compile.reasons.map(reason => (
+                            {[...compile.reasons, ...(compile.notes ?? [])].map(reason => (
                                 <Typography
                                     key={reason}
                                     component="li"

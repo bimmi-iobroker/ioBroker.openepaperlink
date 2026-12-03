@@ -656,5 +656,10 @@
     "Image (pixel font): text in whole pixels": "图像（像素字体）：整像素文本",
     "Pixel font: drawn as image": "像素字体：以图像绘制",
     "Pixel font %s has no %s px, drawn in %s px": "像素字体 %s 没有 %s px，以 %s px 绘制",
-    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "像素字体 %s 从 %s px 开始，%s px 以 TrueType %s 绘制"
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "像素字体 %s 从 %s px 开始，%s px 以 TrueType %s 绘制",
+    "VLW font %s could not be read from the drawing AP, the preview shows no text": "无法从绘制 AP 读取 VLW 字体 %s，预览不显示文字",
+    "VLW font %s has no glyph for %s, the AP draws a box": "VLW 字体 %s 没有 %s 的字形，AP 会绘制方框",
+    "Firmware of AP %s unknown, text set as from firmware 2.95": "AP %s 的固件未知，按固件 2.95 起的方式排版文字",
+    "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "AP %s 未报告固件版本（2.85 之前），按固件 2.92 及以前的方式排版文字",
+    "The APs of the tag set text differently (firmware), preview as AP %s": "该价签的各 AP 排版文字不同（固件），预览按 AP %s"
 }

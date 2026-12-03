@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { federation } from '@module-federation/vite';
 import { moduleFederationShared } from '@iobroker/gui-components/modulefederation.admin.config';
 import pack from './package.json' with { type: 'json' };
+import { thirdPartyNotice } from './third-party-notice.mts';
 
 const shared = Object.fromEntries(
     Object.entries(moduleFederationShared({ dependencies: {}, devDependencies: pack.devDependencies })).map(
@@ -24,6 +25,7 @@ export default defineConfig({
             shared,
         }),
         react(),
+        thirdPartyNotice(),
     ],
     base: './',
     build: {

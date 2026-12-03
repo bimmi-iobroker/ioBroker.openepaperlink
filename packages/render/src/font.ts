@@ -1,6 +1,8 @@
 import { parse, type Font } from 'opentype.js';
 import { isPixelFontData, parsePixelFont, pixelRenderFont, type PixelFont } from './pixel-font';
+import { TinyTtfFace } from './tinyttf';
 import { readFontMetrics, type FontMetrics } from './ttf';
+import { isVlwFontName, parseVlw, vlwRenderFont, type VlwFont } from './vlw';
 
 /** Point of a glyph outline in font units, y up. */
 export interface OutlinePoint {
@@ -21,6 +23,10 @@ export interface RenderFont {
     outline(glyph: number): GlyphOutline;
     /** Set for a pixel font: its glyphs are stamped instead of filled from outlines. */
     pixelFont?: PixelFont;
+    /** Set for a VLW font: its glyphs are stamped like TFT_eSPI does. */
+    vlwFont?: VlwFont;
+    /** The TrueType file read by the text engine of the AP from firmware 2.95 on; only for TrueType fonts. */
+    tinyttf?: () => TinyTtfFace;
 }
 
 /**
@@ -35,9 +41,11 @@ export function loadFont(name: string, data: Uint8Array): RenderFont {
     const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
     const font: Font = parse(buffer, { lowMemory: true });
     const glyphCount = font.numGlyphs;
+    let face: TinyTtfFace | undefined;
     return {
         name,
         metrics,
+        tinyttf: () => (face ??= new TinyTtfFace(data)),
         outline: (index: number): GlyphOutline => {
             if (index < 0 || index >= glyphCount) {
                 return { contours: [] };
@@ -61,11 +69,17 @@ export function loadFont(name: string, data: Uint8Array): RenderFont {
 }
 
 /**
- * Loads a TrueType font or an uncompressed pixel font (`OEPF`), whichever the bytes are.
+ * Loads a TrueType font, an uncompressed pixel font (`OEPF`) or, for a name ending in `.vlw`, an unpacked VLW font.
  *
  * @param name - font name as used in layouts
  * @param data - file content
  */
 export function loadAnyFont(name: string, data: Uint8Array): RenderFont {
-    return isPixelFontData(data) ? pixelRenderFont(parsePixelFont(data)) : loadFont(name, data);
+    if (isVlwFontName(name)) {
+        return vlwRenderFont(name, parseVlw(data));
+    }
+    if (isPixelFontData(data)) {
+        return pixelRenderFont(parsePixelFont(data));
+    }
+    return name.includes('.') ? loadFont(name, data) : vlwRenderFont(name, parseVlw(data));
 }

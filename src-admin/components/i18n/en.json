@@ -656,5 +656,10 @@
     "Image (pixel font): text in whole pixels": "Image (pixel font): text in whole pixels",
     "Pixel font: drawn as image": "Pixel font: drawn as image",
     "Pixel font %s has no %s px, drawn in %s px": "Pixel font %s has no %s px, drawn in %s px",
-    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "Pixel font %s starts at %s px, %s px drawn as TrueType %s"
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "Pixel font %s starts at %s px, %s px drawn as TrueType %s",
+    "VLW font %s could not be read from the drawing AP, the preview shows no text": "VLW font %s could not be read from the drawing AP, the preview shows no text",
+    "VLW font %s has no glyph for %s, the AP draws a box": "VLW font %s has no glyph for %s, the AP draws a box",
+    "Firmware of AP %s unknown, text set as from firmware 2.95": "Firmware of AP %s unknown, text set as from firmware 2.95",
+    "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92",
+    "The APs of the tag set text differently (firmware), preview as AP %s": "The APs of the tag set text differently (firmware), preview as AP %s"
 }

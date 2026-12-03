@@ -7,6 +7,7 @@ import { decodePng } from '../../../packages/render/src/node/png';
 import type * as EditorPreview from '../../../src-admin/components/editor/preview';
 import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
 import { ApClient } from '../ap/ap-client';
+import type { EngineChoice } from '../ap/firmware';
 import type { TagType } from '../ap/types';
 import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
 import { PreviewService } from '../preview/preview-service';
@@ -181,6 +182,12 @@ class Harness {
 
     public writeTarget(merged: MergedTag): string | undefined {
         return merged.drawingAp ?? merged.linkAp;
+    }
+
+    public readonly engines: Record<string, EngineChoice> = {};
+
+    public textEngineOf(apKey: string | undefined): Promise<EngineChoice> {
+        return Promise.resolve((apKey && this.engines[apKey]) || { engine: 'classic' });
     }
 
     public async onPreviewDecoded(
@@ -789,6 +796,77 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(preview.fonts).to.deep.equal({ 'Barlow-SemiBold.ttf': 'shipped' });
             expect(preview.missingFonts).to.deep.equal([]);
             expect(preview.raster!.textMask.some(v => v === 1)).to.equal(true);
+        });
+    });
+
+    describe('text engine and VLW fonts of the drawing AP', () => {
+        const SIGNIKA = fs.readFileSync(path.join(FIXTURES, 'fonts', 'signika', 'Signika-SB.ttf'));
+        const PROBE = fs.readFileSync(path.join(FIXTURES, 'fonts', 'barlow-pixel-probe', 'BarlowPx-SB-16.vlw.gz'));
+        const spaced: Layout = {
+            schema: 1,
+            size: 'tag',
+            elements: [{ type: 'text', x: 4, y: 40, text: 'a b c d e f', font: 'Signika-SB.ttf', size: 24 }],
+        };
+
+        beforeEach(() => {
+            for (const [key, ap] of [
+                ['ap1', ap1],
+                ['ap2', ap2],
+            ] as const) {
+                ap.files.set('/fonts/Signika-SB.ttf', SIGNIKA);
+                ap.files.set('/fonts/BarlowPx-SB-16.vlw.gz', PROBE);
+                h.states.set(
+                    `aps.${key}.info.fonts`,
+                    JSON.stringify([
+                        { name: 'Signika-SB.ttf', size: SIGNIKA.length },
+                        { name: 'BarlowPx-SB-16.vlw.gz', size: PROBE.length },
+                    ]),
+                );
+            }
+        });
+
+        afterEach(() => {
+            for (const key of Object.keys(h.engines)) {
+                delete h.engines[key];
+            }
+        });
+
+        it('renders the JSON way with the engine of the drawing AP and notes a guess', async () => {
+            const classic = await h.content.preview({ layout: spaced, mac: TAG });
+            h.engines.ap1 = { engine: 'tinyttf' };
+            h.engines.ap2 = { engine: 'tinyttf' };
+            const tinyttf = await h.content.preview({ layout: spaced, mac: TAG });
+            expect(tinyttf.path).to.equal('json');
+            expect(tinyttf.result.json).to.equal(classic.result.json);
+            expect(Buffer.from(tinyttf.raster!.indices).equals(Buffer.from(classic.raster!.indices))).to.equal(false);
+            expect(tinyttf.result.notes).to.equal(undefined);
+            h.engines.ap1 = { engine: 'tinyttf', note: 'firmware of AP ap1 unknown, text set as from firmware 2.95' };
+            h.engines.ap2 = { engine: 'classic' };
+            const mixed = await h.content.preview({ layout: spaced, mac: TAG });
+            expect(mixed.result.notes).to.have.length(2);
+            expect(mixed.result.notes![1]).to.contain('set text differently');
+        });
+
+        it('reads a VLW font as .vlw.gz from the drawing AP and previews it', async () => {
+            const layout: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [{ type: 'text', x: 4, y: 40, text: 'Hamburg 0123', font: 'BarlowPx-SB-16.vlw', size: 16 }],
+            };
+            const preview = await h.content.preview({ layout, mac: TAG });
+            expect(preview.path).to.equal('json');
+            expect(preview.result.level).to.equal('green');
+            expect(preview.raster!.indices.some(v => v !== 0)).to.equal(true);
+            expect(ap1.callsTo('/fonts/BarlowPx-SB-16.vlw.gz').length).to.be.at.most(1);
+            const missing = await h.content.preview({
+                layout: {
+                    ...layout,
+                    elements: [{ ...layout.elements[0], text: 'Hamburg ✓' } as Layout['elements'][0]],
+                },
+                mac: TAG,
+            });
+            expect(missing.result.level).to.equal('yellow');
+            expect(missing.result.reports[0].reasons[0]).to.contain('has no glyph for ✓');
         });
     });
 

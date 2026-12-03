@@ -64,6 +64,26 @@ const COMPILE_PATTERNS: MessagePattern[] = [
         key: 'VLW font %s is anti-aliased, the AP dithers the edges',
     },
     {
+        pattern: /^VLW font (.+) could not be read from the drawing AP, the preview shows no text$/,
+        key: 'VLW font %s could not be read from the drawing AP, the preview shows no text',
+    },
+    {
+        pattern: /^VLW font (\S+) has no glyph for (.+), the AP draws a box$/,
+        key: 'VLW font %s has no glyph for %s, the AP draws a box',
+    },
+    {
+        pattern: /^firmware of AP (.+) unknown, text set as from firmware 2\.95$/,
+        key: 'Firmware of AP %s unknown, text set as from firmware 2.95',
+    },
+    {
+        pattern: /^AP (.+) reports no firmware version \(before 2\.85\), text set as up to firmware 2\.92$/,
+        key: 'AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92',
+    },
+    {
+        pattern: /^the APs of the tag set text differently \(firmware\), preview as AP (.+)$/,
+        key: 'The APs of the tag set text differently (firmware), preview as AP %s',
+    },
+    {
         pattern: /^trend from the history has no id, no history value can be assigned \(no id\)$/,
         key: 'Trend from the history has no id, no history value can be assigned',
     },

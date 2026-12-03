@@ -5,6 +5,7 @@ import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './li
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
 import { readDevSettings } from './lib/ap/dev-settings';
 import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
+import { FirmwareRegistry, textEngineForVersion, type EngineChoice } from './lib/ap/firmware';
 import {
     CONTENT_MODE_EXTERNAL_IMAGE,
     CONTENT_MODE_JSON_TEMPLATE,
@@ -116,6 +117,8 @@ function validateTagField(field: string, value: ioBroker.StateValue): string | n
 class Openepaperlink extends utils.Adapter {
     public readonly clients = new Map<string, ApClient>();
     public readonly registry = new TagRegistry();
+    /** Firmware of the APs (`/sysinfo`), source of the text engine; see `FirmwareRegistry`. */
+    public readonly firmware = new FirmwareRegistry();
     public guard: WriteGuard = createWriteGuard();
     private sendAllowlist: string[] | undefined = [];
     public content!: ContentService;
@@ -320,6 +323,7 @@ class Openepaperlink extends utils.Adapter {
         client.on('apConfig', config => this.safe('AP settings', this.onApConfig(ap.key, config)));
         client.on('online', online => {
             this.safe('AP online', this.onOnline(ap.key, online));
+            this.firmware.resetUptime(ap.key);
             if (online) {
                 this.content.onReconnect();
                 this.safe('AP info', this.readApInfo(ap.key, client));
@@ -343,9 +347,34 @@ class Openepaperlink extends utils.Adapter {
         task.catch(error => this.log.error(`${what} failed: ${(error as Error).message}`));
     }
 
+    /**
+     * Text engine of an AP for rendering: from its firmware read in this run, else from the stored state of an earlier
+     * run, else unknown (`tinyttf` with a note).
+     *
+     * @param apKey - AP key
+     */
+    public async textEngineOf(apKey: string | undefined): Promise<EngineChoice> {
+        if (apKey === undefined || this.firmware.get(apKey)) {
+            return this.firmware.engineOf(apKey);
+        }
+        const stored = await this.getStateAsync(`aps.${apKey}.info.firmware`);
+        return this.firmware.engineOf(apKey, typeof stored?.val === 'string' ? stored.val : undefined);
+    }
+
     private async readApInfo(key: string, client: ApClient): Promise<void> {
+        await this.readSysInfo(key, client);
+        await this.readApLists(key, client);
+    }
+
+    private async readSysInfo(key: string, client: ApClient): Promise<void> {
         try {
             const info: SysInfo = await client.getSysInfo();
+            const previous = this.firmware.get(key);
+            const firmware = this.firmware.update(key, info);
+            const engine = textEngineForVersion(firmware.version, key).engine;
+            if (previous && textEngineForVersion(previous.version, key).engine !== engine) {
+                this.log.info(`AP ${key}: firmware ${firmware.version || '?'} now, text engine ${engine}`);
+            }
             await this.setStateChangedAsync(`aps.${key}.info.alias`, String(info.alias ?? ''), true);
             await this.setStateChangedAsync(`aps.${key}.info.firmware`, String(info.buildversion ?? ''), true);
             await this.setStateChangedAsync(`aps.${key}.info.sha`, String(info.sha ?? ''), true);
@@ -357,8 +386,12 @@ class Openepaperlink extends utils.Adapter {
                 await this.extendObjectAsync(`aps.${key}`, { common: { name: String(info.alias) } });
             }
         } catch (error) {
+            this.firmware.readFailed(key);
             this.log.warn(`AP ${key}: /sysinfo failed: ${(error as Error).message}`);
         }
+    }
+
+    private async readApLists(key: string, client: ApClient): Promise<void> {
         try {
             if (Object.keys(this.contentModes).length === 0) {
                 const cards = await client.getContentCards();
@@ -746,6 +779,11 @@ class Openepaperlink extends utils.Adapter {
             }
         }
         await this.setState(`${base}.lastSeen`, Date.now(), true);
+        const client = this.clients.get(apKey);
+        if (typeof sys.uptime === 'number' && this.firmware.noteUptime(apKey, sys.uptime) && client) {
+            this.log.debug(`AP ${apKey}: reading the firmware again`);
+            await this.readSysInfo(apKey, client);
+        }
     }
 
     private async onApConfig(apKey: string, config: ApConfig): Promise<void> {

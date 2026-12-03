@@ -27,6 +27,7 @@ import SendIcon from '@mui/icons-material/Send';
 import UndoIcon from '@mui/icons-material/Undo';
 import { collectStateIds } from '../../../packages/render/src/compiler';
 import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
+import { metricsForEngine } from '../../../packages/render/src/ttf';
 import type {
     GetFontsAnswer,
     GetTagsAnswer,
@@ -371,9 +372,12 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         !!tag && !!fixedSize && (fixedSize.w !== tag.width || fixedSize.h !== tag.height) && !!openId;
 
     useEffect(() => {
-        const metrics = Object.fromEntries(Object.entries(preview.fonts).map(([name, font]) => [name, font.metrics]));
+        const engine = preview.setup?.setup?.textEngine ?? 'classic';
+        const metrics = Object.fromEntries(
+            Object.entries(preview.fonts).map(([name, font]) => [name, metricsForEngine(font.metrics, engine)]),
+        );
         editorDispatch({ type: 'setFonts', fonts: metrics });
-    }, [preview.fonts, editorDispatch]);
+    }, [preview.fonts, preview.setup, editorDispatch]);
 
     useEffect(() => {
         if (setup && (setup.width !== stateRef.current.labelSize.w || setup.height !== stateRef.current.labelSize.h)) {

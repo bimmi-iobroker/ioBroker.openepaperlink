@@ -656,5 +656,10 @@
     "Image (pixel font): text in whole pixels": "Afbeelding (pixellettertype): tekst in hele pixels",
     "Pixel font: drawn as image": "Pixellettertype: als afbeelding getekend",
     "Pixel font %s has no %s px, drawn in %s px": "Pixellettertype %s heeft geen %s px, getekend in %s px",
-    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "Pixellettertype %s begint bij %s px, %s px getekend als TrueType %s"
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "Pixellettertype %s begint bij %s px, %s px getekend als TrueType %s",
+    "VLW font %s could not be read from the drawing AP, the preview shows no text": "VLW-lettertype %s kon niet van de tekenende AP worden gelezen, de preview toont geen tekst",
+    "VLW font %s has no glyph for %s, the AP draws a box": "VLW-lettertype %s heeft geen teken voor %s, de AP tekent een vakje",
+    "Firmware of AP %s unknown, text set as from firmware 2.95": "Firmware van AP %s onbekend, tekst gezet zoals vanaf firmware 2.95",
+    "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "AP %s meldt geen firmwareversie (vóór 2.85), tekst gezet zoals tot firmware 2.92",
+    "The APs of the tag set text differently (firmware), preview as AP %s": "De AP's van het label zetten tekst verschillend (firmware), preview zoals AP %s"
 }

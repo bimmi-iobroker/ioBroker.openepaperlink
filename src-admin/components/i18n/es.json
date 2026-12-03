@@ -656,5 +656,10 @@
     "Image (pixel font): text in whole pixels": "Imagen (fuente de píxeles): texto en píxeles completos",
     "Pixel font: drawn as image": "Fuente de píxeles: dibujada como imagen",
     "Pixel font %s has no %s px, drawn in %s px": "La fuente de píxeles %s no tiene %s px, dibujada en %s px",
-    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "La fuente de píxeles %s empieza en %s px, %s px dibujado como TrueType %s"
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "La fuente de píxeles %s empieza en %s px, %s px dibujado como TrueType %s",
+    "VLW font %s could not be read from the drawing AP, the preview shows no text": "No se pudo leer la fuente VLW %s del AP que dibuja, la vista previa no muestra texto",
+    "VLW font %s has no glyph for %s, the AP draws a box": "La fuente VLW %s no tiene glifo para %s, el AP dibuja un recuadro",
+    "Firmware of AP %s unknown, text set as from firmware 2.95": "Firmware del AP %s desconocido, texto compuesto como desde el firmware 2.95",
+    "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "El AP %s no indica versión de firmware (anterior a 2.85), texto compuesto como hasta el firmware 2.92",
+    "The APs of the tag set text differently (firmware), preview as AP %s": "Los AP de la etiqueta componen el texto de forma distinta (firmware), vista previa como el AP %s"
 }

@@ -13,5 +13,7 @@ export * from './raster';
 export * from './render';
 export * from './resolve';
 export * from './text';
+export * from './tinyttf';
 export * from './ttf';
 export * from './setup';
+export * from './vlw';

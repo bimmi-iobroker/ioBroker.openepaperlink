@@ -23,7 +23,8 @@ import type {
 } from './model';
 import type { RgbImageLike } from './raster';
 import { elementStateIds, resolveElements, type LeafElement } from './resolve';
-import { firstBearing, textWidth, type FontMetrics } from './ttf';
+import { firstBearing, metricsForEngine, textWidth, type FontMetrics, type TextEngine } from './ttf';
+import { vlwMissingChars } from './vlw';
 
 export type Level = 'green' | 'yellow' | 'red';
 
@@ -51,6 +52,17 @@ export const DEFAULT_LIMITS: CompileLimits = { maxBytes: 32 * 1024, maxElements:
 /** TrueType texts smaller than this size (pixels) make a layout go the image way with sharp text by default. */
 export const DEFAULT_SHARP_TEXT_BELOW_PX = 14;
 
+/**
+ * Measured sizes from which on a font keeps every stroke at the raster of the `tinyttf` engine (firmware 2.95 and
+ * later, measured at 3.01 with the gap probe): below them a text goes the image way. Fonts not listed, and every font
+ * on APs with the `classic` engine, use `sharpTextBelowPx`.
+ */
+export const SHARP_TEXT_BELOW_BY_FONT: Readonly<Record<string, number>> = {
+    'Barlow-SemiBold.ttf': 9,
+    'Barlow-Regular.ttf': 15,
+    'Signika-SB.ttf': 8,
+};
+
 export interface CompileContext {
     width: number;
     height: number;
@@ -61,9 +73,14 @@ export interface CompileContext {
     limits?: Partial<CompileLimits>;
     /**
      * A visible TrueType text (`text`, `value`) smaller than this size in pixels sends the layout as image with sharp
-     * text (`pathReason` `sharp`), unless `layout.preferJson` is set. 0 switches the rule off; default 14.
+     * text (`pathReason` `sharp`), unless `layout.preferJson` is set. 0 switches the rule off; default 14. With the
+     * `tinyttf` engine the fonts of `SHARP_TEXT_BELOW_BY_FONT` use their measured size instead.
      */
     sharpTextBelowPx?: number;
+    /** Text engine of the drawing AP: widths, alignment and the small text rule follow it; default `classic`. */
+    textEngine?: TextEngine;
+    /** Notes about the target (e.g. unknown firmware), passed on as `notes` of the result. */
+    notes?: string[];
     /** Send the layout as image even when JSON is possible (`pathReason` `forced`). */
     forceImage?: boolean;
     /**
@@ -104,6 +121,8 @@ export interface CompileResult {
     draw: FirmwareElement[];
     /** Current values of `trend` elements with mode `previous`, by element id; pass them as `previous` next time. */
     trendValues: Record<string, number>;
+    /** Notes about the target from the context, e.g. an unknown firmware of the drawing AP. */
+    notes?: string[];
 }
 
 /** Size figures of a compile result for the size display of the editor. */
@@ -137,7 +156,7 @@ interface Session {
     ttfTexts: number;
     vlwTexts: number;
     shapes: number;
-    sharpBelow: number;
+    sharpBelow: (font: string) => number;
     sharpText: boolean;
     pixelText: boolean;
     vlwText: boolean;
@@ -160,13 +179,15 @@ export function collectStateIds(layout: Layout): string[] {
  * colour rules (`colorIf`) applied first. Every top level element gets a traffic light: green (exact), yellow
  * (shown, but changed by the AP) or red (not possible as JSON); a group is as bad as its worst child. The layout goes
  * the image way when an element is red, a limit is exceeded, `forceImage` is set, a text uses a pixel font or a
- * TrueType text is smaller than `sharpTextBelowPx` (and `preferJson` is not set); `pathReason` tells which. A pixel
- * font text below the smallest pixel size uses the TrueType font of the pixel font (`PixelMetrics.fallback`).
+ * TrueType text is smaller than the small text rule (`sharpTextBelowPx`, per font with the `tinyttf` engine) and
+ * `preferJson` is not set; `pathReason` tells which. A pixel font text below the smallest pixel size uses the TrueType
+ * font of the pixel font (`PixelMetrics.fallback`). Widths follow `textEngine` (the engine of the drawing AP).
  *
  * @param layout - layout in the own layout model
- * @param context - tag size, palette, fonts, parameters and state values
+ * @param input - tag size, palette, fonts, text engine, parameters and state values
  */
-export function compileLayout(layout: Layout, context: CompileContext): CompileResult {
+export function compileLayout(layout: Layout, input: CompileContext): CompileResult {
+    const context: CompileContext = { ...input, fonts: fontsForEngine(input.fonts, input.textEngine) };
     const limits = { ...DEFAULT_LIMITS, ...context.limits };
     const params = defaultParams(layout, context.params ?? {});
     const conditions: ConditionContext = { states: context.states, params };
@@ -178,7 +199,7 @@ export function compileLayout(layout: Layout, context: CompileContext): CompileR
         ttfTexts: 0,
         vlwTexts: 0,
         shapes: 0,
-        sharpBelow: layout.preferJson ? 0 : (context.sharpTextBelowPx ?? DEFAULT_SHARP_TEXT_BELOW_PX),
+        sharpBelow: sharpRule(layout, context),
         sharpText: false,
         pixelText: false,
         vlwText: false,
@@ -264,7 +285,51 @@ export function compileLayout(layout: Layout, context: CompileContext): CompileR
         reasons,
         draw: session.out,
         trendValues: session.trendValues,
+        ...(context.notes?.length ? { notes: [...context.notes] } : {}),
     };
+}
+
+function fontsForEngine(
+    fonts: Record<string, FontMetrics | 'vlw'>,
+    engine: TextEngine | undefined,
+): Record<string, FontMetrics | 'vlw'> {
+    if (engine !== 'tinyttf') {
+        return fonts;
+    }
+    const result: Record<string, FontMetrics | 'vlw'> = {};
+    for (const [name, font] of Object.entries(fonts)) {
+        result[name] = font === 'vlw' ? font : metricsForEngine(font, engine);
+    }
+    return result;
+}
+
+function sharpRule(layout: Layout, context: CompileContext): (font: string) => number {
+    const base = context.sharpTextBelowPx ?? DEFAULT_SHARP_TEXT_BELOW_PX;
+    if (layout.preferJson || !(base > 0)) {
+        return () => 0;
+    }
+    if (context.textEngine !== 'tinyttf') {
+        return () => base;
+    }
+    return font => SHARP_TEXT_BELOW_BY_FONT[font] ?? base;
+}
+
+function vlwFlags(name: string, font: FontMetrics | 'vlw', text: string, flag: Flag): void {
+    if (font === 'vlw' || !font.vlw) {
+        flag('yellow', `VLW font ${name} could not be read from the drawing AP, the preview shows no text`);
+        return;
+    }
+    if (!font.vlw.oneBit) {
+        flag('yellow', `VLW font ${name} is anti-aliased, the AP dithers the edges`);
+    }
+    const missing = vlwMissingChars(font.vlw, text);
+    if (missing.length > 0) {
+        flag('yellow', `VLW font ${name} has no glyph for ${missing.join(' ')}, the AP draws a box`);
+    }
+}
+
+function isVlwFont(font: FontMetrics | 'vlw' | undefined): boolean {
+    return font === 'vlw' || !!font?.vlw;
 }
 
 /**
@@ -374,10 +439,10 @@ function compileTextElement(original: TextElement | ValueElement, session: Sessi
     if (pixelText) {
         session.pixelText = session.pixelText || items.length > 0;
     }
-    if (font === 'vlw' || isVlwName(element.font)) {
+    if (isVlwFont(font) || isVlwName(element.font)) {
         session.vlwText = session.vlwText || items.length > 0;
     }
-    if (font === 'vlw') {
+    if (isVlwFont(font)) {
         session.vlwTexts += items.length;
     } else {
         session.ttfTexts += items.length;
@@ -385,10 +450,9 @@ function compileTextElement(original: TextElement | ValueElement, session: Sessi
     if (
         items.length > 0 &&
         !pixelText &&
-        font !== 'vlw' &&
+        !isVlwFont(font) &&
         !isVlwName(element.font) &&
-        session.sharpBelow > 0 &&
-        element.size < session.sharpBelow
+        element.size < session.sharpBelow(element.font)
     ) {
         session.sharpText = true;
         flag('green', SMALL_TEXT_HINT);
@@ -472,8 +536,8 @@ function compileSymbol(element: SymbolElement, session: Session, flag: Flag, col
         flag('red', `symbol font missing: ${element.font} is not on all APs and ${name} has no shape replacement`);
     } else if (font !== 'vlw' && (font.unsafeComposites ?? 0) > 0) {
         flag('red', unsafeFontReason(element.font, font.unsafeComposites!));
-    } else if (font === 'vlw') {
-        flag('yellow', `VLW font ${element.font} is anti-aliased, the AP dithers the edges`);
+    } else if (isVlwFont(font)) {
+        vlwFlags(element.font, font, String.fromCodePoint(code), flag);
     }
     const fontName = isVlwName(element.font) ? element.font.slice(0, -4) : element.font;
     session.out.push({
@@ -487,7 +551,10 @@ function compileSymbol(element: SymbolElement, session: Session, flag: Flag, col
             element.size,
         ],
     });
-    if (font === 'vlw') {
+    if (isVlwFont(font) || isVlwName(element.font)) {
+        session.vlwText = true;
+    }
+    if (isVlwFont(font)) {
         session.vlwTexts++;
     } else {
         session.ttfTexts++;
@@ -792,10 +859,11 @@ function compileText(
     const align = element.align === 'center' ? 1 : element.align === 'right' ? 2 : 0;
     const fontName = element.font.toLowerCase().endsWith('.vlw') ? element.font.slice(0, -4) : element.font;
     const result: FirmwareElement[] = [];
-    if (font === 'vlw') {
-        flag('yellow', `VLW font ${element.font} is anti-aliased, the AP dithers the edges`);
+    const lines = textLines(element, rawText, font, tagWidth);
+    if (isVlwFont(font) && lines.length > 0) {
+        vlwFlags(element.font, font!, lines.map(line => line.text).join(''), flag);
     }
-    for (const line of textLines(element, rawText, font, tagWidth)) {
+    for (const line of lines) {
         if (line.shortened) {
             flag('green', 'text shortened to fit');
         }

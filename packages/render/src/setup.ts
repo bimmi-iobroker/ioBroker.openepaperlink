@@ -4,6 +4,7 @@ import type { RenderFont } from './font';
 import type { ChartPoint, Layout, StateSnapshot } from './model';
 import type { RgbImageLike } from './raster';
 import { renderLayout, type RenderResult } from './render';
+import type { TextEngine } from './ttf';
 
 /**
  * Everything about the target that a render needs besides the layout and the values: size, palette, which fonts lie
@@ -20,6 +21,10 @@ export interface RenderSetup {
     limits?: Partial<CompileLimits>;
     sharpTextBelowPx?: number;
     previous?: Record<string, number | TrendMemory>;
+    /** Text engine of the drawing AP (from its firmware); default `classic`. */
+    textEngine?: TextEngine;
+    /** Notes about the target, e.g. an unknown firmware; they appear as `notes` of the compile result. */
+    notes?: string[];
 }
 
 /** Values and resources of one render. */
@@ -40,7 +45,8 @@ export interface RenderInput {
 /**
  * Renders a layout for a target described by a `RenderSetup`: the JSON way may only use fonts on all APs, the image
  * way draws with every loaded TrueType font. Loaded pixel fonts are always usable (they need no file on the APs and
- * make the layout go the image way).
+ * make the layout go the image way). A VLW font on all APs that was loaded (read from the drawing AP) is measured and
+ * drawn from its file, otherwise only known by name.
  *
  * @param layout - layout
  * @param setup - target description
@@ -50,7 +56,7 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
     const fonts: Record<string, NonNullable<RenderFont['metrics']> | 'vlw'> = {};
     for (const [name, kind] of Object.entries(setup.onAll)) {
         if (kind === 'vlw') {
-            fonts[name] = 'vlw';
+            fonts[name] = input.renderFonts[name]?.metrics.vlw ? input.renderFonts[name].metrics : 'vlw';
         } else if (input.renderFonts[name]) {
             fonts[name] = input.renderFonts[name].metrics;
         }
@@ -73,6 +79,8 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
         forceImage: input.forceImage === true,
         sharpTextBelowPx: setup.sharpTextBelowPx,
         previous: setup.previous,
+        textEngine: setup.textEngine,
+        notes: setup.notes,
         images: input.images,
         series: input.series,
         historyValues: input.historyValues,

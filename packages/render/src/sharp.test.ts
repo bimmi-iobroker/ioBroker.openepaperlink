@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { FirmwareElement } from './compiler';
+import { SHARP_TEXT_BELOW_BY_FONT, type FirmwareElement } from './compiler';
 import { loadFont, type RenderFont } from './font';
 import { decodePng, encodePng } from './node/png';
 import { compareImages, createRaster, rasterToRgb } from './raster';
@@ -115,22 +115,34 @@ const PROBES: Probe[] = [
     { char: 'T', stroke: f => horizontalBar(f, 'T', 0.15, 0), vertical: false },
 ];
 
-/** Lines (rows of a stem, columns of a bar) inside the stroke without any set pixel within the stroke. */
-function gaps(font: RenderFont, probe: Probe, size: number, options: GlyphRasterOptions): number[] {
-    const width = 40;
-    const height = 40;
+/**
+ * Lines (rows of a stem, columns of a bar) inside the stroke without any set pixel within the stroke; `tinyttf` draws
+ * with the text engine of firmware 2.95 and later instead of `drawText`.
+ */
+function gaps(
+    font: RenderFont,
+    probe: Probe,
+    size: number,
+    options: GlyphRasterOptions | 'tinyttf',
+    originX = 4,
+    top = 4,
+): number[] {
+    const width = originX + 40;
+    const height = top + 40;
     const raster = createRaster(width, height, [
         [255, 255, 255],
         [0, 0, 0],
     ]);
     const painter = new Painter(raster);
     painter.color = 1;
-    const originX = 4;
-    const top = 4;
-    drawText(painter, font, originX, top, probe.char, 0, size, options);
+    if (options === 'tinyttf') {
+        font.tinyttf!().draw(painter, originX, top, probe.char, 0, size);
+    } else {
+        drawText(painter, font, originX, top, probe.char, 0, size, options);
+    }
     const scale = size / font.metrics.unitsPerEm;
     const exact = top + font.metrics.ascender * scale;
-    const baseline = options.baseline === 'round' ? Math.round(exact) : exact;
+    const baseline = options !== 'tinyttf' && options.baseline === 'round' ? Math.round(exact) : exact;
     const stroke = probe.stroke(font);
     const left = originX + stroke.left * scale;
     const right = originX + stroke.right * scale;
@@ -273,4 +285,30 @@ describe('Sharp text for the image way (gap probe)', () => {
             compareImages({ width: 384, height: y, rgb }, { width: 384, height: y, rgb: rasterToRgb(ap) }).differing,
         ).to.be.greaterThan(0);
     });
+});
+
+describe('Small text rule per font at the raster of the tinyttf engine (gap probe)', () => {
+    const files: Record<string, () => RenderFont> = {
+        'Barlow-SemiBold.ttf': () => fontFrom(path.join(REPO, 'fonts', 'barlow', 'Barlow-SemiBold.ttf')),
+        'Barlow-Regular.ttf': () => fontFrom(path.join(REPO, 'fonts', 'barlow', 'Barlow-Regular.ttf')),
+        'Signika-SB.ttf': () => signikaFont(),
+    };
+    const positions: [number, number][] = [
+        [4, 4],
+        [151, 37],
+        [333, 120],
+    ];
+    const lost = (font: RenderFont, size: number, at: [number, number]): string[] =>
+        PROBES.flatMap(probe => {
+            const missing = gaps(font, probe, size, 'tinyttf', at[0], at[1]);
+            return missing.length > 0 ? [`${size}px "${probe.char}" at ${at.join(',')}`] : [];
+        });
+
+    for (const [name, below] of Object.entries(SHARP_TEXT_BELOW_BY_FONT)) {
+        it(`${name}: no gap at ${below} px, gaps at ${below - 1} px`, () => {
+            const font = files[name]();
+            expect(positions.flatMap(at => lost(font, below, at))).to.deep.equal([]);
+            expect(lost(font, below - 1, positions[0]).length).to.be.greaterThan(0);
+        });
+    }
 });

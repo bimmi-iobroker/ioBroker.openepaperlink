@@ -1,4 +1,11 @@
 import { pixelAdvance, type PixelMetrics } from './pixel-font';
+import { vlwTextWidth, type VlwFont } from './vlw';
+
+/**
+ * Text engine of the AP that draws the JSON way: `classic` for firmware up to 2.92 (measured at 2.85), `tinyttf` for
+ * firmware 2.95 and later (TinyTTF library, measured at 3.01).
+ */
+export type TextEngine = 'classic' | 'tinyttf';
 
 export interface FontMetrics {
     unitsPerEm: number;
@@ -14,6 +21,15 @@ export interface FontMetrics {
     unsafeComposites?: number;
     /** Set for a pixel font: width, bearing and size choice come from its sizes instead of the fields above. */
     pixel?: PixelMetrics;
+    /** Set for a VLW font read from the AP: width comes from its glyph metrics instead of the fields above. */
+    vlw?: VlwFont;
+    /** Text engine these metrics follow; unset means `classic`. */
+    engine?: TextEngine;
+    /**
+     * Horizontal metrics with `numberOfHMetrics` honoured (glyphs past it share the last advance), as TinyTTF reads
+     * them; used by `metricsForEngine` for the `tinyttf` engine.
+     */
+    sharedHMetrics?: { advance(glyph: number): number; leftSideBearing(glyph: number): number };
 }
 
 /**
@@ -43,6 +59,8 @@ export function readFontMetrics(data: Uint8Array): FontMetrics {
     const lookup = readCmap4(view, cmap.offset);
     const read16 = (pos: number, signed: boolean): number =>
         pos + 2 <= data.byteLength ? (signed ? view.getInt16(pos) : view.getUint16(pos)) : 0;
+    const longMetrics = hhea ? view.getUint16(hhea.offset + 34) : 0;
+    const shared = (glyph: number): boolean => longMetrics > 0 && glyph >= longMetrics;
     return {
         unitsPerEm,
         ascender,
@@ -50,7 +68,58 @@ export function readFontMetrics(data: Uint8Array): FontMetrics {
         advance: glyph => read16(hmtx.offset + glyph * 4, false),
         leftSideBearing: glyph => read16(hmtx.offset + glyph * 4 + 2, true),
         unsafeComposites: countUnsafeComposites(view, tables, head.offset),
+        sharedHMetrics: {
+            advance: glyph => read16(hmtx.offset + (shared(glyph) ? longMetrics - 1 : glyph) * 4, false),
+            leftSideBearing: glyph =>
+                shared(glyph)
+                    ? read16(hmtx.offset + longMetrics * 4 + (glyph - longMetrics) * 2, true)
+                    : read16(hmtx.offset + glyph * 4 + 2, true),
+        },
     };
+}
+
+const engineMetrics = new WeakMap<FontMetrics, FontMetrics>();
+
+/**
+ * Metrics as the given text engine reads them: unchanged for `classic`, pixel and VLW fonts; for `tinyttf` advance and
+ * bearing honour `numberOfHMetrics` and the space advances by its own glyph (see `spaceAdvance`).
+ *
+ * @param font - metrics from `readFontMetrics`
+ * @param engine - text engine of the drawing AP
+ */
+export function metricsForEngine(font: FontMetrics, engine: TextEngine | undefined): FontMetrics {
+    if (engine !== 'tinyttf' || font.pixel || font.vlw || font.engine === 'tinyttf') {
+        return font;
+    }
+    let result = engineMetrics.get(font);
+    if (!result) {
+        result = {
+            ...font,
+            engine: 'tinyttf',
+            advance: font.sharedHMetrics?.advance ?? font.advance,
+            leftSideBearing: font.sharedHMetrics?.leftSideBearing ?? font.leftSideBearing,
+        };
+        engineMetrics.set(font, result);
+    }
+    return result;
+}
+
+/**
+ * Advance of a space (U+0020) or ideographic space (U+3000) in pixels: a quarter of the size in the `classic` engine;
+ * in `tinyttf` the advance of the glyph of that character, a quarter of the size only when the font has none.
+ *
+ * @param font - font metrics
+ * @param code - code point of the space
+ * @param size - font size in pixels
+ */
+export function spaceAdvance(font: FontMetrics, code: number, size: number): number {
+    if (font.engine === 'tinyttf') {
+        const glyph = font.glyphIndex(code);
+        if (glyph !== 0) {
+            return Math.trunc((font.advance(glyph) * size) / font.unitsPerEm) & 0xffff;
+        }
+    }
+    return Math.floor(size / 4);
 }
 
 const ARG_WORDS = 0x0001;
@@ -162,15 +231,18 @@ function readCmap4(view: DataView, cmapOffset: number): (codePoint: number) => n
 }
 
 /**
- * Width of a text in pixels as the AP computes it: space and ideographic space are size/4, every other character
- * advances by `floor(advanceWidth * size / unitsPerEm)`, no kerning. For a pixel font the sum of the advances of the
- * picked size (space: the space glyph).
+ * Width of a text in pixels as the AP computes it: space and ideographic space by `spaceAdvance`, every other
+ * character advances by `floor(advanceWidth * size / unitsPerEm)`, no kerning. For a pixel font the sum of the
+ * advances of the picked size (space: the space glyph), for a VLW font the rule of `vlwTextWidth`.
  *
  * @param font - font metrics
  * @param text - text
  * @param size - font size in pixels
  */
 export function textWidth(font: FontMetrics, text: string, size: number): number {
+    if (font.vlw) {
+        return vlwTextWidth(font.vlw, text);
+    }
     const strike = font.pixel?.strike(size);
     if (strike) {
         let sum = 0;
@@ -183,12 +255,12 @@ export function textWidth(font: FontMetrics, text: string, size: number): number
     for (const char of text) {
         const code = char.codePointAt(0)!;
         if (code === 0x20 || code === 0x3000) {
-            width += Math.floor(size / 4);
+            width += spaceAdvance(font, code, size);
             continue;
         }
         width += Math.floor((font.advance(font.glyphIndex(code)) * size) / font.unitsPerEm);
     }
-    return width;
+    return font.engine === 'tinyttf' ? width & 0xffff : width;
 }
 
 /**
@@ -199,6 +271,9 @@ export function textWidth(font: FontMetrics, text: string, size: number): number
  * @param size - font size in pixels
  */
 export function firstBearing(font: FontMetrics, text: string, size: number): number {
+    if (font.vlw) {
+        return 0;
+    }
     const strike = font.pixel?.strike(size);
     for (const char of text) {
         const code = char.codePointAt(0)!;

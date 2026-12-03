@@ -192,6 +192,7 @@
                 "sharpTextBelowPx": {
                     "type": "number",
                     "label": "Send TrueType text below this size as sharp image (px, 0 = off)",
+                    "help": "With firmware 2.95 or later the measured sizes apply to the shipped fonts (Barlow SemiBold 9 px, Barlow Regular 15 px, Signika 8 px); this value applies to other fonts and to older firmware.",
                     "min": 0,
                     "max": 64,
                     "step": 1,
