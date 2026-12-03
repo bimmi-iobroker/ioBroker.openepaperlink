@@ -95,6 +95,30 @@ describe('Text engine of firmware 2.95 and later (TinyTTF)', () => {
         }
     });
 
+    it('stays within the raster for huge sizes and a broken unitsPerEm', () => {
+        const data = new Uint8Array(fs.readFileSync(SEMIBOLD));
+        const raster = createRaster(64, 32, Object.values(BW));
+        const started = Date.now();
+        const painter = new Painter(raster);
+        painter.color = 1;
+        font(SEMIBOLD).tinyttf!().draw(painter, 0, 0, 'W', 0, 60000);
+        expect(Date.now() - started).to.be.below(2000);
+        const broken = data.slice();
+        const view = new DataView(broken.buffer);
+        const tables = view.getUint16(4);
+        for (let i = 0; i < tables; i++) {
+            const entry = 12 + i * 16;
+            if (String.fromCharCode(...broken.subarray(entry, entry + 4)) === 'head') {
+                view.setUint16(view.getUint32(entry + 8) + 18, 0);
+            }
+        }
+        const empty = createRaster(64, 32, Object.values(BW));
+        const emptyPainter = new Painter(empty);
+        emptyPainter.color = 1;
+        loadFont('broken.ttf', broken).tinyttf!().draw(emptyPainter, 0, 0, 'W', 0, 16);
+        expect(ink(empty)).to.equal(0);
+    });
+
     it('lets glyphs past numberOfHMetrics share the last advance', () => {
         const data = new Uint8Array(fs.readFileSync(SEMIBOLD));
         const view = new DataView(data.buffer, data.byteOffset, data.byteLength);

@@ -477,10 +477,17 @@ export class TinyTtfFace {
         }
         const glyph = this.glyph;
         const scale = f(size / this.unitsPerEm);
-        const xStart = Math.floor(f(f(glyph.xMin * scale) + penX));
-        const xEnd = Math.ceil(f(f(glyph.xMax * scale) + penX));
-        const yStart = Math.floor(f(f((this.ascender - glyph.yMax) * scale) + penY));
-        const yEnd = Math.ceil(f(f((this.ascender - glyph.yMin) * scale) + penY));
+        const boxXStart = Math.floor(f(f(glyph.xMin * scale) + penX));
+        const boxXEnd = Math.ceil(f(f(glyph.xMax * scale) + penX));
+        const boxYStart = Math.floor(f(f((this.ascender - glyph.yMax) * scale) + penY));
+        const boxYEnd = Math.ceil(f(f((this.ascender - glyph.yMin) * scale) + penY));
+        if (![boxXStart, boxXEnd, boxYStart, boxYEnd].every(Number.isFinite)) {
+            return;
+        }
+        const xStart = Math.max(boxXStart, this.startX, 0);
+        const xEnd = Math.min(boxXEnd, this.endX);
+        const yStart = Math.max(boxYStart, 0);
+        const yEnd = Math.min(boxYEnd, this.endY);
         for (let y = yStart; y < yEnd; y++) {
             const centreY = f(y + 0.5);
             const crossings: { x: number; dir: number }[] = [];
@@ -524,7 +531,7 @@ export class TinyTtfFace {
                     passed += crossings[k].dir;
                     k++;
                 }
-                if (total - passed !== 0 && x >= this.startX && x < this.endX && y < this.endY) {
+                if (total - passed !== 0) {
                     painter.pixel(x, y);
                 }
             }
