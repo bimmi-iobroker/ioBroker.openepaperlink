@@ -80,7 +80,9 @@
     "check:admin": "npm --prefix src-admin run check",
     "build:tab": "npm --prefix src-admin run build:tab",
     "build:mdi": "ts-node scripts/build-mdi-subset.ts",
-    "build:library": "ts-node --files scripts/build-library.ts"
+    "build:library": "ts-node --files scripts/build-library.ts",
+    "build:pixelfont": "python3 scripts/build-pixel-font.py",
+    "check:pixelfont": "python3 scripts/build-pixel-font.py --check"
   },
   "bugs": {
     "url": "https://github.com/slimline33/ioBroker.openepaperlink/issues"

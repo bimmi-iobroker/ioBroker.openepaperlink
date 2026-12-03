@@ -645,5 +645,16 @@
     "AP preview not readable: %s": "无法读取 AP 预览：%s",
     "AP preview not readable": "无法读取 AP 预览",
     "Preview of the adapter, no AP preview yet": "适配器预览，尚无 AP 预览",
-    "Adapter preview": "适配器预览"
+    "Adapter preview": "适配器预览",
+    "Barlow SemiBold pixel": "Barlow SemiBold 像素",
+    "Barlow Regular pixel": "Barlow Regular 像素",
+    "Barlow SemiBold pixel strong": "Barlow SemiBold 像素 加粗",
+    "Pixel font: whole pixels, the layout goes the image way. Needs no file on the APs.": "像素字体：整像素，布局以图像方式发送。AP 上无需文件。",
+    "Pixel fonts (image way)": "像素字体（图像方式）",
+    "Below %s px the TrueType font draws the text": "低于 %s px 时由 TrueType 字体绘制文本",
+    "No %s px: drawn in %s px": "没有 %s px：以 %s px 绘制",
+    "Image (pixel font): text in whole pixels": "图像（像素字体）：整像素文本",
+    "Pixel font: drawn as image": "像素字体：以图像绘制",
+    "Pixel font %s has no %s px, drawn in %s px": "像素字体 %s 没有 %s px，以 %s px 绘制",
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "像素字体 %s 从 %s px 开始，%s px 以 TrueType %s 绘制"
 }

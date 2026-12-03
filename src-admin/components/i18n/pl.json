@@ -645,5 +645,16 @@
     "AP preview not readable: %s": "Podgląd AP nieczytelny: %s",
     "AP preview not readable": "Podgląd AP nieczytelny",
     "Preview of the adapter, no AP preview yet": "Podgląd adaptera, brak jeszcze podglądu AP",
-    "Adapter preview": "Podgląd adaptera"
+    "Adapter preview": "Podgląd adaptera",
+    "Barlow SemiBold pixel": "Barlow SemiBold pikselowa",
+    "Barlow Regular pixel": "Barlow Regular pikselowa",
+    "Barlow SemiBold pixel strong": "Barlow SemiBold pikselowa pogrubiona",
+    "Pixel font: whole pixels, the layout goes the image way. Needs no file on the APs.": "Czcionka pikselowa: pełne piksele, układ idzie jako obraz. Nie wymaga pliku na AP.",
+    "Pixel fonts (image way)": "Czcionki pikselowe (obraz)",
+    "Below %s px the TrueType font draws the text": "Poniżej %s px tekst rysuje czcionka TrueType",
+    "No %s px: drawn in %s px": "Brak %s px: rysowane w %s px",
+    "Image (pixel font): text in whole pixels": "Obraz (czcionka pikselowa): tekst w pełnych pikselach",
+    "Pixel font: drawn as image": "Czcionka pikselowa: rysowana jako obraz",
+    "Pixel font %s has no %s px, drawn in %s px": "Czcionka pikselowa %s nie ma %s px, rysowana w %s px",
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "Czcionka pikselowa %s zaczyna się od %s px, %s px rysowane jako TrueType %s"
 }

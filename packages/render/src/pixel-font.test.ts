@@ -7,6 +7,7 @@ import { loadAnyFont, loadFont, type RenderFont } from './font';
 import type { Layout, TextElement } from './model';
 import { decodePng, encodePng } from './node/png';
 import {
+    PIXEL_FONTS,
     isPixelFontName,
     parsePixelFont,
     pixelFallbackName,
@@ -24,10 +25,15 @@ import { BW, BWR, REPO } from './support.test';
 import { textWidth } from './ttf';
 
 const UPDATE = process.env.UPDATE_RENDER_FIXTURES === '1';
-const CUTS = ['SemiBold', 'Regular'] as const;
+const CUTS = ['SemiBold', 'Regular', 'SemiBoldStrong'] as const;
 type Cut = (typeof CUTS)[number];
 const ALL_SIZES = [...Array.from({ length: 31 }, (_, i) => 10 + i), 41, 45, 46, 52, 60, 64, 80];
-const SHAPE_SIZES = [10, 13, 14, 16, 18, 20, 24, 60, 80];
+const MIN_SIZE: Record<Cut, number> = { SemiBold: 10, Regular: 10, SemiBoldStrong: 16 };
+const SOURCE: Record<Cut, string> = { SemiBold: 'semibold', Regular: 'regular', SemiBoldStrong: 'semibold' };
+
+function sizesOf(cut: Cut): number[] {
+    return ALL_SIZES.filter(size => size >= MIN_SIZE[cut]);
+}
 const REFERENCE_TEXT = 'Hamburg 48 46 0123456789 °C 23,5 % µg/m³ äöüß ÄÖÜ €';
 const FIXTURES = path.join(REPO, 'test', 'fixtures', 'pixelfont');
 
@@ -55,10 +61,30 @@ const FINE_SYMBOLS = '©®ªº‰§¦±¼½¾';
 const SHAPE_EXCEPTIONS: Record<Cut, Record<string, number>> = {
     SemiBold: Object.fromEntries([...FINE_SYMBOLS].map(char => [char, 24])),
     Regular: { ...Object.fromEntries([...FINE_SYMBOLS].map(char => [char, 24])), '@': 16 },
+    SemiBoldStrong: Object.fromEntries([...FINE_SYMBOLS].map(char => [char, 24])),
 };
+
+/**
+ * Exceptions outside the core characters, each with its reason: where these lose or merge a stroke, it is accepted.
+ */
+const OTHER_EXCEPTIONS: { reason: string; applies: (code: number, size: number) => boolean }[] = [
+    {
+        reason: 'Vietnamese letters with two stacked marks or a hook: not enough rows above the letter',
+        applies: code => code >= 0x1e00 && code <= 0x1eff,
+    },
+    {
+        reason: 'fine symbols: fractions, superscripts, ligatures, omega, schwa and spacing or combining marks',
+        applies: code => [...'⅛⅜⅝⅞⁶⁸⁹″℮\u03a9\u2126ĳﬁœƏəʒǿ˚˝\u030a\u030b'].some(char => char.codePointAt(0) === code),
+    },
+    {
+        reason: 'accented Latin Extended letters up to 12 px: the mark merges with the letter',
+        applies: (code, size) => size <= 12 && code >= 0x100 && code <= 0x24f,
+    },
+];
 
 /** Stem widths (H, l, n, m, i) and bar width (H) per size: the autohinter values, see spec 3.8. */
 const STEMS: Record<Cut, [number, number, number][]> = {
+    SemiBoldStrong: [],
     SemiBold: [
         [10, 1, 1],
         [13, 2, 1],
@@ -84,6 +110,8 @@ const STEMS: Record<Cut, [number, number, number][]> = {
         [80, 6, 5],
     ],
 };
+
+STEMS.SemiBoldStrong = STEMS.SemiBold.map(([from, stem, bar]) => [from, stem, bar + 1]);
 
 const fonts = new Map<Cut, PixelFont>();
 
@@ -203,12 +231,18 @@ function sameShape(rows: number[][], reference: [number, number]): boolean {
     return t.holes8 === holes && t.parts8 <= parts && parts <= t.parts4;
 }
 
+function referenceShapes(cut: Cut): Record<string, [number, number]> {
+    return JSON.parse(
+        fs.readFileSync(path.join(REPO, 'scripts', 'pixelfont', `reference-${SOURCE[cut]}.json`), 'utf8'),
+    ) as Record<string, [number, number]>;
+}
+
 function textElement(font: string, size: number, text: string, extra: Partial<TextElement> = {}): TextElement {
     return { type: 'text', id: 't', x: 2, y: 2, text, font, size, color: 'black', ...extra };
 }
 
 function layoutOf(...elements: TextElement[]): Layout {
-    return { id: 'pixel', schema: 1, size: { w: 296, h: 128 }, elements } as Layout;
+    return { id: 'pixel', schema: 1, size: { w: 296, h: 128 }, elements };
 }
 
 function barlowTtf(cut: Cut): RenderFont {
@@ -231,10 +265,10 @@ function renderContext(cut: Cut): Parameters<typeof renderLayout>[1] {
 describe('pixel font', () => {
     describe('file and reader', () => {
         for (const cut of CUTS) {
-            it(`${cut}: has all ${ALL_SIZES.length} sizes and the Barlow characters`, () => {
+            it(`${cut}: has all ${sizesOf(cut).length} sizes and the Barlow characters`, () => {
                 const font = pixelFont(cut);
                 expect(font.name).to.equal(`BarlowPixel-${cut}`);
-                expect(font.strikes.map(strike => strike.size)).to.deep.equal(ALL_SIZES);
+                expect(font.strikes.map(strike => strike.size)).to.deep.equal(sizesOf(cut));
                 for (const strike of font.strikes) {
                     expect(strike.glyphs.size, `${strike.size} px`).to.be.at.least(520);
                     for (const char of 'AZaz09äöüßÄÖÜ°µ²³€') {
@@ -242,6 +276,10 @@ describe('pixel font', () => {
                     }
                     expect(strike.ascent, `${strike.size} px`).to.equal(strike.size);
                 }
+            });
+
+            it(`${cut}: the size list of the editor matches the file`, () => {
+                expect(PIXEL_FONTS[`BarlowPixel-${cut}`]).to.deep.equal(sizesOf(cut));
             });
 
             it(`${cut}: no empty character (except space and no-break space)`, () => {
@@ -277,6 +315,8 @@ describe('pixel font', () => {
             expect(isPixelFontName('Barlow-SemiBold.ttf')).to.equal(false);
             expect(isPixelFontName('calibrib16')).to.equal(false);
             expect(pixelFallbackName('BarlowPixel-Regular')).to.equal('Barlow-Regular.ttf');
+            expect(pixelFallbackName('BarlowPixel-SemiBoldStrong')).to.equal('Barlow-SemiBold.ttf');
+            expect(isPixelFontName('BarlowPixel-SemiBoldStrong')).to.equal(true);
         });
 
         it('lists the sizes per pixel font of a layout, also in groups and chart labels', () => {
@@ -287,7 +327,10 @@ describe('pixel font', () => {
                     id: 'g',
                     x: 0,
                     y: 0,
-                    elements: [textElement('BarlowPixel-SemiBold', 13, 'b'), textElement('Barlow-SemiBold.ttf', 20, 'c')],
+                    elements: [
+                        textElement('BarlowPixel-SemiBold', 13, 'b'),
+                        textElement('Barlow-SemiBold.ttf', 20, 'c'),
+                    ],
                 } as unknown as TextElement,
             ]);
             expect(sizes).to.deep.equal({ 'BarlowPixel-SemiBold': [13, 16] });
@@ -298,7 +341,7 @@ describe('pixel font', () => {
         for (const cut of CUTS) {
             it(`${cut}: stems of H, l, n, m, i and the bar of H as in the table, 0 and 8 by the rule for rounds`, () => {
                 const problems: string[] = [];
-                for (const size of ALL_SIZES) {
+                for (const size of sizesOf(cut)) {
                     const [, stem, bar] = STEMS[cut].filter(([from]) => from <= size).pop()!;
                     const strike = strikeOf(cut, size);
                     const H = glyphRows(strike, 'H');
@@ -320,15 +363,17 @@ describe('pixel font', () => {
                     if (bars.length !== 1 || bars[0] !== bar) {
                         problems.push(`${size} px bar ${bars.join('/')}, expected ${bar}`);
                     }
+                    const extra = cut === 'SemiBoldStrong' ? 1 : 0;
                     for (const char of '08') {
                         const rows = glyphRows(strike, char);
                         const sides = runs(rows[Math.floor(rows.length / (char === '8' ? 4 : 2))]);
                         const crown = runs(rows.map(row => row[Math.floor(row.length / 2)]));
                         const ends = [crown[0], crown[crown.length - 1]];
                         const crownOk =
-                            ends.every(width => width >= bar && width <= stem) &&
-                            crown.slice(1, -1).every(width => width >= 1 && width <= stem + 1);
-                        if (sides.length !== 2 || sides.some(width => width !== stem) || !crownOk) {
+                            ends.every(width => width >= bar - extra && width <= Math.max(stem, bar) + extra) &&
+                            crown.slice(1, -1).every(width => width >= 1 && width <= stem + 1 + extra);
+                        const sidesOk = sides.every(width => width >= stem && width <= stem + extra);
+                        if (sides.length !== 2 || !sidesOk || !crownOk) {
                             problems.push(`${size} px ${char} sides ${sides.join('/')} crown ${crown.join('/')}`);
                         }
                     }
@@ -341,14 +386,9 @@ describe('pixel font', () => {
     describe('shapes', () => {
         for (const cut of CUTS) {
             it(`${cut}: no stroke lost, broken or merged (core characters, holes and parts as at 200 px)`, () => {
-                const reference = JSON.parse(
-                    fs.readFileSync(
-                        path.join(REPO, 'scripts', 'pixelfont', `reference-${cut.toLowerCase()}.json`),
-                        'utf8',
-                    ),
-                ) as Record<string, [number, number]>;
+                const reference = referenceShapes(cut);
                 const problems: string[] = [];
-                for (const size of SHAPE_SIZES) {
+                for (const size of sizesOf(cut)) {
                     const strike = strikeOf(cut, size);
                     for (const code of CORE) {
                         const char = String.fromCodePoint(code);
@@ -365,9 +405,28 @@ describe('pixel font', () => {
                 expect(problems).to.deep.equal([]);
             });
 
+            it(`${cut}: all other characters as at 200 px, apart from the listed exceptions`, () => {
+                const reference = referenceShapes(cut);
+                const core = new Set(CORE);
+                const problems: string[] = [];
+                for (const size of sizesOf(cut)) {
+                    const strike = strikeOf(cut, size);
+                    for (const [code, glyph] of strike.glyphs) {
+                        const expected = reference[code.toString(16).toUpperCase().padStart(4, '0')];
+                        if (core.has(code) || !expected || OTHER_EXCEPTIONS.some(e => e.applies(code, size))) {
+                            continue;
+                        }
+                        if (!sameShape(bitmap(strike, glyph), expected)) {
+                            problems.push(`${size} px ${String.fromCodePoint(code)} (U+${code.toString(16)})`);
+                        }
+                    }
+                }
+                expect(problems).to.deep.equal([]);
+            });
+
             it(`${cut}: diaeresis dots stay two separate dots`, () => {
                 const problems: string[] = [];
-                for (const size of SHAPE_SIZES) {
+                for (const size of sizesOf(cut)) {
                     const strike = strikeOf(cut, size);
                     for (const [char, base] of [
                         ['ä', 'a'],
@@ -424,16 +483,16 @@ describe('pixel font', () => {
             const four = renderLayout(layoutOf(textElement('BarlowPixel-SemiBold', 13, '4')), context).raster;
             const eight = strikeOf('SemiBold', 13).glyphs.get(0x38)!;
             const six = strikeOf('SemiBold', 13).glyphs.get(0x36)!;
-            expect(bitmap(strikeOf('SemiBold', 13), eight)).to.not.deep.equal(
-                bitmap(strikeOf('SemiBold', 13), six),
-            );
+            expect(bitmap(strikeOf('SemiBold', 13), eight)).to.not.deep.equal(bitmap(strikeOf('SemiBold', 13), six));
             expect(four.indices.some(index => index === 1)).to.equal(true);
         });
 
         it('keeps the base line of the TrueType font: base line at y + size', () => {
             const context = renderContext('SemiBold');
-            const raster = renderLayout(layoutOf(textElement('BarlowPixel-SemiBold', 20, 'H', { y: 10 })), context)
-                .raster;
+            const raster = renderLayout(
+                layoutOf(textElement('BarlowPixel-SemiBold', 20, 'H', { y: 10 })),
+                context,
+            ).raster;
             let bottom = -1;
             raster.indices.forEach((value, index) => {
                 if (value === 1) {
@@ -463,11 +522,23 @@ describe('pixel font', () => {
         it('a size between pixel sizes uses the smaller one with a hint, below 10 px TrueType (yellow)', () => {
             const context = renderContext('SemiBold');
             const between = compileLayout(layoutOf(textElement('BarlowPixel-SemiBold', 44, 'x')), context);
-            expect(between.reports[0].reasons).to.include('pixel font BarlowPixel-SemiBold has no 44 px, drawn in 41 px');
+            expect(between.reports[0].reasons).to.include(
+                'pixel font BarlowPixel-SemiBold has no 44 px, drawn in 41 px',
+            );
             const small = compileLayout(layoutOf(textElement('BarlowPixel-SemiBold', 8, 'x')), context);
             expect(small.reports[0].level).to.equal('yellow');
             expect(small.reports[0].reasons[0]).to.contain('drawn as TrueType Barlow-SemiBold.ttf');
             expect(JSON.stringify(small.draw)).to.contain('Barlow-SemiBold.ttf');
+        });
+
+        it('the strong cut has thicker horizontal strokes than SemiBold from 16 px', () => {
+            for (const size of sizesOf('SemiBoldStrong')) {
+                const ink = (cut: Cut): number =>
+                    [...strikeOf(cut, size).glyphs.values()].reduce((sum, glyph) => {
+                        return sum + bitmap(strikeOf(cut, size), glyph).flat().filter(Boolean).length;
+                    }, 0);
+                expect(ink('SemiBoldStrong'), `${size} px`).to.be.above(ink('SemiBold'));
+            }
         });
 
         it('TrueType texts next to a pixel text are drawn sharp (image way)', () => {
@@ -485,7 +556,7 @@ describe('pixel font', () => {
 
     describe('reference images', () => {
         for (const cut of CUTS) {
-            for (const size of SHAPE_SIZES) {
+            for (const size of sizesOf(cut)) {
                 it(`${cut} ${size} px`, () => {
                     const font = pixelRenderFont(pixelFont(cut));
                     const width = textWidth(font.metrics, REFERENCE_TEXT, size) + 4;

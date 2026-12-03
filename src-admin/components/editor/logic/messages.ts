@@ -29,6 +29,15 @@ const COMPILE_PATTERNS: MessagePattern[] = [
         key: 'Font %s has %s composite glyphs the AP firmware cannot read; the layout goes as image',
     },
     { pattern: /^small text: sharper as image$/, key: 'Small text: sharper as image' },
+    { pattern: /^pixel font: drawn as image$/, key: 'Pixel font: drawn as image' },
+    {
+        pattern: /^pixel font (\S+) has no (\d+) px, drawn in (\d+) px$/,
+        key: 'Pixel font %s has no %s px, drawn in %s px',
+    },
+    {
+        pattern: /^pixel font (\S+) starts at (\d+) px, (\d+) px drawn as TrueType (\S+)$/,
+        key: 'Pixel font %s starts at %s px, %s px drawn as TrueType %s',
+    },
     { pattern: /^chart needs 1 or 2 series$/, key: 'Chart needs 1 or 2 series' },
     { pattern: /^chart needs a time range above 0 hours$/, key: 'Chart needs a time range above 0 hours' },
     {

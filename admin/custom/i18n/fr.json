@@ -645,5 +645,16 @@
     "AP preview not readable: %s": "Aperçu de l'AP illisible : %s",
     "AP preview not readable": "Aperçu de l'AP illisible",
     "Preview of the adapter, no AP preview yet": "Aperçu de l'adaptateur, pas encore d'aperçu de l'AP",
-    "Adapter preview": "Aperçu de l'adaptateur"
+    "Adapter preview": "Aperçu de l'adaptateur",
+    "Barlow SemiBold pixel": "Barlow SemiBold pixel",
+    "Barlow Regular pixel": "Barlow Regular pixel",
+    "Barlow SemiBold pixel strong": "Barlow SemiBold pixel renforcé",
+    "Pixel font: whole pixels, the layout goes the image way. Needs no file on the APs.": "Police pixel : pixels entiers, la mise en page passe par l'image. Aucun fichier nécessaire sur les AP.",
+    "Pixel fonts (image way)": "Polices pixel (image)",
+    "Below %s px the TrueType font draws the text": "En dessous de %s px, la police TrueType dessine le texte",
+    "No %s px: drawn in %s px": "Pas de %s px : dessiné en %s px",
+    "Image (pixel font): text in whole pixels": "Image (police pixel) : texte en pixels entiers",
+    "Pixel font: drawn as image": "Police pixel : dessinée en image",
+    "Pixel font %s has no %s px, drawn in %s px": "La police pixel %s n'a pas %s px, dessinée en %s px",
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "La police pixel %s commence à %s px, %s px dessiné en TrueType %s"
 }

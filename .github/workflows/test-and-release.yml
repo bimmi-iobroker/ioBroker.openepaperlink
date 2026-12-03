@@ -30,6 +30,13 @@ jobs:
           npm run build:admin
           git status --porcelain admin/
           test -z "$(git status --porcelain admin/)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Rebuild the pixel fonts and compare byte by byte
+        run: |
+          pip install -r scripts/pixelfont/requirements.txt
+          npm run check:pixelfont
 
   adapter-tests:
     needs: [check-and-lint]

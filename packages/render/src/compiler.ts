@@ -249,8 +249,8 @@ export function compileLayout(layout: Layout, context: CompileContext): CompileR
                 : session.pixelText
                   ? 'pixel'
                   : session.sharpText && !session.vlwText
-                  ? 'sharp'
-                  : 'json';
+                    ? 'sharp'
+                    : 'json';
     return {
         ok: level !== 'red' && reasons.length === 0,
         path: pathReason === 'json' ? 'json' : 'image',
@@ -340,12 +340,7 @@ function compileElement(element: LeafElement, id: string, session: Session, flag
     }
 }
 
-function compileTextElement(
-    original: TextElement | ValueElement,
-    session: Session,
-    flag: Flag,
-    color: ColorOf,
-): void {
+function compileTextElement(original: TextElement | ValueElement, session: Session, flag: Flag, color: ColorOf): void {
     const { context } = session;
     let element = original;
     let font = context.fonts[element.font];

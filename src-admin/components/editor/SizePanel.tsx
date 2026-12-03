@@ -31,6 +31,8 @@ export function pathText(ctx: UiContext, compile: CompileResult): string {
     switch (compile.pathReason) {
         case 'json':
             return ctx.t('JSON');
+        case 'pixel':
+            return ctx.t('Image (pixel font): text in whole pixels');
         case 'sharp':
             return ctx.t('Image (sharpness): small text looks sharper as image');
         case 'red':

@@ -645,5 +645,16 @@
     "AP preview not readable: %s": "Anteprima dell'AP non leggibile: %s",
     "AP preview not readable": "Anteprima dell'AP non leggibile",
     "Preview of the adapter, no AP preview yet": "Anteprima dell'adattatore, ancora nessuna anteprima dell'AP",
-    "Adapter preview": "Anteprima adattatore"
+    "Adapter preview": "Anteprima adattatore",
+    "Barlow SemiBold pixel": "Barlow SemiBold pixel",
+    "Barlow Regular pixel": "Barlow Regular pixel",
+    "Barlow SemiBold pixel strong": "Barlow SemiBold pixel marcato",
+    "Pixel font: whole pixels, the layout goes the image way. Needs no file on the APs.": "Font pixel: pixel interi, il layout va come immagine. Non serve alcun file sugli AP.",
+    "Pixel fonts (image way)": "Font pixel (immagine)",
+    "Below %s px the TrueType font draws the text": "Sotto %s px il testo è disegnato dal font TrueType",
+    "No %s px: drawn in %s px": "Nessun %s px: disegnato in %s px",
+    "Image (pixel font): text in whole pixels": "Immagine (font pixel): testo in pixel interi",
+    "Pixel font: drawn as image": "Font pixel: disegnato come immagine",
+    "Pixel font %s has no %s px, drawn in %s px": "Il font pixel %s non ha %s px, disegnato in %s px",
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "Il font pixel %s inizia da %s px, %s px disegnato come TrueType %s"
 }

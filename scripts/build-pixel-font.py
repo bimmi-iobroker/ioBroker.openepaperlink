@@ -2,10 +2,13 @@
 """Builds the Barlow pixel fonts (`fonts/barlow-pixel/BarlowPixel-*.bin`).
 
 Every glyph of Barlow is rasterised at each size with the FreeType autohinter in monochrome mode, accents that touch
-their base letter are lifted, then hand corrections from `scripts/pixelfont/fixes-<cut>.txt` replace single glyphs.
+their base letter are lifted, an accented letter that loses or merges a stroke is set again from its finished base
+letter and its marks, then hand corrections from `scripts/pixelfont/fixes-<cut>.txt` replace single glyphs.
+The cut SemiBoldStrong is SemiBold with horizontal strokes one pixel thicker, from 16 px up: it starts from the finished
+SemiBold glyph and adds each connected piece of the emboldened outline only if holes and parts stay the same.
 
 Usage:
-    python scripts/build-pixel-font.py            write both files
+    python scripts/build-pixel-font.py            write all files
     python scripts/build-pixel-font.py --check    rebuild in memory, compare with the files (exit 1 on difference)
 
 File format `OEPF` version 1 (little endian), the whole file compressed with zlib:
@@ -33,7 +36,11 @@ SOURCE = REPO / 'fonts' / 'barlow'
 TARGET = REPO / 'fonts' / 'barlow-pixel'
 FIXES = REPO / 'scripts' / 'pixelfont'
 SIZES = list(range(10, 41)) + [41, 45, 46, 52, 60, 64, 80]
-CUTS = {'SemiBold': 'Barlow-SemiBold.ttf', 'Regular': 'Barlow-Regular.ttf'}
+CUTS = {
+    'SemiBold': ('Barlow-SemiBold.ttf', 0, 10, None),
+    'Regular': ('Barlow-Regular.ttf', 0, 10, None),
+    'SemiBoldStrong': ('Barlow-SemiBold.ttf', 1, 16, 'SemiBold'),
+}
 LOAD = freetype.FT_LOAD_FORCE_AUTOHINT | freetype.FT_LOAD_TARGET_MONO | freetype.FT_LOAD_NO_BITMAP
 EIGHT = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 FOUR = [(1, 0), (-1, 0), (0, 1), (0, -1)]
@@ -114,6 +121,11 @@ def holes(pixels, steps=None):
 def shape(pixels):
     """Topology of a glyph: (enclosed holes, connected areas)."""
     return holes(pixels), parts(pixels)
+
+
+def topology(pixels):
+    """Holes and parts read both ways: (holes 4-connected background, holes 8, parts 8-connected strokes, parts 4)."""
+    return holes(pixels), holes(pixels, EIGHT), parts(pixels), parts(pixels, FOUR)
 
 
 def same_shape(pixels, reference):
@@ -300,11 +312,16 @@ def build_glyphs(font_path, sizes, bold_y=0, fixes=None, rules=True):
         if rules:
             for code in reference:
                 base = base_letter(code)
-                if code not in fixed and base in fixed:
-                    old_base = plain[base].pixels
-                    top, bottom = max(p[1] for p in old_base), min(p[1] for p in old_base)
-                    marks = {p for p in glyphs[code].pixels if p[1] > top or p[1] < bottom}
-                    glyphs[code] = Glyph(fixed[base].pixels | marks, glyphs[code].advance)
+                if code in fixed or base not in plain or not plain[base].pixels:
+                    continue
+                if base not in fixed and same_shape(glyphs[code].pixels, reference[code]):
+                    continue
+                old_base = plain[base].pixels
+                top, bottom = max(p[1] for p in old_base), min(p[1] for p in old_base)
+                marks = {p for p in glyphs[code].pixels if p[1] > top or p[1] < bottom}
+                rebuilt = Glyph(fixed.get(base, plain[base]).pixels | marks, glyphs[code].advance)
+                if base in fixed or same_shape(rebuilt.pixels, reference[code]):
+                    glyphs[code] = rebuilt
         glyphs.update(fixed)
         strikes[size] = (ascent, descent, glyphs)
     return strikes
@@ -337,9 +354,19 @@ def pack(name, strikes):
     return b'OEPF' + struct.pack('<B', 1) + hashlib.sha256(body).digest() + bytes(body)
 
 
+def source_name(cut):
+    """Stem of the TrueType source of a cut, e.g. `semibold` for SemiBold and SemiBoldStrong."""
+    return CUTS[cut][0][len('Barlow-'):-len('.ttf')].lower()
+
+
+def cut_sizes(cut, sizes=SIZES):
+    """The sizes a cut is built in: the given sizes from its smallest size up."""
+    return [size for size in sizes if size >= CUTS[cut][2]]
+
+
 def reference_shapes(cut):
     """Holes and parts of every glyph at 200 px (the test reference of `test` 3 in the spec), as JSON text."""
-    face = freetype.Face(str(SOURCE / CUTS[cut]))
+    face = freetype.Face(str(SOURCE / CUTS[cut][0]))
     face.select_charmap(freetype.FT_ENCODING_UNICODE)
     face.set_pixel_sizes(0, 200)
     codes = sorted(code for code, _ in face.get_chars() if code > 0x20 and code != 0xA0)
@@ -351,10 +378,55 @@ def unpack_raw(data):
     return zlib.decompress(data)
 
 
-def build(cut, sizes=SIZES, bold_y=0, fixes=True, rules=True):
+def thicken(glyph, bold):
+    """Adds the connected pieces of `bold` that `glyph` lacks, one by one, as long as holes and parts stay the same
+    (read with 4- and 8-connected strokes and background)."""
+    pixels = set(glyph.pixels)
+    target = topology(pixels)
+    for piece in sorted(pieces(bold.pixels - pixels), key=lambda piece: (-max(p[1] for p in piece), min(piece))):
+        if topology(pixels | piece) == target:
+            pixels |= piece
+    return Glyph(pixels, glyph.advance)
+
+
+def pieces(pixels):
+    """Connected pieces (8 neighbours) of a pixel set."""
+    left = set(pixels)
+    found = []
+    while left:
+        stack = [left.pop()]
+        piece = set(stack)
+        while stack:
+            x, y = stack.pop()
+            for dx, dy in EIGHT:
+                if (x + dx, y + dy) in left:
+                    left.discard((x + dx, y + dy))
+                    piece.add((x + dx, y + dy))
+                    stack.append((x + dx, y + dy))
+        found.append(frozenset(piece))
+    return found
+
+
+def build_strikes(cut, sizes=SIZES, bold_y=0, fixes=True, rules=True):
+    """Glyphs of a cut: `{size: (ascent, descent, {code: Glyph})}`."""
+    source, cut_bold_y, _, base = CUTS[cut]
+    sizes = cut_sizes(cut, sizes)
     fix_table = read_fixes(FIXES / f'fixes-{cut.lower()}.txt') if fixes else {}
-    strikes = build_glyphs(SOURCE / CUTS[cut], sizes, bold_y, fix_table, rules)
-    return pack(f'BarlowPixel-{cut}', strikes)
+    if base is None:
+        return build_glyphs(SOURCE / source, sizes, bold_y + cut_bold_y, fix_table, rules)
+    strikes = build_strikes(base, sizes, bold_y, fixes, rules)
+    bold = build_glyphs(SOURCE / source, sizes, bold_y + cut_bold_y, None, False)
+    for size, (_, _, glyphs) in strikes.items():
+        for code, glyph in glyphs.items():
+            glyphs[code] = thicken(glyph, bold[size][2][code])
+        for (fix_size, code), fix in fix_table.items():
+            if fix_size == size and code in glyphs:
+                glyphs[code] = apply_fix(glyphs[code], fix)
+    return strikes
+
+
+def build(cut, sizes=SIZES, bold_y=0, fixes=True, rules=True):
+    return pack(f'BarlowPixel-{cut}', build_strikes(cut, sizes, bold_y, fixes, rules))
 
 
 def main():
@@ -368,17 +440,22 @@ def main():
     args = parser.parse_args()
     sizes = [int(s) for s in args.sizes.split(',')] if args.sizes else SIZES
     failed = False
+    references = {}
     for cut in args.cut or sorted(CUTS):
         raw = build(cut, sizes, args.bold_y)
         path = args.out / f'BarlowPixel-{cut}{args.suffix}.bin'
-        shapes_path = FIXES / f'reference-{cut.lower()}.json'
-        shapes = reference_shapes(cut) if not args.suffix else None
+        shapes_path = FIXES / f'reference-{source_name(cut)}.json'
+        shapes = None
+        if not args.suffix and shapes_path not in references:
+            shapes = references[shapes_path] = reference_shapes(cut)
         if args.check:
             same = path.exists() and unpack_raw(path.read_bytes()) == raw
             print(f'{path.relative_to(REPO) if path.is_relative_to(REPO) else path}: {"same" if same else "DIFFERENT"}')
-            same_shapes = shapes_path.exists() and shapes_path.read_text(encoding='utf-8') == shapes
-            print(f'{shapes_path.relative_to(REPO)}: {"same" if same_shapes else "DIFFERENT"}')
-            failed = failed or not same or not same_shapes
+            failed = failed or not same
+            if shapes is not None:
+                same_shapes = shapes_path.exists() and shapes_path.read_text(encoding='utf-8') == shapes
+                print(f'{shapes_path.relative_to(REPO)}: {"same" if same_shapes else "DIFFERENT"}')
+                failed = failed or not same_shapes
         else:
             args.out.mkdir(parents=True, exist_ok=True)
             path.write_bytes(zlib.compress(raw, 9))

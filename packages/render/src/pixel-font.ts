@@ -41,6 +41,15 @@ export interface PixelMetrics {
     fallback: string;
 }
 
+const PIXEL_SIZES = [...Array.from({ length: 31 }, (_, i) => 10 + i), 41, 45, 46, 52, 60, 64, 80];
+
+/** The pixel fonts shipped with the adapter and their sizes in pixels (as in `fonts/barlow-pixel`). */
+export const PIXEL_FONTS: Readonly<Record<string, readonly number[]>> = {
+    'BarlowPixel-SemiBold': PIXEL_SIZES,
+    'BarlowPixel-Regular': PIXEL_SIZES,
+    'BarlowPixel-SemiBoldStrong': PIXEL_SIZES.filter(size => size >= 16),
+};
+
 const MAGIC = [0x4f, 0x45, 0x50, 0x46];
 const HEADER = 4 + 1 + 32;
 
@@ -120,13 +129,13 @@ export function pixelStrike(font: PixelFont, size: number): PixelStrike | undefi
 }
 
 /**
- * TrueType file that stands in for a pixel font below its smallest size: `BarlowPixel-SemiBold` gives
- * `Barlow-SemiBold.ttf`.
+ * TrueType file that stands in for a pixel font below its smallest size: `BarlowPixel-SemiBold` and
+ * `BarlowPixel-SemiBoldStrong` give `Barlow-SemiBold.ttf`.
  *
  * @param name - pixel font name
  */
 export function pixelFallbackName(name: string): string {
-    return `${name.replace(/Pixel(?=-)/, '')}.ttf`;
+    return `${name.replace(/Pixel(?=-)/, '').replace(/Strong$/, '')}.ttf`;
 }
 
 /**

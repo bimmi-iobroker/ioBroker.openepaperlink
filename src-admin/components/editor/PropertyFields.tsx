@@ -18,6 +18,7 @@ import ListIcon from '@mui/icons-material/List';
 import LinkIcon from '@mui/icons-material/Link';
 import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
 import type { ParamDef } from '../../../packages/render/src/model';
+import { PIXEL_FONTS } from '../../../packages/render/src/pixel-font';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
 import { boundParamKey, paramForField, placeholder, type ParamType } from './logic/params';
@@ -523,6 +524,24 @@ function ColorSwatch(props: { color: string }): React.JSX.Element {
     );
 }
 
+const PIXEL_FONT_LABELS: Record<string, string> = {
+    'BarlowPixel-SemiBold': 'Barlow SemiBold pixel',
+    'BarlowPixel-Regular': 'Barlow Regular pixel',
+    'BarlowPixel-SemiBoldStrong': 'Barlow SemiBold pixel strong',
+};
+
+/**
+ * Display name of a font: pixel fonts get their translated name, other fonts keep the file name.
+ *
+ * @param ctx UI context
+ * @param name font name
+ * @returns the name to show
+ */
+export function fontLabel(ctx: UiContext, name: string): string {
+    const label = PIXEL_FONT_LABELS[name];
+    return label ? ctx.t(label) : name;
+}
+
 /** Fonts the font choice offers. */
 export interface FontChoices {
     /** Fonts on all APs that may draw the tag (symbol fonts included; the text font choice leaves them out). */
@@ -551,7 +570,8 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
         onAll: props.fonts.onAll.filter(name => !SYMBOL_FONTS.includes(name)),
         uploadNeeded: props.fonts.uploadNeeded.filter(name => !SYMBOL_FONTS.includes(name)),
     };
-    const known = fonts.onAll.includes(value) || fonts.uploadNeeded.includes(value);
+    const pixel = Object.keys(PIXEL_FONTS);
+    const known = fonts.onAll.includes(value) || fonts.uploadNeeded.includes(value) || pixel.includes(value);
     const needsUpload = fonts.uploadNeeded.includes(value) && !fonts.onAll.includes(value);
     return (
         <TextField
@@ -565,7 +585,9 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                     ? ctx.t(
                           'Upload needed: the element is red and the layout goes the image way. Upload the font in the AP settings (Fonts and space).',
                       )
-                    : undefined
+                    : pixel.includes(value)
+                      ? ctx.t('Pixel font: whole pixels, the layout goes the image way. Needs no file on the APs.')
+                      : undefined
             }
             onChange={event => props.onChange(event.target.value)}
         >
@@ -576,6 +598,15 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                     value={name}
                 >
                     {name}
+                </MenuItem>
+            ))}
+            <ListSubheader>{ctx.t('Pixel fonts (image way)')}</ListSubheader>
+            {pixel.map(name => (
+                <MenuItem
+                    key={`px-${name}`}
+                    value={name}
+                >
+                    {fontLabel(ctx, name)}
                 </MenuItem>
             ))}
             {fonts.uploadNeeded.length ? <ListSubheader>{ctx.t('Upload needed')}</ListSubheader> : null}
@@ -591,6 +622,65 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                 ))}
             {known ? null : <ListSubheader>{ctx.t('Other')}</ListSubheader>}
             {known ? null : <MenuItem value={value}>{value}</MenuItem>}
+        </TextField>
+    );
+}
+
+/** Properties of the text size field. */
+export interface TextSizeFieldProps {
+    ctx: UiContext;
+    font: string;
+    value: number | undefined;
+    onChange: (value: number | undefined) => void;
+}
+
+/**
+ * Text size: a number for TrueType and VLW fonts, a choice of the sizes for a pixel font. A size the pixel font lacks
+ * (from an import or the library) stays selectable and tells which size draws it.
+ *
+ * @param props context, font, value and handler
+ * @returns the field
+ */
+export function TextSizeField(props: TextSizeFieldProps): React.JSX.Element {
+    const { ctx, value } = props;
+    const sizes = PIXEL_FONTS[props.font];
+    if (!sizes) {
+        return (
+            <NumField
+                label={ctx.t('Size')}
+                value={value}
+                min={1}
+                onChange={props.onChange}
+            />
+        );
+    }
+    const drawn = sizes.filter(size => value !== undefined && size <= value).pop();
+    const missing = value !== undefined && !sizes.includes(value);
+    return (
+        <TextField
+            {...DENSE}
+            select
+            label={ctx.t('Size')}
+            value={value ?? ''}
+            data-testid="editor-pixel-size"
+            helperText={
+                !missing
+                    ? undefined
+                    : drawn === undefined
+                      ? ctx.t('Below %s px the TrueType font draws the text', String(sizes[0]))
+                      : ctx.t('No %s px: drawn in %s px', String(value), String(drawn))
+            }
+            onChange={event => props.onChange(Number(event.target.value))}
+        >
+            {missing ? <MenuItem value={value}>{value}</MenuItem> : null}
+            {sizes.map(size => (
+                <MenuItem
+                    key={size}
+                    value={size}
+                >
+                    {size}
+                </MenuItem>
+            ))}
         </TextField>
     );
 }

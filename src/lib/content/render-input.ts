@@ -64,7 +64,10 @@ const PIXEL_NAME = /^[A-Za-z0-9]+Pixel-[A-Za-z0-9]+$/;
  * @param name - pixel font name, e.g. `BarlowPixel-SemiBold`
  * @param root - package folder
  */
-export async function readShippedPixelFont(name: string, root: string = packageRoot()): Promise<Uint8Array | undefined> {
+export async function readShippedPixelFont(
+    name: string,
+    root: string = packageRoot(),
+): Promise<Uint8Array | undefined> {
     if (!PIXEL_NAME.test(name)) {
         return undefined;
     }

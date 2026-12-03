@@ -29,6 +29,7 @@ import {
     BoolProp,
     ColorField,
     FontField,
+    TextSizeField,
     NumField,
     SelectProp,
     StateField,
@@ -688,10 +689,10 @@ function ChartProperties(props: {
                             onChange={font => onChange({ labels: { ...labels, font } })}
                         />
                         <Grid2>
-                            <NumField
-                                label={ctx.t('Size')}
+                            <TextSizeField
+                                ctx={ctx}
+                                font={labels.font}
                                 value={labels.size}
-                                min={1}
                                 onChange={size => size && size > 0 && onChange({ labels: { ...labels, size } })}
                             />
                             <NumField
@@ -857,7 +858,12 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         onChange={font => update({ font })}
                     />
                     <Grid2>
-                        {num('size', ctx.t('Size'), false, 1)}
+                        <TextSizeField
+                            ctx={ctx}
+                            font={element.font}
+                            value={element.size}
+                            onChange={size => size && size > 0 && update({ size })}
+                        />
                         {color('color', ctx.t('Colour'))}
                         {align(element.align)}
                         {num('maxWidth', ctx.t('Maximum width'), true, 1)}
@@ -919,7 +925,12 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         onChange={font => update({ font })}
                     />
                     <Grid2>
-                        {num('size', ctx.t('Size'), false, 1)}
+                        <TextSizeField
+                            ctx={ctx}
+                            font={element.font}
+                            value={element.size}
+                            onChange={size => size && size > 0 && update({ size })}
+                        />
                         {color('color', ctx.t('Colour'))}
                         {align(element.align)}
                         {num('maxWidth', ctx.t('Maximum width'), true, 1)}

@@ -645,5 +645,16 @@
     "AP preview not readable: %s": "Попередній перегляд AP не читається: %s",
     "AP preview not readable": "Попередній перегляд AP не читається",
     "Preview of the adapter, no AP preview yet": "Попередній перегляд адаптера, перегляду AP ще немає",
-    "Adapter preview": "Перегляд адаптера"
+    "Adapter preview": "Перегляд адаптера",
+    "Barlow SemiBold pixel": "Barlow SemiBold піксельний",
+    "Barlow Regular pixel": "Barlow Regular піксельний",
+    "Barlow SemiBold pixel strong": "Barlow SemiBold піксельний жирний",
+    "Pixel font: whole pixels, the layout goes the image way. Needs no file on the APs.": "Піксельний шрифт: цілі пікселі, макет іде як зображення. Файл на точках доступу не потрібен.",
+    "Pixel fonts (image way)": "Піксельні шрифти (зображення)",
+    "Below %s px the TrueType font draws the text": "Нижче %s px текст малює шрифт TrueType",
+    "No %s px: drawn in %s px": "Немає %s px: малюється в %s px",
+    "Image (pixel font): text in whole pixels": "Зображення (піксельний шрифт): текст цілими пікселями",
+    "Pixel font: drawn as image": "Піксельний шрифт: малюється як зображення",
+    "Pixel font %s has no %s px, drawn in %s px": "Піксельний шрифт %s не має %s px, малюється в %s px",
+    "Pixel font %s starts at %s px, %s px drawn as TrueType %s": "Піксельний шрифт %s починається з %s px, %s px малюється як TrueType %s"
 }
