@@ -1,7 +1,16 @@
 import { expect } from 'chai';
-import { FirmwareRegistry, textEngineForVersion, type FirmwareEvent } from './firmware';
+import { FirmwareRegistry, textEngineForVersion, vlwGzBlocked, type FirmwareEvent } from './firmware';
 
 describe('Firmware of the APs and text engine', () => {
+    it('lets only a known firmware 3.01 or later read packed VLW files', () => {
+        for (const version of ['3.01', '3.02', '3.10', '4.0', '3.01-dev']) {
+            expect(vlwGzBlocked(version, 'a'), version).to.equal(undefined);
+        }
+        for (const version of [undefined, '', '3.0', '2.92', 'x']) {
+            expect(vlwGzBlocked(version, 'a'), String(version)).to.equal('firmware of AP a unknown or below 3.01');
+        }
+    });
+
     it('sets text classic up to 2.92 and with TinyTTF from 2.95, comparing as integers', () => {
         const engines = ['2.85', '2.92', '2.95', '3.01', '2.100', '3.01-dev', ' 10.0'].map(
             version => textEngineForVersion(version).engine,

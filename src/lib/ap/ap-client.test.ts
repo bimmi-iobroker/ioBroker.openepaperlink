@@ -253,6 +253,12 @@ describe('ApClient against mock AP', () => {
         it('accepts a file name of exactly 24 characters (path 31 of 32)', () => {
             expect(isAllowedApFilePath('/fonts/abcdefghijklmnopqrst.ttf')).to.equal(true);
             expect(isAllowedApFilePath('/fonts/abcdefghijklmnopqrstu.ttf')).to.equal(false);
+            expect(isAllowedApFilePath('/fonts/BarlowPx1-SBS-40.vlw.gz')).to.equal(true);
+            expect(isAllowedApFilePath('/fonts/BarlowPxz-R-10.vlw.gz')).to.equal(true);
+            for (const name of ['BarlowPx1-SB-41', 'BarlowPx1-SB-9', 'BarlowPx0-SB-16', 'BarlowPx1-X-16', 'Other-16']) {
+                expect(isAllowedApFilePath(`/fonts/${name}.vlw.gz`), name).to.equal(false);
+            }
+            expect(isAllowedApFilePath('/fonts/BarlowPx1-SB-16.vlw')).to.equal(false);
         });
 
         it('reports a full file system (507) and does not repeat the request', async () => {

@@ -39,6 +39,7 @@ import {
 } from './lib/ap/write-guard';
 import { chartBucketMs, type Layout } from '../packages/render/src/index';
 import { ContentService } from './lib/content/content-service';
+import { PixelVlwFiles } from './lib/content/pixel-vlw-files';
 import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
 import { HistoryReader } from './lib/history/history-reader';
 import {
@@ -132,6 +133,8 @@ class Openepaperlink extends utils.Adapter {
     /** Restarts, crashes, radio state and silence of the tags per AP; see `HealthService`. */
     public health!: HealthService;
     private hints: FirmwareHints | undefined;
+    /** Pixel font VLW files for the JSON way, built from the shipped pixel fonts (3.4, 3.8). */
+    public readonly pixelVlw = new PixelVlwFiles();
     public guard: WriteGuard = createWriteGuard();
     private sendAllowlist: string[] | undefined = [];
     public content!: ContentService;
@@ -248,6 +251,7 @@ class Openepaperlink extends utils.Adapter {
         }
         this.health = this.createHealth();
         this.firmware.subscribe(event => {
+            this.pixelVlw.forget(event.apKey);
             if (event.kind === 'read') {
                 this.safe('AP health', this.health.onFirmwareRead(event.apKey, event.firmware));
                 this.safe('firmware hints', this.hints?.apply() ?? Promise.resolve());
@@ -511,6 +515,44 @@ class Openepaperlink extends utils.Adapter {
         }
         const stored = await this.getStateAsync(`aps.${apKey}.info.firmware`);
         return this.firmware.engineOf(apKey, typeof stored?.val === 'string' ? stored.val : undefined);
+    }
+
+    /**
+     * Firmware version of an AP for the pixel font files: read in this run, else the state of an earlier run.
+     *
+     * @param apKey - AP key
+     */
+    public async firmwareVersionOf(apKey: string): Promise<string | undefined> {
+        const read = this.firmware.get(apKey);
+        if (read) {
+            return read.version;
+        }
+        const stored = await this.getStateAsync(`aps.${apKey}.info.firmware`);
+        return typeof stored?.val === 'string' ? stored.val : undefined;
+    }
+
+    /** Stored layouts (for the pixel font files they need). */
+    public async storedLayouts(): Promise<Layout[]> {
+        const dir = `${this.namespace}.layouts`;
+        let entries: { file: string; isDir: boolean }[] = [];
+        try {
+            entries = await this.readDirAsync(dir, '');
+        } catch {
+            return [];
+        }
+        const layouts: Layout[] = [];
+        for (const entry of entries.filter(e => !e.isDir && e.file.endsWith('.json'))) {
+            try {
+                const file = await this.readFileAsync(dir, entry.file);
+                const layout = JSON.parse(file.file.toString()) as Layout;
+                if (Array.isArray(layout?.elements)) {
+                    layouts.push(layout);
+                }
+            } catch {
+                continue;
+            }
+        }
+        return layouts;
     }
 
     private async readApInfo(key: string, client: ApClient): Promise<void> {

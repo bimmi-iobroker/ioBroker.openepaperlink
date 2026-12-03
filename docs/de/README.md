@@ -68,8 +68,10 @@ Editor); ohne sie gehen sie als Bild.
 
 Für kleine Texte bietet der Editor Pixelschriften an (Barlow SemiBold Pixel, Barlow Regular Pixel und ab 16 px ein
 kräftiges SemiBold): Bitmap-Schriften aus Barlow, in ganzen Pixeln gezeichnet, ohne dass Striche wegfallen. Ein Layout mit
-Pixelschrift geht als Bild; der Access Point braucht dafür keine Schriftdatei. Gewählt wird je Text und Wert unter
-"Pixelschriften (Bildweg)", die Größe aus der Liste der vorhandenen Größen.
+Pixelschrift kann ab Firmware 3.01 den JSON-Weg gehen: Der Adapter erzeugt je Größe (10 bis 40 px) eine VLW-Datei und
+lädt sie nach Rückfrage hoch (Größenanzeige im Editor oder "Schriften und Platz" des Access Points). Fehlen diese Dateien
+auf einem Access Point des Etiketts, geht das Layout als Bild. Gewählt wird je Text und Wert unter "Pixelschriften", die
+Größe aus der Liste der vorhandenen Größen.
 
 ## Objekte
 
@@ -152,13 +154,19 @@ sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)))
 Der Adapter bringt Schriften mit, die auf Wunsch auf die Access Points geladen werden:
 
 - Barlow und Signika: SIL Open Font License 1.1 (`fonts/barlow/OFL.txt`, `fonts/signika/OFL.txt`)
-- Barlow Pixel (Bitmap-Schriften aus Barlow, nur Bildweg): SIL Open Font License 1.1 (`fonts/barlow-pixel/`)
+- Barlow Pixel (Bitmap-Schriften aus Barlow und die VLW-Dateien, die der Adapter daraus erzeugt): SIL Open Font License 1.1 (`fonts/barlow-pixel/`)
 - Material Design Icons (Auszug): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, Namen MIT (`fonts/weathericons/`)
 
 Lizenz und ältere Versionshinweise stehen in der [englischen README](../../README.md).
 
 ## Änderungen
+
+### **WORK IN PROGRESS**
+- Pixelschriften können den JSON-Weg gehen: Der Adapter erzeugt je Größe (10 bis 40 px) eine VLW-Datei und lädt sie nach
+  Rückfrage hoch; ein Layout geht als JSON, wenn alle Access Points des Etiketts die Dateien und Firmware 3.01 oder neuer
+  haben, sonst als Bild. Nach einem Update mit neuer Dateifassung gehen solche Layouts als Bild, bis die neuen Dateien
+  hochgeladen sind
 
 ### 0.1.6 (2026-12-03)
 - Überwachung der Access Points: Versionen werden nach einem Neustart, wenn das Funkmodul wieder online meldet, und

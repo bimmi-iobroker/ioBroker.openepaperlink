@@ -1,3 +1,11 @@
+import {
+    PIXEL_VLW_MAX_SIZE,
+    parsePixelVlwFileName,
+    pixelFontSizes,
+    pixelVlwFileName,
+    type Layout,
+} from '../../../packages/render/src/index';
+import type { PixelVlwFiles } from '../content/pixel-vlw-files';
 import { packageRoot } from '../content/render-input';
 import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -11,6 +19,7 @@ import type {
     FontPlanAp,
     FontUploadApResult,
     GetFontsAnswer,
+    PixelFileView,
     PlanFontUploadAnswer,
     UiAnswer,
     UploadFontAnswer,
@@ -37,6 +46,10 @@ export interface FontHost {
     readonly log: ioBroker.Logger;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     refreshApFonts(apKey: string): Promise<void>;
+    /** Pixel VLW files of the adapter; without it pixel font files are neither listed nor uploaded. */
+    readonly pixelVlw?: PixelVlwFiles;
+    /** Stored layouts, for the pixel font files they need. */
+    storedLayouts?(): Promise<Layout[]>;
 }
 
 /** Options of `FontApi`, replaceable in tests. */
@@ -57,6 +70,8 @@ interface UploadSource {
     apPath: string;
     data: Buffer;
     md5: string;
+    /** Set for a pixel VLW file: a file on the AP with another MD5 but the same unpacked content counts as present. */
+    pixel?: PixelVlwFiles;
 }
 
 function md5Of(data: Uint8Array): string {
@@ -127,6 +142,7 @@ export class FontApi {
                 ? []
                 : aps[0].fonts
                       .map(font => font.name)
+                      .filter(name => !parsePixelVlwFileName(name))
                       .filter(name => aps.every(ap => ap.fonts.some(font => font.name === name)))
                       .sort();
         const bundled: BundledFontView[] = [];
@@ -148,7 +164,77 @@ export class FontApi {
                     .map(ap => ap.apKey),
             });
         }
-        return { ok: true, aps, onAllAps, bundled };
+        return { ok: true, aps, onAllAps, bundled, pixelFiles: await this.pixelFiles(aps) };
+    }
+
+    /**
+     * Pixel VLW files on the APs and the ones stored layouts need: per file the APs it is missing on (from the font
+     * lists, without reading the files) and whether it is of an older version.
+     *
+     * @param aps - fonts per AP
+     */
+    private async pixelFiles(aps: ApFontsView[]): Promise<PixelFileView[]> {
+        const pixel = this.host.pixelVlw;
+        if (!pixel) {
+            return [];
+        }
+        const needed = new Map<string, string[]>();
+        for (const layout of (await this.host.storedLayouts?.()) ?? []) {
+            const id = String(layout.id ?? '');
+            for (const [font, sizes] of Object.entries(pixelFontSizes(layout.elements ?? []))) {
+                for (const size of sizes) {
+                    const name = await this.pixelFileFor(font, size);
+                    if (name) {
+                        const list = needed.get(name) ?? [];
+                        if (!list.includes(id)) {
+                            list.push(id);
+                        }
+                        needed.set(name, list);
+                    }
+                }
+            }
+        }
+        const names = new Set(needed.keys());
+        for (const ap of aps) {
+            for (const font of ap.fonts) {
+                if (parsePixelVlwFileName(font.name)) {
+                    names.add(font.name);
+                }
+            }
+        }
+        const result: PixelFileView[] = [];
+        for (const name of [...names].sort()) {
+            const info = parsePixelVlwFileName(name)!;
+            const source = info.current ? await pixel.source(name) : undefined;
+            result.push({
+                name,
+                font: info.font,
+                size: info.size,
+                outdated: !info.current,
+                bytes: source?.data.length ?? null,
+                unpackedBytes: source?.raw.length ?? null,
+                neededBy: (needed.get(name) ?? []).sort(),
+                presentOn: aps.filter(ap => ap.fonts.some(font => font.name === name)).map(ap => ap.apKey),
+                missingOn: aps.filter(ap => !ap.fonts.some(font => font.name === name)).map(ap => ap.apKey),
+            });
+        }
+        return result;
+    }
+
+    private async pixelFileFor(font: string, size: number): Promise<string | undefined> {
+        if (!(size <= PIXEL_VLW_MAX_SIZE)) {
+            return undefined;
+        }
+        for (let candidate = Math.floor(size); candidate >= 10; candidate--) {
+            const name = pixelVlwFileName(font, candidate);
+            if (!name) {
+                return undefined;
+            }
+            if (await this.host.pixelVlw!.source(name)) {
+                return name;
+            }
+        }
+        return undefined;
     }
 
     /**
@@ -157,7 +243,7 @@ export class FontApi {
      * @param name - file name of a bundled font, e.g. `oepl-mdi.ttf`
      */
     public async planFontUpload(name: string): Promise<PlanFontUploadAnswer | UiAnswer> {
-        const source = this.source(name);
+        const source = await this.source(name);
         if ('error' in source) {
             return { ok: false, code: 'invalid', error: source.error };
         }
@@ -170,13 +256,14 @@ export class FontApi {
             const existing = await client.checkFile(source.apPath);
             const fsFree = await this.fsFree(apKey);
             const freed = present(existing) && isEarlierVersion(source.name, existing.md5) ? existing.filesize : 0;
+            const same = present(existing) && (await this.sameAs(apKey, client, source, existing));
             const fsFreeAfter = fsFree === null ? null : fsFree + freed - source.data.length;
             aps.push({
                 apKey,
                 fsFree,
                 fsFreeAfter,
                 existing: present(existing) ? existing : null,
-                state: this.planState(apKey, source, existing, fsFreeAfter),
+                state: this.planState(apKey, source, existing, fsFreeAfter, same),
             });
         }
         const token = randomUUID();
@@ -213,7 +300,7 @@ export class FontApi {
      * @param token - token from `planFontUpload`
      */
     public async uploadFont(name: string, token: string): Promise<UploadFontAnswer | UiAnswer> {
-        const source = this.source(name);
+        const source = await this.source(name);
         if ('error' in source) {
             return { ok: false, code: 'invalid', error: source.error };
         }
@@ -298,7 +385,7 @@ export class FontApi {
             const existing = await client.checkFile(source.apPath);
             const replace = present(existing) && isEarlierVersion(source.name, existing.md5);
             if (present(existing) && !replace) {
-                if (existing.md5 === source.md5) {
+                if (await this.sameAs(apKey, client, source, existing)) {
                     return { apKey, result: 'present', message: 'already present' };
                 }
                 const partial = existing.filesize < source.data.length;
@@ -363,15 +450,28 @@ export class FontApi {
         }
     }
 
+    private async sameAs(
+        apKey: string,
+        client: ApClient,
+        source: UploadSource,
+        existing: ApFileCheck,
+    ): Promise<boolean> {
+        if (existing.md5 === source.md5) {
+            return true;
+        }
+        return source.pixel ? (await source.pixel.check(apKey, client, source.name)) === 'same' : false;
+    }
+
     private planState(
         apKey: string,
         source: UploadSource,
         existing: ApFileCheck,
         fsFreeAfter: number | null,
+        same: boolean,
     ): FontPlanAp['state'] {
         const replace = present(existing) && isEarlierVersion(source.name, existing.md5);
         if (present(existing) && !replace) {
-            return existing.md5 === source.md5 ? 'present' : 'conflict';
+            return same ? 'present' : 'conflict';
         }
         if (!this.host.guard.allowFile(apKey, source.apPath)) {
             return 'blocked';
@@ -400,10 +500,18 @@ export class FontApi {
         return undefined;
     }
 
-    private source(name: string): UploadSource | { error: string } {
+    private async source(name: string): Promise<UploadSource | { error: string }> {
         const apPath = `/fonts/${name}`;
         if (!isAllowedApFilePath(apPath)) {
             return { error: `font name not allowed: ${name}` };
+        }
+        const info = parsePixelVlwFileName(name);
+        if (info) {
+            const built = info.current ? await this.host.pixelVlw?.source(name) : undefined;
+            if (!built) {
+                return { error: `${name} is not a pixel font file of this adapter version` };
+            }
+            return { name, apPath, data: built.data, md5: built.md5, pixel: this.host.pixelVlw };
         }
         const font = this.bundledFiles().find(entry => entry.name === name);
         if (!font) {

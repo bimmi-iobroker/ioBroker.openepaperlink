@@ -1,6 +1,7 @@
 import type React from 'react';
-import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
+import { Box, Button, FormControlLabel, LinearProgress, Switch, Typography } from '@mui/material';
 import { DEFAULT_LIMITS, type CompileLimits, type CompileResult } from '../../../packages/render/src/index';
+import { useFontUpload } from '../FontUpload';
 import { formatBytes } from '../logic/format';
 import type { UiContext } from '../types';
 import { TrafficLight } from './LayersPanel';
@@ -18,6 +19,10 @@ export interface SizePanelProps {
     jpegLoading: boolean;
     /** Limits of the adapter (from the render setup). */
     limits?: Partial<CompileLimits>;
+    /** Pixel font files of the layout that are missing, with the APs they are missing on (from the render setup). */
+    pixelMissing?: Record<string, string[]>;
+    /** Called after a pixel font file was uploaded (loads the render setup again). */
+    onUploaded?: () => void;
 }
 
 /**
@@ -73,6 +78,8 @@ function Row(props: { label: string; children: React.ReactNode; testId?: string 
  */
 export default function SizePanel(props: SizePanelProps): React.JSX.Element {
     const { ctx, compile } = props;
+    const upload = useFontUpload(ctx, () => props.onUploaded?.());
+    const missing = Object.entries(props.pixelMissing ?? {}).sort(([a], [b]) => a.localeCompare(b));
     const limits = { ...DEFAULT_LIMITS, ...props.limits };
     const number = (value: number, digits = 0): string =>
         new Intl.NumberFormat(ctx.lang, { maximumFractionDigits: digits }).format(value);
@@ -135,6 +142,49 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                             ))}
                         </Box>
                     ) : null}
+                    {missing.length ? (
+                        <Box data-testid="editor-pixel-missing">
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                            >
+                                {ctx.t('Pixel font files for the JSON way missing:')}
+                            </Typography>
+                            {missing.map(([file, aps]) => (
+                                <Box
+                                    key={file}
+                                    sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}
+                                >
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}
+                                    >
+                                        {ctx.t('%s on AP %s', file, aps.join(', '))}
+                                    </Typography>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        disabled={upload.busy}
+                                        data-testid={`editor-pixel-upload-${file}`}
+                                        onClick={() => void upload.start(file)}
+                                        sx={{ minHeight: 44 }}
+                                    >
+                                        {ctx.t('Upload...')}
+                                    </Button>
+                                </Box>
+                            ))}
+                            {upload.busy ? <LinearProgress sx={{ my: 0.5 }} /> : null}
+                            {upload.error ? (
+                                <Typography
+                                    variant="caption"
+                                    color="error"
+                                >
+                                    {upload.error}
+                                </Typography>
+                            ) : null}
+                        </Box>
+                    ) : null}
+                    {upload.resultView}
                 </>
             ) : (
                 <Typography
@@ -159,6 +209,7 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                 }
                 label={ctx.t('Prefer JSON (small text stays JSON)')}
             />
+            {upload.dialog}
         </Box>
     );
 }

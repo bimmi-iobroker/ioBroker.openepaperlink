@@ -24,6 +24,8 @@ export interface VlwFont {
     glyphs: Map<number, VlwGlyph>;
     /** Every glyph pixel is either 0 or 255: the AP draws it without mixing colours. */
     oneBit: boolean;
+    /** Size of the unpacked file in bytes (what the AP holds in memory while drawing a `.vlw.gz`). */
+    bytes?: number;
 }
 
 /** Result of checking VLW bytes, e.g. an own one-bit file before it goes to an AP. */
@@ -162,6 +164,7 @@ export function parseVlw(data: Uint8Array): VlwFont {
         spaceWidth: Math.trunc(((check.ascent + check.descent) * 2) / 7),
         glyphs,
         oneBit: check.oneBit,
+        bytes: data.length,
     };
 }
 

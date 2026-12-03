@@ -5,6 +5,9 @@ import * as path from 'node:path';
 import { startMockPair, type MockAp } from '../../../test/mock-ap/mock-ap';
 import { ApClient } from '../ap/ap-client';
 import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
+import { gzipSync } from 'node:zlib';
+import type { Layout } from '../../../packages/render/src/index';
+import { PixelVlwFiles } from '../content/pixel-vlw-files';
 import { FontApi, type FontHost } from './font-api';
 import type { GetFontsAnswer, PlanFontUploadAnswer, UploadFontAnswer } from './ui-types';
 
@@ -33,6 +36,8 @@ function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
 }
 
 class Host implements FontHost {
+    public pixelVlw: PixelVlwFiles | undefined;
+    public layouts: Layout[] = [];
     public readonly clients = new Map<string, ApClient>();
     public readonly states = new Map<string, ioBroker.StateValue>();
     public readonly logs: string[] = [];
@@ -84,6 +89,10 @@ class Host implements FontHost {
             `aps.${apKey}.info.fonts`,
             JSON.stringify(files.filter(f => f.type === 'file').map(f => ({ name: f.name, size: f.size }))),
         );
+    }
+
+    public storedLayouts(): Promise<Layout[]> {
+        return Promise.resolve(this.layouts);
     }
 
     public uploadLogLines(): string[] {
@@ -383,5 +392,120 @@ describe('font API with two mock APs', () => {
     it('ignores other commands', async () => {
         const api = await start();
         expect(await api.handle('getTags', {})).to.equal(undefined);
+    });
+
+    describe('pixel font VLW files', () => {
+        const NAME = 'BarlowPx1-SB-16.vlw.gz';
+        const layout: Layout = {
+            id: 'pixel-one',
+            schema: 1,
+            size: 'tag',
+            elements: [
+                { type: 'text', x: 2, y: 2, text: 'a', font: 'BarlowPixel-SemiBold', size: 16 },
+                { type: 'text', x: 2, y: 40, text: 'b', font: 'BarlowPixel-SemiBold', size: 60 },
+            ],
+        };
+
+        async function startPixel(): Promise<{ api: FontApi; pixel: PixelVlwFiles }> {
+            const api = await start();
+            const pixel = new PixelVlwFiles();
+            host!.pixelVlw = pixel;
+            host!.layouts = [layout];
+            return { api, pixel };
+        }
+
+        it('uploads a pixel file to every AP after confirmation and lists it for the layouts that need it', async () => {
+            const { api, pixel } = await startPixel();
+            const source = (await pixel.source(NAME))!;
+            const before = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+            expect(before.pixelFiles).to.deep.equal([
+                {
+                    name: NAME,
+                    font: 'BarlowPixel-SemiBold',
+                    size: 16,
+                    outdated: false,
+                    bytes: source.data.length,
+                    unpackedBytes: source.raw.length,
+                    neededBy: ['pixel-one'],
+                    presentOn: [],
+                    missingOn: ['ap1', 'ap2'],
+                },
+            ]);
+            const plan = (await api.handle('planFontUpload', { name: NAME })) as unknown as PlanFontUploadAnswer;
+            expect(plan).to.deep.include({
+                ok: true,
+                bytes: source.data.length,
+                md5: source.md5,
+                path: `/fonts/${NAME}`,
+            });
+            expect(plan.aps.map(entry => entry.state)).to.deep.equal(['upload', 'upload']);
+            const answer = (await api.handle('uploadFont', {
+                name: NAME,
+                token: plan.token,
+            })) as unknown as UploadFontAnswer;
+            expect(answer.results.map(entry => entry.result)).to.deep.equal(['uploaded', 'uploaded']);
+            for (const ap of [ap1, ap2]) {
+                expect(ap.files.get(`/fonts/${NAME}`)?.equals(source.data)).to.equal(true);
+            }
+            const after = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+            expect(after.pixelFiles?.[0].missingOn).to.deep.equal([]);
+            expect(after.onAllAps).not.to.include(NAME);
+        });
+
+        it('counts a file with the same unpacked content as present and never overwrites other content', async () => {
+            const { api, pixel } = await startPixel();
+            const source = (await pixel.source(NAME))!;
+            ap1.files.set(`/fonts/${NAME}`, gzipSync(source.raw, { level: 1 }));
+            const other = Buffer.from(source.raw);
+            other[other.length - 1] ^= 0xff;
+            ap2.files.set(`/fonts/${NAME}`, gzipSync(other));
+            const plan = (await api.handle('planFontUpload', { name: NAME })) as unknown as PlanFontUploadAnswer;
+            expect(plan.aps.map(entry => entry.state)).to.deep.equal(['present', 'conflict']);
+            const answer = (await api.handle('uploadFont', {
+                name: NAME,
+                token: plan.token,
+            })) as unknown as UploadFontAnswer;
+            expect(answer.ok).to.equal(false);
+            expect(answer.results.map(entry => entry.result)).to.deep.equal(['skipped', 'conflict']);
+            expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+        });
+
+        it('refuses other names and versions and shows older versions on the AP as outdated', async () => {
+            const { api } = await startPixel();
+            for (const name of [
+                'BarlowPx2-SB-16.vlw.gz',
+                'BarlowPx1-SB-41.vlw.gz',
+                'BarlowPx1-SB-16.vlw',
+                'BarlowPx1-SBS-13.vlw.gz',
+            ]) {
+                const plan = (await api.handle('planFontUpload', { name })) as unknown as PlanFontUploadAnswer;
+                expect(plan.ok, name).to.equal(false);
+            }
+            ap1.files.set('/fonts/BarlowPx2-R-13.vlw.gz', Buffer.from('older'));
+            await host!.refreshApFonts('ap1');
+            const fonts = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+            expect(fonts.pixelFiles?.find(file => file.name === 'BarlowPx2-R-13.vlw.gz')).to.deep.include({
+                outdated: true,
+                presentOn: ['ap1'],
+                neededBy: [],
+            });
+            expect(ap1.putRequests + ap2.putRequests).to.equal(0);
+        });
+
+        it('keeps a content check per AP and MD5 until the AP is forgotten', async () => {
+            const { pixel } = await startPixel();
+            const source = (await pixel.source(NAME))!;
+            ap1.files.set(`/fonts/${NAME}`, gzipSync(source.raw, { level: 1 }));
+            const client = host!.clients.get('ap1')!;
+            expect(await pixel.check('ap1', client, NAME)).to.equal('same');
+            expect(await pixel.check('ap1', client, NAME)).to.equal('same');
+            const downloads = (): number => ap1.callsTo('/edit?download').length;
+            expect(downloads()).to.equal(1);
+            pixel.forget('ap1');
+            expect(await pixel.check('ap1', client, NAME)).to.equal('same');
+            expect(downloads()).to.equal(2);
+            ap1.files.delete(`/fonts/${NAME}`);
+            expect(await pixel.check('ap1', client, NAME)).to.equal('missing');
+        });
     });
 });

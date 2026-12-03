@@ -7,8 +7,11 @@ import {
     DEFAULT_SHARP_TEXT_BELOW_PX,
     loadFont,
     parsePixelFont,
+    parsePixelVlwFileName,
     pixelFontSizes,
     pixelRenderFont,
+    pixelVlwFileName,
+    type PixelJsonContext,
     rasterToRgb,
     renderWithSetup,
     subsetPixelFontData,
@@ -50,7 +53,8 @@ import {
     type TagRecord,
     type TagType,
 } from '../ap/types';
-import type { EngineChoice } from '../ap/firmware';
+import { vlwGzBlocked, type EngineChoice } from '../ap/firmware';
+import type { PixelVlwFiles } from './pixel-vlw-files';
 import type { DecodedImage } from '../preview/raw-decoder';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
 import { StuckPendingWatcher, parseTransferError, parseTransferLog, STUCK_TOLERANCE_MS } from './stuck-pending';
@@ -81,6 +85,13 @@ export interface ContentHost {
     writeAllowed?(mac: string): boolean;
     /** Text engine of an AP from its firmware; without it the renderer uses the `classic` engine. */
     textEngineOf?(apKey: string | undefined): Promise<EngineChoice>;
+    /**
+     * `buildversion` of an AP (read in this run, else the state of an earlier run), `undefined` when unknown; without
+     * it pixel fonts always go the image way.
+     */
+    firmwareVersionOf?(apKey: string): Promise<string | undefined>;
+    /** Pixel VLW files of the adapter; without it pixel fonts always go the image way. */
+    pixelVlw?: PixelVlwFiles;
 }
 
 export interface ContentOptions {
@@ -1308,6 +1319,7 @@ export class ContentService {
             apKeys: [...merged.entries.keys()],
             previous: this.previous.get(merged.mac),
             history,
+            checkFiles: true,
         });
         return output.prepared;
     }
@@ -1466,6 +1478,7 @@ export class ContentService {
         previous?: Record<string, TrendMemory>;
         noThrow?: boolean;
         history?: HistoryData;
+        checkFiles?: boolean;
     }): Promise<{
         prepared: Prepared;
         palette: Record<string, Rgb>;
@@ -1538,6 +1551,8 @@ export class ContentService {
      * @param input.target - drawing AP
      * @param input.apKeys - APs that may draw the tag
      * @param input.previous - trend values of the last send
+     * @param input.checkFiles - before a send: compare the pixel VLW files on the APs (`/check_file`) instead of only
+     *   looking at their font lists
      */
     public async setupFor(input: {
         layout: Layout;
@@ -1548,6 +1563,7 @@ export class ContentService {
         target?: string;
         apKeys: string[];
         previous?: Record<string, TrendMemory>;
+        checkFiles?: boolean;
     }): Promise<{
         setup: RenderSetup;
         names: Set<string>;
@@ -1560,6 +1576,7 @@ export class ContentService {
         const fontSources: Record<string, string> = {};
         const names = layoutFontNames(input.layout);
         const pixelSizes = pixelFontSizes(input.layout.elements);
+        const pixelFiles = new Set<string>();
         for (const name of Object.keys(pixelSizes)) {
             const font = await this.pixelRenderFont(name);
             if (!font) {
@@ -1571,6 +1588,10 @@ export class ContentService {
                 const strike = font.metrics.pixel?.strike(size);
                 if (strike) {
                     used.add(strike.size);
+                    const file = pixelVlwFileName(name, strike.size);
+                    if (file) {
+                        pixelFiles.add(file);
+                    }
                 } else {
                     names.add(font.metrics.pixel!.fallback);
                 }
@@ -1600,6 +1621,16 @@ export class ContentService {
             }
         }
         const { engine, notes } = await this.engineFor(input.target, input.apKeys);
+        const pixelJson =
+            pixelFiles.size > 0 && this.host.pixelVlw && this.host.firmwareVersionOf
+                ? await this.pixelJsonFor(
+                      this.host.pixelVlw,
+                      this.host.firmwareVersionOf.bind(this.host),
+                      [...pixelFiles].sort(),
+                      input.apKeys,
+                      input.checkFiles === true,
+                  )
+                : undefined;
         return {
             setup: {
                 width: input.width,
@@ -1612,12 +1643,98 @@ export class ContentService {
                 previous: input.previous,
                 textEngine: engine,
                 ...(notes.length > 0 ? { notes } : {}),
+                ...(pixelJson ? { pixelJson } : {}),
             },
             names,
             renderFonts,
             fontSources,
             images: await this.layoutImages(input.layout),
         };
+    }
+
+    /**
+     * Which pixel VLW files a layout can use on the JSON way: the firmware of every AP of the tag reads `.vlw.gz`, the
+     * file lies on every AP (font list; before a send also its content, `/check_file`), no `.vlw` of the same name lies
+     * beside it (the firmware would take that one).
+     *
+     * @param pixel - pixel VLW files of the adapter
+     * @param firmwareVersionOf - firmware version of an AP
+     * @param files - file names the layout needs, e.g. `BarlowPx1-SB-16.vlw.gz`
+     * @param apKeys - APs that may draw the tag
+     * @param checkFiles - compare the content on the APs
+     */
+    private async pixelJsonFor(
+        pixel: PixelVlwFiles,
+        firmwareVersionOf: (apKey: string) => Promise<string | undefined>,
+        files: string[],
+        apKeys: string[],
+        checkFiles: boolean,
+    ): Promise<PixelJsonContext> {
+        if (apKeys.length === 0) {
+            return { available: [], blocked: 'no AP for the tag' };
+        }
+        for (const apKey of apKeys) {
+            const blocked = vlwGzBlocked(await firmwareVersionOf(apKey), apKey);
+            if (blocked) {
+                return { available: [], blocked };
+            }
+        }
+        const available: string[] = [];
+        const reasons: Record<string, string> = {};
+        const missing: Record<string, string[]> = {};
+        for (const file of files) {
+            const base = file.slice(0, -'.vlw.gz'.length);
+            if (!parsePixelVlwFileName(file) || !(await pixel.source(file))) {
+                reasons[base] = `${file} could not be built`;
+                continue;
+            }
+            for (const apKey of apKeys) {
+                const reason = await this.pixelFileReason(pixel, apKey, file, checkFiles);
+                if (reason) {
+                    reasons[base] ??= reason;
+                    if (reason.startsWith(`${file} missing`)) {
+                        (missing[file] ??= []).push(apKey);
+                    }
+                }
+            }
+            if (!reasons[base]) {
+                available.push(base);
+            }
+        }
+        return {
+            available,
+            ...(Object.keys(reasons).length > 0 ? { reasons } : {}),
+            ...(Object.keys(missing).length > 0 ? { missing } : {}),
+        };
+    }
+
+    private async pixelFileReason(
+        pixel: PixelVlwFiles,
+        apKey: string,
+        file: string,
+        checkFiles: boolean,
+    ): Promise<string | undefined> {
+        const base = file.slice(0, -'.gz'.length);
+        if (await this.fontOnAp(apKey, base)) {
+            return `${base} lies beside ${file} on AP ${apKey}`;
+        }
+        if (!checkFiles) {
+            return (await this.fontOnAp(apKey, file)) ? undefined : `${file} missing on AP ${apKey}`;
+        }
+        const client = this.host.clients.get(apKey);
+        if (!client) {
+            return `AP ${apKey} not connected`;
+        }
+        try {
+            const found = await pixel.check(apKey, client, file);
+            return found === 'same'
+                ? undefined
+                : found === 'missing'
+                  ? `${file} missing on AP ${apKey}`
+                  : `${file} differs on AP ${apKey}`;
+        } catch (error) {
+            return `${file} could not be checked on AP ${apKey}: ${(error as Error).message}`;
+        }
     }
 
     private async engineFor(

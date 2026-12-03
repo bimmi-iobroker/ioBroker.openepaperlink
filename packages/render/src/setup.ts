@@ -1,7 +1,8 @@
 import type { Rgb } from './colors';
-import type { CompileLimits, TrendMemory } from './compiler';
+import type { CompileLimits, PixelJsonContext, TrendMemory } from './compiler';
 import type { RenderFont } from './font';
 import type { ChartPoint, Layout, StateSnapshot } from './model';
+import { parsePixelVlwFileName, pixelVlwRenderFont } from './pixel-vlw';
 import type { RgbImageLike } from './raster';
 import { renderLayout, type RenderResult } from './render';
 import type { TextEngine } from './ttf';
@@ -25,6 +26,8 @@ export interface RenderSetup {
     textEngine?: TextEngine;
     /** Notes about the target, e.g. an unknown firmware; they appear as `notes` of the compile result. */
     notes?: string[];
+    /** Pixel VLW files usable on the JSON way and why others are not; unset: pixel fonts go the image way. */
+    pixelJson?: PixelJsonContext;
 }
 
 /** Values and resources of one render. */
@@ -44,9 +47,10 @@ export interface RenderInput {
 
 /**
  * Renders a layout for a target described by a `RenderSetup`: the JSON way may only use fonts on all APs, the image
- * way draws with every loaded TrueType font. Loaded pixel fonts are always usable (they need no file on the APs and
- * make the layout go the image way). A VLW font on all APs that was loaded (read from the drawing AP) is measured and
- * drawn from its file, otherwise only known by name.
+ * way draws with every loaded TrueType font. Loaded pixel fonts are always usable: on the image way they are stamped,
+ * on the JSON way (`setup.pixelJson`) the VLW file of each available size is built from them and measured and drawn
+ * like the AP does. A VLW font on all APs that was loaded (read from the drawing AP) is measured and drawn from its
+ * file, otherwise only known by name.
  *
  * @param layout - layout
  * @param setup - target description
@@ -61,9 +65,19 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
             fonts[name] = input.renderFonts[name].metrics;
         }
     }
+    const renderFonts = { ...input.renderFonts };
     for (const [name, font] of Object.entries(input.renderFonts)) {
         if (font.metrics.pixel) {
             fonts[name] = font.metrics;
+        }
+    }
+    for (const name of setup.pixelJson?.available ?? []) {
+        const info = parsePixelVlwFileName(`${name}.vlw.gz`);
+        const pixelFont = info ? input.renderFonts[info.font]?.pixelFont : undefined;
+        const vlw = pixelFont && info ? pixelVlwRenderFont(pixelFont, info.size) : undefined;
+        if (vlw) {
+            fonts[vlw.name] = vlw.metrics;
+            renderFonts[vlw.name] = vlw;
         }
     }
     return renderLayout(layout, {
@@ -74,13 +88,14 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
         params: input.params ?? {},
         states: input.states ?? {},
         limits: setup.limits,
-        renderFonts: input.renderFonts,
+        renderFonts,
         bpp: setup.bpp,
         forceImage: input.forceImage === true,
         sharpTextBelowPx: setup.sharpTextBelowPx,
         previous: setup.previous,
         textEngine: setup.textEngine,
         notes: setup.notes,
+        pixelJson: setup.pixelJson,
         images: input.images,
         series: input.series,
         historyValues: input.historyValues,

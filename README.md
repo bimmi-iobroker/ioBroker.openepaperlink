@@ -64,8 +64,10 @@ Examples with symbols need the symbol font `oepl-mdi.ttf` on the access point fo
 without it they are sent as image.
 
 For small texts the editor offers pixel fonts (Barlow SemiBold Pixel, Barlow Regular Pixel and a stronger SemiBold from
-16 px): bitmap fonts made from Barlow, drawn in whole pixels without lost strokes. A layout with a pixel font is sent as
-image; the access point needs no font file for it.
+16 px): bitmap fonts made from Barlow, drawn in whole pixels without lost strokes. From firmware 3.01 a layout with a
+pixel font can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after confirmation
+(size panel of the editor or "Fonts and space" of the access point). Without these files on every access point of the
+tag the layout is sent as image.
 
 ## Objects
 
@@ -140,7 +142,7 @@ sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)))
 The adapter ships fonts that are uploaded to the access points on request:
 
 - Barlow and Signika: SIL Open Font License 1.1 (`fonts/barlow/OFL.txt`, `fonts/signika/OFL.txt`)
-- Barlow Pixel (bitmap fonts made from Barlow, image way only): SIL Open Font License 1.1 (`fonts/barlow-pixel/`)
+- Barlow Pixel (bitmap fonts made from Barlow, and the VLW files the adapter builds from them): SIL Open Font License 1.1 (`fonts/barlow-pixel/`)
 - Material Design Icons (subset): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, names MIT (`fonts/weathericons/`)
 
@@ -154,6 +156,11 @@ TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+- (bimmi) pixel fonts can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after
+  confirmation; a layout goes as JSON when every access point of the tag has the files and firmware 3.01 or later,
+  otherwise as image. After an update with a new file version, such layouts go as image until the new files are uploaded
 
 ### 0.1.6 (2026-12-03)
 - (bimmi) monitoring of the access points: versions are read again after a restart, when the radio comes online again

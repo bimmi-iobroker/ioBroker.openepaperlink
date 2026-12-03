@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import { rasterToRgb, type Layout } from '../../../packages/render/src/index';
 import { decodePng } from '../../../packages/render/src/node/png';
 import type * as EditorPreview from '../../../src-admin/components/editor/preview';
+import { renderMockJson } from '../../../test/mock-ap/json-renderer';
 import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
 import { ApClient } from '../ap/ap-client';
 import type { EngineChoice } from '../ap/firmware';
@@ -15,6 +16,7 @@ import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { ManualClock } from '../trigger/clock';
 import { TriggerScheduler } from '../trigger/trigger-scheduler';
 import { ContentService } from './content-service';
+import { PixelVlwFiles } from './pixel-vlw-files';
 
 const TAG = '0000AA000000000E';
 const FAST = { timeoutMs: 500, backoffMs: [10, 20, 40], uploadGapMs: 10 };
@@ -54,6 +56,10 @@ function waitFor(check: () => boolean, timeoutMs = 4000): Promise<void> {
 }
 
 const delay = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+function registryType(harness: { registry: TagRegistry }): number {
+    return harness.registry.get(TAG)!.measurement.hwType;
+}
 
 class Harness {
     public readonly namespace = 'openepaperlink.0';
@@ -185,6 +191,13 @@ class Harness {
     }
 
     public readonly engines: Record<string, EngineChoice> = {};
+    public pixelVlw: PixelVlwFiles | undefined;
+    public firmwareVersions: Record<string, string | undefined> | undefined;
+
+    public get firmwareVersionOf(): ((apKey: string) => Promise<string | undefined>) | undefined {
+        const versions = this.firmwareVersions;
+        return versions ? apKey => Promise.resolve(versions[apKey]) : undefined;
+    }
 
     public textEngineOf(apKey: string | undefined): Promise<EngineChoice> {
         return Promise.resolve((apKey && this.engines[apKey]) || { engine: 'classic' });
@@ -867,6 +880,148 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             });
             expect(missing.result.level).to.equal('yellow');
             expect(missing.result.reports[0].reasons[0]).to.contain('has no glyph for ✓');
+        });
+    });
+
+    describe('pixel fonts on the JSON way (VLW files on the APs)', () => {
+        const pixelLayout: Layout = {
+            schema: 1,
+            size: 'tag',
+            elements: [
+                { type: 'text', x: 2, y: 10, text: 'Grüße 21,5 °C', font: 'BarlowPixel-SemiBold', size: 16 },
+                {
+                    type: 'text',
+                    x: 192,
+                    y: 60,
+                    text: 'µg 48 % ÄÖ',
+                    font: 'BarlowPixel-Regular',
+                    size: 24,
+                    align: 'center',
+                },
+                {
+                    type: 'text',
+                    x: 382,
+                    y: 120,
+                    text: 'Wärme 100 %',
+                    font: 'BarlowPixel-SemiBold',
+                    size: 16,
+                    align: 'right',
+                },
+            ],
+        };
+        const FILES = ['BarlowPx1-SB-16.vlw.gz', 'BarlowPx1-R-24.vlw.gz'];
+
+        const place = async (
+            ap: MockAp,
+            key: string,
+            files: string[],
+            data?: (name: string) => Buffer,
+        ): Promise<void> => {
+            for (const name of files) {
+                const source = (await h.pixelVlw!.source(name))!;
+                ap.files.set(`/fonts/${name}`, data ? data(name) : source.data);
+            }
+            h.states.set(
+                `aps.${key}.info.fonts`,
+                JSON.stringify(
+                    [...ap.files.entries()]
+                        .filter(([file]) => file.startsWith('/fonts/'))
+                        .map(([file, content]) => ({ name: file.slice(7), size: content.length })),
+                ),
+            );
+        };
+
+        const differenceOf = (a: Uint8Array, b: Uint8Array): number =>
+            a.reduce((sum, v, i) => sum + (v !== b[i] ? 1 : 0), 0);
+
+        beforeEach(async () => {
+            h.pixelVlw = new PixelVlwFiles();
+            h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
+            network.jsonRenderer = (json, type, drawing) => renderMockJson(json, type, drawing.files);
+            await place(ap1, 'ap1', FILES);
+            await place(ap2, 'ap2', FILES);
+        });
+
+        afterEach(() => {
+            h.pixelVlw = undefined;
+            h.firmwareVersions = undefined;
+            network.jsonRenderer = undefined;
+        });
+
+        it('sends the layout as JSON with the VLW names and the mock AP draws it like the image way', async () => {
+            const answer = await h.content.render(TAG, { layout: pixelLayout });
+            expect(answer.ok, answer.error).to.equal(true);
+            expect(answer.path).to.equal('json');
+            const upload = ap1.callsTo('/jsonupload')[0] ?? ap2.callsTo('/jsonupload')[0];
+            const json = upload.form.json;
+            expect(json).to.contain('"BarlowPx1-SB-16"');
+            expect(json).to.contain('"BarlowPx1-R-24"');
+            expect(ap1.callsTo('/check_file').length + ap2.callsTo('/check_file').length).to.be.at.least(4);
+            const type = await h.tagType(registryType(h));
+            const log = { unloaded: [] as string[], fontBytes: 0 };
+            const drawn = renderMockJson(json, type, ap1.files, log)!;
+            expect(log.unloaded).to.deep.equal([]);
+            const preview = await h.content.preview({ layout: pixelLayout, mac: TAG });
+            expect(preview.path).to.equal('json');
+            expect(differenceOf(drawn, preview.raster!.indices)).to.equal(0);
+            h.pixelVlw = undefined;
+            const image = await h.content.preview({ layout: pixelLayout, mac: TAG });
+            expect(image.path).to.equal('image');
+            expect(differenceOf(drawn, image.raster!.indices)).to.equal(0);
+        });
+
+        it('goes the image way when a file is missing on one AP and names it per AP for the editor', async () => {
+            ap2.files.delete('/fonts/BarlowPx1-R-24.vlw.gz');
+            await place(ap2, 'ap2', []);
+            const setup = await h.content.previewSetup({ layout: pixelLayout, mac: TAG });
+            expect(setup.setup.pixelJson?.available).to.deep.equal(['BarlowPx1-SB-16']);
+            expect(setup.setup.pixelJson?.missing).to.deep.equal({ 'BarlowPx1-R-24.vlw.gz': ['ap2'] });
+            const answer = await h.content.render(TAG, { layout: pixelLayout });
+            expect(answer.path).to.equal('image');
+            expect(answer.level).to.equal('green');
+            expect((answer.reports ?? []).flatMap(report => report.reasons).join('|')).to.contain(
+                'BarlowPx1-R-24.vlw.gz missing on AP ap2',
+            );
+        });
+
+        it('takes a file with the same unpacked content and refuses one with other content', async () => {
+            const { gzipSync } = await import('node:zlib');
+            const sb16 = (await h.pixelVlw!.source('BarlowPx1-SB-16.vlw.gz'))!;
+            ap1.files.set('/fonts/BarlowPx1-SB-16.vlw.gz', gzipSync(sb16.raw, { level: 1 }));
+            const same = await h.content.render(TAG, { layout: pixelLayout });
+            expect(same.path).to.equal('json');
+            const reads = ap1.callsTo('/edit?download').length;
+            expect(reads).to.equal(1);
+            await h.content.render(TAG, { layout: { ...pixelLayout, elements: [...pixelLayout.elements].reverse() } });
+            expect(ap1.callsTo('/edit?download').length).to.equal(reads);
+            const other = Buffer.from(sb16.raw);
+            other[other.length - 1] ^= 0xff;
+            ap1.files.set('/fonts/BarlowPx1-SB-16.vlw.gz', gzipSync(other));
+            const differs = await h.content.render(TAG, { layout: pixelLayout });
+            expect(differs.path).to.equal('image');
+            expect((differs.reports ?? []).flatMap(report => report.reasons).join('|')).to.contain(
+                'BarlowPx1-SB-16.vlw.gz differs on AP ap1',
+            );
+        });
+
+        it('goes the image way for an old or unknown firmware and for a .vlw beside the file', async () => {
+            h.firmwareVersions = { ap1: '3.01', ap2: '2.92' };
+            const old = await h.content.render(TAG, { layout: pixelLayout });
+            expect(old.path).to.equal('image');
+            expect((old.reports ?? []).flatMap(report => report.reasons).join('|')).to.contain(
+                'firmware of AP ap2 unknown or below 3.01',
+            );
+            h.firmwareVersions = { ap1: '3.01', ap2: undefined };
+            expect((await h.content.preview({ layout: pixelLayout, mac: TAG })).path).to.equal('image');
+            h.firmwareVersions = { ap1: '3.02', ap2: '3.01' };
+            expect((await h.content.preview({ layout: pixelLayout, mac: TAG })).path).to.equal('json');
+            ap2.files.set('/fonts/BarlowPx1-SB-16.vlw', Buffer.from('x'));
+            await place(ap2, 'ap2', []);
+            const beside = await h.content.render(TAG, { layout: pixelLayout });
+            expect(beside.path).to.equal('image');
+            expect((beside.reports ?? []).flatMap(report => report.reasons).join('|')).to.contain(
+                'BarlowPx1-SB-16.vlw lies beside',
+            );
         });
     });
 

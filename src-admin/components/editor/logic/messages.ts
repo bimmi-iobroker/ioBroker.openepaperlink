@@ -30,6 +30,36 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     { pattern: /^small text: sharper as image$/, key: 'Small text: sharper as image' },
     { pattern: /^pixel font: drawn as image$/, key: 'Pixel font: drawn as image' },
+    { pattern: /^pixel font: JSON way \((\S+)\)$/, key: 'Pixel font: JSON way (%s)' },
+    {
+        pattern: /^pixel font: drawn as image, (\S+) missing on AP (.+)$/,
+        key: 'Pixel font: drawn as image, %s is missing on AP %s',
+    },
+    {
+        pattern: /^pixel font: drawn as image, (\S+) differs on AP (.+)$/,
+        key: 'Pixel font: drawn as image, %s differs on AP %s',
+    },
+    {
+        pattern: /^pixel font: drawn as image, firmware of AP (.+) unknown or below 3\.01$/,
+        key: 'Pixel font: drawn as image, firmware of AP %s unknown or below 3.01',
+    },
+    {
+        pattern: /^pixel font: drawn as image, JSON way only up to (\d+) px$/,
+        key: 'Pixel font: drawn as image, JSON way only up to %s px',
+    },
+    {
+        pattern: /^pixel font: drawn as image, pixel fonts of the layout need more than (\S+) MB on the AP$/,
+        key: 'Pixel font: drawn as image, the pixel fonts of the layout need more than %s MB on the AP',
+    },
+    {
+        pattern: /^pixel font: drawn as image, no glyph for (.+)$/,
+        key: 'Pixel font: drawn as image, no glyph for %s',
+    },
+    {
+        pattern: /^pixel font: drawn as image, another pixel font text cannot go the JSON way$/,
+        key: 'Pixel font: drawn as image, another pixel font text cannot go the JSON way',
+    },
+    { pattern: /^pixel font: drawn as image, (.+)$/, key: 'Pixel font: drawn as image (%s)' },
     {
         pattern: /^pixel font (\S+) has no (\d+) px, drawn in (\d+) px$/,
         key: 'Pixel font %s has no %s px, drawn in %s px',

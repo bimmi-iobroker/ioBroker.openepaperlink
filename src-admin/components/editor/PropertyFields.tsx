@@ -586,7 +586,9 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                           'Upload needed: the element is red and the layout goes the image way. Upload the font in the AP settings (Fonts and space).',
                       )
                     : pixel.includes(value)
-                      ? ctx.t('Pixel font: whole pixels, the layout goes the image way. Needs no file on the APs.')
+                      ? ctx.t(
+                            'Pixel font: whole pixels. JSON way when its files are on all APs, otherwise the layout goes the image way.',
+                        )
                       : undefined
             }
             onChange={event => props.onChange(event.target.value)}
@@ -600,7 +602,7 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                     {name}
                 </MenuItem>
             ))}
-            <ListSubheader>{ctx.t('Pixel fonts (image way)')}</ListSubheader>
+            <ListSubheader>{ctx.t('Pixel fonts')}</ListSubheader>
             {pixel.map(name => (
                 <MenuItem
                     key={`px-${name}`}

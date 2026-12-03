@@ -278,11 +278,30 @@ export interface BundledFontView {
     differentOn: string[];
 }
 
+/** Pixel font VLW file for the JSON way (`BarlowPx<version>-<cut>-<size>.vlw.gz`), built by the adapter. */
+export interface PixelFileView {
+    name: string;
+    /** Pixel font, e.g. `BarlowPixel-SemiBold`. */
+    font: string;
+    size: number;
+    /** Older version than the one this adapter builds: no layout uses it any more. */
+    outdated: boolean;
+    /** Packed and unpacked size of the file this adapter builds; null for an outdated file. */
+    bytes: number | null;
+    unpackedBytes: number | null;
+    /** Stored layouts that need the file (ids). */
+    neededBy: string[];
+    presentOn: string[];
+    missingOn: string[];
+}
+
 /** `getFonts` */
 export interface GetFontsAnswer extends UiAnswer {
     aps: ApFontsView[];
     onAllAps: string[];
     bundled: BundledFontView[];
+    /** Pixel font files stored layouts need or that lie on an AP. */
+    pixelFiles?: PixelFileView[];
 }
 
 export type FontPlanState = 'upload' | 'replace' | 'present' | 'conflict' | 'noSpace' | 'unknownSpace' | 'blocked';

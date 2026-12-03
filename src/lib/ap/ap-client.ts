@@ -52,6 +52,7 @@ const CONFIRMED_TAG_COMMANDS: readonly string[] = ['reset'];
 
 const GET_DB_PAGE_WARN = 200;
 const AP_FILE_PATH = /^\/fonts\/[A-Za-z0-9._-]{1,20}\.ttf$/;
+const AP_PIXEL_VLW_PATH = /^\/fonts\/BarlowPx[1-9a-z]-(SB|R|SBS)-([1-3][0-9]|40)\.vlw\.gz$/;
 const FILE_WRITTEN = 'Ok, file written';
 
 /** Result of `/check_file`: size 0 and an empty MD5 when the file does not exist. */
@@ -61,13 +62,14 @@ export interface ApFileCheck {
 }
 
 /**
- * True for the only paths the adapter writes on the AP file system: `/fonts/<name>.ttf` with a short, plain name
- * (the LittleFS path limit of the AP is 32 characters).
+ * True for the only paths the adapter writes on the AP file system (the LittleFS path limit of the AP is 32
+ * characters): `/fonts/<name>.ttf` with a short, plain name, and the pixel font VLW files it builds,
+ * `/fonts/BarlowPx<version>-<SB|R|SBS>-<10..40>.vlw.gz`.
  *
  * @param path - absolute path on the AP
  */
 export function isAllowedApFilePath(path: string): boolean {
-    return AP_FILE_PATH.test(path);
+    return AP_FILE_PATH.test(path) || AP_PIXEL_VLW_PATH.test(path);
 }
 const TAGTYPE_FALLBACK_URL =
     'https://raw.githubusercontent.com/OpenEPaperLink/OpenEPaperLink/master/resources/tagtypes/';
@@ -520,7 +522,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
 
     /**
      * Writes a font file to the AP file system (`/littlefs_put`, multipart with `path` before the file, because the
-     * firmware reads the target path with the first data block). Only `/fonts/<name>.ttf`, only while the AP runs,
+     * firmware reads the target path with the first data block). Only paths of `isAllowedApFilePath`, only while the AP runs,
      * only when the development guard allows it; never repeated (POST). The firmware answers an empty 200 whether the
      * file was written or not, so callers check the result with `checkFile`.
      *
@@ -564,7 +566,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
 
     /**
      * Deletes a font file on the AP (`DELETE /edit`, form field `path` without the leading slash, because the firmware
-     * prepends one). Same rules as `putFile`: only `/fonts/<name>.ttf`, only while the AP runs, only when the
+     * prepends one). Same rules as `putFile`: only paths of `isAllowedApFilePath`, only while the AP runs, only when the
      * development guard allows this path; never repeated. Callers check the result with `checkFile`.
      *
      * @param path - path on the AP, e.g. `/fonts/Barlow-SemiBold.ttf`

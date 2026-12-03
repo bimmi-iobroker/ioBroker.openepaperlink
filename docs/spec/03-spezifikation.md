@@ -256,7 +256,7 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 
 | Element | Eigenschaften | JSON-Weg | Bildweg |
 |---|---|---|---|
-| `text` | Text mit Platzhaltern (`{{param.key}}`, seit Etappe 7 auch `{{state:id}}` für den Wert eines Datenpunkts), Schrift, Größe, Farbe, Ausrichtung, maximale Breite (kürzen), Umbruch an Wortgrenzen (`wrap`, Etappe 7) | `text` mit TTF und `size` | eigener Textsatz nach AP-Regeln |
+| `text` | Text mit Platzhaltern (`{{param.key}}`, seit Etappe 7 auch `{{state:id}}` für den Wert eines Datenpunkts), Schrift, Größe, Farbe, Ausrichtung, maximale Breite (kürzen), Umbruch an Wortgrenzen (`wrap`, Etappe 7) | `text` mit TTF und `size`; Pixelschrift als VLW-Datei je Größe (3.8) | eigener Textsatz nach AP-Regeln |
 | `value` | Datenpunkt, Zahlenformat (Stellen, Dezimalzeichen, Faktor), Einheit, Datum/Uhrzeit-Format (auch `lc`/`ts` des States), Farbe nach Schwellwert, Ersatztext bei fehlendem Wert | wie `text` nach Formatierung im Adapter | wie `text` |
 | `box` | Füllung, Rand (Farbe, Breite), Eckenradius | `box` bzw. `rbox` | ja |
 | `line` | Endpunkte, Breite, gestrichelt | `line`, Breite n als n parallele Linien, Striche als Segmente | ja |
@@ -298,11 +298,19 @@ Andere Schriften und APs mit Firmware bis 2.92 nehmen den Instanzwert `sharpText
 14 px); 0 schaltet die Regel für alle Schriften ab, `preferJson` je Layout ebenso. Ein Test prüft je Schrift den
 Tabellenwert und eine Größe darunter mit der Lückenprobe.
 
-**Weg "Bild (Pixelschrift)"** (02.12.2026): Ein sichtbarer Text oder Wert in einer Pixelschrift (3.8) bleibt grün mit dem
-Hinweis "Pixelschrift: als Bild", und das ganze Layout geht als Bild (Grund `pixel`, vor `sharp`, nach "Bild erzwingen").
-Der AP kann eine Pixelschrift im JSON-Weg nicht zeichnen; die Prüfung dazu steht in 3.8. Eine Größe unter der kleinsten
-Größe der Pixelschrift zeichnet die TrueType-Schrift desselben Schnitts (Ampel gelb, Hinweis), eine fehlende Größe dazwischen
-die nächstkleinere vorhandene (Ampel grün, Hinweis).
+**Pixelschrift im JSON-Weg oder als Bild** (03.12.2026): Ein sichtbarer Text oder Wert in einer Pixelschrift (3.8) geht im
+JSON-Weg, wenn für seine Größe (10 bis 40 px) die VLW-Datei der Pixelschrift auf allen APs des Etiketts liegt, mit dem
+Inhalt dieser Adapter-Version, alle diese APs eine bekannte Firmware 3.01 oder neuer haben, jedes Zeichen des Texts eine
+Glyphe hat und die Pixelschrift-Dateien des Layouts entpackt zusammen höchstens 1 MB brauchen (die Firmware hält sie beim
+Zeichnen gleichzeitig im Speicher).
+Fehlt eine Bedingung für einen Pixeltext, geht das ganze Layout als Bild (Grund `pixel`, vor `sharp`, nach "Bild
+erzwingen"). Beide Wege sind grün; der Hinweis nennt den Weg und bei Bild den Grund (Datei fehlt oder weicht ab auf AP …,
+Firmware unbekannt oder älter, Größe über 40 px, Speicher, Zeichen fehlt). Vor jeder Sendung prüft der Adapter die
+Dateien auf den APs (`/check_file`). Eine Größe unter der kleinsten Größe zeichnet weiter die TrueType-Schrift desselben
+Schnitts (gelb; im JSON-Weg nur, wenn sie auf allen APs liegt), eine fehlende Größe dazwischen die nächstkleinere (grün).
+Die Pixelschrift geht im JSON-Weg nur als einzelne Textzeile (`text`, links, mittig oder rechts). Die Renderzeit rechnet
+je verschiedener Pixelschrift-Datei 0,1 s dazu (gemessen am Test-Etikett: 18 Texte in sechs Dateien, geschätzt 3,9 s,
+am AP 2,3 s).
 
 **Kosten des Bildwegs** (gemessen in der Probe E0 und Etappe 3): Größer ist nur der Upload im LAN (Probe: JPEG 32 231 gegen
 JSON 430 Bytes; 384x168 in Etappe 3: 54 349 gegen 3 748 Bytes). Zum Etikett geht in beiden Fällen das vom AP aufbereitete
@@ -355,7 +363,8 @@ Abbildung auf den JSON-Weg im Einzelnen:
   (384x168, Firmware 3.01) mit Barlow SemiBold und Regular in 13, 16, 20 und 24 px, links, mittig und rechts, gerade und
   ungerade Breiten: 0 abweichende Pixel auf der ganzen Fläche; die Referenzen aus 2.85 bleiben gültig. Kein Code aus der
   Firmware; die Bibliothek TinyTTF (MIT) ist nach TypeScript übertragen, mit Lizenzvermerk (`THIRD-PARTY-NOTICES.md`).
-- VLW-Schriften: Breite, Kürzen und Ausrichtung nach TFT_eSPI 2.5.43 (3.8), `y` ist die Oberkante.
+- VLW-Schriften: Breite, Kürzen und Ausrichtung nach TFT_eSPI 2.5.43 (3.8), `y` ist die Oberkante. Die VLW der
+  Pixelschrift setzt der Compiler mit denselben Regeln; Leerzeichen und Breite gleichen dem Bildweg (3.8).
 - Farben: Die JSON-Farben der Firmware sind **feste RGB-Werte, keine Indizes** in die Tagtype-Palette (0 weiß, 1 schwarz,
   2 rot, 3 gelb, ...; `AP/src/contentmanager.cpp:2973-2991`). Der Compiler bildet jede Palettenfarbe über ihren RGB-Wert ab:
   die feste Konstante, wenn sie nach RGB565 genau diese Farbe ergibt, sonst `#rrggbb` mit dem exakten Palettenwert. Beispiel:
@@ -398,7 +407,9 @@ leer, daher nur mit Absicherung).
   bei 16 px, 5 px bei 24 px), kein Kerning; Breite, Kürzen, Umbruch und Ausrichtung rechnen mit diesen Vorschüben (mittig
   `x - floor(Breite / 2)`, rechts `x - Breite`). Gezeichnet wird die größte vorhandene Größe, die nicht über der Textgröße
   liegt. TrueType-Texte daneben zeichnet der Renderer wie in jedem Bild im Schärfe-Modus. Am Test-Etikett (384x168, Firmware
-  3.01) stimmte die AP-Vorschau des gesendeten Bilds mit der Vorschau des Adapters in allen Pixeln überein.
+  3.01) stimmte die AP-Vorschau des gesendeten Bilds mit der Vorschau des Adapters in allen Pixeln überein. Geht ein Layout
+  mit Pixelschrift im JSON-Weg (3.4), zeichnet die Vorschau die VLW-Datei der Größe wie der AP (3.8); bis auf Überhänge am
+  Rand eines Texts sieht sie aus wie im Bildweg.
 - **Derselbe Renderer läuft im Editor** (Browser, Canvas `ImageData`) und im Adapter (Node): Vorschau = Ergebnis.
 - **Kodierung:** JPEG Baseline, Qualität 100, ohne Farb-Unterabtastung (4:4:4) mit `jpeg-js` (BSD-3-Clause, reines JS;
   geprüft in Etappe 3: Abtastfaktor `0x11` für Y, U und V, Rundlauf exakt). `sharp` entfällt (Etappe 3, freigegeben
@@ -464,10 +475,12 @@ Objektbrowser (Quelle von Wert, Balken und Trend, Reihen der Kurve, Bedingungen,
 Etiketts, auslösende Datenpunkte). In der deutschen Oberfläche heißt "state" durchgehend "Datenpunkt".
 
 **Pixelschrift wählen.** Die Schriftwahl bei Text, Wert und Achsenbeschriftung der Kurve hat eine eigene Gruppe
-"Pixelschriften (Bildweg)" mit Barlow SemiBold Pixel, Barlow Regular Pixel und Barlow SemiBold Pixel kräftig. Sie stehen
-immer zur Wahl, weil sie keine Datei auf den APs brauchen. Bei einer Pixelschrift wird das Größenfeld zur Auswahl der
+"Pixelschriften" mit Barlow SemiBold Pixel, Barlow Regular Pixel und Barlow SemiBold Pixel kräftig. Sie stehen immer zur
+Wahl: ohne Dateien auf den APs geht das Layout als Bild. Bei einer Pixelschrift wird das Größenfeld zur Auswahl der
 vorhandenen Größen; eine fehlende Größe (aus Import oder Bibliothek) bleibt gewählt und zeigt, in welcher Größe sie
-gezeichnet wird. Die Größenanzeige nennt den Weg "Bild (Pixelschrift)". Der Editor lädt von einer Pixelschrift nur die
+gezeichnet wird. Die Größenanzeige nennt den Weg (JSON oder Bild mit Grund) und je fehlender Datei Schnitt, Größe und AP,
+mit einem Knopf zum Hochladen (Rückfrage wie bei jeder Schrift, 3.8). Im AP-Dialog stehen die Pixelschrift-Dateien, die
+gespeicherte Layouts brauchen und dort fehlen, und veraltete Fassungen. Der Editor lädt von einer Pixelschrift nur die
 Größen, die das Layout benutzt (`getFont` mit Name und Größen, Antwort ungepackt). Vorgabeschrift neuer Elemente und der
 Bibliothek bleibt Barlow SemiBold (TrueType).
 
@@ -545,10 +558,13 @@ damit sich die Frage später noch stellen lässt.
 - **Eigene Schriften auf den AP:** nur über `POST /littlefs_put` (Formularfeld `path` vor der Datei; schreibt gepuffert
   unter der Dateisperre des AP, Antwort 507 bei vollem Speicher, `AP/src/ota.cpp:117-180`; sonst eine leere Antwort 200,
   auch wenn nichts geschrieben wurde, gemessen 01.12.2026, daher entscheidet allein `/check_file`), nicht über `POST /edit` (schreibt
-  ohne Sperre, `AP/src/SPIFFSEditor.cpp:139-165`). Nur Pfade `/fonts/<name>.ttf` (Dateiname samt Endung höchstens 24 Zeichen, LittleFS-Pfad
-  höchstens 32). Platz: LittleFS 6,875 MiB, frei laut `sys.littlefsfree`; nach dem Upload müssen mindestens 512 KiB frei
+  ohne Sperre, `AP/src/SPIFFSEditor.cpp:139-165`). Nur Pfade `/fonts/<name>.ttf` und die VLW-Dateien der Pixelschrift
+  `/fonts/BarlowPx<Fassung>-<SB|R|SBS>-<Größe>.vlw.gz`, die der Adapter selbst erzeugt (Dateiname samt Endung höchstens
+  24 Zeichen, LittleFS-Pfad höchstens 32). Platz: LittleFS 6,875 MiB, frei laut `sys.littlefsfree`; nach dem Upload müssen mindestens 512 KiB frei
   bleiben (unter rund 31 000 Bytes rendert der AP nicht mehr). Überschreibschutz: Liegt am AP schon eine Datei gleichen
-  Namens, wird sie bei gleicher MD5 übersprungen und bei anderer MD5 nicht ersetzt. TrueType wird bevorzugt (scharf, jede Größe). Grenzen des AP-Lesers:
+  Namens, wird sie bei gleicher MD5 übersprungen und bei anderer MD5 nicht ersetzt. Bei den VLW-Dateien der Pixelschrift
+  gilt eine Datei als vorhanden, wenn ihr entpackter Inhalt gleich ist (der Adapter liest sie dazu vom AP); gepackte Bytes
+  können je Host verschieden sein. TrueType wird bevorzugt (scharf, jede Größe). Grenzen des AP-Lesers:
   nur cmap Format 4, also nur Zeichen bis U+FFFF. **Material Design Icons liegen ab U+F0001 und gehen so nicht**: Das Paket
   bringt eine feste Teilmenge mit (`fonts/mdi/oepl-mdi.ttf`, rund 150 Symbole für Haus, Wetter, Energie und Trends, umbelegt
   in den privaten Bereich ab U+E000, Namen in `fonts/mdi/symbols.json`), gebaut mit `npm run build:mdi` aus `@mdi/font`
@@ -608,7 +624,8 @@ damit sich die Frage später noch stellen lässt.
   der Adapter nur zur Laufzeit vom AP; sie liegen nie im Paket, im Repo oder in Testdaten. Der Adapter erzeugt selbst keine
   VLW; VLW entsteht im OEPL-Projekt mit einem Processing-Skript aus TrueType (01, 1.10). Für eigene Schriften wird TrueType
   empfohlen.
-- **Pixelschrift Barlow** (02.12.2026): Bitmap-Schriften aus Barlow für Texte in ganzen Pixeln, nur im Bildweg (3.4).
+- **Pixelschrift Barlow** (02.12.2026): Bitmap-Schriften aus Barlow für Texte in ganzen Pixeln, im JSON-Weg als VLW-Datei je Größe oder als
+  Bild (3.4).
   - Schnitte und Größen: `BarlowPixel-SemiBold` und `BarlowPixel-Regular` in 10 bis 40 px lückenlos und 41, 45, 46, 52,
     60, 64, 80 px (38 Größen, die Textgrößen der Bibliothek und der Layouts im Betrieb); `BarlowPixel-SemiBoldStrong`
     ("kräftig", waagrechte Striche 1 px dicker) ab 16 px (32 Größen); darunter zeichnet Barlow SemiBold. Zeichenvorrat wie
@@ -637,15 +654,26 @@ damit sich die Frage später noch stellen lässt.
     Inhalt bytegleich (`npm run check:pixelfont`).
   - Lizenz: geänderte Fassung von Barlow unter OFL 1.1 (kein Reserved Font Name), Vermerk und Lizenz in
     `fonts/barlow-pixel/`.
-  - **JSON-Weg geprüft, nicht gebaut** (Messung am Test-Etikett, Firmware 3.01, SemiBold 16 px, 03.12.2026): Variante A als
-    VLW mit Alpha nur 0 oder 255 (`.vlw.gz`, 6 231 Bytes für alle Zeichen einer Größe) und Variante B als TrueType mit
-    Umrissen aus Pixelrechtecken (`unitsPerEm` = 16 × Größe, 60 756 Bytes) zeichnete der AP beide pixelgenau. Der ganze
-    Text lag in beiden Proben 1 px tiefer als die Pixelschrift im Bildweg; Ursache war das Probewerkzeug, das die Oberkante
-    jeder Glyphe 1 px zu tief in die Dateien schrieb (geklärt 03.12.2026). Firmware und Renderer zeichnen VLW und TrueType
-    genau nach Datei, ein Ausgleich im Renderer ist nicht nötig. Bei VLW setzt der AP das Leerzeichen fest auf `(ascent + descent) * 2 / 7` aus dem Dateikopf, bei 16 px also
-    mindestens 4 statt 3 px. Kein AP-Neustart, Arbeitsspeicher unverändert. Gebaut ist nur der Bildweg: Er braucht keine
-    Datei je Größe und AP, und die Funkzeit ist gleich. Ein JSON-Weg für die Pixelschrift (Datei je Größe auf jedem AP) ist
-    als eigener Auftrag vorgesehen (Entscheidung Betreiber 03.12.2026).
+  - **JSON-Weg** (03.12.2026):
+    - Je Schnitt und Größe von 10 bis 40 px (kräftig ab 16 px) erzeugt der Adapter bei Bedarf eine VLW-Datei aus der
+      Pixelschrift: Alpha nur 0 oder 255, jede Glyphe links bis zum Stift und rechts bis zum Vorschub mit leeren Spalten
+      aufgefüllt, Kopf `ascent = ceil(7 · Leerzeichen / 2)`, `descent = 0` und Glyphenlage entsprechend verschoben, damit
+      die Firmware das Leerzeichen der Pixelschrift setzt (`(ascent + descent) · 2 / 7`); gepackt als `.vlw.gz` (4,4 bis
+      17,5 KB je Datei). Name `BarlowPx1-SB-16.vlw.gz`; die Fassung steigt, wenn sich der Inhalt ändert, und nach einem
+      Update mit neuer Fassung gehen betroffene Layouts als Bild, bis die neuen Dateien hochgeladen sind. Nichts davon liegt
+      im Paket; ein Test prüft die Prüfsummen aller erzeugten Dateien gegen eine Liste im Repo
+      (`scripts/pixelfont/vlw-sha256.json`, neu mit `npm run build:pixelvlw-list`), und die Actions brechen ab, wenn sich
+      die Prüfsumme einer schon veröffentlichten Fassung ändert (`npm run check:pixelvlw-list`).
+    - Bedingungen (3.4): bekannte Firmware 3.01 oder neuer (liest `.vlw.gz`), Datei mit gleichem Inhalt auf allen APs des
+      Etiketts, höchstens 40 px, zusammen höchstens 1 MB entpackt. Die Firmware hält beim Zeichnen alle Schriftdateien
+      eines Layouts entpackt im Speicher (bei 40 px rund 335 KB je Datei); kann sie eine Datei nicht laden, zeichnet sie den
+      Text in ihrer eingebauten kleinen Schrift statt in der Pixelschrift. Liegt eine ungepackte `<name>.vlw` daneben
+      (die Firmware nähme sie zuerst), geht das Layout als Bild. Die Prüfung des Inhalts gilt je AP, Datei und MD5 und
+      verfällt, wenn der AP neu startet oder seine Firmware neu gelesen wird.
+    - Beleg (Test-Etikett 384x168, Firmware 3.01): beide Schnitte in 13, 16 und 24 px, links, mittig und rechts, mit
+      Leerzeichen, Umlauten, °, % und µ: AP-Vorschau gegen Vorschau des Adapters 0 abweichende Pixel auf der ganzen
+      Fläche; ein Layout mit fehlender Größe ging als Bild, ebenfalls 0 Pixel. Kein AP-Neustart. Variante B (TrueType mit
+      Pixelrechtecken, zehnmal so groß) ist geprüft, nicht gebaut.
 
 ## 3.9 Auslöser und Batterieschutz (Entscheidung 5)
 

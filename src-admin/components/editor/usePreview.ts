@@ -80,6 +80,7 @@ export function targetMessage(target: PreviewTarget): { mac: string } | { size: 
  * @param target tag or size
  * @param values test or live values
  * @param history history data of charts and trends
+ * @param reload counter that loads the setup again when it changes (e.g. after a font upload)
  * @returns setup, fonts, render result and errors
  */
 export function usePreview(
@@ -88,6 +89,7 @@ export function usePreview(
     target: PreviewTarget,
     values: Record<string, PreviewValue | undefined>,
     history?: PreviewHistory,
+    reload = 0,
 ): PreviewOutput {
     const ctxRef = useLatest(ctx);
     const layoutRef = useLatest(layout);
@@ -105,6 +107,7 @@ export function usePreview(
         size: target.mac ? null : target.size,
         fonts: usedFonts(layout),
         images: usedImages(layout),
+        reload,
     });
 
     useEffect(() => {

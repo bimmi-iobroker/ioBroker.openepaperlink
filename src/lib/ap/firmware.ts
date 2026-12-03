@@ -76,6 +76,26 @@ export function textEngineForVersion(version: string | undefined, apKey = '?'): 
     return { engine: tinyttf ? 'tinyttf' : 'classic' };
 }
 
+const FIRST_VLW_GZ: [number, number] = [3, 1];
+
+/**
+ * Why an AP cannot draw the pixel font VLW files (`.vlw.gz`), or undefined when it can: only a known firmware 3.01 or
+ * later reads packed VLW files (later versions count like 3.01 until a measurement shows otherwise).
+ *
+ * @param version - `buildversion` of `/sysinfo`, `''` without one, `undefined` when unknown
+ * @param apKey - AP key for the reason
+ */
+export function vlwGzBlocked(version: string | undefined, apKey = '?'): string | undefined {
+    const match = version === undefined ? null : /^\s*(\d+)\.(\d+)/.exec(version);
+    if (!match) {
+        return `firmware of AP ${apKey} unknown or below 3.01`;
+    }
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+    const reads = major > FIRST_VLW_GZ[0] || (major === FIRST_VLW_GZ[0] && minor >= FIRST_VLW_GZ[1]);
+    return reads ? undefined : `firmware of AP ${apKey} unknown or below 3.01`;
+}
+
 /**
  * Firmware of the APs, read from `/sysinfo`. The single place for firmware versions: the renderer asks it for the text
  * engine of the drawing AP; listeners (`subscribe`) get every read and every restart. When to read (`due`): when the

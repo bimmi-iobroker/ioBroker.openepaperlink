@@ -25,6 +25,19 @@ describe('editor messages', () => {
         expect(reasonText(t, 'the APs of the tag set text differently (firmware), preview as AP ap2')).to.equal(
             '[The APs of the tag set text differently (firmware), preview as AP ap2]',
         );
+        expect(reasonText(t, 'pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)')).to.equal(
+            '[Pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)]',
+        );
+        expect(reasonText(t, 'pixel font: drawn as image, BarlowPx1-R-24.vlw.gz missing on AP ap2')).to.equal(
+            '[Pixel font: drawn as image, BarlowPx1-R-24.vlw.gz is missing on AP ap2]',
+        );
+        expect(reasonText(t, 'pixel font: drawn as image, firmware of AP ap1 unknown or below 3.01')).to.equal(
+            '[Pixel font: drawn as image, firmware of AP ap1 unknown or below 3.01]',
+        );
+        expect(reasonText(t, 'pixel font: drawn as image, AP ap2 not connected')).to.equal(
+            '[Pixel font: drawn as image (AP ap2 not connected)]',
+        );
+        expect(reasonText(t, 'pixel font: drawn as image')).to.equal('[Pixel font: drawn as image]');
         expect(reasonText(t, 'something new')).to.equal('something new');
     });
 

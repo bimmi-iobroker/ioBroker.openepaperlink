@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { renderMockJson } from './json-renderer';
 import { startMockPair } from './mock-ap';
 
 const FAULTY = new Set(['0000AA000000000F', '0000AA0000000010']);
@@ -15,6 +16,12 @@ async function main(): Promise<void> {
     const port2 = Number(process.argv[3] ?? port1 + 1);
     const { ap1, ap2, network } = await startMockPair(20, [port1, port2]);
     network.xferDelayMs = Number(process.env.MOCK_XFER_MS ?? 20000);
+    network.jsonRenderer = (json, type, drawing) => renderMockJson(json, type, drawing.files);
+    if (process.env.MOCK_FIRMWARE) {
+        for (const ap of [ap1, ap2]) {
+            ap.sysinfo.buildversion = process.env.MOCK_FIRMWARE;
+        }
+    }
     const nowSec = Math.floor(Date.now() / 1000);
     const newest = Math.max(
         ...[...ap1.tags.values(), ...ap2.tags.values()].filter(t => !FAULTY.has(t.mac)).map(t => t.lastseen),

@@ -23,6 +23,7 @@ import type {
 } from './model';
 import type { RgbImageLike } from './raster';
 import { elementStateIds, resolveElements, type LeafElement } from './resolve';
+import { PIXEL_VLW_MAX_BYTES, PIXEL_VLW_MAX_SIZE, pixelVlwName } from './pixel-vlw';
 import { firstBearing, metricsForEngine, textWidth, type FontMetrics, type TextEngine } from './ttf';
 import { vlwMissingChars } from './vlw';
 
@@ -63,6 +64,20 @@ export const SHARP_TEXT_BELOW_BY_FONT: Readonly<Record<string, number>> = {
     'Signika-SB.ttf': 8,
 };
 
+/**
+ * Pixel fonts on the JSON way: the VLW files of pixel font sizes that lie with the expected content on every AP of the
+ * tag (`available`, names without extension, e.g. `BarlowPx1-SB-16`), why other files cannot be used (`reasons` by
+ * name) and a reason that holds for all of them (`blocked`, e.g. the firmware of an AP). The metrics of every available
+ * file come in `CompileContext.fonts` as `<name>.vlw`.
+ */
+export interface PixelJsonContext {
+    available: string[];
+    reasons?: Record<string, string>;
+    blocked?: string;
+    /** Files (`<name>.vlw.gz`) that lie on none or not on every AP of the tag, with the APs they are missing on. */
+    missing?: Record<string, string[]>;
+}
+
 export interface CompileContext {
     width: number;
     height: number;
@@ -83,6 +98,8 @@ export interface CompileContext {
     notes?: string[];
     /** Send the layout as image even when JSON is possible (`pathReason` `forced`). */
     forceImage?: boolean;
+    /** Pixel font texts may go the JSON way as VLW files; unset: they always go the image way. */
+    pixelJson?: PixelJsonContext;
     /**
      * Values of `trend` elements with mode `previous`, by element id: the value of the last send, or `last` (value of
      * the last send) and `before` (value before the last change), so that a send caused by another state keeps the
@@ -123,6 +140,8 @@ export interface CompileResult {
     trendValues: Record<string, number>;
     /** Notes about the target from the context, e.g. an unknown firmware of the drawing AP. */
     notes?: string[];
+    /** Pixel VLW files (`<name>.vlw.gz`) the JSON template needs on the drawing AP; only on the JSON way. */
+    pixelFiles?: string[];
 }
 
 /** Size figures of a compile result for the size display of the editor. */
@@ -140,6 +159,7 @@ export type FirmwareElement = Record<string, (number | string)[]>;
 
 const TTF_SECONDS = 0.4;
 const VLW_SECONDS = 0.1;
+const VLW_FILE_SECONDS = 0.1;
 const BASE_SECONDS = 1.5;
 const SHAPE_SECONDS = 0.0005;
 const SMALL_TEXT_HINT = 'small text: sharper as image';
@@ -161,6 +181,13 @@ interface Session {
     pixelText: boolean;
     vlwText: boolean;
     trendValues: Record<string, number>;
+    /** Pixel VLW files used on the JSON way, by name (no extension), with their unpacked size. */
+    pixelFiles: Map<string, number>;
+    /** Pixel VLW files that passed all checks, by name, with their unpacked size (memory sum on the AP). */
+    pixelBytes: Map<string, number>;
+    /** Second pass: every pixel font text goes the image way; `pixelOffReason` tells why when its own file is fine. */
+    pixelOff: boolean;
+    pixelOffReason?: string;
 }
 
 /**
@@ -178,15 +205,32 @@ export function collectStateIds(layout: Layout): string[] {
  * Compiles a layout into a firmware JSON template. Groups are resolved, hidden elements (`visibleIf`) dropped and
  * colour rules (`colorIf`) applied first. Every top level element gets a traffic light: green (exact), yellow
  * (shown, but changed by the AP) or red (not possible as JSON); a group is as bad as its worst child. The layout goes
- * the image way when an element is red, a limit is exceeded, `forceImage` is set, a text uses a pixel font or a
- * TrueType text is smaller than the small text rule (`sharpTextBelowPx`, per font with the `tinyttf` engine) and
- * `preferJson` is not set; `pathReason` tells which. A pixel font text below the smallest pixel size uses the TrueType
- * font of the pixel font (`PixelMetrics.fallback`). Widths follow `textEngine` (the engine of the drawing AP).
+ * the image way when an element is red, a limit is exceeded, `forceImage` is set, a pixel font text cannot go the JSON
+ * way or a TrueType text is smaller than the small text rule (`sharpTextBelowPx`, per font with the `tinyttf` engine)
+ * and `preferJson` is not set; `pathReason` tells which. A pixel font text goes the JSON way as the VLW file of its
+ * size when `pixelJson` lists it as available, the font has every character and the files of the layout stay within
+ * `PIXEL_VLW_MAX_BYTES`; otherwise, or when the layout goes the image way for another reason, every pixel font text of
+ * the layout is stamped (a second pass). A pixel font text below the smallest pixel size uses the TrueType font of
+ * the pixel font (`PixelMetrics.fallback`). Widths follow `textEngine` (the engine of the drawing AP).
  *
  * @param layout - layout in the own layout model
  * @param input - tag size, palette, fonts, text engine, parameters and state values
  */
 export function compileLayout(layout: Layout, input: CompileContext): CompileResult {
+    const first = compilePass(layout, input, false);
+    if (first.session.pixelFiles.size === 0 || first.result.path === 'json') {
+        return first.result;
+    }
+    const reason = first.result.pathReason === 'pixel' ? 'another pixel font text cannot go the JSON way' : undefined;
+    return compilePass(layout, input, true, reason).result;
+}
+
+function compilePass(
+    layout: Layout,
+    input: CompileContext,
+    pixelOff: boolean,
+    pixelOffReason?: string,
+): { result: CompileResult; session: Session } {
     const context: CompileContext = { ...input, fonts: fontsForEngine(input.fonts, input.textEngine) };
     const limits = { ...DEFAULT_LIMITS, ...context.limits };
     const params = defaultParams(layout, context.params ?? {});
@@ -204,6 +248,10 @@ export function compileLayout(layout: Layout, input: CompileContext): CompileRes
         pixelText: false,
         vlwText: false,
         trendValues: {},
+        pixelFiles: new Map(),
+        pixelBytes: new Map(),
+        pixelOff,
+        pixelOffReason,
     };
     const reports: ElementReport[] = [];
     const reasons: string[] = [];
@@ -247,6 +295,7 @@ export function compileLayout(layout: Layout, input: CompileContext): CompileRes
             (BASE_SECONDS +
                 session.ttfTexts * TTF_SECONDS +
                 session.vlwTexts * VLW_SECONDS +
+                session.pixelFiles.size * VLW_FILE_SECONDS +
                 session.shapes * SHAPE_SECONDS) *
                 100,
         ) / 100;
@@ -272,7 +321,7 @@ export function compileLayout(layout: Layout, input: CompileContext): CompileRes
                   : session.sharpText && !session.vlwText
                     ? 'sharp'
                     : 'json';
-    return {
+    const result: CompileResult = {
         ok: level !== 'red' && reasons.length === 0,
         path: pathReason === 'json' ? 'json' : 'image',
         pathReason,
@@ -286,7 +335,11 @@ export function compileLayout(layout: Layout, input: CompileContext): CompileRes
         draw: session.out,
         trendValues: session.trendValues,
         ...(context.notes?.length ? { notes: [...context.notes] } : {}),
+        ...(pathReason === 'json' && session.pixelFiles.size > 0
+            ? { pixelFiles: [...session.pixelFiles.keys()].sort().map(name => `${name}.vlw.gz`) }
+            : {}),
     };
+    return { result, session };
 }
 
 function fontsForEngine(
@@ -411,6 +464,8 @@ function compileTextElement(original: TextElement | ValueElement, session: Sessi
     let font = context.fonts[element.font];
     const pixel = font && font !== 'vlw' ? font.pixel : undefined;
     let pixelText = false;
+    let pixelVlw = false;
+    const text = elementText(element, context.states, session.params);
     if (pixel) {
         const strike = pixel.strike(element.size);
         if (!strike) {
@@ -421,14 +476,21 @@ function compileTextElement(original: TextElement | ValueElement, session: Sessi
             element = { ...element, font: pixel.fallback };
             font = context.fonts[element.font];
         } else {
-            pixelText = true;
-            flag('green', PIXEL_HINT);
+            const choice = pixelJsonChoice(element.font, strike.size, text, session);
+            if ('metrics' in choice) {
+                pixelVlw = true;
+                flag('green', `pixel font: JSON way (${choice.name}.vlw.gz)`);
+                element = { ...element, font: `${choice.name}.vlw` };
+                font = choice.metrics;
+            } else {
+                pixelText = true;
+                flag('green', choice.reason ? `${PIXEL_HINT}, ${choice.reason}` : PIXEL_HINT);
+            }
             if (strike.size !== element.size) {
-                flag('green', `pixel font ${element.font} has no ${element.size} px, drawn in ${strike.size} px`);
+                flag('green', `pixel font ${original.font} has no ${element.size} px, drawn in ${strike.size} px`);
             }
         }
     }
-    const text = elementText(element, context.states, session.params);
     const textColor = element.type === 'value' ? (valueColor(element, context) ?? element.color) : element.color;
     if (!font) {
         flag('red', `font ${element.font} is missing on at least one AP`);
@@ -439,7 +501,7 @@ function compileTextElement(original: TextElement | ValueElement, session: Sessi
     if (pixelText) {
         session.pixelText = session.pixelText || items.length > 0;
     }
-    if (isVlwFont(font) || isVlwName(element.font)) {
+    if (!pixelVlw && (isVlwFont(font) || isVlwName(element.font))) {
         session.vlwText = session.vlwText || items.length > 0;
     }
     if (isVlwFont(font)) {
@@ -487,6 +549,56 @@ function compileChart(
     for (const text of drawing.texts) {
         compileTextElement(text, session, flag, color);
     }
+}
+
+function pixelJsonChoice(
+    fontName: string,
+    size: number,
+    text: string,
+    session: Session,
+): { name: string; metrics: FontMetrics } | { reason?: string } {
+    const plan = session.context.pixelJson;
+    if (!plan) {
+        return {};
+    }
+    if (plan.blocked) {
+        return { reason: plan.blocked };
+    }
+    const name = pixelVlwName(fontName, size);
+    if (!name) {
+        return {
+            reason:
+                size > PIXEL_VLW_MAX_SIZE
+                    ? `JSON way only up to ${PIXEL_VLW_MAX_SIZE} px`
+                    : `${fontName} has no VLW file for the JSON way`,
+        };
+    }
+    if (!plan.available.includes(name)) {
+        return { reason: plan.reasons?.[name] ?? `${name}.vlw.gz is not on every AP` };
+    }
+    const metrics = session.context.fonts[`${name}.vlw`];
+    if (!metrics || metrics === 'vlw' || !metrics.vlw) {
+        return { reason: `${name}.vlw.gz could not be built` };
+    }
+    const missing = vlwMissingChars(metrics.vlw, sanitizeText(text));
+    if (missing.length > 0) {
+        return { reason: `no glyph for ${missing.join(' ')}` };
+    }
+    if (!session.pixelBytes.has(name)) {
+        let total = metrics.vlw.bytes ?? 0;
+        for (const bytes of session.pixelBytes.values()) {
+            total += bytes;
+        }
+        if (total > PIXEL_VLW_MAX_BYTES) {
+            return { reason: `pixel fonts of the layout need more than ${PIXEL_VLW_MAX_BYTES / 1048576} MB on the AP` };
+        }
+        session.pixelBytes.set(name, metrics.vlw.bytes ?? 0);
+    }
+    if (session.pixelOff) {
+        return { reason: session.pixelOffReason };
+    }
+    session.pixelFiles.set(name, metrics.vlw.bytes ?? 0);
+    return { name, metrics };
 }
 
 function isVlwName(font: string): boolean {

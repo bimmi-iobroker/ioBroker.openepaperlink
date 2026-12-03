@@ -320,7 +320,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     }, [values, state.valueMode, stateIds]);
 
     const chartData = useChartData(ctx, renderLayout, state.valueMode, plainValues);
-    const preview = usePreview(ctx, renderLayout, previewTarget, values, chartData);
+    const [setupReload, setSetupReload] = useState(0);
+    const preview = usePreview(ctx, renderLayout, previewTarget, values, chartData, setupReload);
     const chartErrors = Object.entries(chartData?.errors ?? {});
     const setup = preview.setup?.setup;
     const compile = preview.result?.compile ?? null;
@@ -1002,6 +1003,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             jpegBytes={jpeg.bytes}
                                             jpegLoading={jpeg.loading}
                                             limits={setup?.limits}
+                                            pixelMissing={setup?.pixelJson?.missing}
+                                            onUploaded={() => setSetupReload(value => value + 1)}
                                         />
                                         {fixedSizeDiffers && tag && fixedSize ? (
                                             <Alert

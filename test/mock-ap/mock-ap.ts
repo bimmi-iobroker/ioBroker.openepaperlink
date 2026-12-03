@@ -619,6 +619,7 @@ export class MockAp {
             indices = this.network?.jsonRenderer?.(
                 this.files.get(`/current/${mac}.json`)?.toString('utf8') ?? '',
                 type,
+                this,
             );
         } else if (tag.contentMode === 24 || tag.contentMode === 22 || tag.contentMode === 23) {
             const config = JSON.parse(tag.modecfgjson || '{}') as { filename?: string; delete?: string };
@@ -707,7 +708,8 @@ export class MockNetwork {
     public dropNotifications = 0;
     /** Number of "xfer complete" reports to the drawing AP that get lost. */
     public dropTransferReports = 0;
-    public jsonRenderer: ((json: string, type: TagType | undefined) => Uint8Array | undefined) | undefined;
+    public jsonRenderer:
+        ((json: string, type: TagType | undefined, drawing: MockAp) => Uint8Array | undefined) | undefined;
 
     public add(...aps: MockAp[]): void {
         for (const ap of aps) {

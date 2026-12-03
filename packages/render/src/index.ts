@@ -9,6 +9,7 @@ export * from './format';
 export type * from './model';
 export * from './params';
 export * from './pixel-font';
+export * from './pixel-vlw';
 export * from './raster';
 export * from './render';
 export * from './resolve';

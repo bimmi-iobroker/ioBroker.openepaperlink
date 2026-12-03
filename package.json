@@ -83,7 +83,9 @@
     "build:mdi": "ts-node scripts/build-mdi-subset.ts",
     "build:library": "ts-node --files scripts/build-library.ts",
     "build:pixelfont": "python3 scripts/build-pixel-font.py",
-    "check:pixelfont": "python3 scripts/build-pixel-font.py --check"
+    "check:pixelfont": "python3 scripts/build-pixel-font.py --check",
+    "build:pixelvlw-list": "UPDATE_PIXEL_VLW_LIST=1 mocha --config test/mocharc.custom.json packages/render/src/pixel-vlw.test.ts --exit",
+    "check:pixelvlw-list": "node scripts/check-pixel-vlw-list.mjs"
   },
   "bugs": {
     "url": "https://github.com/slimline33/ioBroker.openepaperlink/issues"
