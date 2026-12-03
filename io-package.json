@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.5",
+        "version": "0.1.6",
         "news": {
+            "0.1.6": {
+                "en": "Monitoring of the access points: versions read again after restarts, warning when no tag checks in at an AP, restarts and crashes per AP from /sysinfo and the AP log, radio offline after 10 min, ioBroker notifications for these events, optional hint on new AP, radio and tag firmware from GitHub (off by default, never installs)",
+                "de": "Überwachung der Access Points: Versionen nach Neustarts neu gelesen, Warnung, wenn sich an einem AP kein Etikett meldet, Neustarts und Abstürze je AP aus /sysinfo und dem AP-Log, Funkmodul nach 10 min offline, ioBroker-Benachrichtigungen zu diesen Ereignissen, optionaler Hinweis auf neue AP-, Funkmodul- und Etikett-Firmware von GitHub (Vorgabe aus, spielt nie etwas ein)",
+                "ru": "Мониторинг точек доступа: версии перечитываются после перезапусков, предупреждение, если ни одна метка не выходит на связь с точкой доступа, перезапуски и сбои каждой точки доступа по /sysinfo и журналу точки доступа, радиомодуль не в сети более 10 мин, уведомления ioBroker об этих событиях, необязательная подсказка о новой прошивке точки доступа, радиомодуля и меток с GitHub (по умолчанию выкл., никогда не устанавливает)",
+                "pt": "Monitorização dos access points: versões lidas de novo após reinícios, aviso quando nenhuma etiqueta comunica com um AP, reinícios e falhas por AP a partir de /sysinfo e do registo do AP, rádio offline após 10 min, notificações do ioBroker para estes eventos, aviso opcional de novo firmware do AP, do rádio e das etiquetas a partir do GitHub (desligado por defeito, nunca instala)",
+                "nl": "Bewaking van de access points: versies na herstarts opnieuw gelezen, waarschuwing als geen label zich bij een AP meldt, herstarts en crashes per AP uit /sysinfo en het AP-log, radio na 10 min offline, ioBroker-meldingen voor deze gebeurtenissen, optionele melding van nieuwe AP-, radio- en labelfirmware van GitHub (standaard uit, installeert nooit)",
+                "fr": "Surveillance des points d'accès : versions relues après les redémarrages, avertissement quand aucune étiquette ne se signale à un AP, redémarrages et plantages par AP depuis /sysinfo et le journal de l'AP, radio hors ligne après 10 min, notifications ioBroker pour ces événements, indication facultative de nouveau firmware de l'AP, de la radio et des étiquettes depuis GitHub (désactivée par défaut, n'installe jamais rien)",
+                "it": "Monitoraggio degli access point: versioni rilette dopo i riavvii, avviso quando nessuna etichetta si collega a un AP, riavvii e crash per AP da /sysinfo e dal log dell'AP, radio offline dopo 10 min, notifiche ioBroker per questi eventi, avviso facoltativo di nuovo firmware di AP, radio ed etichette da GitHub (disattivato per impostazione predefinita, non installa mai)",
+                "es": "Supervisión de los puntos de acceso: versiones leídas de nuevo tras los reinicios, aviso cuando ninguna etiqueta se comunica con un AP, reinicios y fallos por AP desde /sysinfo y el registro del AP, radio sin conexión tras 10 min, notificaciones de ioBroker para estos eventos, aviso opcional de nuevo firmware del AP, de la radio y de las etiquetas desde GitHub (desactivado por defecto, nunca instala)",
+                "pl": "Monitorowanie punktów dostępowych: wersje odczytywane ponownie po restartach, ostrzeżenie, gdy żadna etykieta nie zgłasza się do AP, restarty i awarie każdego AP z /sysinfo i dziennika AP, moduł radiowy offline po 10 min, powiadomienia ioBroker o tych zdarzeniach, opcjonalna informacja o nowym firmware AP, modułu radiowego i etykiet z GitHub (domyślnie wyłączona, nigdy nie instaluje)",
+                "uk": "Моніторинг точок доступу: версії перечитуються після перезапусків, попередження, якщо жодна мітка не виходить на зв'язок з точкою доступу, перезапуски та збої кожної точки доступу з /sysinfo і журналу точки доступу, радіомодуль не в мережі понад 10 хв, сповіщення ioBroker про ці події, необов'язкова підказка про нову прошивку точки доступу, радіомодуля та міток з GitHub (типово вимкнено, ніколи не встановлює)",
+                "zh-cn": "接入点监控：重启后重新读取版本；某个接入点没有任何标签签到时发出警告；根据 /sysinfo 和接入点日志记录每个接入点的重启和崩溃；无线模块离线超过 10 分钟；针对这些事件发送 ioBroker 通知；可选从 GitHub 提示新的接入点、无线模块和标签固件（默认关闭，从不安装）"
+            },
             "0.1.5": {
                 "en": "Preview and size checks of the JSON way follow the firmware of the drawing AP (TinyTTF text engine from 2.95), VLW fonts of the AP shown in the preview, small text threshold per font; changed: texts with spaces in the image way are set with the space width of the AP firmware",
                 "de": "Vorschau und Größenprüfung des JSON-Wegs folgen der Firmware des zeichnenden AP (Textsatz TinyTTF ab 2.95), VLW-Schriften des AP in der Vorschau, Schwelle für kleinen Text je Schrift; geändert: Texte mit Leerzeichen im Bildweg mit der Leerzeichenbreite der AP-Firmware",
@@ -80,19 +93,6 @@
                 "pl": "Edytor poprawnie mierzy zawijany tekst i stany wewnątrz tekstów",
                 "uk": "Редактор правильно вимірює перенесений текст і стани всередині текстів",
                 "zh-cn": "编辑器可正确测量自动换行的文本和文本中的状态"
-            },
-            "0.1.0": {
-                "en": "Import of VIS views with templates, drawing access point suggestion, send guard, trigger states, text wrap",
-                "de": "Import von VIS-Ansichten mit Vorlagen, Vorschlag des zeichnenden AP, Sendesperre, auslösende Datenpunkte, Zeilenumbruch",
-                "ru": "Импорт представлений VIS с шаблонами, предложение рисующей точки доступа, блокировка отправки, состояния-триггеры, перенос текста",
-                "pt": "Importação de vistas VIS com modelos, sugestão do ponto de acesso de desenho, bloqueio de envio, estados de disparo, quebra de texto",
-                "nl": "Import van VIS-weergaven met sjablonen, voorstel voor het tekenende access point, verzendblokkering, triggerende states, tekstomloop",
-                "fr": "Import des vues VIS avec modèles, suggestion du point d'accès de dessin, verrou d'envoi, états déclencheurs, retour à la ligne",
-                "it": "Importazione delle viste VIS con template, suggerimento dell'access point di disegno, blocco invio, stati di attivazione, testo a capo",
-                "es": "Importación de vistas VIS con plantillas, sugerencia del punto de acceso de dibujo, bloqueo de envío, estados disparadores, ajuste de texto",
-                "pl": "Import widoków VIS z szablonami, propozycja rysującego punktu dostępowego, blokada wysyłania, stany wyzwalające, zawijanie tekstu",
-                "uk": "Імпорт представлень VIS із шаблонами, пропозиція точки доступу для малювання, блокування надсилання, стани-тригери, перенесення тексту",
-                "zh-cn": "导入带模板的 VIS 视图，建议绘制接入点，发送保护，触发状态，文本换行"
             }
         },
         "titleLang": {

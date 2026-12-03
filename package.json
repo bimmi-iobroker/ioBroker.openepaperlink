@@ -1,6 +1,6 @@
 {
   "name": "iobroker.openepaperlink",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Connects OpenEPaperLink access points and e-paper tags",
   "author": {
     "name": "bimmi",

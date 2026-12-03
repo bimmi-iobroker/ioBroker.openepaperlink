@@ -160,7 +160,7 @@ Lizenz und ältere Versionshinweise stehen in der [englischen README](../../READ
 
 ## Änderungen
 
-### **WORK IN PROGRESS**
+### 0.1.6 (2026-12-03)
 - Überwachung der Access Points: Versionen werden nach einem Neustart, wenn das Funkmodul wieder online meldet, und
   einmal je Stunde neu gelesen; eine Antwort ohne Funkmodul-Version überschreibt die bekannte nicht mehr
   (`info.radioRead`)

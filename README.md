@@ -155,7 +155,7 @@ TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.6 (2026-12-03)
 - (bimmi) monitoring of the access points: versions are read again after a restart, when the radio comes online again
   and once an hour; an answer without radio version no longer overwrites the known one (`info.radioRead`)
 - (bimmi) warning and `health.noCheckin` when no tag checks in at an access point (setting "Warn when no tag checks in")
