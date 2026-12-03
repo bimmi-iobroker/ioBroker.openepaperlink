@@ -356,7 +356,7 @@ leer, daher nur mit Absicherung).
   Bibliothek (Abtastung in der Pixelmitte, andere Kurvenzerlegung, Umrisspunkte ungerundet, andere Laufweite). Der
   AP-gleiche Textsatz oben ist an 2.85 gemessen; die Vorschau des JSON-Wegs ist für TrueType auf 3.01 deshalb nicht mehr
   pixelgleich (Barlow läuft am AP enger). Der Bildweg ist nicht betroffen, weil dort der Adapter rastert. Die Anpassung des
-  Nachbaus ist ein eigener Auftrag (`oepl-renderer-301`); die Pixelschrift hat einen eigenen Zweig im Textsatz und hängt
+  Nachbaus folgt in einer späteren Version; die Pixelschrift hat einen eigenen Zweig im Textsatz und hängt
   nicht davon ab.
 - **Derselbe Renderer läuft im Editor** (Browser, Canvas `ImageData`) und im Adapter (Node): Vorschau = Ergebnis.
 - **Kodierung:** JPEG Baseline, Qualität 100, ohne Farb-Unterabtastung (4:4:4) mit `jpeg-js` (BSD-3-Clause, reines JS;
