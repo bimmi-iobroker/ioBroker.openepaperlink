@@ -117,7 +117,7 @@ The adapter ships fonts that are uploaded to the access points on request:
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.3 (2026-12-03)
 - (bimmi) AP preview on the tag cards also for tags with G5 compressed previews (for example M2 1.54" and 2.9"), own
   decoder
 - (bimmi) reason of a missing AP preview in `preview.apError`, on the tag card and once per tag and reason in the log;

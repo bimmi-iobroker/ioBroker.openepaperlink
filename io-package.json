@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.2",
+        "version": "0.1.3",
         "news": {
+            "0.1.3": {
+                "en": "AP previews of tags with G5 compressed images (M2 1.54\" and 2.9\"), reason of a missing AP preview, previews read once after the start, honest status \"AP content\" on the tag cards",
+                "de": "AP-Vorschau auch für Etiketten mit G5-komprimierten Bildern (M2 1,54\" und 2,9\"), Grund einer fehlenden AP-Vorschau, Vorschauen einmal nach dem Start gelesen, ehrlicher Status \"Inhalt vom AP\" auf den Etikett-Karten",
+                "ru": "Предпросмотр AP для этикеток со сжатыми G5 изображениями (M2 1,54\" и 2,9\"), причина отсутствия предпросмотра AP, предпросмотры читаются один раз после запуска, честный статус \"Содержимое AP\" на карточках этикеток",
+                "pt": "Pré-visualizações do AP para etiquetas com imagens comprimidas G5 (M2 1,54\" e 2,9\"), motivo de uma pré-visualização do AP em falta, pré-visualizações lidas uma vez após o arranque, estado honesto \"Conteúdo do AP\" nos cartões das etiquetas",
+                "nl": "AP-voorbeelden van labels met G5-gecomprimeerde afbeeldingen (M2 1,54\" en 2,9\"), reden van een ontbrekend AP-voorbeeld, voorbeelden eenmaal na de start gelezen, eerlijke status \"Inhoud van AP\" op de labelkaarten",
+                "fr": "Aperçus de l'AP pour les étiquettes avec images compressées G5 (M2 1,54\" et 2,9\"), raison d'un aperçu AP manquant, aperçus lus une fois après le démarrage, statut honnête \"Contenu de l'AP\" sur les cartes des étiquettes",
+                "it": "Anteprime dell'AP per etichette con immagini compresse G5 (M2 1,54\" e 2,9\"), motivo di un'anteprima AP mancante, anteprime lette una volta dopo l'avvio, stato onesto \"Contenuto dell'AP\" sulle schede delle etichette",
+                "es": "Vistas previas del AP para etiquetas con imágenes comprimidas G5 (M2 1,54\" y 2,9\"), motivo de una vista previa del AP ausente, vistas previas leídas una vez tras el inicio, estado honesto \"Contenido del AP\" en las tarjetas de etiquetas",
+                "pl": "Podglądy AP dla etykiet z obrazami skompresowanymi G5 (M2 1,54\" i 2,9\"), przyczyna braku podglądu AP, podglądy odczytywane raz po starcie, uczciwy status \"Treść z AP\" na kartach etykiet",
+                "uk": "Попередній перегляд AP для етикеток зі стиснутими G5 зображеннями (M2 1,54\" і 2,9\"), причина відсутності перегляду AP, перегляди зчитуються один раз після запуску, чесний статус \"Вміст AP\" на картках етикеток",
+                "zh-cn": "G5 压缩图像价签（M2 1.54\" 和 2.9\"）的 AP 预览，缺少 AP 预览的原因，启动后读取一次预览，价签卡片上如实显示状态\"AP 内容\""
+            },
             "0.1.2": {
                 "en": "Editor frames and snaps texts as the preview shows them, centre button and centre lines, insert data point into texts, translated messages, hideable import notes, switch of a wrong drawing AP, own daily limit per tag",
                 "de": "Editor rahmt und rastet Texte so ein, wie die Vorschau sie zeigt, Zentrier-Knopf und Mittellinien, Datenpunkt in Texte einfügen, übersetzte Meldungen, wegklickbare Importhinweise, Wechsel eines falschen zeichnenden AP, eigene Tagesgrenze je Etikett",
