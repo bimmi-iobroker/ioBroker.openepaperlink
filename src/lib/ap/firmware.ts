@@ -6,9 +6,29 @@ export interface ApFirmware {
     /** `buildversion`, e.g. `3.01`; empty when the AP did not report one. */
     version: string;
     sha: string;
+    /** Version of the radio module; an answer without one (`ap_version` 0) keeps the version read before. */
     radioVersion?: number;
+    /** Time of the last read with a radio version in ms. */
+    radioReadAt?: number;
+    /** The radio had not answered yet (`ap_version` 0: starting, being flashed or testing itself). */
+    radioPending: boolean;
+    /** `resetreason` of the running start, e.g. `Software` or `Panic`. */
+    resetReason?: string;
+    /** The running start follows a crash (`crashed`). */
+    crashed?: boolean;
+    /** Type of the radio module (`ap_type`). */
+    apType?: number;
     /** Time of the read in ms. */
     readAt: number;
+}
+
+interface ReadPlan {
+    wantedAt?: number;
+    lastActivity?: number;
+    lastRead?: number;
+    reads: number[];
+    radioRetries: number;
+    apState?: number;
 }
 
 /** Text engine of an AP and, when it is a guess, why. */
@@ -25,6 +45,10 @@ export type FirmwareEvent =
 
 const FIRST_TINYTTF: [number, number] = [2, 95];
 const RETRY_MS = 60_000;
+const HOURLY_MS = 3_600_000;
+const MAX_READS_PER_HOUR = 6;
+const RADIO_RETRIES = 5;
+const RADIO_ONLINE = 1;
 
 /**
  * Text engine for a firmware version: `classic` below 2.95 (measured at 2.85, same code up to 2.92), `tinyttf` from
@@ -53,14 +77,17 @@ export function textEngineForVersion(version: string | undefined, apKey = '?'): 
 }
 
 /**
- * Firmware of the APs, read from `/sysinfo` when an AP comes online and again when its uptime goes back (a restart
- * the connection did not notice). The single place for firmware versions: the renderer asks it for the text engine
- * of the drawing AP; listeners (`subscribe`) get every read and every restart, e.g. for version warnings.
+ * Firmware of the APs, read from `/sysinfo`. The single place for firmware versions: the renderer asks it for the text
+ * engine of the drawing AP; listeners (`subscribe`) get every read and every restart. When to read (`due`): when the
+ * uptime goes back (a restart the connection did not notice), when the radio reports online again after another
+ * state, 60 s after an answer without radio version (at most 5 times), 60 s after a failed read, on `request` and once
+ * an hour; never twice within a minute and at most 6 times an hour per AP. The read when an AP comes online is made by
+ * the adapter itself and counts as well.
  */
 export class FirmwareRegistry {
     private readonly firmware = new Map<string, ApFirmware>();
     private readonly uptimes = new Map<string, number>();
-    private readonly unread = new Map<string, number>();
+    private readonly plans = new Map<string, ReadPlan>();
     private readonly listeners = new Set<(event: FirmwareEvent) => void>();
 
     /**
@@ -71,22 +98,117 @@ export class FirmwareRegistry {
      * @param now - time of the read in ms
      */
     public update(apKey: string, info: SysInfo, now = Date.now()): ApFirmware {
+        const previous = this.firmware.get(apKey);
+        const radio = typeof info.ap_version === 'number' && info.ap_version > 0 ? info.ap_version : undefined;
         const firmware: ApFirmware = {
             version: String(info.buildversion ?? ''),
             sha: String(info.sha ?? ''),
-            radioVersion: typeof info.ap_version === 'number' ? info.ap_version : undefined,
+            radioVersion: radio ?? previous?.radioVersion,
+            radioReadAt: radio !== undefined ? now : previous?.radioReadAt,
+            radioPending: info.ap_version === 0,
             readAt: now,
         };
-        const previous = this.firmware.get(apKey);
+        if (typeof info.resetreason === 'string') {
+            firmware.resetReason = info.resetreason;
+        }
+        if (typeof info.crashed === 'boolean') {
+            firmware.crashed = info.crashed;
+        }
+        if (typeof info.ap_type === 'number') {
+            firmware.apType = info.ap_type;
+        }
         this.firmware.set(apKey, firmware);
-        this.unread.delete(apKey);
+        const plan = this.planOf(apKey);
+        plan.lastRead = now;
+        plan.lastActivity = now;
+        plan.reads.push(now);
+        if (plan.wantedAt !== undefined && plan.wantedAt <= now) {
+            plan.wantedAt = undefined;
+        }
+        if (firmware.radioPending && plan.radioRetries < RADIO_RETRIES) {
+            plan.radioRetries++;
+            plan.wantedAt = Math.min(plan.wantedAt ?? Infinity, now + RETRY_MS);
+        } else if (!firmware.radioPending) {
+            plan.radioRetries = 0;
+        }
         this.emit({ kind: 'read', apKey, firmware, previous });
         return firmware;
     }
 
     /**
-     * Notes the uptime of an AP status message; true when the firmware has to be read (again): the uptime went back
-     * (the AP restarted) or the last read failed (`readFailed`) at least a minute ago.
+     * Asks for a read of the firmware, not before `at` (e.g. once the AP has finished starting).
+     *
+     * @param apKey - AP key
+     * @param at - earliest time in ms
+     */
+    public request(apKey: string, at = Date.now()): void {
+        const plan = this.planOf(apKey);
+        plan.wantedAt = plan.wantedAt === undefined ? at : Math.max(plan.wantedAt, at);
+    }
+
+    /**
+     * Notes the radio state (`apstate` of the status messages); online again after another state asks for a read.
+     *
+     * @param apKey - AP key
+     * @param apState - `apstate`, 1 is online
+     * @param now - time in ms
+     */
+    public noteRadioState(apKey: string, apState: number, now = Date.now()): void {
+        const plan = this.planOf(apKey);
+        const before = plan.apState;
+        plan.apState = apState;
+        if (before !== undefined && before !== RADIO_ONLINE && apState === RADIO_ONLINE) {
+            this.request(apKey, now);
+        }
+    }
+
+    /**
+     * True when a read now stays within 6 reads an hour (for the read when an AP connects, which does not wait for
+     * the minute spacing); otherwise the read is asked for and follows through `due`.
+     *
+     * @param apKey - AP key
+     * @param now - time in ms
+     */
+    public mayReadNow(apKey: string, now = Date.now()): boolean {
+        const plan = this.planOf(apKey);
+        plan.reads = plan.reads.filter(time => now - time < HOURLY_MS);
+        if (plan.reads.length < MAX_READS_PER_HOUR) {
+            return true;
+        }
+        this.request(apKey, now);
+        return false;
+    }
+
+    /**
+     * True when the firmware of an AP should be read now (see the class description); marks the attempt.
+     *
+     * @param apKey - AP key
+     * @param now - time in ms
+     */
+    public due(apKey: string, now = Date.now()): boolean {
+        const plan = this.plans.get(apKey);
+        if (!plan) {
+            return false;
+        }
+        plan.reads = plan.reads.filter(time => now - time < HOURLY_MS);
+        if (plan.reads.length >= MAX_READS_PER_HOUR) {
+            return false;
+        }
+        if (plan.lastActivity !== undefined && now - plan.lastActivity < RETRY_MS) {
+            return false;
+        }
+        const wanted = plan.wantedAt !== undefined && now >= plan.wantedAt;
+        const hourly = plan.lastRead !== undefined && now - plan.lastRead >= HOURLY_MS;
+        if (wanted || hourly) {
+            plan.lastActivity = now;
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Notes the uptime of an AP status message; a step back is a restart (event `restart`, read asked for). Returns
+     * `due`: true when the firmware has to be read now.
      *
      * @param apKey - AP key
      * @param uptime - uptime in seconds
@@ -97,14 +219,9 @@ export class FirmwareRegistry {
         this.uptimes.set(apKey, uptime);
         if (before !== undefined && uptime < before) {
             this.emit({ kind: 'restart', apKey, uptime, before });
-            return true;
+            this.request(apKey, now);
         }
-        const failedAt = this.unread.get(apKey);
-        if (failedAt !== undefined && now - failedAt >= RETRY_MS) {
-            this.unread.set(apKey, now);
-            return true;
-        }
-        return false;
+        return this.due(apKey, now);
     }
 
     /**
@@ -114,7 +231,10 @@ export class FirmwareRegistry {
      * @param now - time in ms
      */
     public readFailed(apKey: string, now = Date.now()): void {
-        this.unread.set(apKey, now);
+        const plan = this.planOf(apKey);
+        plan.lastActivity = now;
+        plan.reads.push(now);
+        plan.wantedAt = now + RETRY_MS;
     }
 
     /**
@@ -158,6 +278,15 @@ export class FirmwareRegistry {
     public subscribe(listener: (event: FirmwareEvent) => void): () => void {
         this.listeners.add(listener);
         return () => this.listeners.delete(listener);
+    }
+
+    private planOf(apKey: string): ReadPlan {
+        let plan = this.plans.get(apKey);
+        if (!plan) {
+            plan = { reads: [], radioRetries: 0 };
+            this.plans.set(apKey, plan);
+        }
+        return plan;
     }
 
     private emit(event: FirmwareEvent): void {

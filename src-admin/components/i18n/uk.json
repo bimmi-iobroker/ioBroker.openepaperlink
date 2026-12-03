@@ -661,5 +661,9 @@
     "VLW font %s has no glyph for %s, the AP draws a box": "У шрифті VLW %s немає символу для %s, точка доступу малює рамку",
     "Firmware of AP %s unknown, text set as from firmware 2.95": "Прошивка точки доступу %s невідома, текст набрано як з прошивки 2.95",
     "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "Точка доступу %s не повідомляє версію прошивки (до 2.85), текст набрано як до прошивки 2.92",
-    "The APs of the tag set text differently (firmware), preview as AP %s": "Точки доступу мітки набирають текст по-різному (прошивка), попередній перегляд як у %s"
+    "The APs of the tag set text differently (firmware), preview as AP %s": "Точки доступу мітки набирають текст по-різному (прошивка), попередній перегляд як у %s",
+    "No tag has checked in since %s": "Жодна мітка не виходила на зв'язок з %s",
+    "Crash at %s: %s": "Збій о %s: %s",
+    "Radio module not online": "Радіомодуль не в мережі",
+    "Firmware %s available (install it at the AP)": "Доступна прошивка %s (встановіть її на AP)"
 }

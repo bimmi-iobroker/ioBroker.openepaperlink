@@ -128,6 +128,53 @@
                 }
             }
         },
+        "_monitoring": {
+            "type": "panel",
+            "label": "Monitoring",
+            "items": {
+                "checkinWatchMin": {
+                    "type": "number",
+                    "label": "Warn when no tag checks in at an AP (min after the expected check-in, 0 = automatic, -1 = off)",
+                    "min": -1,
+                    "max": 1440,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "_checkinWatchHelp": {
+                    "type": "staticText",
+                    "text": "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "firmwareCheck": {
+                    "type": "checkbox",
+                    "label": "Hint on new firmware (GitHub)",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "_firmwareCheckHelp": {
+                    "type": "staticText",
+                    "text": "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
         "_limits": {
             "type": "panel",
             "label": "Protection limits",

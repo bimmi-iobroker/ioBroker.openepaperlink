@@ -661,5 +661,9 @@
     "VLW font %s has no glyph for %s, the AP draws a box": "A fonte VLW %s não tem glifo para %s, o AP desenha uma caixa",
     "Firmware of AP %s unknown, text set as from firmware 2.95": "Firmware do AP %s desconhecido, texto composto como a partir do firmware 2.95",
     "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "O AP %s não informa versão de firmware (antes de 2.85), texto composto como até o firmware 2.92",
-    "The APs of the tag set text differently (firmware), preview as AP %s": "Os AP da etiqueta compõem o texto de forma diferente (firmware), pré-visualização como o AP %s"
+    "The APs of the tag set text differently (firmware), preview as AP %s": "Os AP da etiqueta compõem o texto de forma diferente (firmware), pré-visualização como o AP %s",
+    "No tag has checked in since %s": "Nenhuma etiqueta se registou desde %s",
+    "Crash at %s: %s": "Falha às %s: %s",
+    "Radio module not online": "Módulo de rádio não está online",
+    "Firmware %s available (install it at the AP)": "Firmware %s disponível (instale-o no AP)"
 }

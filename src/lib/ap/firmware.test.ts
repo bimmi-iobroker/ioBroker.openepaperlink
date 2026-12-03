@@ -26,7 +26,14 @@ describe('Firmware of the APs and text engine', () => {
         expect(registry.engineOf('ap1').engine).to.equal('tinyttf');
         registry.update('ap1', { buildversion: '3.01', sha: 'abc' }, 1);
         expect(registry.engineOf('ap1', '2.85')).to.deep.equal({ engine: 'tinyttf' });
-        expect(registry.get('ap1')).to.deep.equal({ version: '3.01', sha: 'abc', radioVersion: undefined, readAt: 1 });
+        expect(registry.get('ap1')).to.deep.equal({
+            version: '3.01',
+            sha: 'abc',
+            radioVersion: undefined,
+            radioReadAt: undefined,
+            radioPending: false,
+            readAt: 1,
+        });
         expect(registry.engineOf(undefined).note).to.contain('unknown');
     });
 
@@ -49,5 +56,117 @@ describe('Firmware of the APs and text engine', () => {
         registry.update('ap1', { buildversion: '3.02' });
         expect(events.map(event => event.kind)).to.deep.equal(['restart', 'read']);
         expect(events[0]).to.deep.equal({ kind: 'restart', apKey: 'ap1', uptime: 5, before: 160 });
+    });
+});
+
+describe('Firmware reads: schedule and radio version', () => {
+    const MIN = 60_000;
+
+    it('keeps the known radio version when the radio has not answered yet (ap_version 0)', () => {
+        const registry = new FirmwareRegistry();
+        registry.update('ap1', { buildversion: '3.01', sha: 'a', ap_version: 37 }, 1000);
+        const pending = registry.update('ap1', { buildversion: '3.01', sha: 'a', ap_version: 0 }, 2000);
+        expect(pending.radioVersion).to.equal(37);
+        expect(pending.radioPending).to.equal(true);
+        expect(pending.radioReadAt).to.equal(1000);
+        const fresh = new FirmwareRegistry().update('ap1', { buildversion: '3.01', ap_version: 0 }, 5);
+        expect(fresh.radioVersion).to.equal(undefined);
+        expect(fresh.radioPending).to.equal(true);
+    });
+
+    it('reads again 60 s after an answer without radio version, at most 5 times', () => {
+        const registry = new FirmwareRegistry();
+        let now = 0;
+        registry.update('ap1', { buildversion: '3.01', ap_version: 0 }, now);
+        let reads = 0;
+        for (let i = 0; i < 20; i++) {
+            now += MIN / 2;
+            if (registry.due('ap1', now)) {
+                reads++;
+                registry.update('ap1', { buildversion: '3.01', ap_version: 0 }, now);
+            }
+        }
+        expect(reads).to.equal(5);
+        expect(registry.due('ap1', now + 30 * MIN)).to.equal(false);
+    });
+
+    it('reads once an hour without events', () => {
+        const registry = new FirmwareRegistry();
+        registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, 0);
+        let reads = 0;
+        for (let t = MIN; t <= 3 * 60 * MIN; t += 5000) {
+            if (registry.due('ap1', t)) {
+                reads++;
+                registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, t);
+            }
+        }
+        expect(reads).to.equal(3);
+    });
+
+    it('reads when the radio comes online again and catches up a throttled event', () => {
+        const registry = new FirmwareRegistry();
+        registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, 0);
+        registry.noteRadioState('ap1', 1, 1000);
+        expect(registry.due('ap1', 1000)).to.equal(false);
+        registry.noteRadioState('ap1', 2, 2000);
+        registry.noteRadioState('ap1', 0, 3000);
+        registry.noteRadioState('ap1', 1, 10_000);
+        expect(registry.due('ap1', 10_000)).to.equal(false);
+        expect(registry.due('ap1', MIN)).to.equal(true);
+        registry.update('ap1', { buildversion: '3.01', ap_version: 38 }, MIN + 100);
+        expect(registry.get('ap1')?.radioVersion).to.equal(38);
+        expect(registry.due('ap1', MIN + 200)).to.equal(false);
+    });
+
+    it('waits for a wanted time (after a restart) and never reads more than 6 times an hour', () => {
+        const registry = new FirmwareRegistry();
+        registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, 0);
+        registry.request('ap1', 5 * MIN);
+        expect(registry.due('ap1', 4 * MIN)).to.equal(false);
+        expect(registry.due('ap1', 5 * MIN)).to.equal(true);
+        let reads = 0;
+        for (let t = 6 * MIN; t < 66 * MIN; t += 1000) {
+            registry.noteRadioState('ap1', t % 2000 === 0 ? 1 : 2, t);
+            if (registry.due('ap1', t)) {
+                reads++;
+                registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, t);
+            }
+        }
+        expect(reads).to.be.at.most(6);
+        expect(reads).to.be.at.least(5);
+    });
+
+    it('passes reset reason, crash flag and radio type to the listeners', () => {
+        const registry = new FirmwareRegistry();
+        const events: FirmwareEvent[] = [];
+        registry.subscribe(event => events.push(event));
+        registry.update('ap1', { buildversion: '3.01', resetreason: 'Panic', crashed: true, ap_type: 198 }, 7);
+        const read = events[0];
+        expect(read.kind).to.equal('read');
+        if (read.kind === 'read') {
+            expect(read.firmware).to.include({ resetReason: 'Panic', crashed: true, apType: 198 });
+        }
+    });
+});
+
+describe('Firmware reads: findings of the review', () => {
+    it('keeps a wanted read for later when an earlier read comes in between', () => {
+        const registry = new FirmwareRegistry();
+        registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, 0);
+        registry.request('ap1', 200_000);
+        registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, 100_000);
+        expect(registry.due('ap1', 199_000)).to.equal(false);
+        expect(registry.due('ap1', 200_000)).to.equal(true);
+    });
+
+    it('lets the read on connecting through only within 6 reads an hour, else asks for it', () => {
+        const registry = new FirmwareRegistry();
+        for (let i = 0; i < 6; i++) {
+            expect(registry.mayReadNow('ap1', i * 1000)).to.equal(true);
+            registry.update('ap1', { buildversion: '3.01', ap_version: 37 }, i * 1000);
+        }
+        expect(registry.mayReadNow('ap1', 10_000)).to.equal(false);
+        expect(registry.due('ap1', 3_599_000)).to.equal(false);
+        expect(registry.due('ap1', 3_601_000)).to.equal(true);
     });
 });

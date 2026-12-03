@@ -7,6 +7,16 @@ import { readDevSettings } from './lib/ap/dev-settings';
 import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
 import { FirmwareRegistry, textEngineForVersion, type EngineChoice } from './lib/ap/firmware';
 import {
+    DEFAULT_REPO,
+    FirmwareHints,
+    githubReader,
+    githubTestBases,
+    radioJsonPath,
+    type HintAp,
+    type HintTag,
+} from './lib/ap/firmware-hints';
+import { HealthService, type HealthCategory } from './lib/ap/health-service';
+import {
     CONTENT_MODE_EXTERNAL_IMAGE,
     CONTENT_MODE_JSON_TEMPLATE,
     NEVER_TIMESTAMP,
@@ -119,6 +129,9 @@ class Openepaperlink extends utils.Adapter {
     public readonly registry = new TagRegistry();
     /** Firmware of the APs (`/sysinfo`), source of the text engine; see `FirmwareRegistry`. */
     public readonly firmware = new FirmwareRegistry();
+    /** Restarts, crashes, radio state and silence of the tags per AP; see `HealthService`. */
+    public health!: HealthService;
+    private hints: FirmwareHints | undefined;
     public guard: WriteGuard = createWriteGuard();
     private sendAllowlist: string[] | undefined = [];
     public content!: ContentService;
@@ -140,6 +153,8 @@ class Openepaperlink extends utils.Adapter {
     private readonly apWriteBuffer = new Map<string, Record<string, ioBroker.StateValue>>();
     private readonly apWriteTimers = new Map<string, ioBroker.Timeout | undefined>();
     private readonly apItems = new Map<string, ApItem[]>();
+    private readonly apEnv = new Map<string, string>();
+    private devSettings: Readonly<Record<string, string | undefined>> = {};
     private contentModes: Record<string, string> = {};
     private tickTimer: ioBroker.Interval | undefined;
     private initialSyncs = new Set<string>();
@@ -155,6 +170,7 @@ class Openepaperlink extends utils.Adapter {
     private async onReady(): Promise<void> {
         await this.setState('info.connection', false, true);
         const devSettings = readDevSettings(utils.getAbsoluteInstanceDataDir(this));
+        this.devSettings = devSettings;
         const devGuard = createWriteGuard(devSettings);
         if (devGuard.active) {
             this.log.warn(
@@ -230,10 +246,24 @@ class Openepaperlink extends utils.Adapter {
                 this.wantedAp.set(id.split('.')[3], state.val);
             }
         }
+        this.health = this.createHealth();
+        this.firmware.subscribe(event => {
+            if (event.kind === 'read') {
+                this.safe('AP health', this.health.onFirmwareRead(event.apKey, event.firmware));
+                this.safe('firmware hints', this.hints?.apply() ?? Promise.resolve());
+            }
+        });
         for (const ap of aps) {
             await this.ensureApObjects(ap);
+            await this.health.attach(ap.key);
             this.startClient(ap);
         }
+        const github = githubTestBases(this.devSettings);
+        if (github) {
+            this.log.warn(`Development: firmware check against ${github.apiBase} and ${github.rawBase}`);
+        }
+        this.hints = this.createHints(github);
+        await this.hints.start(this.config.firmwareCheck === true, github ? 1000 : undefined);
         await this.subscribeStatesAsync('tags.*.settings.*');
         await this.subscribeStatesAsync('tags.*.cmd.*');
         await this.subscribeStatesAsync('tags.*.content.layout');
@@ -244,6 +274,127 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('aps.*.cmd.*');
         this.tickTimer = this.setInterval(() => this.safe('tick', this.tick()), 60_000);
         await this.scheduler.start();
+    }
+
+    private createHealth(): HealthService {
+        return new HealthService({
+            log: this.log,
+            getState: async id => (await this.getStateAsync(id))?.val,
+            setState: async (id, value) => {
+                await this.setStateChangedAsync(id, value, true);
+            },
+            notify: (category, message) => this.notify(category, message),
+            readLog: async (apKey, file) => {
+                const client = this.clients.get(apKey);
+                if (!client) {
+                    return '';
+                }
+                try {
+                    return await client.getLogFile(file);
+                } catch (error) {
+                    if (file === '/logold.txt') {
+                        return '';
+                    }
+                    throw error;
+                }
+            },
+            requestFirmwareRead: (apKey, at) => this.firmware.request(apKey, at),
+            maxSleepMin: apKey => {
+                const raw = this.clients.get(apKey)?.lastApConfig?.maxsleep;
+                const value = raw === undefined || raw === '' ? NaN : Number(raw);
+                return Number.isFinite(value) ? value : undefined;
+            },
+            pollMode: () => this.config.connectionMode === 'poll',
+            watchSetting: () => {
+                const value = Number(this.config.checkinWatchMin);
+                return Number.isFinite(value) ? value : 0;
+            },
+        });
+    }
+
+    private createHints(bases?: { apiBase: string; rawBase: string }): FirmwareHints {
+        const version = String(this.version ?? '');
+        return new FirmwareHints(
+            {
+                log: this.log,
+                getState: async id => (await this.getStateAsync(id))?.val,
+                setState: async (id, value) => {
+                    await this.setStateChangedAsync(id, value, true);
+                },
+                aps: () => this.hintAps(),
+                tags: () => this.hintTags(),
+                hintedTags: async () => {
+                    const states = await this.getStatesAsync('tags.*.info.firmwareLatest');
+                    return Object.entries(states ?? {})
+                        .filter(([, state]) => state?.val !== null && state?.val !== undefined)
+                        .map(([id]) => id.split('.')[3]);
+                },
+                getJson: githubReader(`ioBroker.openepaperlink/${version || 'dev'}`),
+                setTimeout: (callback, ms) => this.setTimeout(callback, ms),
+                clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout | undefined),
+                now: () => Date.now(),
+            },
+            bases,
+        );
+    }
+
+    private apText(config: Record<string, unknown> | undefined, key: string): string {
+        const value = config?.[key];
+        return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+    }
+
+    private hintAps(): HintAp[] {
+        return [...this.clients.entries()].map(([apKey, client]) => {
+            const config = client.lastApConfig as Record<string, unknown> | undefined;
+            const firmware = this.firmware.get(apKey);
+            const env = this.apText(config, 'env') || this.apEnv.get(apKey) || '';
+            return {
+                apKey,
+                repo: this.apText(config, 'repo') || DEFAULT_REPO,
+                env,
+                radioJson: radioJsonPath(config),
+                version: firmware?.version,
+                radioVersion: firmware?.radioVersion,
+            };
+        });
+    }
+
+    private hintTags(): HintTag[] {
+        const result: HintTag[] = [];
+        for (const tag of this.registry.tags()) {
+            if (tag.isApDisplay || !this.createdTags.has(tag.mac)) {
+                continue;
+            }
+            const apKey = tag.linkAp ?? tag.drawingAp;
+            const config = apKey
+                ? (this.clients.get(apKey)?.lastApConfig as Record<string, unknown> | undefined)
+                : undefined;
+            result.push({
+                mac: tag.mac,
+                hwType: tag.measurement.hwType,
+                ver: tag.measurement.ver,
+                repo: this.apText(config, 'repo') || DEFAULT_REPO,
+            });
+        }
+        return result;
+    }
+
+    /**
+     * Sends an ioBroker notification of the adapter (scope `openepaperlink`, categories in `io-package.json`); without
+     * the notification system (old js-controller) only the states and the log show the event.
+     *
+     * @param category - category
+     * @param message - text
+     */
+    private notify(category: HealthCategory, message: string): void {
+        const register = this.registerNotification as unknown as
+            ((scope: string, category: string, message: string) => Promise<void>) | undefined;
+        if (typeof register !== 'function') {
+            return;
+        }
+        register
+            .call(this, 'openepaperlink', category, message)
+            .catch((error: unknown) => this.log.debug(`Notification not sent: ${(error as Error).message}`));
     }
 
     private resolveForTrigger(layout: Layout, params: Record<string, unknown>, symbols: SymbolCatalog): Layout {
@@ -323,6 +474,7 @@ class Openepaperlink extends utils.Adapter {
         client.on('apConfig', config => this.safe('AP settings', this.onApConfig(ap.key, config)));
         client.on('online', online => {
             this.safe('AP online', this.onOnline(ap.key, online));
+            this.health.onOnline(ap.key, online);
             this.firmware.resetUptime(ap.key);
             if (online) {
                 this.content.onReconnect();
@@ -362,7 +514,9 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async readApInfo(key: string, client: ApClient): Promise<void> {
-        await this.readSysInfo(key, client);
+        if (this.firmware.mayReadNow(key)) {
+            await this.readSysInfo(key, client);
+        }
         await this.readApLists(key, client);
     }
 
@@ -379,8 +533,10 @@ class Openepaperlink extends utils.Adapter {
             await this.setStateChangedAsync(`aps.${key}.info.firmware`, String(info.buildversion ?? ''), true);
             await this.setStateChangedAsync(`aps.${key}.info.sha`, String(info.sha ?? ''), true);
             await this.setStateChangedAsync(`aps.${key}.info.env`, String(info.env ?? ''), true);
-            if (typeof info.ap_version === 'number') {
-                await this.setStateChangedAsync(`aps.${key}.info.radioVersion`, info.ap_version, true);
+            this.apEnv.set(key, String(info.env ?? ''));
+            if (firmware.radioVersion !== undefined && !firmware.radioPending) {
+                await this.setStateChangedAsync(`aps.${key}.info.radioVersion`, firmware.radioVersion, true);
+                await this.setStateChangedAsync(`aps.${key}.info.radioRead`, firmware.radioReadAt ?? null, true);
             }
             if (info.alias) {
                 await this.extendObjectAsync(`aps.${key}`, { common: { name: String(info.alias) } });
@@ -457,6 +613,7 @@ class Openepaperlink extends utils.Adapter {
             }),
         );
         const affected = this.registry.replaceAll(apKey, tags);
+        await this.health.onFullSync(apKey, tags, Date.now());
         for (const mac of affected) {
             try {
                 await this.publishTag(mac);
@@ -480,6 +637,7 @@ class Openepaperlink extends utils.Adapter {
             this.initialSyncs.add(apKey);
             if (this.initialSyncs.size === this.clients.size) {
                 await this.markUnknownTags();
+                this.safe('firmware hints', this.hints?.apply() ?? Promise.resolve());
                 void this.previews.updateAll(this.registry.tags().map(tag => tag.mac));
             }
         }
@@ -490,6 +648,7 @@ class Openepaperlink extends utils.Adapter {
         const previousMode = before?.drawingAp ? before.entries.get(before.drawingAp)?.contentMode : undefined;
         const previousDrawing = before?.drawingAp;
         const merged = this.registry.update(apKey, record);
+        await this.health.onTag(apKey, record, Date.now());
         await this.publishTag(merged.mac);
         if (!merged.isApDisplay) {
             await this.checkConflict(merged, previousDrawing, previousMode);
@@ -549,6 +708,12 @@ class Openepaperlink extends utils.Adapter {
             await this.setStateChangedAsync(`tags.${tag.mac}.status.available`, state.available, true);
         }
         await this.content.tick();
+        this.safe('AP health', this.health.tick(Date.now()));
+        for (const [apKey, client] of this.clients) {
+            if (client.isOnline && this.firmware.due(apKey)) {
+                await this.readSysInfo(apKey, client);
+            }
+        }
     }
 
     /**
@@ -778,9 +943,18 @@ class Openepaperlink extends utils.Adapter {
                 await this.setStateChangedAsync(`${base}.${id}`, value, true);
             }
         }
-        await this.setState(`${base}.lastSeen`, Date.now(), true);
+        const now = Date.now();
+        await this.setState(`${base}.lastSeen`, now, true);
         const client = this.clients.get(apKey);
-        if (typeof sys.uptime === 'number' && this.firmware.noteUptime(apKey, sys.uptime) && client) {
+        if (typeof sys.apstate === 'number') {
+            this.firmware.noteRadioState(apKey, sys.apstate, now);
+        }
+        const due =
+            typeof sys.uptime === 'number'
+                ? this.firmware.noteUptime(apKey, sys.uptime, now)
+                : this.firmware.due(apKey, now);
+        await this.health.onSys(apKey, sys, now);
+        if (due && client) {
             this.log.debug(`AP ${apKey}: reading the firmware again`);
             await this.readSysInfo(apKey, client);
         }
@@ -808,6 +982,10 @@ class Openepaperlink extends utils.Adapter {
         }
         if (typeof config.apstate === 'string' || typeof config.apstate === 'number') {
             await this.setStateChangedAsync(`aps.${apKey}.info.apState`, Number(config.apstate), true);
+            if (this.config.connectionMode === 'poll') {
+                this.firmware.noteRadioState(apKey, Number(config.apstate));
+                await this.health.onRadioState(apKey, Number(config.apstate), Date.now());
+            }
         }
     }
 
@@ -828,6 +1006,7 @@ class Openepaperlink extends utils.Adapter {
 
     private async onApError(apKey: string, text: string): Promise<void> {
         this.log.info(`AP ${apKey} error: ${text}`);
+        this.health.onApError(apKey, text, Date.now());
         await this.content.onApError(apKey, text);
     }
 
@@ -1496,6 +1675,7 @@ class Openepaperlink extends utils.Adapter {
         this.createdTags.delete(mac);
         this.severalDrawing.delete(mac);
         this.content.forget(mac);
+        this.health?.forgetTag(mac);
         void this.scheduler?.forget(mac);
     }
 
@@ -1565,6 +1745,7 @@ class Openepaperlink extends utils.Adapter {
             }
             this.content?.stop();
             this.scheduler?.stop();
+            this.hints?.stop();
             callback();
         } catch {
             callback();

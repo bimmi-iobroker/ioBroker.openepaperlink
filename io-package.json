@@ -181,8 +181,67 @@
         "maxRenderSeconds": 4.8,
         "sharpTextBelowPx": 14,
         "retriggerStuckPending": true,
-        "sendGuard": false
+        "sendGuard": false,
+        "checkinWatchMin": 0,
+        "firmwareCheck": false
     },
+    "notifications": [
+        {
+            "scope": "openepaperlink",
+            "name": {
+                "en": "OpenEPaperLink access points",
+                "de": "OpenEPaperLink-Access-Points"
+            },
+            "description": {
+                "en": "Faults of the access points that need a look",
+                "de": "Störungen der Access Points, die eine Prüfung brauchen"
+            },
+            "categories": [
+                {
+                    "category": "apNoCheckin",
+                    "name": {
+                        "en": "No tag checks in",
+                        "de": "Kein Etikett meldet sich"
+                    },
+                    "description": {
+                        "en": "None of the tags that checked in at an access point within 24 h checked in again in time.",
+                        "de": "Keines der Etiketten, die sich in den letzten 24 h an einem Access Point gemeldet haben, hat sich rechtzeitig wieder gemeldet."
+                    },
+                    "severity": "alert",
+                    "regex": [],
+                    "limit": 10
+                },
+                {
+                    "category": "apCrash",
+                    "name": {
+                        "en": "Access point crashed",
+                        "de": "Access Point abgestürzt"
+                    },
+                    "description": {
+                        "en": "An access point restarted after a crash (panic, watchdog or brownout).",
+                        "de": "Ein Access Point ist nach einem Absturz neu gestartet (Panic, Watchdog oder Brownout)."
+                    },
+                    "severity": "alert",
+                    "regex": [],
+                    "limit": 10
+                },
+                {
+                    "category": "apRadioDown",
+                    "name": {
+                        "en": "Radio not online",
+                        "de": "Funkmodul nicht online"
+                    },
+                    "description": {
+                        "en": "The radio module of an access point has not been online for more than 10 minutes.",
+                        "de": "Das Funkmodul eines Access Points ist seit mehr als 10 Minuten nicht online."
+                    },
+                    "severity": "alert",
+                    "regex": [],
+                    "limit": 10
+                }
+            ]
+        }
+    ],
     "objects": [],
     "instanceObjects": [
         {

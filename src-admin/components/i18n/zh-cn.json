@@ -661,5 +661,9 @@
     "VLW font %s has no glyph for %s, the AP draws a box": "VLW 字体 %s 没有 %s 的字形，AP 会绘制方框",
     "Firmware of AP %s unknown, text set as from firmware 2.95": "AP %s 的固件未知，按固件 2.95 起的方式排版文字",
     "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "AP %s 未报告固件版本（2.85 之前），按固件 2.92 及以前的方式排版文字",
-    "The APs of the tag set text differently (firmware), preview as AP %s": "该价签的各 AP 排版文字不同（固件），预览按 AP %s"
+    "The APs of the tag set text differently (firmware), preview as AP %s": "该价签的各 AP 排版文字不同（固件），预览按 AP %s",
+    "No tag has checked in since %s": "自 %s 起没有标签签到",
+    "Crash at %s: %s": "%s 崩溃：%s",
+    "Radio module not online": "无线模块未在线",
+    "Firmware %s available (install it at the AP)": "固件 %s 可用（请在 AP 上安装）"
 }

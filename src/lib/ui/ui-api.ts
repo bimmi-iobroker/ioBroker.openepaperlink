@@ -210,6 +210,8 @@ export class UiApi {
         const ns = this.host.namespace;
         return [...this.host.clients.values()].map(client => {
             const base = `${ns}.aps.${client.key}.info`;
+            const health = `${ns}.aps.${client.key}.health`;
+            const update = `${ns}.aps.${client.key}.update`;
             let fonts: ApView['fonts'] = [];
             try {
                 fonts = JSON.parse(text(states[`${base}.fonts`]) || '[]') as ApView['fonts'];
@@ -228,6 +230,14 @@ export class UiApi {
                 sleepWarning: states[`${base}.sleepWarning`]?.val === true,
                 fsFree: num(states[`${base}.fsFree`]),
                 fonts,
+                noCheckin: states[`${health}.noCheckin`]?.val === true,
+                lastCheckin: num(states[`${health}.lastCheckin`]),
+                crashed: states[`${health}.crashed`]?.val === true,
+                lastCrash: num(states[`${health}.lastCrash`]),
+                lastCrashText: text(states[`${health}.lastCrashText`]),
+                radioDown: states[`${health}.radioDown`]?.val === true,
+                firmwareUpdate:
+                    states[`${update}.firmwareAvailable`]?.val === true ? text(states[`${update}.firmware`]) : '',
             };
         });
     }

@@ -23,6 +23,27 @@ export interface QueueItem {
     raw: Buffer;
 }
 
+/** Restart of the mock AP as `MockAp.restart` plays it. */
+export interface MockRestart {
+    /** `resetreason` after the start, default `Software`. */
+    reason?: string;
+    /** `crashed` after the start, default false. */
+    crashed?: boolean;
+    /** Lines appended to `/log.txt` (with time stamps of the AP clock). */
+    logLines?: string[];
+    /** `clean`: `errMsg` REBOOTING, then close; `silent`: connection dropped without notice; `none`: stays connected. */
+    close?: 'clean' | 'silent' | 'none';
+    /** Uptime the AP reports right after the restart (s), default 50. */
+    uptimeSec?: number;
+    /** Radio answers only after this time: `apstate` 6 and `ap_version` 0 before. */
+    radioDelayMs?: number;
+    /** Fields of `/sysinfo` after the start (e.g. a new `buildversion`). */
+    sysinfo?: Record<string, unknown>;
+}
+
+/** Size at which the AP moves `/log.txt` to `/logold.txt`. */
+export const LOG_ROTATE_BYTES = 10 * 1024;
+
 export interface MockApOptions {
     name: string;
     fakeIp: string;
@@ -63,6 +84,17 @@ export class MockAp {
     public fsFree = 5_000_000;
     public readonly md5Overrides = new Map<string, string>();
     public putStatus: number | undefined;
+    /** Start of the AP (ms); `uptime` in the status messages counts from here. */
+    public bootAtMs = Date.now() - 3_600_000;
+    /** Offset of the AP clock (`currtime`) against the real clock (s). */
+    public clockOffsetSec = 0;
+    /** Radio state reported in the status messages. */
+    public apstate = 1;
+    /** Send `uptime` in the status messages (off: like a firmware without it). */
+    public reportUptime = false;
+    /** WebSocket connections accepted so far. */
+    public connects = 0;
+    private sysTimer: NodeJS.Timeout | undefined;
     private server: http.Server | undefined;
     private udp: dgram.Socket | undefined;
     private readonly sockets = new Set<Socket>();
@@ -106,15 +138,8 @@ export class MockAp {
             const conn = acceptUpgrade(req, socket, c => this.clients.delete(c));
             if (conn) {
                 this.clients.add(conn);
-                this.send({
-                    sys: {
-                        currtime: now(),
-                        runstate: this.runstate,
-                        apstate: 1,
-                        heap: 100000,
-                        littlefsfree: this.fsFree,
-                    },
-                });
+                this.connects++;
+                this.sendSys();
             }
         });
         await new Promise<void>(resolve => this.server!.listen(port, '127.0.0.1', resolve));
@@ -125,7 +150,19 @@ export class MockAp {
         this.udpPort = this.udp.address().port;
     }
 
+    /**
+     * Sends status messages periodically, as the AP does every 5 s.
+     *
+     * @param ms - interval
+     */
+    public startSysTimer(ms: number): void {
+        clearInterval(this.sysTimer);
+        this.sysTimer = setInterval(() => this.sendSys(), ms);
+        this.sysTimer.unref();
+    }
+
     public async stop(): Promise<void> {
+        clearInterval(this.sysTimer);
         for (const client of this.clients) {
             client.terminate();
         }
@@ -140,6 +177,75 @@ export class MockAp {
     public dropClients(): void {
         for (const client of this.clients) {
             client.terminate();
+        }
+    }
+
+    /** Current time of the AP clock (s). */
+    public apTime(): number {
+        return now() + this.clockOffsetSec;
+    }
+
+    /** Sends a status message (`sys`) as the AP does every 5 s. */
+    public sendSys(): void {
+        const sys: Record<string, number> = {
+            currtime: this.apTime(),
+            runstate: this.runstate,
+            apstate: this.apstate,
+            heap: 100000,
+            littlefsfree: this.fsFree,
+        };
+        if (this.reportUptime) {
+            sys.uptime = Math.floor((Date.now() - this.bootAtMs) / 1000);
+        }
+        this.send({ sys });
+    }
+
+    /**
+     * Appends lines to the AP log, with the time stamp of the AP clock, and rotates like the firmware.
+     *
+     * @param lines - log texts without time
+     */
+    public appendLog(lines: string[]): void {
+        for (const line of lines) {
+            const stamp = new Date(this.apTime() * 1000).toISOString().replace('T', ' ').slice(0, 19);
+            const current = this.files.get('/log.txt') ?? Buffer.alloc(0);
+            if (current.length > LOG_ROTATE_BYTES) {
+                this.files.set('/logold.txt', current);
+                this.files.set('/log.txt', Buffer.from(`${stamp} ${line}\n`));
+            } else {
+                this.files.set('/log.txt', Buffer.concat([current, Buffer.from(`${stamp} ${line}\n`)]));
+            }
+        }
+    }
+
+    /**
+     * Plays a restart of the AP: connection, log lines, `/sysinfo` and a late radio.
+     *
+     * @param restart - how the AP restarts
+     */
+    public restart(restart: MockRestart = {}): void {
+        if (restart.close === 'clean') {
+            this.send({ errMsg: 'REBOOTING' });
+        }
+        if (restart.close !== 'none') {
+            this.dropClients();
+        }
+        this.bootAtMs = Date.now() - (restart.uptimeSec ?? 50) * 1000;
+        this.appendLog(restart.logLines ?? []);
+        Object.assign(this.sysinfo, { resetreason: restart.reason ?? 'Software', crashed: restart.crashed ?? false });
+        Object.assign(this.sysinfo, restart.sysinfo ?? {});
+        if (restart.radioDelayMs) {
+            const radio = this.sysinfo.ap_version;
+            this.apstate = 6;
+            this.sysinfo.ap_version = 0;
+            setTimeout(() => {
+                this.apstate = 1;
+                this.sysinfo.ap_version = radio;
+                this.sendSys();
+            }, restart.radioDelayMs).unref();
+        }
+        if (restart.close === 'none') {
+            this.sendSys();
         }
     }
 
@@ -264,6 +370,17 @@ export class MockAp {
             return;
         }
         if (p === '/edit') {
+            const edit = url.searchParams.get('edit');
+            if (edit !== null) {
+                const data = this.files.get(`/${edit}`.replace(/^\/+/, '/'));
+                if (data) {
+                    res.writeHead(200, { 'Content-Type': 'text/plain' });
+                    res.end(data);
+                } else {
+                    reply(res, 404, 'Not found');
+                }
+                return;
+            }
             const download = url.searchParams.get('download');
             const list = url.searchParams.get('list');
             if (download !== null) {

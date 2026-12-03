@@ -4,6 +4,16 @@ import * as http from 'node:http';
 import * as path from 'node:path';
 import { tests } from '@iobroker/testing';
 import { startMockPair, type MockAp, type MockNetwork } from './mock-ap/mock-ap';
+import {
+    FakeGithub,
+    defineHealthRestartTests,
+    defineHealthTests,
+    prepareEarlierRun,
+    prepareHealthAps,
+    removeDevSettings,
+    writeGithubDevSettings,
+    type HealthContext,
+} from './integration-health';
 
 const TEST_TAG = '0000AA000000000E';
 const UNDRAWN_TAG = '0000AA0000000004';
@@ -685,6 +695,105 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitFor(async () => (await state(`tags.${TEST_TAG}.status.drawingAp`)) === 'ap2');
                 await waitFor(async () => (await state(`tags.${TEST_TAG}.settings.drawingApWanted`)) === '');
             });
+        });
+
+        suite('Adapter monitoring of the access points', getHarness => {
+            let harness: ReturnType<typeof getHarness>;
+            let ap1: MockAp;
+            let ap2: MockAp;
+            const github = new FakeGithub();
+            let context: HealthContext;
+
+            before(async function () {
+                this.timeout(180000);
+                ({ ap1, ap2 } = await startMockPair());
+                prepareHealthAps(ap1, ap2);
+                await github.start();
+                writeGithubDevSettings(github);
+                harness = getHarness();
+                await harness.changeAdapterConfig('openepaperlink', {
+                    native: {
+                        aps: [
+                            { host: ap1.address, key: 'ap1' },
+                            { host: ap2.address, key: 'ap2' },
+                        ],
+                        discoveryTimeout: 1,
+                        sendGuard: true,
+                        retriggerStuckPending: false,
+                        firmwareCheck: true,
+                    },
+                });
+                await harness.startAdapterAndWait();
+                await waitFor(
+                    async () => (await harness.states.getStateAsync(`${NS}.info.connection`))?.val === true,
+                    30000,
+                );
+                context = {
+                    ap1,
+                    ap2,
+                    state: async id => (await harness.states.getStateAsync(`${NS}.${id}`))?.val,
+                };
+            });
+
+            after(async () => {
+                removeDevSettings();
+                await github.stop();
+                await ap1?.stop();
+                await ap2?.stop();
+            });
+
+            defineHealthTests(() => context, github);
+        });
+
+        suite('Adapter monitoring after its own restart', getHarness => {
+            let harness: ReturnType<typeof getHarness>;
+            let ap1: MockAp;
+            let ap2: MockAp;
+            const github = new FakeGithub();
+            let context: HealthContext;
+
+            before(async function () {
+                this.timeout(180000);
+                ({ ap1, ap2 } = await startMockPair());
+                prepareHealthAps(ap1, ap2);
+                await github.start();
+                writeGithubDevSettings(github);
+                harness = getHarness();
+                await prepareEarlierRun(ap1, ap2, async (id, value) => {
+                    await harness.states.setStateAsync(`${NS}.${id}`, { val: value, ack: true });
+                });
+                await harness.changeAdapterConfig('openepaperlink', {
+                    native: {
+                        aps: [
+                            { host: ap1.address, key: 'ap1' },
+                            { host: ap2.address, key: 'ap2' },
+                        ],
+                        discoveryTimeout: 1,
+                        sendGuard: true,
+                        retriggerStuckPending: false,
+                        firmwareCheck: true,
+                    },
+                });
+                await harness.startAdapterAndWait();
+                await waitFor(
+                    async () => (await harness.states.getStateAsync(`${NS}.info.connection`))?.val === true,
+                    30000,
+                );
+                context = {
+                    ap1,
+                    ap2,
+                    state: async id => (await harness.states.getStateAsync(`${NS}.${id}`))?.val,
+                };
+            });
+
+            after(async () => {
+                removeDevSettings();
+                await github.stop();
+                await ap1?.stop();
+                await ap2?.stop();
+            });
+
+            defineHealthRestartTests(() => context, github);
         });
     },
 });

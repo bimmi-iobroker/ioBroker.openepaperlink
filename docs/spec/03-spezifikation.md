@@ -144,6 +144,7 @@ openepaperlink.0
   aps.<apKey>                        device   name = AP-Alias
     info.host                        info.ip
     info.alias, info.firmware, info.sha, info.env, info.radioVersion   info.*
+    info.radioRead                   date     letztes gültiges Lesen der Funkversion (3.14.1)
     info.online                      indicator.reachable
     info.lastSeen                    date
     info.heap, info.fsFree, info.psFree, info.uptime, info.wifiRssi   value.*
@@ -156,9 +157,27 @@ openepaperlink.0
                                      nur über die Oberfläche mit Rückfrage (D9, Funk- bzw. Erkennungswirkung)
     display.*                        eigenes Display des AP (Inhaltsart, Vorschau), falls vorhanden
     cmd.reboot, cmd.discover         button
+    health.bootTime                  date     Startzeit des AP (Uhr des Adapters minus uptime, 3.14.3)
+    health.lastRestart               date     letzter erkannter Neustart
+    health.restartReason             text     nightly | user | update | ble | power | external | crash | watchdog |
+                                              brownout | unknown
+    health.restartText               text     Zeilen des AP-Logs zum Neustart (ohne Backtrace), sonst resetreason
+    health.logMark                   text     zuletzt verarbeitete Startzeile des AP-Logs (intern)
+    health.crashed                   indicator.maintenance   der laufende Start folgt auf einen Absturz
+    health.lastCrash, health.lastCrashText, health.crashCount   date / text / value
+    health.radioDown                 indicator.maintenance   Funkmodul länger als 10 min nicht online
+    health.lastCheckin               date     letzte lokale Meldung eines beobachteten Etiketts (3.14.2)
+    health.watchedTags               value    beobachtete Etiketten
+    health.noCheckin                 indicator.alarm   alle beobachteten Etiketten überfällig
+    update.firmware                  text     neueste passende Release, leer = keine bekannt oder Schalter aus (3.14.4)
+    update.firmwareAvailable         indicator   neuer als info.firmware
+    update.radioVersion, update.radioAvailable   value / indicator   Funkmodul-Version der Release
+    update.url                       url      Seite der Release (nur Anzeige)
+    update.checked                   date     letzter Abruf (auch ohne Ergebnis, Takt 24 h)
   tags.<MAC>                         device   name = Alias
     info.mac, info.hwType, info.model, info.width, info.height, info.palette (json),
     info.hasLed, info.hasButton, info.hasNfc, info.firmware
+    info.firmwareLatest, info.firmwareUpdate   value / indicator   angebotene Etikett-Firmware (3.14.4)
     status.available                 indicator.reachable   Check-in überfällig = false
     status.lastSeen, status.nextCheckin, status.nextUpdate   date
     status.battery                   value.battery (%)      aus Spannung, Kennlinie je Batterietyp
@@ -495,6 +514,10 @@ damit sich die Frage später noch stellen lässt.
 - **Instanzkonfiguration (jsonConfig):** AP-Liste (Host, Schlüssel), "APs suchen" (sendTo, nutzt `apitem`), Verbindungsart
   (WebSocket oder Abfrage, E1), Abfrageintervall, Schutzgrenzen (Mindestabstand, Sendungen je Tag), Batterie-Schwelle,
   Offline-Frist, Telegram-Instanz für Meldungen. Alle Elemente mit `xs` bis `xl`.
+- **Überwachung (ab 0.1.6):** Bereich "Überwachung" mit `checkinWatchMin` (Zahl: -1 aus, 0 automatisch, über 0 fester
+  Puffer in min, Regel 3.14.2) und `firmwareCheck` (Schalter, Vorgabe aus, Hilfetext: fragt einmal am Tag bei GitHub ohne
+  Zugangsdaten, GitHub sieht die Adresse des Hosts, spielt nichts ein). Die AP-Karten zeigen Funkstille, Absturz, Funkmodul
+  nicht online und den Firmware-Hinweis.
 - **Sendesperre (Etappe 7):** Instanzschalter `sendGuard` (Vorgabe aus) für Umzug und Probebetrieb. Ist er an, gehen
   Inhalte, `save_cfg`, `tag_cmd`, `del`, Neu-Auslösen und Wechsel des zeichnenden AP nur an Etiketten aus dem State
   `settings.sendAllowlist` der Instanz (JSON-Liste der MACs, ohne Neustart änderbar; leer, fehlend oder ungültig = keines);
@@ -781,6 +804,101 @@ Optional: Taste blättert die Seiten (3.13). Inhaltsart 26 des AP wird nicht ben
 Je Etikett `status.lowBat`, `status.available` (Check-in mehr als `nextcheckin` + Frist überfällig), je AP `info.online`.
 Sammelwerte `info.connection` und Zähler. Optional Telegram über eine wählbare `telegram`-Instanz bei Wechsel nach
 offline/schwach (mit Ruhe gegen Flattern). Kompatibel mit `device-watcher` nach Eintrag dort.
+
+Ab 0.1.6 überwacht der Adapter zusätzlich jeden AP (3.14.1 bis 3.14.5). Er liest dafür nur: `/sysinfo`, die
+`sys`-Meldungen der WebSocket-Verbindung und das AP-Log. Er schreibt nichts an die APs und ruft `get_ap_config` nicht
+zusätzlich auf (dieser Abruf löst am AP einen UDP-Abgleich aus).
+
+### 3.14.1 Versionen der APs
+
+Gelesen aus `/sysinfo` beim Verbinden, nach einem Neustart, wenn das Funkmodul wieder online meldet (`apstate` 1 nach einem
+anderen Wert), 60 s nach einer Antwort ohne Funkversion (höchstens 5 Mal) und einmal je Stunde; höchstens 6 Mal je Stunde
+und AP, nie zweimal in einer Minute. Ereignisse innerhalb dieser Minute werden nachgeholt, nicht verworfen. Eine Antwort
+ohne Funkversion (`ap_version` 0: Funkmodul startet noch, wird geflasht oder testet sich) überschreibt die bekannte
+Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-Modus nur beim Abruf und stündlich.
+
+### 3.14.2 Funkstille je AP
+
+- **Beobachtet** sind die Etiketten, die sich in den letzten 24 h an diesem AP lokal gemeldet haben (`isexternal` false).
+  Gemessen wird die letzte lokale Meldung (`lastseen`). Wandert ein Etikett zu einem anderen AP, zählt es am ersten weiter
+  mit seiner letzten lokalen Meldung; so warnt ein AP mit totem Funkmodul, auch wenn seine Etiketten zum anderen AP
+  wandern. Ausgenommen: Anzeige des AP, Tiefschlaf (`nextcheckin` 3216153600), gelöschte Einträge.
+- **Überfällig** ist ein Etikett, wenn die Uhr des AP (`currtime`) später ist als `nextcheckin` + Puffer. Puffer
+  automatisch wie die Ausfallregel der Firmware: `maxsleep`·60 + 300 s, mindestens 600 s (`maxsleep` 10: 15 min;
+  `maxsleep` 0, Check-ins rund alle 40 s: 10 min). In der Nachtruhe ist `nextcheckin` das Fensterende, also kein Fehlalarm.
+  Einstellung `checkinWatchMin`: 0 automatisch, über 0 fester Puffer in min, -1 aus.
+- **Funkstille**, wenn alle beobachteten Etiketten überfällig sind: `health.noCheckin` true, eine Warnung ("AP <key>: none of
+  <n> tags checked in, last at <zeit>, limit <m> min after the expected check-in") und eine Benachrichtigung (3.14.5).
+  Die nächste lokale Meldung nimmt den Zustand zurück (Info mit Dauer); fällt das letzte beobachtete Etikett nach 24 h
+  heraus, ebenso (Info "no tags left at the AP").
+- Geprüft bei jeder Statusmeldung (alle 5 s), bei jeder Meldung eines Etiketts und je Minute, nur solange der AP online
+  ist (ein AP offline behält den Zustand). Im ersten Pufferfenster nach dem Start des AP entsteht keine neue Warnung.
+- Grenzen: Check-ins über BLE zählen mit (`get_db` zeigt den Weg nicht). Ein einzelnes Etikett mit langer Stille löst die
+  Warnung aus; der Text nennt die Zahl der beobachteten Etiketten.
+- Beispiel (Vorfall vom 02.12.2026, nachgestellt im Test): zwei Etiketten, `maxsleep` 10, Abstände 600 s und 554 s,
+  letzte Meldung t0 mit `nextcheckin` t0 + 600 s: Warnung nach t0 + 25 min, Rücknahme mit der nächsten Meldung.
+- Bewertet wird erst nach der ersten vollständigen Etikettenliste des AP: beim Adapterstart wird eine bestehende Warnung
+  weder vorschnell zurückgenommen noch ein zweites Mal gemeldet.
+
+### 3.14.3 Neustart und Absturz
+
+- **Erkennen:** Startzeit des AP = Uhr des Adapters beim Empfang einer `sys`-Meldung minus `uptime`, verglichen mit
+  `health.bootTime`; ein Sprung über 60 s ist ein Neustart. Das erkennt Neustarts mit und ohne Verbindungsabbruch (auch
+  den stummen Abbruch nach einer Panic) und über einen Neustart des Adapters hinweg; ein Wiederverbinden ohne Neustart
+  ergibt keinen. Nicht die Uhr des AP (`currtime` ist vor dem NTP-Abgleich 1970).
+- **Auswerten** ab `uptime` 45 s (Startzeile, Core-Dump und `crashed` entstehen erst nach dem NTP-Abgleich, bis 30 s).
+  Quellen: `/sysinfo` (`resetreason`, `crashed`, Wechsel von `buildversion` oder `sha`), AP-Log über
+  `GET /edit?edit=/log.txt` (Startzeile `Reboot. Reason: …`, die Zeile davor, `Crash in task …`), `logold.txt` nur, wenn
+  `log.txt` die gesuchte Stelle nicht enthält (Rotation bei 10 KB); höchstens 2 Logabrufe je Stunde und AP, jede Datei
+  zählt. Ohne Log zählt `/sysinfo` allein; ein so gezählter Absturz wird beim nächsten Lesen des Logs nicht noch einmal
+  gezählt. `errMsg` `REBOOTING` kurz vor dem Abbruch vermerkt `restartText` als "announced by the AP".
+- **Zuordnung ohne Zeitumrechnung:** Marke ist der Wortlaut der zuletzt verarbeiteten Startzeile (`health.logMark`);
+  verarbeitet wird alles danach, über beide Dateien. **Erster Lauf** (Marke leer): nur Grundlinie, nichts Altes melden,
+  `crashCount` 0; ist das Log noch nicht lesbar, wartet die Grundlinie auf das nächste Lesen.
+- **Einordnung:** Absturz = Panic, `crashed` true, Watchdog, Task Watchdog, Other Watchdog, Brownout: `health.crashed`,
+  `lastCrash`, `lastCrashText`, `crashCount` (alle Abstürze seit der Marke, auch Serien zwischen zwei Verbindungen), eine
+  Warnung und eine Benachrichtigung. Geplant oder harmlos = nightly (`Nightly reboot`), user (`Reboot request by user`),
+  update (Versionswechsel), ble (`BLE task hangs`), power (Power-on), external, unknown (Software ohne Logzeile): nur
+  `lastRestart`, `restartReason`, `restartText` und ein Info-Eintrag.
+- Stellt der Adapter beim eigenen Start einen Neustart fest, der vor seinem Start lag, gilt dasselbe; eine schon
+  gemeldete Absturzzeit (`lastCrash`) wird nicht erneut gemeldet.
+- **Funkmodul:** Meldet `apstate` länger als 10 min einen anderen Wert als 1, setzt der Adapter `health.radioDown`, schreibt
+  eine Warnung und eine Benachrichtigung; zurück bei 1 (Info).
+- Im Abfrage-Modus (keine `uptime`) setzt das erste Lesen die Grundlinie; danach erkennt der Adapter nur den Wechsel von
+  `crashed` false auf true beim Stundenlesen und wertet ihn sofort aus: keinen zweiten Absturz in Folge und keinen
+  geplanten Neustart.
+
+### 3.14.4 Hinweis auf neue Firmware
+
+- Schalter `firmwareCheck`, **Vorgabe aus**. Ohne Schalter fragt der Adapter nichts im Internet. An: einmal je 24 h
+  (letzter Abruf in `update.checked`, ein Neustart des Adapters fragt nicht neu), erster Abruf 2 bis 10 min nach dem Start.
+- Je Abruf und Repository: 1 × `api.github.com/repos/<repo>/releases?per_page=10`, 1 × Liste der Funkmodul-Firmware der
+  gefundenen Release (`binaries/ESP32-C6/firmware_C6.json` oder `ESP32-H2/firmware_H2.json` nach den AP-Einstellungen,
+  Eintrag 3, hex), 1 × `binaries/Tag/tagotaversions.json` = 3 Anfragen am Tag gegen 60 je Stunde. Nur GET, keine
+  Zugangsdaten, User-Agent `ioBroker.openepaperlink/<version>`. Repository je AP aus `repo` der AP-Einstellungen (Vorgabe
+  `OpenEPaperLink/OpenEPaperLink`), Build-Umgebung aus `env` der AP-Einstellungen, sonst aus `/sysinfo`.
+- Auswahl: neueste Release ohne Entwurf und ohne Vorabversion mit `binaries.json`, `filesystem.json` und `<env>.bin`
+  (die AP-Oberfläche nimmt auch Vorabversionen; ein Hinweis soll nur auf eine freigegebene Version zeigen). Vergleich nach
+  `^v?(\d+)\.(\d+)` ganzzahlig (`2.100` neuer als `2.95`, `3.1` gleich `3.01`), ein Zusatz wie `-beta` zählt nicht.
+- Etiketten: Typ als Hex (2 Stellen, ab 0x100 4 Stellen) im ersten Element von `tagotaversions.json`, Feld `version` (hex),
+  bei `chroma`-Typen die Variante aus der MAC wie die AP-Oberfläche; Vergleich mit `ver` aus `get_db`.
+- Ergebnis in `update.*` und `info.firmwareLatest`/`firmwareUpdate`, ein Info-Eintrag je neuer Version. Bei einem Fehler
+  (Netz, 403, 429) bleibt der letzte Stand, Info im Log, neuer Versuch nach 24 h. Ausschalten leert die Hinweise.
+- **Der Adapter spielt nie Firmware ein, lädt keine Firmware herunter und löst kein Update aus.** Grund: ein Fehler der
+  Firmware trifft alle Etiketten am AP.
+- Entwicklung und Tests: `OEPL_GITHUB_API` und `OEPL_GITHUB_RAW` in `dev-settings.json` lenken den Abruf auf ein lokales
+  Double (nur Loopback-Adressen), der erste Abruf kommt dann nach 1 s.
+
+### 3.14.5 Benachrichtigungen von ioBroker
+
+- Definition in `io-package.json` unter `notifications` (Notification System des js-controller ab 5.0, `README.md`
+  Abschnitt "Notification System"): Scope `openepaperlink`, Kategorien `apNoCheckin` (Funkstille), `apCrash` (Absturz),
+  `apRadioDown` (Funkmodul länger als 10 min nicht online), je Schwere `alert`, `regex` leer, `limit` 10.
+- Je Ereignis eine Meldung (`registerNotification`) beim Übergang in den Fehlerzustand, an derselben Stelle wie die
+  Warnung im Log; keine bei Rücknahme, nächtlichem Neustart, Neustart auf Wunsch, Update und beim ersten Lauf. Ohne
+  Notification System (alter js-controller) nur States und Log.
+- Weiterleiten etwa an Telegram übernimmt der Adapter `notification-manager` (Messenger mit
+  `common.supportedMessages.notifications`); der Adapter selbst sendet keine Nachrichten.
 
 ## 3.15 Skript-Schnittstelle
 

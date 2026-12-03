@@ -77,13 +77,43 @@ Pixelschrift geht als Bild; der Access Point braucht dafür keine Schriftdatei. 
 |---|---|
 | `aps.<schlüssel>.info.*` | Firmware, Funkmodul, Laufzeit, freier Speicher, WLAN-Signal, Etikettenzahlen, AP-Zustand |
 | `aps.<schlüssel>.cmd.*` | Neustart, Suche |
-| `tags.<MAC>.info.*` | Typ, Größe, Farben, LED, Taste, NFC, Firmware |
+| `aps.<schlüssel>.health.*` | Startzeit, letzter Neustart und Grund, Absturz-Marke, letzter Absturz, Zahl der Abstürze, Funkmodul nicht online, beobachtete Etiketten, letzte Meldung, keine Meldung |
+| `aps.<schlüssel>.update.*` | neueste Firmware-Release, neuere Firmware und Funkmodul-Firmware verfügbar, Seite der Release, letzte Prüfung |
+| `tags.<MAC>.info.*` | Typ, Größe, Farben, LED, Taste, NFC, Firmware, angebotene Etikett-Firmware |
 | `tags.<MAC>.status.*` | erreichbar, zuletzt gesehen, nächste Meldung, Batterie, Funk, Temperatur, offen, verbindender und zeichnender AP |
 | `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, LUT, Invertierung, zeichnender AP (wird an den AP geschrieben) |
 | `tags.<MAC>.content.*` | Quelle, Layout, Parameter, Auslöser, Zustand der letzten Sendung, Weg, Größe, Sendungen heute, letzter Fehler |
 | `tags.<MAC>.cmd.*` | senden, aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
 | `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Grund für eine fehlende AP-Vorschau, Pixelvergleich |
 | `settings.sendAllowlist` | Etiketten, die bei eingeschalteter Sendesperre beschrieben werden dürfen (JSON-Liste der MACs) |
+
+## Überwachung
+
+- **Versionen:** Firmware, Commit und Funkmodul-Version jedes Access Points liest der Adapter aus `/sysinfo` beim
+  Verbinden, nach einem Neustart, wenn das Funkmodul wieder online meldet, und einmal je Stunde (höchstens sechsmal je
+  Stunde). Eine Antwort ohne Funkmodul-Version (Funkmodul startet noch oder wird geflasht) überschreibt die bekannte
+  nicht; `info.radioRead` zeigt das letzte gültige Lesen.
+- **Keine Meldung:** Ein Etikett ist an einem Access Point überfällig, wenn dessen Uhr nach dem erwarteten Check-in plus
+  Puffer steht (automatisch `maxsleep` + 5 min, mindestens 10 min). Sind alle Etiketten überfällig, die sich in den
+  letzten 24 h an dem Access Point gemeldet haben, wird `health.noCheckin` true, mit einer Warnung; die nächste Meldung
+  nimmt das zurück. Etiketten, die zu einem anderen Access Point gewandert sind, zählen hier mit ihrer letzten Meldung
+  weiter, so fällt ein totes Funkmodul auf. Einstellung "Warnen, wenn sich an einem AP kein Etikett meldet": 0
+  automatisch, Zahl in Minuten, -1 aus.
+- **Neustarts und Abstürze:** Einen Neustart erkennt der Adapter an der Startzeit des Access Points (Uhr des Adapters
+  minus Laufzeit), auch über einen stummen Verbindungsabbruch und einen Neustart des Adapters hinweg. Den Grund liefern
+  `/sysinfo` und das Log des Access Points (`/log.txt`, höchstens zweimal je Stunde gelesen). Ein Absturz (Panic,
+  Watchdog, Brownout) setzt `health.crashed`, `lastCrash`, `lastCrashText` und `crashCount` mit einer Warnung; nächtliche
+  Neustarts, Neustarts auf Wunsch und Updates stehen nur im Log. Abstürze aus der Zeit, bevor der Adapter den Access
+  Point kannte, meldet er nicht. Ist das Funkmodul länger als 10 min nicht online, wird `health.radioDown` true. Im
+  Abfrage-Modus fällt nur eine neue Absturz-Marke auf.
+- **Benachrichtigungen:** Keine Meldung, Absturz und Funkmodul nicht online gehen zusätzlich an das Benachrichtigungssystem
+  von ioBroker (Scope `openepaperlink`, Kategorien `apNoCheckin`, `apCrash`, `apRadioDown`), eine je Ereignis; der
+  Adapter `notification-manager` kann sie weiterleiten, etwa an Telegram.
+- **Firmware-Hinweise (Schalter "Hinweis auf neue Firmware", Vorgabe aus):** Einmal am Tag fragt der Adapter GitHub ohne
+  Zugangsdaten nach der neuesten Release (ohne Entwürfe und Vorabversionen) des im Access Point eingestellten Repositorys
+  und nach der Liste der Etikett-Firmware, zusammen drei Anfragen; GitHub sieht dabei die Adresse des Hosts. Ergebnisse
+  stehen in `aps.<schlüssel>.update.*` und `tags.<MAC>.info.firmwareLatest`/`firmwareUpdate`. **Der Adapter lädt und
+  spielt nie Firmware ein**; das Update machst du selbst am Access Point.
 
 ## Skript-Schnittstelle
 
@@ -126,4 +156,21 @@ Der Adapter bringt Schriften mit, die auf Wunsch auf die Access Points geladen w
 - Material Design Icons (Auszug): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, Namen MIT (`fonts/weathericons/`)
 
-Versionshinweise und Lizenz stehen in der [englischen README](../../README.md).
+Lizenz und ältere Versionshinweise stehen in der [englischen README](../../README.md).
+
+## Änderungen
+
+### **WORK IN PROGRESS**
+- Überwachung der Access Points: Versionen werden nach einem Neustart, wenn das Funkmodul wieder online meldet, und
+  einmal je Stunde neu gelesen; eine Antwort ohne Funkmodul-Version überschreibt die bekannte nicht mehr
+  (`info.radioRead`)
+- Warnung und `health.noCheckin`, wenn sich an einem Access Point kein Etikett meldet (Einstellung "Warnen, wenn sich an
+  einem AP kein Etikett meldet")
+- Neustarts und Abstürze je Access Point aus Startzeit, `/sysinfo` und dem Log des Access Points (`health.*`), Funkmodul
+  länger als 10 min nicht online (`health.radioDown`)
+- Benachrichtigungen von ioBroker für keine Meldung, Absturz und Funkmodul nicht online (Scope `openepaperlink`)
+- Wahlweise Hinweis auf neue Access-Point- und Etikett-Firmware von GitHub (Schalter "Hinweis auf neue Firmware", Vorgabe
+  aus, `update.*`); der Adapter spielt nie Firmware ein
+- Die Access-Point-Karten zeigen keine Meldung, Absturz, Funkmodul nicht online und Firmware-Hinweise
+
+Frühere Versionen: siehe [Changelog der englischen README](../../README.md#changelog).

@@ -79,6 +79,97 @@ export const AP_SETTINGS: ApSettingDef[] = [
     { key: 'env', kind: 'text', writable: false, name: t('Update environment', 'Update-Umgebung') },
 ];
 
+function healthStateDefs(): StateDef[] {
+    return [
+        { id: 'health.bootTime', name: t('Start of the AP', 'Start des AP'), type: 'number', role: 'date' },
+        { id: 'health.lastRestart', name: t('Last restart', 'Letzter Neustart'), type: 'number', role: 'date' },
+        {
+            id: 'health.restartReason',
+            name: t('Reason of the last restart', 'Grund des letzten Neustarts'),
+            type: 'string',
+            role: 'text',
+            states: {
+                nightly: 'nightly',
+                user: 'user',
+                update: 'update',
+                ble: 'ble',
+                power: 'power',
+                external: 'external',
+                crash: 'crash',
+                watchdog: 'watchdog',
+                brownout: 'brownout',
+                unknown: 'unknown',
+            },
+        },
+        { id: 'health.restartText', name: t('Restart (AP log)', 'Neustart (AP-Log)'), type: 'string', role: 'text' },
+        {
+            id: 'health.logMark',
+            name: t('Last start line read', 'Zuletzt gelesene Startzeile'),
+            type: 'string',
+            role: 'text',
+        },
+        {
+            id: 'health.crashed',
+            name: t('Running after a crash', 'Läuft nach einem Absturz'),
+            type: 'boolean',
+            role: 'indicator.maintenance',
+        },
+        { id: 'health.lastCrash', name: t('Last crash', 'Letzter Absturz'), type: 'number', role: 'date' },
+        {
+            id: 'health.lastCrashText',
+            name: t('Last crash (AP log)', 'Letzter Absturz (AP-Log)'),
+            type: 'string',
+            role: 'text',
+        },
+        { id: 'health.crashCount', name: t('Crashes', 'Abstürze'), type: 'number', role: 'value' },
+        {
+            id: 'health.radioDown',
+            name: t('Radio not online', 'Funkmodul nicht online'),
+            type: 'boolean',
+            role: 'indicator.maintenance',
+        },
+        {
+            id: 'health.lastCheckin',
+            name: t('Last local check-in of a watched tag', 'Letzter lokaler Check-in eines beobachteten Etiketts'),
+            type: 'number',
+            role: 'date',
+        },
+        { id: 'health.watchedTags', name: t('Watched tags', 'Beobachtete Etiketten'), type: 'number', role: 'value' },
+        {
+            id: 'health.noCheckin',
+            name: t('No tag checks in', 'Kein Etikett meldet sich'),
+            type: 'boolean',
+            role: 'indicator.alarm',
+        },
+    ];
+}
+
+function updateStateDefs(): StateDef[] {
+    return [
+        { id: 'update.firmware', name: t('Newest firmware', 'Neueste Firmware'), type: 'string', role: 'text' },
+        {
+            id: 'update.firmwareAvailable',
+            name: t('Newer firmware available', 'Neuere Firmware verfügbar'),
+            type: 'boolean',
+            role: 'indicator',
+        },
+        {
+            id: 'update.radioVersion',
+            name: t('Radio firmware of the release', 'Funkmodul-Firmware der Release'),
+            type: 'number',
+            role: 'value',
+        },
+        {
+            id: 'update.radioAvailable',
+            name: t('Newer radio firmware available', 'Neuere Funkmodul-Firmware verfügbar'),
+            type: 'boolean',
+            role: 'indicator',
+        },
+        { id: 'update.url', name: t('Release page', 'Seite der Release'), type: 'string', role: 'url' },
+        { id: 'update.checked', name: t('Last check', 'Letzte Prüfung'), type: 'number', role: 'date' },
+    ];
+}
+
 /**
  * State definitions below `aps.<apKey>`.
  */
@@ -90,6 +181,14 @@ export function apStateDefs(): StateDef[] {
         { id: 'info.sha', name: t('Firmware commit', 'Firmware-Commit'), type: 'string', role: 'text' },
         { id: 'info.env', name: t('Build environment', 'Build-Umgebung'), type: 'string', role: 'text' },
         { id: 'info.radioVersion', name: t('Radio firmware', 'Funkmodul-Firmware'), type: 'number', role: 'value' },
+        {
+            id: 'info.radioRead',
+            name: t('Radio firmware last read', 'Funkmodul-Firmware zuletzt gelesen'),
+            type: 'number',
+            role: 'date',
+        },
+        ...healthStateDefs(),
+        ...updateStateDefs(),
         { id: 'info.online', name: t('Reachable', 'Erreichbar'), type: 'boolean', role: 'indicator.reachable' },
         { id: 'info.lastSeen', name: t('Last message', 'Letzte Meldung'), type: 'number', role: 'date' },
         { id: 'info.heap', name: t('Free heap', 'Freier Heap'), type: 'number', role: 'value', unit: 'B' },
@@ -212,6 +311,18 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
         { id: 'info.hasButton', name: t('Has button', 'Hat Taste'), type: 'boolean', role: 'indicator' },
         { id: 'info.hasNfc', name: t('Has NFC', 'Hat NFC'), type: 'boolean', role: 'indicator' },
         { id: 'info.firmware', name: t('Tag firmware', 'Etikett-Firmware'), type: 'string', role: 'info.firmware' },
+        {
+            id: 'info.firmwareLatest',
+            name: t('Offered tag firmware', 'Angebotene Etikett-Firmware'),
+            type: 'number',
+            role: 'value',
+        },
+        {
+            id: 'info.firmwareUpdate',
+            name: t('Newer tag firmware available', 'Neuere Etikett-Firmware verfügbar'),
+            type: 'boolean',
+            role: 'indicator',
+        },
         { id: 'status.available', name: t('Reachable', 'Erreichbar'), type: 'boolean', role: 'indicator.reachable' },
         { id: 'status.lastSeen', name: t('Last check-in', 'Letzter Check-in'), type: 'number', role: 'date' },
         { id: 'status.nextCheckin', name: t('Next check-in', 'Nächster Check-in'), type: 'number', role: 'date' },
@@ -432,6 +543,8 @@ export const CHANNEL_NAMES: Record<string, Translated> = {
     cmd: t('Commands', 'Befehle'),
     preview: t('Preview', 'Vorschau'),
     display: t('Own display', 'Eigenes Display'),
+    health: t('Health', 'Zustand'),
+    update: t('Firmware hints', 'Firmware-Hinweise'),
 };
 
 /**

@@ -291,6 +291,19 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     }
 
     /**
+     * Reads a text file of the AP over the file editor (`/edit?edit=`), e.g. the AP log `/log.txt`.
+     *
+     * @param path - absolute path on the AP
+     */
+    public async getLogFile(path: string): Promise<string> {
+        const response = await this.queue.enqueue({
+            method: 'GET',
+            path: `/edit?edit=${encodeURIComponent(path)}`,
+        });
+        return response.body.toString('utf8');
+    }
+
+    /**
      * Lists files on the AP file system.
      *
      * @param dir - directory, e.g. `/fonts`

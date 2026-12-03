@@ -73,13 +73,41 @@ image; the access point needs no font file for it.
 |---|---|
 | `aps.<key>.info.*` | firmware, radio version, uptime, free memory, Wi-Fi signal, tag counts, AP state |
 | `aps.<key>.cmd.*` | restart, search |
-| `tags.<MAC>.info.*` | type, size, colours, LED, button, NFC, firmware |
+| `aps.<key>.health.*` | start time, last restart and its reason, crash flag, last crash, crash count, radio offline, watched tags, last check-in, no check-in |
+| `aps.<key>.update.*` | newest firmware release, newer firmware and radio firmware available, release page, last check |
+| `tags.<MAC>.info.*` | type, size, colours, LED, button, NFC, firmware, offered tag firmware |
 | `tags.<MAC>.status.*` | available, last seen, next check-in, battery, signal, temperature, pending, connecting and drawing AP |
 | `tags.<MAC>.settings.*` | alias, content mode, rotation, LUT, inversion, drawing AP (written to the AP) |
 | `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error |
 | `tags.<MAC>.cmd.*` | send, refresh, clear, reboot, scan, deep sleep |
 | `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
 | `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
+
+## Monitoring
+
+- **Versions:** firmware, commit and radio version of every access point are read from `/sysinfo` when it connects, after
+  a restart, when the radio comes online again and once an hour (at most six times an hour). An answer without radio
+  version (radio still starting or being flashed) does not overwrite the known one; `info.radioRead` shows the last valid
+  read.
+- **No check-in:** a tag is overdue at an access point when the clock of the access point is past its expected check-in
+  plus a buffer (by default `maxsleep` + 5 min, at least 10 min). When all tags that checked in at an access point within
+  24 h are overdue, `health.noCheckin` turns true with one warning; the next check-in clears it. Tags that moved to
+  another access point still count with their last check-in here, so a dead radio is noticed. Setting "Warn when no tag
+  checks in": 0 automatic, a number of minutes, -1 off.
+- **Restarts and crashes:** a restart is detected from the start time of the access point (adapter clock minus uptime),
+  also across a silent connection loss and an adapter restart. The reason comes from `/sysinfo` and the log of the access
+  point (`/log.txt`, read at most twice an hour). A crash (panic, watchdog, brownout) sets `health.crashed`,
+  `lastCrash`, `lastCrashText` and `crashCount` with one warning; nightly restarts, restarts on request and updates are
+  only logged. Crashes logged before the adapter knew the access point are not reported. A radio that is not online for
+  more than 10 min sets `health.radioDown`. In polling mode only a new crash flag is noticed.
+- **Notifications:** no check-in, crash and radio offline also go to the ioBroker notification system (scope
+  `openepaperlink`, categories `apNoCheckin`, `apCrash`, `apRadioDown`), one per event; the adapter
+  `notification-manager` can pass them on, for example to Telegram.
+- **Firmware hints (switch "Hint on new firmware", off by default):** once a day the adapter asks GitHub, without
+  credentials, for the newest release (no drafts, no pre-releases) of the repository set in the access point and for the
+  tag firmware list, three requests in all; GitHub sees the address of the host. Results are in `aps.<key>.update.*` and
+  `tags.<MAC>.info.firmwareLatest`/`firmwareUpdate`. **The adapter never downloads or installs firmware**; update at the
+  access point yourself.
 
 ## Script interface
 
@@ -126,6 +154,17 @@ TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+- (bimmi) monitoring of the access points: versions are read again after a restart, when the radio comes online again
+  and once an hour; an answer without radio version no longer overwrites the known one (`info.radioRead`)
+- (bimmi) warning and `health.noCheckin` when no tag checks in at an access point (setting "Warn when no tag checks in")
+- (bimmi) restarts and crashes per access point from the start time, `/sysinfo` and the log of the access point
+  (`health.*`), radio offline for more than 10 min (`health.radioDown`)
+- (bimmi) ioBroker notifications for no check-in, crash and radio offline (scope `openepaperlink`)
+- (bimmi) optional hint on new access point and tag firmware from GitHub (switch "Hint on new firmware", off by default,
+  `update.*`); the adapter never installs firmware
+- (bimmi) access point cards show no check-in, crash, radio offline and firmware hints
 
 ### 0.1.5 (2026-12-03)
 - (bimmi) the preview of the JSON way follows the firmware of the drawing access point: from firmware 2.95 on with the

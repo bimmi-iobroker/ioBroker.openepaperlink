@@ -27,5 +27,10 @@
     "Send TrueType text below this size as sharp image (px, 0 = off)": "小于此尺寸的 TrueType 文本以清晰图像发送（px，0 = 关）",
     "Send guard: write only to tags in the allowlist": "发送保护：只写入允许列表中的价签",
     "For a move or a trial run: while switched on, contents, tag settings and commands go only to tags listed in the state settings.sendAllowlist (JSON list of MACs, empty = none); AP settings, AP restarts and font uploads are blocked.": "用于迁移或试运行：开启时，内容、价签设置和命令只发送到状态 settings.sendAllowlist 中列出的价签（MAC 的 JSON 列表，空 = 无）；AP 设置、AP 重启和字体上传将被阻止。",
-    "With firmware 2.95 or later the measured sizes apply to the shipped fonts (Barlow SemiBold 9 px, Barlow Regular 15 px, Signika 8 px); this value applies to other fonts and to older firmware.": "固件 2.95 及以后，内置字体使用实测尺寸（Barlow SemiBold 9 px、Barlow Regular 15 px、Signika 8 px）；此值用于其他字体和较旧固件。"
+    "With firmware 2.95 or later the measured sizes apply to the shipped fonts (Barlow SemiBold 9 px, Barlow Regular 15 px, Signika 8 px); this value applies to other fonts and to older firmware.": "固件 2.95 及以后，内置字体使用实测尺寸（Barlow SemiBold 9 px、Barlow Regular 15 px、Signika 8 px）；此值用于其他字体和较旧固件。",
+    "Monitoring": "监控",
+    "Warn when no tag checks in at an AP (min after the expected check-in, 0 = automatic, -1 = off)": "当没有标签在 AP 签到时发出警告（预期签到后的分钟数，0 = 自动，-1 = 关闭）",
+    "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.": "自动：AP 的 maxsleep + 5 分钟，至少为每个标签预期签到后 10 分钟。当 24 小时内在某 AP 签到过的所有标签都已逾期时发出警告。",
+    "Hint on new firmware (GitHub)": "提示新固件（GitHub）",
+    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "适配器每天一次在不使用凭据的情况下向 GitHub 查询 AP 固件的最新版本和标签固件；GitHub 会看到本主机的地址。适配器从不安装固件。"
 }

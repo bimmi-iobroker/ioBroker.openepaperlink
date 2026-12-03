@@ -68,6 +68,17 @@ export interface ApView {
     sleepWarning: boolean;
     fsFree: number | null;
     fonts: { name: string; size?: number }[];
+    /** No watched tag checked in in time (`health.noCheckin`), with the time of the last check-in. */
+    noCheckin: boolean;
+    lastCheckin: number | null;
+    /** The running start follows a crash (`health.crashed`), with time and text. */
+    crashed: boolean;
+    lastCrash: number | null;
+    lastCrashText: string;
+    /** Radio longer than 10 min not online (`health.radioDown`). */
+    radioDown: boolean;
+    /** Newer AP firmware available (`update.firmwareAvailable`), empty otherwise. */
+    firmwareUpdate: string;
 }
 
 /** `getTags` */

@@ -144,6 +144,45 @@ export default function ApList(props: { ctx: UiContext }): React.JSX.Element {
                                             {ctx.t('stopsleep/maxsleep keep the tags awake')}
                                         </Alert>
                                     ) : null}
+                                    {ap.noCheckin ? (
+                                        <Alert
+                                            severity="error"
+                                            sx={{ mt: 1 }}
+                                        >
+                                            {ctx.t(
+                                                'No tag has checked in since %s',
+                                                ap.lastCheckin ? new Date(ap.lastCheckin).toLocaleString() : '?',
+                                            )}
+                                        </Alert>
+                                    ) : null}
+                                    {ap.crashed ? (
+                                        <Alert
+                                            severity="error"
+                                            sx={{ mt: 1 }}
+                                        >
+                                            {ctx.t(
+                                                'Crash at %s: %s',
+                                                ap.lastCrash ? new Date(ap.lastCrash).toLocaleString() : '?',
+                                                ap.lastCrashText || '?',
+                                            )}
+                                        </Alert>
+                                    ) : null}
+                                    {ap.radioDown ? (
+                                        <Alert
+                                            severity="warning"
+                                            sx={{ mt: 1 }}
+                                        >
+                                            {ctx.t('Radio module not online')}
+                                        </Alert>
+                                    ) : null}
+                                    {ap.firmwareUpdate ? (
+                                        <Alert
+                                            severity="info"
+                                            sx={{ mt: 1 }}
+                                        >
+                                            {ctx.t('Firmware %s available (install it at the AP)', ap.firmwareUpdate)}
+                                        </Alert>
+                                    ) : null}
                                 </CardContent>
                             </CardActionArea>
                         </Card>
