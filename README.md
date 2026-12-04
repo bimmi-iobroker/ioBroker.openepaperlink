@@ -237,7 +237,7 @@ Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 ## License
 MIT License
 
-Copyright (c) 2026 bimmi <3323812+slimline33@users.noreply.github.com>
+Copyright (c) 2026 bimmi <bimmi0815@googlemail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
