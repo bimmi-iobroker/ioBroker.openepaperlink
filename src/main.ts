@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
-import { readDevSettings } from './lib/ap/dev-settings';
+import { readDevSettings, type DevSettings } from './lib/ap/dev-settings';
 import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
 import { FirmwareRegistry, textEngineForVersion, type EngineChoice } from './lib/ap/firmware';
 import {
@@ -60,11 +61,17 @@ import { UiApi } from './lib/ui/ui-api';
 import { parseTrigger } from './lib/trigger/trigger-config';
 import { TriggerScheduler, type SchedulerHost } from './lib/trigger/trigger-scheduler';
 import { adapterTimers } from './lib/timers';
+import { BUDGET_FILE, ReportBudget } from './lib/report/budget';
+import { DEV_TEST_DELAY_MS, devSentryTests, runDevSentryTests } from './lib/report/dev-test';
+import { ErrorReporter, adapterRootFinder, errors, type SentryLike } from './lib/report/reporter';
+import type { KnownValues } from './lib/report/scrub';
 
 interface ApEntry {
     host: string;
     key: string;
 }
+
+const UNLOAD_FLUSH_MS = 1000;
 
 const TAG_FIELD_MAP: Record<string, 'alias' | 'contentmode' | 'modecfgjson' | 'rotate' | 'lut' | 'invert'> = {
     alias: 'alias',
@@ -161,9 +168,14 @@ class Openepaperlink extends utils.Adapter {
     private contentModes: Record<string, string> = {};
     private tickTimer: ioBroker.Interval | undefined;
     private initialSyncs = new Set<string>();
+    private readonly compactMode: boolean;
+    private readonly apAliases = new Map<string, string>();
+    private reporter: ErrorReporter | undefined;
+    private stopDevTests: (() => void) | undefined;
 
     public constructor(options: Partial<utils.AdapterOptions> = {}) {
         super({ ...options, name: 'openepaperlink' });
+        this.compactMode = options.compact === true;
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', (id, state) => this.safe('state change', this.onStateChange(id, state)));
         this.on('message', obj => this.safe('message', this.onMessage(obj)));
@@ -171,9 +183,12 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async onReady(): Promise<void> {
-        await this.setState('info.connection', false, true);
         const devSettings = readDevSettings(utils.getAbsoluteInstanceDataDir(this));
         this.devSettings = devSettings;
+        this.reporter = this.createReporter(devSettings);
+        errors.use(this.reporter);
+        this.reporter.install();
+        await this.setState('info.connection', false, true);
         const devGuard = createWriteGuard(devSettings);
         if (devGuard.active) {
             this.log.warn(
@@ -278,6 +293,78 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('aps.*.cmd.*');
         this.tickTimer = this.setInterval(() => this.safe('tick', this.tick()), 60_000);
         await this.scheduler.start();
+        this.startDevSentryTests(devSettings);
+    }
+
+    private createReporter(devSettings: DevSettings): ErrorReporter {
+        const dataDir = utils.getAbsoluteInstanceDataDir(this);
+        const budgetFile = join(dataDir, BUDGET_FILE);
+        const recordFile = devSettings.OEPL_DEV_MODE ? devSettings.OEPL_DEV_SENTRY_RECORD : undefined;
+        const plugin = (): { isActive?: boolean; getSentryObject?: () => unknown } | null =>
+            this.getPluginInstance('sentry');
+        return new ErrorReporter({
+            sentry: () => (plugin()?.getSentryObject?.() as SentryLike | undefined) ?? undefined,
+            active: () => plugin()?.isActive === true,
+            compact: this.compactMode,
+            environment: devSettings.OEPL_DEV_MODE ? 'development' : 'production',
+            known: () => this.knownValues(),
+            budget: new ReportBudget({
+                load: () => {
+                    try {
+                        return readFileSync(budgetFile, 'utf8');
+                    } catch {
+                        return undefined;
+                    }
+                },
+                save: text => {
+                    mkdirSync(dataDir, { recursive: true });
+                    writeFileSync(budgetFile, text);
+                },
+            }),
+            adapterRootOf: adapterRootFinder(),
+            record: recordFile ? entry => appendFileSync(recordFile, `${JSON.stringify(entry)}\n`) : undefined,
+        });
+    }
+
+    private knownValues(): KnownValues {
+        const aps = this.configuredAps();
+        const tags = this.registry.all();
+        return {
+            aps: [...aps.map(ap => ap.host), ...aps.map(ap => ap.key), ...this.apAliases.values()],
+            macs: tags.map(tag => tag.mac),
+            names: [...tags.map(tag => tag.alias).filter(Boolean), hostname(), this.host ?? ''].filter(Boolean),
+            ids: this.scheduler?.watchedIds() ?? [],
+        };
+    }
+
+    private startDevSentryTests(devSettings: DevSettings): void {
+        const kinds = devSentryTests(devSettings);
+        if (kinds.length === 0 || this.devMode.mode === 'off') {
+            return;
+        }
+        this.setTimeout(() => {
+            const tag = this.registry.all()[0];
+            const mac = tag?.mac ?? '0000021C8E7A3B10';
+            this.stopDevTests = runDevSentryTests(
+                kinds,
+                {
+                    report: (area, error, mode) => errors.report(area, error, mode),
+                    warn: text => this.log.warn(text),
+                    later: (callback, ms) => {
+                        const timer = this.setTimeout(callback, ms);
+                        return () => this.clearTimeout(timer);
+                    },
+                },
+                {
+                    apHost: this.configuredAps()[0]?.host ?? '127.0.0.1',
+                    mac,
+                    name: tag?.alias || 'Test tag',
+                    stateId: `${this.namespace}.tags.${mac}.content.state`,
+                    hostname: hostname(),
+                },
+                devSettings.OEPL_DEV_SENTRY_PROBE || 'default',
+            );
+        }, DEV_TEST_DELAY_MS);
     }
 
     private createHealth(): HealthService {
@@ -500,7 +587,10 @@ class Openepaperlink extends utils.Adapter {
      * @param task - running handler
      */
     public safe(what: string, task: Promise<unknown>): void {
-        task.catch(error => this.log.error(`${what} failed: ${(error as Error).message}`));
+        task.catch(error => {
+            this.log.error(`${what} failed: ${(error as Error).message}`);
+            errors.report('handler', error);
+        });
     }
 
     /**
@@ -572,6 +662,9 @@ class Openepaperlink extends utils.Adapter {
                 this.log.info(`AP ${key}: firmware ${firmware.version || '?'} now, text engine ${engine}`);
             }
             await this.setStateChangedAsync(`aps.${key}.info.alias`, String(info.alias ?? ''), true);
+            if (info.alias) {
+                this.apAliases.set(key, String(info.alias));
+            }
             await this.setStateChangedAsync(`aps.${key}.info.firmware`, String(info.buildversion ?? ''), true);
             await this.setStateChangedAsync(`aps.${key}.info.sha`, String(info.sha ?? ''), true);
             await this.setStateChangedAsync(`aps.${key}.info.env`, String(info.env ?? ''), true);
@@ -743,6 +836,7 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async tick(): Promise<void> {
+        this.reporter?.install();
         const now = Math.floor(Date.now() / 1000);
         const grace = Math.max(1, Number(this.config.offlineGraceMin) || 10) * 60;
         for (const tag of this.registry.tags()) {
@@ -1606,6 +1700,7 @@ class Openepaperlink extends utils.Adapter {
         try {
             answer = await this.handleCommand(obj.command, (obj.message ?? {}) as Record<string, unknown>);
         } catch (error) {
+            errors.report('command', error);
             answer = { ok: false, error: (error as Error).message };
         }
         if (obj.callback) {
@@ -1773,7 +1868,13 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private onUnload(callback: () => void): void {
+        const flushed = this.reporter?.flush(UNLOAD_FLUSH_MS) ?? Promise.resolve(true);
+        const done = (): void => {
+            errors.use(undefined);
+            void flushed.finally(callback);
+        };
         try {
+            this.stopDevTests?.();
             if (this.tickTimer) {
                 this.clearInterval(this.tickTimer);
             }
@@ -1788,9 +1889,9 @@ class Openepaperlink extends utils.Adapter {
             this.content?.stop();
             this.scheduler?.stop();
             this.hints?.stop();
-            callback();
+            done();
         } catch {
-            callback();
+            done();
         }
     }
 }

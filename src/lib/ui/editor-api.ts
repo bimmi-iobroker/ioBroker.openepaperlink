@@ -12,6 +12,7 @@ import { packageRoot } from '../content/render-input';
 import type { SymbolCatalog } from '../content/template';
 import type { MergedTag, TagRegistry } from '../tags/tag-registry';
 import { checkLayout } from './layout-api';
+import { errors } from '../report/reporter';
 
 type Answer = { ok: boolean; error?: string; code?: string } & Record<string, unknown>;
 
@@ -37,7 +38,8 @@ export function loadSymbolCatalog(): Promise<SymbolCatalog> {
                         string,
                         number
                     >;
-                } catch {
+                } catch (error) {
+                    errors.report('package', error, 'all');
                     result[font] = {};
                 }
             }
@@ -181,6 +183,7 @@ export class EditorApi {
             }
             return { ok: true, setup: result.setup, fontSources: result.fontSources, images };
         } catch (error) {
+            errors.report('command', error);
             return { ok: false, error: (error as Error).message };
         }
     }

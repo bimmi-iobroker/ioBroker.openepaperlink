@@ -1,6 +1,6 @@
 {
   "name": "iobroker.openepaperlink",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Connects OpenEPaperLink access points and e-paper tags",
   "author": {
     "name": "bimmi",
@@ -67,6 +67,7 @@
     "prebuild:ts": "rimraf build",
     "build:ts": "build-adapter ts",
     "watch:ts": "build-adapter ts --watch",
+    "pretest:ts": "npm --prefix test/sentry-real ci --no-audit --no-fund --loglevel=error",
     "test:ts": "mocha --config test/mocharc.custom.json \"src/**/*.test.ts\" \"packages/*/src/**/*.test.ts\" --exit",
     "test:package": "mocha test/package --exit",
     "test:integration": "mocha --config test/mocharc.custom.json test/integration.ts --exit",

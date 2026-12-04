@@ -29,6 +29,7 @@
     "exclude": [
         "build/**",
         "node_modules/**",
+        "test/sentry-real/node_modules/**",
         "widgets/**"
     ]
 }

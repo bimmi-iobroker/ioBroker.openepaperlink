@@ -7,6 +7,7 @@ import { FALLBACK_FONT, PREFERRED_FONT } from '../ui/library-api';
 import { LayoutApi } from '../ui/layout-api';
 import { importVisView, parseVisCss, visLayoutId, type CssRules, type VisView } from './vis-import';
 import { groupViews, mergeToTemplate } from './vis-template';
+import { errors } from '../report/reporter';
 
 /** Commands answered by {@link VisImportApi}. */
 export const VIS_COMMANDS: ReadonlySet<string> = new Set(['getVisProjects', 'importVis']);
@@ -94,6 +95,7 @@ export class VisImportApi {
                 ? await this.projects(this.instanceOf(message))
                 : await this.importViews(message);
         } catch (error) {
+            errors.report('command', error);
             return { ok: false, error: (error as Error).message };
         }
     }
@@ -148,7 +150,8 @@ export class VisImportApi {
                     return readFontMetrics(
                         new Uint8Array(await readFile(join(packageRoot(), 'fonts', 'barlow', name))),
                     );
-                } catch {
+                } catch (error) {
+                    errors.report('package', error, 'all');
                     return undefined;
                 }
             };

@@ -4,6 +4,11 @@
 
 [![Test and Release](https://github.com/slimline33/ioBroker.openepaperlink/actions/workflows/test-and-release.yml/badge.svg)](https://github.com/slimline33/ioBroker.openepaperlink/actions/workflows/test-and-release.yml)
 
+**This adapter uses Sentry libraries to automatically report exceptions and code errors to the developers.** For more
+details and instructions on disabling error reporting, please refer to the
+[Sentry-Plugin Documentation](https://github.com/ioBroker/plugin-sentry#plugin-sentry)! Use of Sentry reporting starts
+with js-controller 3.0. What this adapter sends and how to switch it off: [Error reporting](#error-reporting-sentry).
+
 ## OpenEPaperLink adapter for ioBroker
 
 This adapter connects [OpenEPaperLink](https://github.com/OpenEPaperLink/OpenEPaperLink) access points (AP) and their
@@ -111,6 +116,24 @@ tag the layout is sent as image.
   `tags.<MAC>.info.firmwareLatest`/`firmwareUpdate`. **The adapter never downloads or installs firmware**; update at the
   access point yourself.
 
+## Error reporting (Sentry)
+
+From version 0.1.9 the adapter reports crashes and unexpected program errors to the developers through the Sentry plugin
+of ioBroker. Expected conditions are never reported: an access point that is offline or restarts, radio silence,
+network errors and time-outs, write guards, and errors in your layouts or input. They stay in the log, in `health.*` and
+in the notifications.
+
+- **Sent:** error type, the error message with values replaced by placeholders, the error lines in the adapter code,
+  adapter, js-controller and Node.js version, operating system, how the adapter was installed (npm, GitHub, URL or file,
+  without path), the anonymous installation ID of ioBroker, and per release the number of runs with and without a crash.
+- **Not sent:** IP and MAC addresses, host names, state IDs, file paths, tag names and contents, images, the log.
+  The adapter removes them before sending; the Sentry project also drops IP addresses on its side.
+- **Limit:** each instance sends the same error at most once a day and at most 3 reports per hour and 10 per day.
+- **Switch off for this instance:** `iobroker plugin disable sentry --instance openepaperlink.0`, or the Sentry icon of the
+  instance in the admin. **For the whole system:** set the diagnostic data (statistics) in the system settings to
+  "none"; with "none" no adapter reports anything. After a change, restart the instance. If the plugin was off at a start,
+  switch it on again with `iobroker plugin enable sentry --instance openepaperlink.0`.
+
 ## Script interface
 
 All commands answer with `{ok, error?, ...}`. `help` lists every command.
@@ -156,6 +179,10 @@ TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.1.9 (2026-12-04)
+- (bimmi) error reporting through the Sentry plugin of ioBroker: crashes and unexpected program errors, scrubbed of
+  personal data, at most 3 reports per hour per instance; see [Error reporting](#error-reporting-sentry)
 
 ### 0.1.8 (2026-12-03)
 - (bimmi) firmware hints: overlapping comparisons (two firmware reads close together) run one after the other, so an

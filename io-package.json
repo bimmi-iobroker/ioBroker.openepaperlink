@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.8",
+        "version": "0.1.9",
         "news": {
+            "0.1.9": {
+                "en": "Error reporting through the Sentry plugin of ioBroker: crashes and unexpected program errors, without personal data, at most 3 reports per hour per instance; switch off with the Sentry icon of the instance or in the system settings",
+                "de": "Fehlerberichte über das Sentry-Plugin von ioBroker: Abstürze und unerwartete Programmfehler, ohne persönliche Daten, höchstens 3 Berichte je Stunde und Instanz; abschaltbar über das Sentry-Symbol der Instanz oder in den Systemeinstellungen",
+                "ru": "Отчёты об ошибках через плагин Sentry ioBroker: сбои и непредвиденные ошибки программы, без персональных данных, не более 3 отчётов в час на экземпляр; отключается значком Sentry экземпляра или в системных настройках",
+                "pt": "Relatórios de erros através do plugin Sentry do ioBroker: falhas e erros de programa inesperados, sem dados pessoais, no máximo 3 relatórios por hora por instância; desativável pelo ícone Sentry da instância ou nas configurações do sistema",
+                "nl": "Foutrapporten via de Sentry-plugin van ioBroker: crashes en onverwachte programmafouten, zonder persoonlijke gegevens, maximaal 3 rapporten per uur per instantie; uit te schakelen met het Sentry-pictogram van de instantie of in de systeeminstellingen",
+                "fr": "Rapports d'erreurs via le plugin Sentry d'ioBroker : plantages et erreurs de programme inattendues, sans données personnelles, au plus 3 rapports par heure et par instance ; désactivable avec l'icône Sentry de l'instance ou dans les paramètres système",
+                "it": "Segnalazione errori tramite il plugin Sentry di ioBroker: arresti anomali ed errori di programma imprevisti, senza dati personali, al massimo 3 segnalazioni all'ora per istanza; disattivabile con l'icona Sentry dell'istanza o nelle impostazioni di sistema",
+                "es": "Informes de errores mediante el plugin Sentry de ioBroker: fallos y errores de programa inesperados, sin datos personales, como máximo 3 informes por hora por instancia; se desactiva con el icono Sentry de la instancia o en la configuración del sistema",
+                "pl": "Raportowanie błędów przez wtyczkę Sentry ioBroker: awarie i nieoczekiwane błędy programu, bez danych osobowych, najwyżej 3 raporty na godzinę na instancję; wyłączane ikoną Sentry instancji lub w ustawieniach systemu",
+                "uk": "Звіти про помилки через плагін Sentry ioBroker: збої та неочікувані помилки програми, без персональних даних, не більше 3 звітів на годину на екземпляр; вимикається значком Sentry екземпляра або в системних налаштуваннях",
+                "zh-cn": "通过 ioBroker 的 Sentry 插件报告错误：崩溃和意外的程序错误，不含个人数据，每个实例每小时最多 3 份报告；可通过实例的 Sentry 图标或在系统设置中关闭"
+            },
             "0.1.8": {
                 "en": "Firmware hints: overlapping comparisons run one after the other, so the hint on new AP firmware no longer stays on after the AP was updated",
                 "de": "Firmware-Hinweise: Überlappende Vergleiche laufen nacheinander, der Hinweis auf neue AP-Firmware bleibt nach dem Update des AP nicht mehr stehen",
@@ -80,19 +93,6 @@
                 "pl": "Podglądy AP dla etykiet z obrazami skompresowanymi G5 (M2 1,54\" i 2,9\"), przyczyna braku podglądu AP, podglądy odczytywane raz po starcie, uczciwy status \"Treść z AP\" na kartach etykiet",
                 "uk": "Попередній перегляд AP для етикеток зі стиснутими G5 зображеннями (M2 1,54\" і 2,9\"), причина відсутності перегляду AP, перегляди зчитуються один раз після запуску, чесний статус \"Вміст AP\" на картках етикеток",
                 "zh-cn": "G5 压缩图像价签（M2 1.54\" 和 2.9\"）的 AP 预览，缺少 AP 预览的原因，启动后读取一次预览，价签卡片上如实显示状态\"AP 内容\""
-            },
-            "0.1.2": {
-                "en": "Editor frames and snaps texts as the preview shows them, centre button and centre lines, insert data point into texts, translated messages, hideable import notes, switch of a wrong drawing AP, own daily limit per tag",
-                "de": "Editor rahmt und rastet Texte so ein, wie die Vorschau sie zeigt, Zentrier-Knopf und Mittellinien, Datenpunkt in Texte einfügen, übersetzte Meldungen, wegklickbare Importhinweise, Wechsel eines falschen zeichnenden AP, eigene Tagesgrenze je Etikett",
-                "ru": "Редактор обрамляет и привязывает тексты так, как их показывает предпросмотр, кнопка центрирования и центральные линии, вставка точки данных в тексты, переведённые сообщения, скрываемые примечания импорта, смена неверного рисующего AP, собственный дневной лимит для этикетки",
-                "pt": "O editor enquadra e encaixa textos como a pré-visualização os mostra, botão de centralizar e linhas centrais, inserir ponto de dados em textos, mensagens traduzidas, notas de importação ocultáveis, troca de um AP de desenho errado, limite diário próprio por etiqueta",
-                "nl": "Editor omkadert en lijnt teksten uit zoals de voorbeeldweergave ze toont, centreerknop en middenlijnen, datapunt in teksten invoegen, vertaalde meldingen, verbergbare importopmerkingen, wissel van een verkeerde tekenende AP, eigen daglimiet per label",
-                "fr": "L'éditeur encadre et aligne les textes comme l'aperçu les affiche, bouton de centrage et lignes centrales, insertion de points de données dans les textes, messages traduits, remarques d'import masquables, changement d'un AP de dessin erroné, limite journalière propre par étiquette",
-                "it": "L'editor incornicia e aggancia i testi come li mostra l'anteprima, pulsante di centratura e linee centrali, inserimento di punti dati nei testi, messaggi tradotti, note di importazione nascondibili, cambio di un AP che disegna errato, limite giornaliero proprio per etichetta",
-                "es": "El editor enmarca y ajusta los textos como los muestra la vista previa, botón de centrado y líneas centrales, insertar punto de datos en textos, mensajes traducidos, notas de importación ocultables, cambio de un AP que dibuja incorrecto, límite diario propio por etiqueta",
-                "pl": "Edytor obramowuje i przyciąga teksty tak, jak pokazuje je podgląd, przycisk wyśrodkowania i linie środkowe, wstawianie punktu danych do tekstów, przetłumaczone komunikaty, ukrywalne uwagi importu, zmiana błędnego rysującego AP, własny dzienny limit etykiety",
-                "uk": "Редактор обрамлює та прив’язує тексти так, як їх показує попередній перегляд, кнопка центрування та центральні лінії, вставлення точки даних у тексти, перекладені повідомлення, приховувані примітки імпорту, зміна хибного AP, що малює, власний денний ліміт етикетки",
-                "zh-cn": "编辑器按预览显示的方式框选和对齐文本，居中按钮和中心线，在文本中插入数据点，消息已翻译，可隐藏导入提示，更换错误的绘制 AP，每个价签的独立每日上限"
             }
         },
         "titleLang": {
@@ -149,6 +149,11 @@
         "dataSource": "push",
         "adminUI": {
             "config": "json"
+        },
+        "plugins": {
+            "sentry": {
+                "dsn": "https://c9b1ff16b6d1074b256bc107eec488d8@o4510876734128128.ingest.de.sentry.io/4512542659838032"
+            }
         },
         "dependencies": [
             {

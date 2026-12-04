@@ -928,6 +928,196 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
 - Weiterleiten etwa an Telegram übernimmt der Adapter `notification-manager` (Messenger mit
   `common.supportedMessages.notifications`); der Adapter selbst sendet keine Nachrichten.
 
+### 3.14.6 Fehlerberichte an die Entwickler (Sentry, ab 0.1.9)
+
+Quellen (Stand 04.12.2026): `ioBroker/plugin-sentry` README und `build/index.js` (3.1.4, kurz PS), `@iobroker/plugin-base`
+3.0.3 (vom Plugin geladen) `build/cjs/lib/PluginBase.js` (PB), `@iobroker/js-controller-adapter` 7.2.5 `build/cjs/lib/adapter/adapter.js` (JA),
+`iobroker.js-controller` 7.2.5 `build/cjs/main.js` (JC), `@sentry/node`, `@sentry/node-core`, `@sentry/core` 10.78.0
+`build/cjs/...` (SN, SNC, SC), Sentry-Doku `docs.sentry.io` (DOC).
+
+**Anbindung.** Der Adapter nutzt das Sentry-Plugin des js-controllers (Plugin-System seit js-controller 3.0, PS README
+"Automatic use of the plugin will occur when js-controller 3.0 is in use"; der Adapter verlangt ohnehin 6.0.11). Dafür steht in
+`io-package.json` `common.plugins.sentry.dsn` (PS README, Abschnitt Konfiguration); der DSN ist öffentlich, er erlaubt nur
+das Senden. Der Adapterprozess liest die Konfiguration aus der Datei `io-package.json` und startet das Plugin vor `ready`
+(JA:7712-7718 und 7913-7937). Das Plugin setzt `release` fest auf `iobroker.openepaperlink@<version>` (PS:152), also die
+Adapterversion. Der Adapter holt das Sentry-Objekt mit `getPluginInstance('sentry')?.getSentryObject()` und prüft es auf
+Vorhandensein, weil die Plugin-Instanz auch bei abgeschaltetem Plugin besteht (PB `PluginHandler.js:220-226`, PS:261-263).
+Mitgeliefert wird je nach js-controller `@sentry/node` 7 (js-controller 6.0 und 7.0, plugin-sentry 1.2.1 und 2.0.4) oder
+10 (ab 7.1.0, plugin-sentry 3.x; `npm view iobroker.js-controller@<v> dependencies`). Der Adapter verwendet daher nur
+Funktionen beider Fassungen: `captureException`, `withScope`, `flush` und einen Ereignis-Prozessor am globalen Bereich
+(`getGlobalScope().addEventProcessor` in 10, `addGlobalEventProcessor` in 7). Der globale Bereich bleibt bestehen, wenn das
+Plugin zur Laufzeit ab- und wieder eingeschaltet wird und Sentry dabei neu startet (JA:7408-7419); vor jeder Meldung prüft
+der Adapter erneut, ob das Plugin aktiv ist.
+
+**Abschaltwege für Nutzer** (PS README und PS:15-79, PB:154-200):
+
+| Ebene | Weg |
+|---|---|
+| Instanz | `iobroker plugin disable sentry --instance openepaperlink.<n>` oder State `system.adapter.openepaperlink.<n>.plugins.sentry.enabled` auf `false`; im Admin das Sentry-Symbol der Instanz |
+| Host | `iobroker plugin disable sentry` oder State `system.host.<name>.plugins.sentry.enabled` auf `false`; gilt laut PB:187-198 nur für Instanzen ohne eigenen State |
+| System | Diagnose-Einstellung `system.config` `common.diag` auf `none` (im Admin bei den Systemeinstellungen: anonyme Nutzungsstatistik) |
+| Objekt | `common.disableDataReporting` am Instanz- oder Host-Objekt |
+
+Beim ersten Start legt jede Instanz einen eigenen State an, auch wenn sie den Wert des Hosts übernimmt (PB:129-136,
+194-196); der Host-Weg wirkt danach nur noch für neue Instanzen. Die Diagnose-Einstellung wird beim Start des Plugins gelesen
+und wirkt erst nach einem Neustart der Instanz. Schlägt der Start des Plugins einmal fehl (etwa `diag` `none`), schreibt die
+Plugin-Basis `plugins.sentry.enabled` = `false` und loggt das einmal als Fehler (PB:129-136, 211-214); wird `diag` später
+geändert, braucht es `iobroker plugin enable sentry --instance openepaperlink.<n>` und einen Neustart der Instanz.
+In GitHub Actions (`CI` gesetzt) und in `@iobroker/testing` ab 6.3.0 (`diag` `none`) sendet das Plugin nicht (PS:23-26).
+
+**Was gemeldet wird.**
+- Abstürze automatisch: nicht gefangene Ausnahmen und nicht behandelte Promise-Ablehnungen (Standard-Integrationen von
+  Sentry, SNC `sdk/index.js:40-41`). Beide beenden den Adapter mit Exit-Code 6 (JA:7938-7985); der js-controller startet nach
+  30 s neu und nach dem dritten Absturz innerhalb von 10 min nicht mehr (JC:3045-3090).
+- Gezielt gemeldet (`reportError`, Bereich als Schlagwort `area`):
+
+| Bereich | Stelle | Gemeldet |
+|---|---|---|
+| `handler` | Ereignis-Handler des Adapters (`safe`: State-Änderung, Nachricht, AP-Ereignisse, Takt, Überwachung, Firmware-Hinweise) | nur Programmfehler |
+| `command` | Befehle über `sendTo` und die Oberfläche (`onMessage`, Antwortpfade der Editor-, Bibliotheks- und VIS-Befehle) | nur Programmfehler |
+| `render` | Rendern eines Layouts (Content-Service, Auslöser) | nur Programmfehler |
+| `send` | Senden an den AP (äußerer Fehlerpfad des Content-Service) | nur Programmfehler |
+| `trigger` | Auslöser-Kette je Etikett | nur Programmfehler |
+| `decode` | Auswerten von AP-Daten: Vorschau dekodieren, VLW-Schrift des AP lesen | jeder Fehler außer erwarteten |
+| `package` | mitgelieferte Dateien nicht lesbar (Pixelschrift, Symbolschrift) | jeder Fehler außer erwarteten |
+
+  "Programmfehler" sind `TypeError`, `ReferenceError` und `RangeError`. **Nie** gemeldet (erwartete Zustände): Netz- und
+  Zeitfehler (`code` aus `ECONNREFUSED`, `ECONNRESET`, `ETIMEDOUT`, `EHOSTUNREACH`, `ENETUNREACH`, `EHOSTDOWN`, `ENOTFOUND`,
+  `EAI_AGAIN`, `EPIPE`, `ECONNABORTED`, `UND_ERR_*`, auch als `cause.code` eines `TypeError: fetch failed`; `TimeoutError`,
+  `AbortError`, `HttpTimeoutError`, `HttpStatusError`), Sperren (`WriteBlockedError`), Eingaben und
+  Layouts der Nutzer (`ParamError`, `ExchangeError`, Prüfmeldungen), ein AP, der kurz fehlt oder neu startet, Funkstille,
+  Abbrüche einer geschlossenen Warteschlange beim Beenden. Diese bleiben bei Log, `health.*` und den Meldungen (3.14.2 bis
+  3.14.5). Das Plugin verwirft zusätzlich `SyntaxError` und Dateisystemfehler wie `ENOSPC` (PS:198-226).
+
+**Fangstellen im Code (Stand 0.1.8) und Einordnung.** Zeilen aus `src/` und `packages/render/src/` ohne Tests.
+
+| Gruppe | Stellen | Einordnung | Begründung |
+|---|---|---|---|
+| Handler | `main.ts:503` (`safe`) | unerwartet (`handler`) | Handler sollen nicht scheitern; was hier ankommt, hat kein eigenes `catch` |
+| Befehle | `main.ts:1608`, `import/vis-api.ts:96`, `ui/library-api.ts:173`, `ui/editor-api.ts:183` | unerwartet (`command`) | Prüffehler werden vorher als Antwort geliefert, eine Ausnahme ist ein Fehler im Ablauf |
+| Rendern | `content/content-service.ts:818`, `trigger/trigger-scheduler.ts:567` | unerwartet (`render`, `trigger`) | Layout- und Parameterfehler kommen als `ParamError` oder vorher (`:794`, `:799`) |
+| Senden | `content/content-service.ts:1158` | unerwartet nur bei Programmfehlern (`send`) | sonst Netz oder AP, dafür `content.lastError` |
+| Auslöser-Kette | `trigger/trigger-scheduler.ts:603` | unerwartet (`trigger`) | letzte Stelle vor dem Verlust des Fehlers |
+| Auswerten von AP-Daten | `preview/preview-service.ts:95`, `content/content-service.ts:1774`, `:1790` | unerwartet (`decode`) | Format der Firmware geändert oder Dekoder falsch; ein Log-Hinweis allein fällt nicht auf |
+| Mitgelieferte Dateien | `content/content-service.ts:1910`, `ui/editor-api.ts:40`, `import/vis-api.ts:151` | unerwartet (`package`) | Paket unvollständig |
+| Netz, AP, WebSocket, UDP | `main.ts:298, 586-613, 1190, 1267-1460, 1540-1587`; `content/content-service.ts:975-1045, 1075, 1157, 1735, 1879`; `ap/ap-client.ts:556-763`; `ap/discovery.ts:91-164`; `ap/http.ts:120-166`; `ap/http-queue.ts:121-130`; `ap/health-service.ts:476-480`; `ap/firmware-hints.ts:181, 427`; `ui/font-api.ts:413-449, 568`; `ui/ui-api.ts:413-546, 597, 845`; `preview/preview-service.ts:83` | erwartet | AP neu gestartet, Funk, Netz, Zeitlimit; sichtbar in `info.online`, `health.*`, `content.state` |
+| Eingaben, Layouts, Dateien der Nutzer | `main.ts:113, 407, 540, 551, 1130, 1148, 1288, 1308, 1469, 1521, 1559`; `content/content-service.ts:763, 794, 799, 872, 1813, 1823, 2007`; `trigger/trigger-config.ts:64-77`; `trigger/trigger-scheduler.ts:313-333, 468`; `ui/ui-api.ts:82, 196, 218, 637, 702, 720`; `ui/layout-api.ts:259-374`; `ui/library-api.ts:196-301`; `import/vis-api.ts:137-276`; `import/vis-import.ts:678`; `ap/write-guard.ts:51, 104`; `ap/dev-settings.ts:28, 41`; `ui/ap-fields.ts:103-119`; `ui/font-api.ts:247, 304, 529`; `ui/editor-api.ts:145`; `packages/render/src/exchange.ts:282` | erwartet | Antwort mit Fehlertext an Nutzer, Oberfläche oder `content.lastError` |
+| ioBroker und andere Instanzen | `main.ts:401, 662`; `content/content-service.ts:304, 859, 1839`; `history/history-reader.ts:121-293`; `trigger/trigger-scheduler.ts:387-409`; `ui/ui-api.ts:811-828`; `import/vis-api.ts:216`; `preview/preview-service.ts:49` | erwartet | Datenbank, Verlaufsadapter oder Benachrichtigung nicht verfügbar; Umgebung, nicht Code |
+| Datenformat vom AP | `ap/ap-client.ts:763` (WebSocket-Nachricht kein JSON), `content/pixel-vlw-files.ts:106` (Vergleich) | erwartet | Teilnachrichten und abweichende Dateien kommen vor und werden verworfen bzw. neu geladen |
+| Beenden | `main.ts:1792` (`onUnload`), `ap/http-queue.ts:71` (`queue closed`) | erwartet | Prozess endet ohnehin |
+| Zustandsmeldungen ohne Ausnahme | Warnungen in `main.ts`, `content/content-service.ts`, `ap/health-service.ts`, `preview/preview-service.ts:116`, `ui/font-api.ts:429, 438` | nicht gemeldet | keine Ausnahme; Log, States und Meldungen (3.14.2 bis 3.14.5) |
+
+**Datenschutz (vor dem Senden, im Adapter).** Ein Ereignis-Prozessor am globalen Bereich (läuft für jedes Ereignis, auch
+Abstürze, nach den Integrationen und vor dem Filter des Plugins am aktuellen Bereich, SC `utils/prepareEvent.js:35-47`,
+`utils/scopeData.js:67-72`, PS:193-194) baut jedes Ereignis mit einem Frame des Adapters neu auf und übernimmt nur:
+- `event_id`, `timestamp`, `platform`, `level`, `release`, `dist`, `sdk`, `fingerprint`, `environment`;
+- `exception.values[]` mit `type`, bereinigtem `value`, `mechanism` (nur `type`, `handled`, `source`, `exception_id`,
+  `parent_id`) und Frames (`function`, `lineno`, `colno`, `in_app`, Dateiname; ohne `abs_path`, `module`, Quelltextzeilen
+  und Variablen); verkettete Fehler (`cause`) genauso;
+- `message` und `logentry` bereinigt;
+- Tags `version`, `jsControllerVersion`, `osPlatform`, `nodejsVersion`, `plugin-sentry`, `objectDBType`, `statesDBType`,
+  `area`; `installedFrom` nur als `npm`, `url`, `github` oder `file`;
+- `contexts.os` (`name`, `version`), `contexts.runtime`, `contexts.trace`;
+- `user.id` (die anonyme Installations-ID von ioBroker, PS:190-192);
+- dazu immer ein leeres `user.geo` und `sdk.settings.infer_ip = never`. Grund: Sentry leitet sonst aus der Absenderadresse
+  Land und Stadt ab und speichert sie am Ereignis, auch wenn "Prevent Storing of IP Addresses" an ist (Probe im dev-server
+  am 04.12.2026: `infer_ip` allein reichte nicht, erst das leere `user.geo` ergab `geo: null`).
+
+Alles andere entfällt, vor allem `server_name` (Hostname, SNC `sdk/client.js:14`), Breadcrumbs (Konsole und ausgehende
+HTTP-Anfragen samt AP-Adresse), `contexts.node_system_error` (enthält Adresse und Port der Gegenstelle,
+SNC `integrations/systemError.js:25-36`), `contexts.device`, `contexts.culture`, `modules`, `extra`, `request`. `debug_meta`
+entsteht erst nach den Prozessoren und nur mit Debug-IDs (SC `utils/prepareEvent.js:50, 89-116`); das Paket hat keine.
+
+Dateinamen der Frames: Pfade unterhalb des Adapterordners oder des in `build/main.js.map` genannten Quellordners werden
+`iobroker.openepaperlink/<relativer Pfad>` (etwa `iobroker.openepaperlink/src/main.ts`), Pfade unter `node_modules/` ab dem
+letzten `node_modules/`, alle anderen `<path>`; `\` wird `/`. Der Paketname bleibt im Dateinamen, weil der Filter des
+Plugins nur Ereignisse mit einem Frame des Adapters durchlässt (PS:137-139, 228-250). `in_app` ist `true` genau für Frames
+des Adapters ohne `node_modules/` (Sentry selbst setzt es für Pfade unter `node_modules/` auf `false`,
+SC `utils/node-stack-trace.js:5-12`). Sentry liest Frames aus `error.stack` ab der zweiten Zeile; eine mehrzeilige Meldung
+mit Zeilen wie "at X (Y)" ergibt deshalb Schein-Frames. Ein Frame zählt nur als echt, wenn sein Dateiname ein Node-Interna,
+ein absoluter Pfad oder ein Dateiname mit Skript-Endung ist; sonst wird der Dateiname `<path>` und der Funktionsname
+entfällt. Funktionsnamen bleiben nur, wenn sie wie Code aussehen (Bezeichner, auch mit `async`, `new`, `[as x]`,
+`(index n)`), und laufen durch die bekannten Werte.
+
+Texte (Meldungen, `value`, `message`, nicht die Dateinamen) werden in dieser Reihenfolge bereinigt. Grundlage ist die
+volle Meldung der ursprünglichen Ausnahme samt `cause`-Kette, weil Sentry 7 Werte vor den Prozessoren auf 250 Zeichen
+kürzt (`@sentry/core` 7 `utils/prepareEvent.js:123-143`) und ein abgeschnittener Wert einer Regel entgehen könnte. Passt
+die Ausnahme nicht zum Wert, entfällt bei einem gekürzten Wert (Ende `...`) das letzte, angeschnittene Wort. Texte über
+4 000 Zeichen werden vorher an einer Wortgrenze gekürzt (Laufzeit der Regeln).
+1. bekannte Werte der Instanz ohne Rücksicht auf Groß- und Kleinschreibung: State-IDs aus Auslösern `<id>`, Etikett-MACs
+   (auch mit `:` oder `-`) `<mac>`, AP-Adressen, -Schlüssel und -Namen `<ap>`, Etikett-Namen `<name>`; Werte unter
+   3 Zeichen bleiben;
+2. `data:`-URLs `<data>`, Base64-Folgen ab 40 Zeichen `<data>`, JSON-artige Abschnitte (`{` bis zur passenden `}`) `<json>`;
+3. Text in Anführungszeichen (`'`, `"`, `` ` ``) `<value>`, außer dem Eigenschaftsnamen in Node-Meldungen `(reading 'x')`
+   und `(setting 'x')`, wenn er wie ein Bezeichner im Code aussieht (Kleinbuchstabe, `_` oder `$` am Anfang, höchstens
+   40 Zeichen, keine Hex-Folge ab 12 Zeichen);
+4. URLs `<url>`; E-Mail-Adressen `<email>`;
+5. IPv4 (auch mit Port) `<ip>`; MACs mit Trennzeichen und Hex-Folgen ab 12 Zeichen `<hex>` (auch direkt nach `_`); IPv6 (mindestens zwei `:` und
+   ein Hex-Buchstabe oder `::`; Uhrzeiten wie `12:34:56` bleiben) `<ip>`;
+6. der Name nach `getaddrinfo` `<host>`; Hostnamen mit lokalen Endungen (`.local`, `.lan`, `.home`, `.box`, `.internal`,
+   `.localdomain`) `<host>`;
+7. ioBroker-IDs: drei oder mehr durch Punkte getrennte Teile, davon mindestens zwei mit Buchstaben (auch Umlaute, `_`,
+   `-`), etwa `enum.rooms.x`, `script.js.x`, `adapter.0.pfad`, `system.adapter.x.0` `<id>`; Versionsnummern (`7.2.5`,
+   `v22.11.0`), Dateinamen (`main.ts`) und Ketten ab `this.` bleiben;
+8. Dateipfade `<path>`;
+9. Kürzung auf 500 Zeichen.
+Etiketten-Inhalte und Bilddaten erreichen ein Ereignis damit nur als Platzhalter. Grenzen der Regeln: Freitext ohne
+Anführungszeichen, der kein bekannter Wert ist (etwa ein unbekannter Name), IDs und Pfade mit Leerzeichen (nur der Teil
+bis zum Leerzeichen wird ersetzt) und zweiteilige Hostnamen ohne lokale Endung bleiben stehen; die eigenen Meldungen des
+Adapters setzen Namen deshalb in Anführungszeichen.
+
+**Erwartete Fehler** verwirft der Prozessor auch dann, wenn sie Sentry ohne gezielte Meldung erreichen (unbehandelte
+Ablehnung, Absturz): gleiche Prüfung wie bei der gezielten Meldung, an der ursprünglichen Ausnahme.
+
+Der Prozessor fängt jeden eigenen Fehler und verwirft das Ereignis dann (`null`); sonst würde Sentry seinen Fehler als
+internes Ereignis ohne Prozessoren senden (SC `client.js:647-660`).
+
+Nicht durch Prozessoren laufen Sitzungsmeldungen (Anzahl gesunder und abgestürzter Läufe je Release, SC `client.js:621`),
+Berichte über verworfene Ereignisse (nur Zählungen) und die Kopfzeilen eines Umschlags (Release, Umgebung, öffentlicher
+Schlüssel). Sie enthalten keine der oben genannten Daten; die Umgebung ist dort immer `production`. Wird das Plugin zur
+Laufzeit abgeschaltet, bleibt der Sentry-Client bis zum Neustart offen; er sendet dann noch Berichte über verworfene
+Ereignisse (nur Zählungen, alle 60 s, wenn es welche gab).
+
+**Umgebung.** `environment` ist `development`, wenn die Instanz mit den Entwicklungseinstellungen läuft (Datei
+`dev-settings.json` im Datenverzeichnis der Instanz mit dem Schlüssel `OEPL_DEV_MODE` `mock` oder `echt`; die Datei legt nur
+die Entwicklungsumgebung an), sonst `production`. Der Prozessor setzt den Wert, Sentry
+lässt das zu (SC `utils/prepareEvent.js:57-60` füllt ihn vorher).
+
+**Flutschutz je Instanz.** Ein gleicher Fehler (Schlüssel aus Bereich, Typ, bereinigter Meldung ohne Ziffern und erstem
+eigenen Frame) höchstens **einmal je 24 h**; insgesamt höchstens **3 Ereignisse je Stunde** und **10 je 24 h**; Abstürze
+zählen mit. Gezählt wird im Prozessor erst, wenn das Ereignis die Prüfungen des Plugins bestehen wird (Plugin aktiv, kein
+`SyntaxError`, kein Dateisystemfehler, ein Frame des Adapters; nachgebildet nach PS:198-250); was das Plugin ohnehin
+verwirft, verbraucht nichts. Die Zeitpunkte und Prüfsummen der Schlüssel stehen in `report-budget.json` im Datenverzeichnis
+der Instanz und überstehen Neustarts; Einträge mit einem Zeitpunkt mehr als 1 h in der Zukunft (Uhr zurückgestellt, Gerät
+ohne Echtzeituhr) werden verworfen, eine unlesbare Datei gilt als leer. Gleiche Folgeereignisse verwirft schon Sentrys Dedupe-Integration vor dem Prozessor (dev-server D5).
+Ereignisse, die Sentry beim Versand verwirft (Ratenlimit, offline), sind bereits gezählt. Ein Fehler im 40-s-Takt der
+Etiketten erzeugt so ein Ereignis am Tag, eine Absturzschleife (drei Abstürze in 10 min, dann kein Neustart, JC:3045-3090) höchstens drei.
+
+**Senden beim Beenden.** Nach einem Absturz ruft der Adapter-Kern `unload` auf (nur wenn der Adapter bereit war,
+JA:1180-1181), wartet darauf höchstens `common.stopTimeout` (Vorgabe 500 ms, JA:1150-1216), beendet dann die Plugins und
+die Datenbanken und ruft `process.exit` nach weiteren 500 ms (JA:535-597). Sentry 10 wartet nicht (SNC
+`integrations/onuncaughtexception.js:39-46`); Sentry 7 (js-controller 6.0 und 7.0) beendet den Prozess dagegen selbst nach
+dem Senden, auch wenn andere Handler registriert sind (`@sentry/node` 7 `integrations/onuncaughtexception.js:12, 83`). `onUnload` startet deshalb als Erstes `flush` und wartet darauf höchstens 1 s;
+das Zeitfenster bis zum Ende ist mindestens `stopTimeout` + 500 ms.
+
+**Lesbare Fehlerzeilen.** Zur Laufzeit: Das Plugin installiert `source-map-support` (PS:125-132, ebenso 1.2.1 und 2.0.4),
+`build/main.js.map` liegt im Paket; Frames zeigen damit auf `src/**/*.ts` und `packages/render/src/**/*.ts` mit Zeile. Kein
+Upload beim Release und kein Sentry-Zugang. Grund: Sentry rät von `source-map-support` zusammen mit hochgeladenen Maps ab
+(DOC `platforms/javascript/guides/node/sourcemaps/troubleshooting_js`, Abschnitt "Verify You Aren't Using the
+`source-map-support` Package": "The Sentry Node.js SDK generally works well with the source-map-support package if you don't
+already have source maps uploaded to Sentry"), und das Plugin installiert es immer.
+
+**Compact-Modus.** Teilen sich mehrere Adapter einen Prozess (`compact` in `io-package.json`), teilen sie auch Sentry. Der
+Adapter meldet dann nichts gezielt; der Prozessor am globalen Bereich bleibt aktiv und bereinigt jedes Ereignis mit einem
+Frame des Adapters, auch einen Absturz in seinem Code, gleich an welchen DSN es geht. Ereignisse ohne Frame des Adapters
+lässt er unverändert; das prüft er zuerst und nur an den Dateinamen der Frames, ein Fehler dabei lässt das Ereignis
+ebenfalls unverändert. Der Prozessor wird einmal je Sentry-Modul angelegt und fragt den Reporter der laufenden Instanz.
+
+**Serverseitig (Projekt in Sentry).** Keine IP-Adressen speichern, Data Scrubber mit Standardregeln, zusätzliche Regeln
+"IP- und MAC-Adressen aus Fehlermeldung und Nachricht entfernen" und "`server_name` entfernen" (DOC
+`security-legal-pii/scrubbing/server-side-scrubbing`, `.../advanced-datascrubbing`). Der Schlüssel lässt sich in Sentry
+jederzeit abschalten, dann nimmt Sentry nichts mehr an.
+
 ## 3.15 Skript-Schnittstelle
 
 `sendTo('openepaperlink.0', <befehl>, <daten>)`, Antwort immer, wenn `obj.callback` gesetzt ist, auch bei Fehlern

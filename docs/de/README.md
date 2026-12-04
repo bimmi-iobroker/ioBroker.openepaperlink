@@ -2,6 +2,11 @@
 
 # ioBroker.openepaperlink
 
+**Dieser Adapter verwendet Sentry-Bibliotheken, um Ausnahmen und Programmfehler automatisch an die Entwickler zu
+melden.** Einzelheiten und das Abschalten der Fehlerberichte beschreibt die
+[Dokumentation des Sentry-Plugins](https://github.com/ioBroker/plugin-sentry#plugin-sentry). Sentry-Berichte gibt es ab
+js-controller 3.0. Was dieser Adapter sendet und wie du es abschaltest: [Fehlerberichte](#fehlerberichte-sentry).
+
 ## OpenEPaperLink-Adapter für ioBroker
 
 Der Adapter verbindet [OpenEPaperLink](https://github.com/OpenEPaperLink/OpenEPaperLink)-Access-Points (AP) und ihre
@@ -117,6 +122,25 @@ Größe aus der Liste der vorhandenen Größen.
   stehen in `aps.<schlüssel>.update.*` und `tags.<MAC>.info.firmwareLatest`/`firmwareUpdate`. **Der Adapter lädt und
   spielt nie Firmware ein**; das Update machst du selbst am Access Point.
 
+## Fehlerberichte (Sentry)
+
+Ab Version 0.1.9 meldet der Adapter Abstürze und unerwartete Programmfehler über das Sentry-Plugin von ioBroker an die
+Entwickler. Erwartete Zustände meldet er nie: einen Access Point, der fehlt oder neu startet, Funkstille, Netzfehler und
+Zeitüberschreitungen, Schreibsperren und Fehler in deinen Layouts oder Eingaben. Sie bleiben im Log, in `health.*` und
+in den Meldungen.
+
+- **Gesendet:** Fehlertyp, die Fehlermeldung mit Platzhaltern statt Werten, die Fehlerzeilen im Code des Adapters,
+  Version von Adapter, js-controller und Node.js, Betriebssystem, Art der Installation (npm, GitHub, URL oder Datei,
+  ohne Pfad), die anonyme Installations-ID von ioBroker und je Version die Zahl der Läufe mit und ohne Absturz.
+- **Nicht gesendet:** IP- und MAC-Adressen, Hostnamen, Datenpunkt-IDs, Dateipfade, Namen und Inhalte der Etiketten,
+  Bilder, das Log. Der Adapter entfernt sie vor dem Senden; das Sentry-Projekt verwirft IP-Adressen zusätzlich.
+- **Grenze:** Jede Instanz sendet denselben Fehler höchstens einmal am Tag, insgesamt höchstens 3 Berichte je Stunde und
+  10 je Tag.
+- **Für diese Instanz abschalten:** `iobroker plugin disable sentry --instance openepaperlink.0` oder das Sentry-Symbol der
+  Instanz im Admin. **Für das ganze System:** in den Systemeinstellungen die Diagnosedaten (Statistik) auf "keine"
+  stellen; dann meldet kein Adapter mehr etwas. Nach einer Änderung die Instanz neu starten. War das Plugin bei einem
+  Start aus, schaltest du es mit `iobroker plugin enable sentry --instance openepaperlink.0` wieder ein.
+
 ## Skript-Schnittstelle
 
 Alle Befehle antworten mit `{ok, error?, ...}`. `help` listet alle Befehle.
@@ -161,6 +185,10 @@ Der Adapter bringt Schriften mit, die auf Wunsch auf die Access Points geladen w
 Lizenz und ältere Versionshinweise stehen in der [englischen README](../../README.md).
 
 ## Änderungen
+
+### 0.1.9 (2026-12-04)
+- Fehlerberichte über das Sentry-Plugin von ioBroker: Abstürze und unerwartete Programmfehler, ohne persönliche Daten,
+  höchstens 3 Berichte je Stunde und Instanz; siehe [Fehlerberichte](#fehlerberichte-sentry)
 
 ### 0.1.8 (2026-12-03)
 - Firmware-Hinweise: Überlappende Vergleiche (zwei Firmware-Lesungen kurz nacheinander) laufen nacheinander, damit

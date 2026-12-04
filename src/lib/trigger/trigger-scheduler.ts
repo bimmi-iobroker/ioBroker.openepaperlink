@@ -10,6 +10,7 @@ import {
     quietEnd,
     type TriggerConfig,
 } from './trigger-config';
+import { errors } from '../report/reporter';
 
 const MIN_MS = 60_000;
 const FALLBACK_MAXSLEEP_MIN = 10;
@@ -394,6 +395,11 @@ export class TriggerScheduler {
         }
     }
 
+    /** State IDs that triggers currently watch. */
+    public watchedIds(): string[] {
+        return [...this.watchers.keys()];
+    }
+
     private async watch(mac: string, id: string): Promise<void> {
         let macs = this.watchers.get(id);
         if (!macs) {
@@ -565,6 +571,7 @@ export class TriggerScheduler {
                 timeOnly: tag.trigger.timeOnly === true,
             });
         } catch (error) {
+            errors.report('trigger', error);
             answer = { ok: false, error: (error as Error).message };
         }
         this.host.log.debug(
@@ -602,6 +609,7 @@ export class TriggerScheduler {
         const previous = this.chains.get(mac) ?? Promise.resolve();
         const next = previous.then(work).catch(error => {
             this.host.log.warn(`Tag ${mac}: trigger failed: ${(error as Error).message}`);
+            errors.report('trigger', error);
         });
         this.chains.set(mac, next);
         return next;

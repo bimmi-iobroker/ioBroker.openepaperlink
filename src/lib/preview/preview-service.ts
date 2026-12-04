@@ -3,6 +3,7 @@ import type { TagType } from '../ap/types';
 import type { TagRegistry } from '../tags/tag-registry';
 import { encodePng } from '../../../packages/render/src/node/png';
 import { decodePreview, type DecodedImage } from './raw-decoder';
+import { errors } from '../report/reporter';
 
 export interface PreviewHost {
     namespace: string;
@@ -93,6 +94,7 @@ export class PreviewService {
                     invert: Number(settings.invert ?? 0) === 1,
                 });
             } catch (error) {
+                errors.report('decode', error, 'all');
                 return this.fail(mac, `not decoded (AP ${apKey}): ${(error as Error).message}`);
             }
             const file = `${mac}-ap.png`;

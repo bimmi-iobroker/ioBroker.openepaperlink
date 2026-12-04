@@ -63,6 +63,7 @@ import { dailyLimitOf, inQuiet, parseTrigger, quietEnd } from '../trigger/trigge
 import { loadSymbolCatalog } from '../ui/editor-api';
 import { isLayoutId } from '../ui/layout-api';
 import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
+import { errors } from '../report/reporter';
 
 export interface ContentHost {
     namespace: string;
@@ -816,6 +817,7 @@ export class ContentService {
                 ? hashKey((await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history)).key)
                 : hashKey(prepared.key);
         } catch (error) {
+            errors.report('render', error);
             return this.fail(mac, `rendering failed: ${(error as Error).message}`);
         }
         await this.writeResultStates(mac, prepared);
@@ -1160,6 +1162,7 @@ export class ContentService {
                 content.sendsToday++;
                 await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
             }
+            errors.report('send', error);
             return this.fail(mac, `upload to AP ${target} failed: ${(error as Error).message}`);
         } finally {
             this.sending.delete(mac);
@@ -1772,6 +1775,7 @@ export class ContentService {
                 try {
                     return data ? unpackVlwFile(data) : undefined;
                 } catch (error) {
+                    errors.report('decode', error, 'all');
                     this.host.log.warn(`VLW font ${file} from AP ${apKey} not readable: ${(error as Error).message}`);
                     return undefined;
                 }
@@ -1788,6 +1792,7 @@ export class ContentService {
         try {
             return vlwRenderFont(name, parseVlw(data));
         } catch (error) {
+            errors.report('decode', error, 'all');
             this.host.log.warn(`VLW font ${name} from AP ${apKey} not readable: ${(error as Error).message}`);
             return undefined;
         }
@@ -1908,6 +1913,7 @@ export class ContentService {
         let cached = this.pixelFonts.get(name);
         if (!cached) {
             const data = readShippedPixelFont(name).catch((error: Error) => {
+                errors.report('package', error, 'all');
                 this.host.log.warn(`Pixel font ${name} not readable: ${error.message}`);
                 return undefined;
             });

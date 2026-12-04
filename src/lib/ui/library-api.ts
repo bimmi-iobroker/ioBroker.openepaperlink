@@ -4,6 +4,7 @@ import { ExchangeError, exportLayout, extractBindings, importLayout } from '../.
 import type { Layout, ParamDef } from '../../../packages/render/src/model';
 import { packageRoot } from '../content/render-input';
 import { LayoutApi, type LayoutHost } from './layout-api';
+import { errors } from '../report/reporter';
 
 /** Placeholder font name in library templates, replaced when a template is copied (see {@link libraryFont}). */
 export const LIBRARY_FONT = '@default';
@@ -171,6 +172,7 @@ export class LibraryApi {
                     return undefined;
             }
         } catch (error) {
+            errors.report('command', error);
             return { ok: false, error: (error as Error).message };
         }
     }

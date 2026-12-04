@@ -27,6 +27,14 @@ describe('package contents', function () {
         expect(files.filter(file => file.startsWith('admin/tab'))).to.deep.equal([]);
     });
 
+    it('configures the Sentry plugin and ships the source map for readable error lines', () => {
+        const io = JSON.parse(fs.readFileSync(path.join(ROOT, 'io-package.json'), 'utf8')) as {
+            common: { plugins?: { sentry?: { dsn?: string } } };
+        };
+        expect(io.common.plugins?.sentry?.dsn).to.match(/^https:\/\/[0-9a-f]{32}@o\d+\.ingest\.de\.sentry\.io\/\d+$/);
+        expect(files).to.include('build/main.js.map');
+    });
+
     it('ships the settings components of the instance settings', () => {
         expect(files).to.include('admin/custom/customComponents.js');
         expect(files).to.include('admin/jsonConfig.json');
