@@ -194,8 +194,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-12-04)
 - (bimmi) third-party notices for the libraries bundled in the admin interface and for the font table
 - (bimmi) notifications of the adapter translated into all eleven languages
 - (bimmi) real contact address of the author in the package metadata, README and license
@@ -224,19 +223,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) optional hint on new access point and tag firmware from GitHub (switch "Hint on new firmware", off by default,
   `update.*`); the adapter never installs firmware
 - (bimmi) access point cards show no check-in, crash, radio offline and firmware hints
-
-### 0.1.5 (2026-12-03)
-- (bimmi) the preview of the JSON way follows the firmware of the drawing access point: from firmware 2.95 on with the
-  TinyTTF text engine of the firmware (a space is as wide as the space glyph of the font, outlines filled at the pixel
-  centre), up to 2.92 as before; width, shortening and alignment in the compiler follow the same engine. The firmware is
-  read from `/sysinfo` when an access point connects and again after it restarted
-- (bimmi) changed: the image way uses the space width of the drawing access point as well (from 2.95 the space glyph of
-  the font), so centred and right aligned texts with spaces can move by a few pixels compared to 0.1.4
-- (bimmi) small text threshold per font with firmware 2.95 or later (Barlow SemiBold below 9 px, Barlow Regular below
-  15 px, Signika below 8 px); the instance value applies to other fonts and to older firmware
-- (bimmi) VLW fonts of the access points in the preview (read from the drawing access point, also `.vlw.gz`); yellow only
-  for anti-aliased files, missing characters or files that could not be read
-- (bimmi) third-party notice for the translated TinyTTF engine (MIT)
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

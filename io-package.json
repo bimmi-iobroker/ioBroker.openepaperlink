@@ -1,8 +1,22 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.1.9",
-        "news": {},
+        "version": "0.2.0",
+        "news": {
+            "0.2.0": {
+                "en": "third-party notices for the libraries bundled in the admin interface and for the font table\nnotifications of the adapter translated into all eleven languages\nreal contact address of the author in the package metadata, README and license\ndocumentation: installation from the ioBroker repository, German documentation linked, older changelog entries moved to CHANGELOG_OLD.md",
+                "de": "Hinweise zu Fremdcode für die im Admin gebündelten Bibliotheken und für die Schrifttabelle\nBenachrichtigungen des Adapters in alle elf Sprachen übersetzt\nechte Kontaktadresse des Autors in den Paketdaten, im README und in der Lizenz\nDokumentation: Installation aus dem ioBroker-Repository, deutsche Dokumentation verlinkt, ältere Changelog-Einträge nach CHANGELOG_OLD.md verschoben",
+                "ru": "уведомления третьих сторон для библиотек, входящих в интерфейс администратора, и для таблицы шрифтов\nуведомления адаптера переведены на все одиннадцать языков\nреальный контактный адрес автора в метаданных пакета, README и лицензии\nдокументация: установка из репозитория ioBroker, ссылка на немецкую документацию, старые записи журнала изменений перенесены в CHANGELOG_OLD.md",
+                "pt": "avisos de terceiros para as bibliotecas na interface admin e na tabela de fontes\nnotificações do adaptador traduzidas em onze idiomas\nendereço real do autor nos metadados do pacote, README e licença\ndocumentação: instalação do repositório ioBroker, documentação alemã vinculada, entradas antigas movidas para CHANGELOG_OLD.md",
+                "nl": "mededelingen van derden voor de bibliotheken, gebundeld in de beheerinterface en voor de lettertypetabel\nmeldingen van de adapter vertaald in alle elf talen\nhet echte contactadres van de auteur in de metagegevens van het pakket, README en licentie\ndocumentatie: installatie vanuit de ioBroker-repository, Duitse documentatie gekoppeld, oudere changelog-items verplaatst naar CHANGELOG_OLD.md",
+                "fr": "des avis tiers pour les bibliothèques intégrées à l'interface d'administration et à la table des polices\nnotifications de l'adaptateur traduites dans les onze langues\nadresse réelle de l'auteur dans les métadonnées du package, le README et la licence\ndocumentation : installation depuis le dépôt ioBroker, lien vers la documentation allemande, anciennes entrées du changelog déplacées vers CHANGELOG_OLD.md",
+                "it": "avvisi di terzi per le librerie incluse nell'interfaccia admin e nella tabella dei font\nnotifiche dell'adattatore tradotte in tutte le undici lingue\nindirizzo reale dell'autore nei metadati del pacchetto, README e licenza\ndocumentazione: installazione dal repository ioBroker, link alla documentazione tedesca, vecchie voci spostate in CHANGELOG_OLD.md",
+                "es": "avisos de terceros para las bibliotecas incluidas en la interfaz de administración y la tabla de fuentes\nnotificaciones del adaptador traducidas a los once idiomas\ndirección real del autor en el paquete, metadatos, README y licencia\ndocumentación: instalación desde el repositorio de ioBroker, documentación alemana enlazada, entradas antiguas movidas a CHANGELOG_OLD.md",
+                "pl": "powiadomienia stron trzecich dotyczące bibliotek dołączonych do interfejsu administratora i tabeli czcionek\npowiadomienia o adapterze przetłumaczone na wszystkie jedenaście języków\nrzeczywisty adres kontaktowy autora w metadanych pakietu, README i licencji\ndokumentacja: instalacja z repozytorium ioBroker, powiązana dokumentacja niemiecka, starsze wpisy w dzienniku zmian przeniesione do CHANGELOG_OLD.md",
+                "uk": "сторонні повідомлення для бібліотек, що входять в інтерфейс адміністратора, і для таблиці шрифтів\nповідомлення адаптера перекладені на всі одинадцять мов\nреальна контактна адреса автора в пакеті метаданих, README і ліцензії\nдокументація: установка зі сховища ioBroker, пов'язана німецька документація, старі записи журналу змін переміщені до CHANGELOG_OLD.md",
+                "zh-cn": "管理界面中捆绑的库和字体表的第三方通知\n适配器通知已翻译成所有十一种语言\n软件包元数据、自述文件和许可证中作者的真实联系地址\n文档：从 ioBroker 存储库安装，链接德语文档，较旧的变更日志条目移至 CHANGELOG_OLD.md"
+            }
+        },
         "titleLang": {
             "en": "OpenEPaperLink",
             "de": "OpenEPaperLink",

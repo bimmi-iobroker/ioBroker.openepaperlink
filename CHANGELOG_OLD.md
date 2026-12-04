@@ -1,4 +1,16 @@
 # Older changes
+## 0.1.5 (2026-12-03)
+- (bimmi) the preview of the JSON way follows the firmware of the drawing access point: from firmware 2.95 on with the
+  TinyTTF text engine of the firmware (a space is as wide as the space glyph of the font, outlines filled at the pixel
+  centre), up to 2.92 as before; width, shortening and alignment in the compiler follow the same engine. The firmware is
+  read from `/sysinfo` when an access point connects and again after it restarted
+- (bimmi) changed: the image way uses the space width of the drawing access point as well (from 2.95 the space glyph of
+  the font), so centred and right aligned texts with spaces can move by a few pixels compared to 0.1.4
+- (bimmi) small text threshold per font with firmware 2.95 or later (Barlow SemiBold below 9 px, Barlow Regular below
+  15 px, Signika below 8 px); the instance value applies to other fonts and to older firmware
+- (bimmi) VLW fonts of the access points in the preview (read from the drawing access point, also `.vlw.gz`); yellow only
+  for anti-aliased files, missing characters or files that could not be read
+- (bimmi) third-party notice for the translated TinyTTF engine (MIT)
 
 ## 0.1.4 (2026-12-03)
 
