@@ -23,7 +23,7 @@ describe('scrubText', () => {
         ['ioBroker ID', 'state openepaperlink.0.tags.X.content.state missing', 'state <id> missing'],
         ['system ID', 'object system.adapter.history.0 missing', 'object <id> missing'],
         ['enum ID', 'room enum.rooms.küche_oben', 'room <id>'],
-        ['script ID', 'script script.js.EPS.Wetter failed', 'script <id> failed'],
+        ['script ID', 'script script.js.example.Weather failed', 'script <id> failed'],
         [
             'unix path',
             'ENOENT: no such file or directory, open /home/user/x/y.json',

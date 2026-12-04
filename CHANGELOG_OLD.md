@@ -1,0 +1,51 @@
+# Older changes
+
+## 0.1.4 (2026-12-03)
+
+- (bimmi) pixel fonts made from Barlow (SemiBold and Regular 10 to 80 px, stronger SemiBold from 16 px) for the image
+  way: glyphs are stamped in whole pixels; selectable per text and value in the editor, with a size list
+
+## 0.1.3 (2026-12-03)
+
+- (bimmi) AP preview on the tag cards also for tags with G5 compressed previews (for example M2 1.54" and 2.9"), own
+  decoder
+- (bimmi) reason of a missing AP preview in `preview.apError`, on the tag card and once per tag and reason in the log;
+  the AP previews are read once after the start
+- (bimmi) the tag card shows the preview of the adapter while its layout is still the content of the tag, marked as such
+- (bimmi) "Shown" only for content the adapter sent and the drawing AP still uses; otherwise "AP content", for example
+  after the tag was paired again
+
+## 0.1.2 (2026-12-02)
+
+- (bimmi) editor frames, hits, aligns and snaps texts as the preview shows them (test or live values, parameters, wrap)
+- (bimmi) button to centre elements horizontally on the label, centre lines of the label (per device)
+- (bimmi) insert a data point into text, prefix, unit and fallback; data points also in prefix, unit and fallback
+- (bimmi) messages of the renderer and the VIS import translated, import notes can be hidden per layout
+- (bimmi) clear message and switch when another access point than the connected one draws the tag, set the layout
+  to the tag size
+- (bimmi) own daily limit per tag below the instance value, "daily limit reached" on the tag card
+- (bimmi) object browser for the triggering data points
+
+## 0.1.2-beta.0 (2026-12-02)
+
+- (bimmi) new adapter logo
+- (bimmi) seven example layouts in the library, two-field layout fits its values
+- (bimmi) layouts with symbols or value ranges above 4096 can be saved
+- (bimmi) admin UI in Spanish, French, Italian, Dutch, Polish, Portuguese, Russian, Ukrainian and Chinese
+- (bimmi) timers of the instance for all connections, development settings from a file of the instance
+- (bimmi) tests on Node.js 22, 24 and 26 with Linux, Windows and macOS
+
+## 0.1.1 (2026-12-02)
+
+- (bimmi) editor measures wrapped text and states inside texts correctly
+
+## 0.1.0 (2026-12-02)
+
+- (bimmi) import of VIS 1 views with templates, suggestion of the drawing access point, send guard, trigger states,
+  text wrap, states inside texts, transparent PNG images
+- (bimmi) image way with own renderer, self test against the access point preview, re-trigger of stuck transfers
+- (bimmi) triggers with battery protection, history charts, trend from history, templates, library, export and import
+
+## 0.0.1 (2026-11-30)
+
+- (bimmi) initial version

@@ -140,6 +140,10 @@
         "enabled": true,
         "extIcon": "https://raw.githubusercontent.com/slimline33/ioBroker.openepaperlink/main/admin/openepaperlink.png",
         "readme": "https://github.com/slimline33/ioBroker.openepaperlink/blob/main/README.md",
+        "docs": {
+            "en": "README.md",
+            "de": "docs/de/README.md"
+        },
         "loglevel": "info",
         "tier": 3,
         "mode": "daemon",
@@ -195,22 +199,58 @@
             "scope": "openepaperlink",
             "name": {
                 "en": "OpenEPaperLink access points",
-                "de": "OpenEPaperLink-Access-Points"
+                "de": "OpenEPaperLink-Access-Points",
+                "ru": "Точки доступа OpenEPaperLink",
+                "pt": "Access points OpenEPaperLink",
+                "nl": "OpenEPaperLink-access points",
+                "fr": "Points d'accès OpenEPaperLink",
+                "it": "Access point OpenEPaperLink",
+                "es": "Puntos de acceso de OpenEPaperLink",
+                "pl": "Punkty dostępowe OpenEPaperLink",
+                "uk": "Точки доступу OpenEPaperLink",
+                "zh-cn": "OpenEPaperLink 接入点"
             },
             "description": {
                 "en": "Faults of the access points that need a look",
-                "de": "Störungen der Access Points, die eine Prüfung brauchen"
+                "de": "Störungen der Access Points, die eine Prüfung brauchen",
+                "ru": "Сбои точек доступа, требующие проверки",
+                "pt": "Falhas dos access points que precisam de verificação",
+                "nl": "Storingen van de access points die gecontroleerd moeten worden",
+                "fr": "Pannes des points d'accès qui nécessitent une vérification",
+                "it": "Guasti degli access point che richiedono un controllo",
+                "es": "Fallos de los puntos de acceso que requieren una revisión",
+                "pl": "Awarie punktów dostępowych, które wymagają sprawdzenia",
+                "uk": "Збої точок доступу, які потребують перевірки",
+                "zh-cn": "需要检查的接入点故障"
             },
             "categories": [
                 {
                     "category": "apNoCheckin",
                     "name": {
                         "en": "No tag checks in",
-                        "de": "Kein Etikett meldet sich"
+                        "de": "Kein Etikett meldet sich",
+                        "ru": "Ни одна метка не выходит на связь",
+                        "pt": "Nenhuma etiqueta comunica",
+                        "nl": "Geen label meldt zich",
+                        "fr": "Aucune étiquette ne se signale",
+                        "it": "Nessuna etichetta si collega",
+                        "es": "Ninguna etiqueta se comunica",
+                        "pl": "Żadna etykieta się nie zgłasza",
+                        "uk": "Жодна мітка не виходить на зв'язок",
+                        "zh-cn": "没有标签签到"
                     },
                     "description": {
                         "en": "None of the tags that checked in at an access point within 24 h checked in again in time.",
-                        "de": "Keines der Etiketten, die sich in den letzten 24 h an einem Access Point gemeldet haben, hat sich rechtzeitig wieder gemeldet."
+                        "de": "Keines der Etiketten, die sich in den letzten 24 h an einem Access Point gemeldet haben, hat sich rechtzeitig wieder gemeldet.",
+                        "ru": "Ни одна из меток, выходивших на связь с точкой доступа за последние 24 ч, не вышла на связь снова вовремя.",
+                        "pt": "Nenhuma das etiquetas que comunicaram com um access point nas últimas 24 h voltou a comunicar a tempo.",
+                        "nl": "Geen van de labels die zich de afgelopen 24 uur bij een access point hebben gemeld, heeft zich op tijd opnieuw gemeld.",
+                        "fr": "Aucune des étiquettes qui se sont signalées à un point d'accès au cours des dernières 24 h ne s'est signalée de nouveau à temps.",
+                        "it": "Nessuna delle etichette che si sono collegate a un access point nelle ultime 24 h si è ricollegata in tempo.",
+                        "es": "Ninguna de las etiquetas que se comunicaron con un punto de acceso en las últimas 24 h volvió a comunicarse a tiempo.",
+                        "pl": "Żadna z etykiet, które zgłosiły się do punktu dostępowego w ciągu ostatnich 24 h, nie zgłosiła się ponownie na czas.",
+                        "uk": "Жодна з міток, що виходили на зв'язок з точкою доступу протягом останніх 24 год, не вийшла на зв'язок знову вчасно.",
+                        "zh-cn": "在过去 24 小时内向某个接入点签到过的标签，没有一个按时再次签到。"
                     },
                     "severity": "alert",
                     "regex": [],
@@ -220,11 +260,29 @@
                     "category": "apCrash",
                     "name": {
                         "en": "Access point crashed",
-                        "de": "Access Point abgestürzt"
+                        "de": "Access Point abgestürzt",
+                        "ru": "Сбой точки доступа",
+                        "pt": "Falha do access point",
+                        "nl": "Access point gecrasht",
+                        "fr": "Point d'accès planté",
+                        "it": "Arresto anomalo dell'access point",
+                        "es": "Fallo del punto de acceso",
+                        "pl": "Awaria punktu dostępowego",
+                        "uk": "Збій точки доступу",
+                        "zh-cn": "接入点崩溃"
                     },
                     "description": {
                         "en": "An access point restarted after a crash (panic, watchdog or brownout).",
-                        "de": "Ein Access Point ist nach einem Absturz neu gestartet (Panic, Watchdog oder Brownout)."
+                        "de": "Ein Access Point ist nach einem Absturz neu gestartet (Panic, Watchdog oder Brownout).",
+                        "ru": "Точка доступа перезапустилась после сбоя (panic, watchdog или brownout).",
+                        "pt": "Um access point reiniciou após uma falha (panic, watchdog ou brownout).",
+                        "nl": "Een access point is na een crash opnieuw opgestart (panic, watchdog of brownout).",
+                        "fr": "Un point d'accès a redémarré après un plantage (panic, watchdog ou brownout).",
+                        "it": "Un access point si è riavviato dopo un crash (panic, watchdog o brownout).",
+                        "es": "Un punto de acceso se reinició tras un fallo (panic, watchdog o brownout).",
+                        "pl": "Punkt dostępowy zrestartował się po awarii (panic, watchdog lub brownout).",
+                        "uk": "Точка доступу перезапустилася після збою (panic, watchdog або brownout).",
+                        "zh-cn": "某个接入点在崩溃后重启（panic、watchdog 或 brownout）。"
                     },
                     "severity": "alert",
                     "regex": [],
@@ -234,11 +292,29 @@
                     "category": "apRadioDown",
                     "name": {
                         "en": "Radio not online",
-                        "de": "Funkmodul nicht online"
+                        "de": "Funkmodul nicht online",
+                        "ru": "Радиомодуль не в сети",
+                        "pt": "Rádio não está online",
+                        "nl": "Radio niet online",
+                        "fr": "Radio hors ligne",
+                        "it": "Radio non online",
+                        "es": "Radio sin conexión",
+                        "pl": "Moduł radiowy nie jest online",
+                        "uk": "Радіомодуль не в мережі",
+                        "zh-cn": "无线模块不在线"
                     },
                     "description": {
                         "en": "The radio module of an access point has not been online for more than 10 minutes.",
-                        "de": "Das Funkmodul eines Access Points ist seit mehr als 10 Minuten nicht online."
+                        "de": "Das Funkmodul eines Access Points ist seit mehr als 10 Minuten nicht online.",
+                        "ru": "Радиомодуль точки доступа не в сети более 10 минут.",
+                        "pt": "O rádio de um access point não está online há mais de 10 minutos.",
+                        "nl": "De radio van een access point is al meer dan 10 minuten niet online.",
+                        "fr": "La radio d'un point d'accès est hors ligne depuis plus de 10 minutes.",
+                        "it": "La radio di un access point non è online da più di 10 minuti.",
+                        "es": "La radio de un punto de acceso lleva más de 10 minutos sin conexión.",
+                        "pl": "Moduł radiowy punktu dostępowego nie jest online od ponad 10 minut.",
+                        "uk": "Радіомодуль точки доступу не в мережі понад 10 хвилин.",
+                        "zh-cn": "某个接入点的无线模块已离线超过 10 分钟。"
                     },
                     "severity": "alert",
                     "regex": [],

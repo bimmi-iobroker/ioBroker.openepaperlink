@@ -35,6 +35,13 @@ values to ioBroker states, and the adapter sends the content when the states cha
   cron, or only by command.
 - Battery protection for automatic sends: collect pause, minimum interval (at least the sleep time of the AP), no
   repeat of the same picture, quiet time, daily limit, no send while a transfer is pending.
+- Pixel fonts made from Barlow for small texts: drawn in whole pixels in the image way, and as VLW files built by the
+  adapter for the JSON way (firmware 3.01 or later).
+- Text setting that follows the firmware of the drawing access point (TinyTTF text engine from firmware 2.95), in the
+  preview and in both ways.
+- Monitoring of the access points: versions, no check-in of tags, restarts and crashes, radio offline, with ioBroker
+  notifications; optional hint on new firmware (off by default, the adapter never installs firmware).
+- Error reporting of crashes and unexpected program errors through Sentry, without personal data and switchable off.
 - Templates with parameters and a library of 14 ready layouts for 296x128 and 384x168 (see below), export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
@@ -44,6 +51,11 @@ values to ioBroker states, and the adapter sends the content when the states cha
 
 - js-controller 6.0.11 or newer, admin 7.6.20 or newer, Node.js 22 or newer
 - OpenEPaperLink access point with firmware 2.85 or newer (tested with 2.85 and 3.01)
+
+## Installation
+
+The adapter is in the beta repository (`latest`) of ioBroker. In the admin choose the repository "Beta (latest)" in the
+system settings (tab "Repositories"), then open "Adapters", search for "openepaperlink" and install it.
 
 ## Getting started
 
@@ -125,7 +137,8 @@ in the notifications.
 
 - **Sent:** error type, the error message with values replaced by placeholders, the error lines in the adapter code,
   adapter, js-controller and Node.js version, operating system, how the adapter was installed (npm, GitHub, URL or file,
-  without path), the anonymous installation ID of ioBroker, and per release the number of runs with and without a crash.
+  without path), the anonymous installation ID of ioBroker, and, with an error report, whether the current run crashed
+  (Sentry session).
 - **Not sent:** IP and MAC addresses, host names, state IDs, file paths, tag names and contents, images, the log.
   The adapter removes them before sending; the Sentry project also drops IP addresses on its side.
 - **Limit:** each instance sends the same error at most once a day and at most 3 reports per hour and 10 per day.
@@ -172,7 +185,9 @@ The adapter ships fonts that are uploaded to the access points on request:
 ## Third-party code
 
 The text engine for access points with firmware 2.95 or later (`packages/render/src/tinyttf.ts`) is translated from
-TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built files.
+TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built files. The admin interface bundles
+React, MUI, Emotion, clsx, opentype.js and the Module Federation runtime (all MIT License), listed with their copyright
+notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink firmware.
 
 ## Changelog
 <!--
@@ -217,48 +232,7 @@ TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built
   for anti-aliased files, missing characters or files that could not be read
 - (bimmi) third-party notice for the translated TinyTTF engine (MIT)
 
-### 0.1.4 (2026-12-03)
-- (bimmi) pixel fonts made from Barlow (SemiBold and Regular 10 to 80 px, stronger SemiBold from 16 px) for the image
-  way: glyphs are stamped in whole pixels; selectable per text and value in the editor, with a size list
-
-### 0.1.3 (2026-12-03)
-- (bimmi) AP preview on the tag cards also for tags with G5 compressed previews (for example M2 1.54" and 2.9"), own
-  decoder
-- (bimmi) reason of a missing AP preview in `preview.apError`, on the tag card and once per tag and reason in the log;
-  the AP previews are read once after the start
-- (bimmi) the tag card shows the preview of the adapter while its layout is still the content of the tag, marked as such
-- (bimmi) "Shown" only for content the adapter sent and the drawing AP still uses; otherwise "AP content", for example
-  after the tag was paired again
-
-### 0.1.2 (2026-12-02)
-- (bimmi) editor frames, hits, aligns and snaps texts as the preview shows them (test or live values, parameters, wrap)
-- (bimmi) button to centre elements horizontally on the label, centre lines of the label (per device)
-- (bimmi) insert a data point into text, prefix, unit and fallback; data points also in prefix, unit and fallback
-- (bimmi) messages of the renderer and the VIS import translated, import notes can be hidden per layout
-- (bimmi) clear message and switch when another access point than the connected one draws the tag, set the layout
-  to the tag size
-- (bimmi) own daily limit per tag below the instance value, "daily limit reached" on the tag card
-- (bimmi) object browser for the triggering data points
-
-### 0.1.2-beta.0 (2026-12-02)
-- (bimmi) new adapter logo
-- (bimmi) seven example layouts in the library, two-field layout fits its values
-- (bimmi) layouts with symbols or value ranges above 4096 can be saved
-- (bimmi) admin UI in Spanish, French, Italian, Dutch, Polish, Portuguese, Russian, Ukrainian and Chinese
-- (bimmi) timers of the instance for all connections, development settings from a file of the instance
-- (bimmi) tests on Node.js 22, 24 and 26 with Linux, Windows and macOS
-
-### 0.1.1 (2026-12-02)
-- (bimmi) editor measures wrapped text and states inside texts correctly
-
-### 0.1.0 (2026-12-02)
-- (bimmi) import of VIS 1 views with templates, suggestion of the drawing access point, send guard, trigger states,
-  text wrap, states inside texts, transparent PNG images
-- (bimmi) image way with own renderer, self test against the access point preview, re-trigger of stuck transfers
-- (bimmi) triggers with battery protection, history charts, trend from history, templates, library, export and import
-
-### 0.0.1 (2026-11-30)
-- (bimmi) initial version
+Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ## License
 MIT License

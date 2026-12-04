@@ -35,6 +35,14 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
   per Befehl.
 - Batterieschutz für automatische Sendungen: Sammelpause, Mindestabstand (mindestens die Schlafzeit des AP), kein
   doppeltes Bild, Ruhezeit, Tageslimit, keine Sendung, solange eine Übertragung offen ist.
+- Pixelschriften aus Barlow für kleine Texte: im Bildweg in ganzen Pixeln gezeichnet, im JSON-Weg als VLW-Dateien, die
+  der Adapter erzeugt (Firmware ab 3.01).
+- Textsatz, der der Firmware des zeichnenden Access Points folgt (TinyTTF ab Firmware 2.95), in der Vorschau und auf
+  beiden Wegen.
+- Überwachung der Access Points: Versionen, keine Meldung der Etiketten, Neustarts und Abstürze, Funkmodul nicht online,
+  mit Benachrichtigungen von ioBroker; wahlweise Hinweis auf neue Firmware (Vorgabe aus, der Adapter spielt nie
+  Firmware ein).
+- Fehlerberichte über Sentry für Abstürze und unerwartete Programmfehler, ohne persönliche Daten und abschaltbar.
 - Vorlagen mit Parametern und eine Bibliothek mit 14 fertigen Layouts für 296x128 und 384x168 (siehe unten), Export
   und Import als JSON-Datei ohne private Datenpunkt-Pfade.
 - Import von VIS-1-Ansichten als Startlayouts, mit Bildern und Vorlagen für gleich aufgebaute Ansichten.
@@ -44,6 +52,12 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 
 - js-controller ab 6.0.11, Admin ab 7.6.20, Node.js ab 22
 - OpenEPaperLink-Access-Point mit Firmware ab 2.85 (getestet mit 2.85 und 3.01)
+
+## Installation
+
+Der Adapter ist im Beta-Repository (`latest`) von ioBroker. Im Admin in den Systemeinstellungen (Reiter
+"Repositories") das Repository "Beta (latest)" wählen, dann unter "Adapter" nach "openepaperlink" suchen und
+installieren.
 
 ## Erste Schritte
 
@@ -131,7 +145,8 @@ in den Meldungen.
 
 - **Gesendet:** Fehlertyp, die Fehlermeldung mit Platzhaltern statt Werten, die Fehlerzeilen im Code des Adapters,
   Version von Adapter, js-controller und Node.js, Betriebssystem, Art der Installation (npm, GitHub, URL oder Datei,
-  ohne Pfad), die anonyme Installations-ID von ioBroker und je Version die Zahl der Läufe mit und ohne Absturz.
+  ohne Pfad), die anonyme Installations-ID von ioBroker und, zusammen mit einem Fehlerbericht, ob der aktuelle Lauf
+  abgestürzt ist (Sentry-Sitzung).
 - **Nicht gesendet:** IP- und MAC-Adressen, Hostnamen, Datenpunkt-IDs, Dateipfade, Namen und Inhalte der Etiketten,
   Bilder, das Log. Der Adapter entfernt sie vor dem Senden; das Sentry-Projekt verwirft IP-Adressen zusätzlich.
 - **Grenze:** Jede Instanz sendet denselben Fehler höchstens einmal am Tag, insgesamt höchstens 3 Berichte je Stunde und
@@ -182,35 +197,8 @@ Der Adapter bringt Schriften mit, die auf Wunsch auf die Access Points geladen w
 - Material Design Icons (Auszug): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, Namen MIT (`fonts/weathericons/`)
 
-Lizenz und ältere Versionshinweise stehen in der [englischen README](../../README.md).
+Fremder Code: Der Textsatz für Firmware ab 2.95 ist aus TinyTTF übertragen (MIT), die Oberfläche bündelt React, MUI,
+Emotion, clsx, opentype.js und die Module-Federation-Laufzeit (alle MIT). Alle Vermerke stehen in
+`THIRD-PARTY-NOTICES.md`. Aus der OpenEPaperLink-Firmware ist kein Code übernommen.
 
-## Änderungen
-
-### 0.1.9 (2026-12-04)
-- Fehlerberichte über das Sentry-Plugin von ioBroker: Abstürze und unerwartete Programmfehler, ohne persönliche Daten,
-  höchstens 3 Berichte je Stunde und Instanz; siehe [Fehlerberichte](#fehlerberichte-sentry)
-
-### 0.1.8 (2026-12-03)
-- Firmware-Hinweise: Überlappende Vergleiche (zwei Firmware-Lesungen kurz nacheinander) laufen nacheinander, damit
-  ein älterer Vergleich `update.firmwareAvailable` nach dem Update des Access Points nicht mehr auf true stehen lässt
-
-### 0.1.7 (2026-12-03)
-- Pixelschriften können den JSON-Weg gehen: Der Adapter erzeugt je Größe (10 bis 40 px) eine VLW-Datei und lädt sie nach
-  Rückfrage hoch; ein Layout geht als JSON, wenn alle Access Points des Etiketts die Dateien und Firmware 3.01 oder neuer
-  haben, sonst als Bild. Nach einem Update mit neuer Dateifassung gehen solche Layouts als Bild, bis die neuen Dateien
-  hochgeladen sind
-
-### 0.1.6 (2026-12-03)
-- Überwachung der Access Points: Versionen werden nach einem Neustart, wenn das Funkmodul wieder online meldet, und
-  einmal je Stunde neu gelesen; eine Antwort ohne Funkmodul-Version überschreibt die bekannte nicht mehr
-  (`info.radioRead`)
-- Warnung und `health.noCheckin`, wenn sich an einem Access Point kein Etikett meldet (Einstellung "Warnen, wenn sich an
-  einem AP kein Etikett meldet")
-- Neustarts und Abstürze je Access Point aus Startzeit, `/sysinfo` und dem Log des Access Points (`health.*`), Funkmodul
-  länger als 10 min nicht online (`health.radioDown`)
-- Benachrichtigungen von ioBroker für keine Meldung, Absturz und Funkmodul nicht online (Scope `openepaperlink`)
-- Wahlweise Hinweis auf neue Access-Point- und Etikett-Firmware von GitHub (Schalter "Hinweis auf neue Firmware", Vorgabe
-  aus, `update.*`); der Adapter spielt nie Firmware ein
-- Die Access-Point-Karten zeigen keine Meldung, Absturz, Funkmodul nicht online und Firmware-Hinweise
-
-Frühere Versionen: siehe [Changelog der englischen README](../../README.md#changelog).
+Änderungen und Lizenz stehen in der [englischen README](../../README.md#changelog).
