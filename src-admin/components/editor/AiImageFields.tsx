@@ -80,7 +80,7 @@ export default function AiImageFields(props: {
     const options = element.ai!;
     const id = element.id ?? '';
     const [status, setStatus] = useState<AiStatusAnswer | null>(null);
-    const [question, setQuestion] = useState<{ cached: boolean } | null>(null);
+    const [question, setQuestion] = useState<{ prompt: string; cached: boolean } | null>(null);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ severity: 'success' | 'error' | 'info'; text: string } | null>(null);
 
@@ -100,30 +100,47 @@ export default function AiImageFields(props: {
     const rules = options.rules;
     const setRules = (next: typeof rules): void => props.onChange({ ...options, rules: next });
 
-    const ask = async (): Promise<void> => {
+    const askServer = async (): Promise<{ prompt: string; cached: boolean } | null> => {
         if (!props.ai) {
-            return;
+            return null;
         }
-        setMessage(null);
         const answer = await call<{ prompt?: string; cached?: boolean }>(ctx, 'aiPrompt', {
             layout: props.ai.layout,
             element: id,
             mac: props.ai.mac,
             values: props.ai.plainValues,
         });
-        if (!answer.ok) {
+        if (!answer.ok || answer.prompt === undefined) {
             setMessage({ severity: 'error', text: answer.error ?? '?' });
-            return;
+            return null;
         }
-        setQuestion({ cached: answer.cached === true });
+        return { prompt: answer.prompt, cached: answer.cached === true };
     };
 
-    const generate = async (fresh: boolean): Promise<void> => {
-        if (!props.ai) {
+    const ask = async (): Promise<void> => {
+        if (!props.ai || busy) {
+            return;
+        }
+        setMessage(null);
+        setBusy(true);
+        const answer = await askServer();
+        setBusy(false);
+        setQuestion(answer);
+    };
+
+    const generate = async (asked: { prompt: string; cached: boolean }): Promise<void> => {
+        if (!props.ai || busy) {
             return;
         }
         setQuestion(null);
         setBusy(true);
+        const now = await askServer();
+        if (!now || now.prompt !== asked.prompt || now.cached !== asked.cached) {
+            setBusy(false);
+            setQuestion(now);
+            return;
+        }
+        const fresh = asked.cached;
         const answer = await call<GenerateAnswer>(ctx, 'aiGenerate', {
             layout: props.ai.layout,
             element: id,
@@ -302,7 +319,7 @@ export default function AiImageFields(props: {
                 open={question !== null}
                 title={question?.cached ? ctx.t('Same prompt: create a new motif?') : ctx.t('Generate picture now')}
                 confirmLabel={question?.cached ? ctx.t('New motif') : ctx.t('Generate')}
-                onConfirm={() => void generate(question?.cached === true)}
+                onConfirm={() => (question ? void generate(question) : undefined)}
                 onCancel={() => setQuestion(null)}
             >
                 <Typography variant="body2">

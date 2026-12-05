@@ -32,6 +32,7 @@ import {
     parseVlw,
     vlwRenderFont,
     aiStateIds,
+    resolveElements,
     withAiPaths,
 } from '../../../packages/render/src/index';
 import {
@@ -123,6 +124,7 @@ export interface AiImages {
         states?: Record<string, StateSnapshot | undefined>;
         mayGenerate?: boolean;
         writeFile?: boolean;
+        scope?: string;
     }): Promise<{ image?: RgbImageLike }>;
 }
 
@@ -1374,6 +1376,7 @@ export class ContentService {
             history,
             checkFiles: true,
             ai: { states, mayGenerate },
+            aiScope: merged.mac,
         });
         return output.prepared;
     }
@@ -1434,6 +1437,7 @@ export class ContentService {
             previous: merged ? this.previous.get(merged.mac) : undefined,
             noThrow: true,
             history,
+            aiScope: merged?.mac,
         });
         return {
             width,
@@ -1496,6 +1500,7 @@ export class ContentService {
             target: target ?? apKeys[0],
             apKeys,
             previous: merged ? this.previous.get(merged.mac) : undefined,
+            aiScope: merged?.mac,
         });
         return { setup: loaded.setup, fontSources: loaded.fontSources, images: loaded.images };
     }
@@ -1534,6 +1539,7 @@ export class ContentService {
         history?: HistoryData;
         checkFiles?: boolean;
         ai?: AiRenderContext;
+        aiScope?: string;
     }): Promise<{
         prepared: Prepared;
         palette: Record<string, Rgb>;
@@ -1609,6 +1615,8 @@ export class ContentService {
      * @param input.checkFiles - before a send: compare the pixel VLW files on the APs (`/check_file`) instead of only
      *   looking at their font lists
      * @param input.ai - states and permissions of a send for AI pictures; without it they show their stored picture
+     * @param input.aiScope - tag MAC: AI pictures remember their shown picture per tag
+     * @param input.params - parameter values for the `visibleIf` conditions of AI pictures
      */
     public async setupFor(input: {
         layout: Layout;
@@ -1621,6 +1629,8 @@ export class ContentService {
         previous?: Record<string, TrendMemory>;
         checkFiles?: boolean;
         ai?: AiRenderContext;
+        aiScope?: string;
+        params?: Record<string, unknown>;
     }): Promise<{
         setup: RenderSetup;
         names: Set<string>;
@@ -1705,7 +1715,7 @@ export class ContentService {
             names,
             renderFonts,
             fontSources,
-            images: await this.layoutImages(input.layout, input.palette, input.ai),
+            images: await this.layoutImages(input.layout, input.palette, input.ai, input.aiScope, input.params),
         };
     }
 
@@ -1862,8 +1872,11 @@ export class ContentService {
         layout: Layout,
         palette: Record<string, Rgb>,
         ai?: AiRenderContext,
+        scope?: string,
+        params: Record<string, unknown> = {},
     ): Promise<Record<string, RgbImageLike>> {
         const images: Record<string, RgbImageLike> = {};
+        const visible = ai ? visibleImageKeys(layout, ai.states, params) : undefined;
         for (const element of flatElements(layout.elements)) {
             if (element.type !== 'image') {
                 continue;
@@ -1878,8 +1891,9 @@ export class ContentService {
                         element,
                         palette,
                         states: ai?.states,
-                        mayGenerate: ai?.mayGenerate === true,
+                        mayGenerate: ai?.mayGenerate === true && visible?.has(key) === true,
                         writeFile: ai !== undefined,
+                        scope,
                     });
                     if (answer.image) {
                         images[key] = answer.image;
@@ -2164,4 +2178,34 @@ function dayKey(date: Date): string {
 
 function hasAiImage(layout: Layout): boolean {
     return flatElements(layout.elements).some(element => element.type === 'image' && element.ai !== undefined);
+}
+
+/**
+ * Keys (`<adapter>/<path>`) of the image elements a send shows: elements hidden by their own `visibleIf` or by a group
+ * are left out, so a hidden AI picture never asks for a new picture.
+ *
+ * @param layout - instantiated layout
+ * @param states - state values of the send
+ * @param params - parameter values (defaults of the layout added)
+ */
+function visibleImageKeys(
+    layout: Layout,
+    states: Record<string, StateSnapshot | undefined>,
+    params: Record<string, unknown>,
+): Set<string> {
+    const defaults: Record<string, unknown> = {};
+    for (const param of layout.params ?? []) {
+        if (param.default !== undefined) {
+            defaults[param.key] = param.default;
+        }
+    }
+    const keys = new Set<string>();
+    for (const entry of resolveElements(layout.elements, { states, params: { ...defaults, ...params } })) {
+        for (const leaf of entry.leaves) {
+            if (leaf.element.type === 'image') {
+                keys.add(`${leaf.element.adapter}/${leaf.element.path}`);
+            }
+        }
+    }
+    return keys;
 }

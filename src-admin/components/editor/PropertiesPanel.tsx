@@ -1250,6 +1250,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                     {element.ai ? (
                         <Section title={ctx.t('AI picture')}>
                             <AiImageFields
+                                key={element.id}
                                 ctx={ctx}
                                 element={element}
                                 ai={props.ai}

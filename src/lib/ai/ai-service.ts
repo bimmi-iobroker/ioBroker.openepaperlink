@@ -10,7 +10,6 @@ import {
     generateAiImage,
     requestSizeOf,
     type AiErrorKind,
-    type AiImageResult,
     type AiProvider,
 } from './providers';
 import { redactSecrets } from './redact';
@@ -56,6 +55,8 @@ export interface AiImageInput {
     fresh?: boolean;
     /** Write the picture to the element file (sends and the button). */
     writeFile?: boolean;
+    /** Tag MAC: the shown picture is remembered per tag, so one layout on several tags keeps a picture for each. */
+    scope?: string;
 }
 
 /** Answer of {@link AiService.imageFor}. */
@@ -95,6 +96,19 @@ const NOTIFIED_KINDS = new Set<AiErrorKind>(['key', 'quota', 'model']);
 const FOREVER = Number.MAX_SAFE_INTEGER;
 const HOUR_MS = 3600_000;
 
+/** Result of a request after fitting and storing, shared by all callers of the same key. */
+interface StoredResult {
+    image: RgbImageLike;
+    costUsd?: number;
+    at: number;
+    stored: boolean;
+}
+
+function slotOf(path: string, names: Parameters<typeof aiPaletteKey>[0], scope?: string): string {
+    const slot = `${path}#${aiPaletteKey(names)}`;
+    return scope ? `${slot}@${scope.toUpperCase()}` : slot;
+}
+
 function dayOf(ms: number): string {
     const date = new Date(ms);
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
@@ -126,7 +140,7 @@ export class AiService {
     private readonly now: () => number;
     private readonly generate: typeof generateAiImage;
     private readonly blocks = new Map<string, number>();
-    private readonly inFlight = new Map<string, Promise<AiImageResult>>();
+    private readonly inFlight = new Map<string, Promise<StoredResult>>();
     private readonly abort = new AbortController();
     private readonly warned = new Map<string, number>();
     private readonly notified = new Map<string, string>();
@@ -151,6 +165,14 @@ export class AiService {
 
     /** Loads the cache index and today's counters, cleans up the cache. */
     public async start(): Promise<void> {
+        try {
+            await this.startStore();
+        } catch (error) {
+            this.host.log.warn(`AI picture store not usable: ${redactSecrets((error as Error).message, this.keys)}`);
+        }
+    }
+
+    private async startStore(): Promise<void> {
         await this.store.load();
         this.day = dayOf(this.now());
         const today = async (id: string): Promise<number> => {
@@ -225,13 +247,15 @@ export class AiService {
      * @param input.element - AI picture element
      * @param input.palette - tag palette
      * @param input.states - state values
+     * @param input.scope - tag MAC, see {@link AiImageInput.scope}
      */
     public known(input: {
         element: ImageElement;
         palette: Record<string, Rgb>;
         states: Record<string, StateSnapshot | undefined>;
+        scope?: string;
     }): { prompt?: string; cached: boolean } {
-        const plan = this.plan(input.element, input.palette, input.states);
+        const plan = this.plan(input.element, input.palette, input.states, input.scope);
         if (!plan) {
             return { cached: false };
         }
@@ -245,12 +269,13 @@ export class AiService {
         element: ImageElement,
         palette: Record<string, Rgb>,
         states: Record<string, StateSnapshot | undefined>,
+        scope?: string,
     ): { slot: string; prompt: string; key: string; provider: AiProvider; model: string; quality: string } | undefined {
         if (!element.ai) {
             return undefined;
         }
         const names = aiPaletteNames(palette);
-        const slot = `${element.path}#${aiPaletteKey(names)}`;
+        const slot = slotOf(element.path, names, scope);
         const prompt = buildAiPrompt(element.ai, states, names);
         if (!prompt) {
             return undefined;
@@ -274,8 +299,7 @@ export class AiService {
      */
     public async imageFor(input: AiImageInput): Promise<AiImageAnswer> {
         const { element } = input;
-        const names = aiPaletteNames(input.palette);
-        const slot = `${element.path}#${aiPaletteKey(names)}`;
+        const slot = slotOf(element.path, aiPaletteNames(input.palette), input.scope);
         const shownKey = this.store.lastKey(slot);
         const shown = async (extra: Partial<AiImageAnswer> = {}): Promise<AiImageAnswer> => ({
             image:
@@ -288,7 +312,7 @@ export class AiService {
         if (!element.ai || !input.states) {
             return shown();
         }
-        const plan = this.plan(element, input.palette, input.states);
+        const plan = this.plan(element, input.palette, input.states, input.scope);
         if (!plan) {
             return shown({ error: 'no prompt: the source has no value or no rule matches' });
         }
@@ -328,15 +352,16 @@ export class AiService {
         }
         try {
             const result = await pending;
-            const fitted = fitImage(result.image, w, h);
-            const now = this.now();
-            await this.store.put(key, fitted, { provider, model, costUsd: result.costUsd }, now);
-            await this.store.show(slot, key, path);
-            this.costToday = Math.round((this.costToday + (result.costUsd ?? 0)) * 1e6) / 1e6;
-            this.lastImage = now;
-            this.lastError = '';
-            await this.writeStates();
-            return { image: fitted, prompt, cached: false, requested: true, costUsd: result.costUsd };
+            if (result.stored) {
+                await this.store.show(slot, key, path).catch((error: Error) => this.storeWarning(error));
+            }
+            if (!joining) {
+                this.costToday = Math.round((this.costToday + (result.costUsd ?? 0)) * 1e6) / 1e6;
+                this.lastImage = result.at;
+                this.lastError = '';
+                await this.writeStates();
+            }
+            return { image: result.image, prompt, cached: false, requested: true, costUsd: result.costUsd };
         } catch (error) {
             const failure =
                 error instanceof AiServiceError
@@ -350,7 +375,7 @@ export class AiService {
     private request(
         key: string,
         input: { provider: AiProvider; model: string; quality: string; prompt: string; w: number; h: number },
-    ): Promise<AiImageResult> {
+    ): Promise<StoredResult> {
         const running = this.inFlight.get(key);
         if (running) {
             return running;
@@ -364,9 +389,25 @@ export class AiService {
             height: input.h,
             key: this.keyOf(input.provider),
             signal: this.abort.signal,
-        }).finally(() => this.inFlight.delete(key));
+        })
+            .then(async result => {
+                const image = fitImage(result.image, input.w, input.h);
+                const at = this.now();
+                const meta = { provider: input.provider, model: input.model, costUsd: result.costUsd };
+                const stored = await this.store.put(key, image, meta, at).then(
+                    () => true,
+                    (error: Error) => this.storeWarning(error),
+                );
+                return { image, costUsd: result.costUsd, at, stored };
+            })
+            .finally(() => this.inFlight.delete(key));
         this.inFlight.set(key, promise);
         return promise;
+    }
+
+    private storeWarning(error: Error): false {
+        this.warnOnce('store', `AI picture store: ${redactSecrets(error.message, this.keys)}`, HOUR_MS);
+        return false;
     }
 
     private rollDay(): void {

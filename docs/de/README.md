@@ -117,7 +117,9 @@ flache Flächen ohne Grautöne an. Der Editor zeigt den fertigen Prompt und eine
 Kostenschätzung vor der Anfrage).
 
 **Wann ein neues Bild entsteht:** Wann gesendet wird, bestimmen die Auslöser des Etiketts. Beim Senden baut der Adapter
-den fertigen Prompt; ist er gleich dem Prompt des gezeigten Bildes, bleibt das Bild, und es gibt keine Anfrage. Ein neues
+den fertigen Prompt; ist er gleich dem Prompt des Bildes, das dieses Etikett zeigt, bleibt das Bild, und es gibt keine
+Anfrage (jedes Etikett behält sein eigenes Bild, auch wenn mehrere Etiketten dasselbe Layout nutzen). Ein per
+"Sichtbar wenn" ausgeblendetes Bild fragt nie an. Ein neues
 Bild wird nur bei einer Sendung angefragt, die hinausgehen darf (nicht über dem Tageslimit des Etiketts, nie in der
 Vorschau), mit Schlüssel, unter der Tagesgrenze und ohne Sperre nach Fehlern. Ohne Wert des Quell-Datenpunkts gibt es
 keinen Prompt und keine Anfrage. Sonst bleibt das letzte Bild.

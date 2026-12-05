@@ -108,7 +108,9 @@ eight rules for weather texts in English and German. Placeholders: `{{value}}`, 
 tones. The editor shows the finished prompt and a button "Generate picture now" (with a cost estimate before the request).
 
 **When a new picture is made:** the triggers of the tag decide when a send happens. On a send the adapter builds the
-finished prompt; if it is the same as the prompt of the picture shown, the picture stays and nothing is requested. A new
+finished prompt; if it is the same as the prompt of the picture shown on this tag, the picture stays and nothing is
+requested (each tag keeps its own picture, also when several tags use the same layout). A picture hidden by
+"Visible if" never asks. A new
 picture is only requested for a send that may go out (not over the daily send limit of the tag, never in the preview),
 with a key, below the daily limit and without a block after errors. Without a value of the source data point there is
 no prompt and no request. Otherwise the last picture stays.

@@ -73,10 +73,10 @@ describe('AI picture commands', () => {
         const api = new AiApi(fake);
         const answer = await api.handle('aiGenerate', { layout: 'l', element: 'p' });
         expect(answer).to.deep.equal({ ok: true, prompt: 'A cat.', cached: false, requested: true, costUsd: 0.03 });
-        await api.handle('aiGenerate', { layout: 'l', element: 'p', fresh: true });
-        expect(fake.calls.map(call => [call.mayGenerate, call.writeFile, call.fresh])).to.deep.equal([
-            [true, true, false],
-            [true, true, true],
+        await api.handle('aiGenerate', { layout: 'l', element: 'p', fresh: true, mac: '0000021eaabbccdd' });
+        expect(fake.calls.map(call => [call.mayGenerate, call.writeFile, call.fresh, call.scope])).to.deep.equal([
+            [true, true, false, undefined],
+            [true, true, true, '0000021EAABBCCDD'],
         ]);
     });
 

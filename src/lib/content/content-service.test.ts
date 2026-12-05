@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { build } from 'esbuild';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { rasterToRgb, type Layout } from '../../../packages/render/src/index';
+import { rasterToRgb, type Condition, type ImageElement, type Layout } from '../../../packages/render/src/index';
 import { decodePng, encodePng } from '../../../packages/render/src/node/png';
 import type * as EditorPreview from '../../../src-admin/components/editor/preview';
 import { renderMockJson } from '../../../test/mock-ap/json-renderer';
@@ -1055,12 +1055,15 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
     describe('AI pictures', () => {
         const ai = {
             calls: [] as { mayGenerate?: boolean; writeFile?: boolean; hasStates: boolean; palette: string[] }[],
+            scopes: [] as (string | undefined)[],
+            elements: [] as string[],
             imageFor(input: {
-                element: unknown;
+                element: { id?: string };
                 palette: Record<string, unknown>;
                 states?: Record<string, unknown>;
                 mayGenerate?: boolean;
                 writeFile?: boolean;
+                scope?: string;
             }): Promise<{ image?: { width: number; height: number; rgb: Uint8Array } }> {
                 this.calls.push({
                     mayGenerate: input.mayGenerate,
@@ -1068,6 +1071,8 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                     hasStates: input.states !== undefined,
                     palette: Object.keys(input.palette),
                 });
+                this.scopes.push(input.scope);
+                this.elements.push(String(input.element.id));
                 return Promise.resolve({ image: { width: 384, height: 40, rgb: new Uint8Array(384 * 40 * 3) } });
             },
         };
@@ -1094,6 +1099,8 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
 
         beforeEach(() => {
             ai.calls = [];
+            ai.scopes = [];
+            ai.elements = [];
             service = new ContentService(h, { now: () => Date.now() + h.offset, ai });
             h.states.set('test.0.weather', 'Sonnig');
             h.states.set(`tags.${TAG}.content.source`, 'layout');
@@ -1137,6 +1144,37 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 [false, false, false],
                 [false, false, false],
             ]);
+        });
+
+        it('names the tag for every picture, so each tag keeps its own shown picture', async () => {
+            await service.render(TAG, { layout: layout(1) });
+            await service.preview({ layout: layout(2), mac: TAG, forceImage: true });
+            await service.previewSetup({ layout: layout(3), mac: TAG });
+            expect(ai.scopes).to.deep.equal([TAG, TAG, TAG]);
+        });
+
+        it('never lets a hidden AI picture ask, neither by its own condition nor by its group', async () => {
+            const base = layout(1).elements[0] as ImageElement;
+            const night: Condition = { source: { state: 'test.0.weather' }, op: '==', value: 'Nacht' };
+            const hidden: Layout = {
+                ...layout(1),
+                params: [{ key: 'night', type: 'string', default: 'no' }],
+                elements: [
+                    { ...base, visibleIf: night },
+                    {
+                        type: 'group',
+                        id: 'g',
+                        x: 0,
+                        y: 0,
+                        visibleIf: { source: { param: 'night' }, op: '==', value: 'yes' },
+                        elements: [{ ...base, id: 'moon', path: 'moon.png' }],
+                    },
+                    { ...base, id: 'sun', path: 'sun.png' },
+                ],
+            };
+            await service.render(TAG, { layout: hidden });
+            const asked = ai.elements.filter((_id, index) => ai.calls[index].mayGenerate);
+            expect(asked).to.deep.equal(['sun']);
         });
 
         it('gives element, palette and states of an AI picture of a draft', async () => {

@@ -218,6 +218,76 @@ describe('AI picture service', () => {
         });
     });
 
+    describe('several tags and stored pictures', () => {
+        it('remembers the shown picture per tag: one layout on two tags with two prompts asks once per prompt', async () => {
+            const { ai, generate } = await service();
+            await ai.imageFor(send('Sonnig', { scope: 'AA01' }));
+            await ai.imageFor(send('Regen', { scope: 'AA02' }));
+            const again = await ai.imageFor(send('Sonnig', { scope: 'aa01' }));
+            await ai.imageFor(send('Regen', { scope: 'AA02' }));
+            expect(generate.calls).to.have.length(2);
+            expect(again.requested).to.equal(false);
+            const shownA = await ai.imageFor({ element: ELEMENT, palette: BWR, scope: 'AA01' });
+            const shownB = await ai.imageFor({ element: ELEMENT, palette: BWR, scope: 'AA02' });
+            expect(shownA.image!.rgb[0]).to.not.equal(shownB.image!.rgb[0]);
+            expect(
+                ai.known({ element: ELEMENT, palette: BWR, states: weather('Regen'), scope: 'AA02' }).cached,
+            ).to.equal(true);
+            expect(
+                ai.known({ element: ELEMENT, palette: BWR, states: weather('Regen'), scope: 'AA01' }).cached,
+            ).to.equal(false);
+        });
+
+        it('asks once when the same prompt comes again while the first picture is still being stored', async () => {
+            const host = new FakeHost();
+            let open: (() => void) | undefined;
+            const write = host.writeFileAsync.bind(host);
+            host.writeFileAsync = (adapter: string, path: string, data: Buffer | string): Promise<void> =>
+                path.startsWith('ai/cache/') && path.endsWith('.png') && !open
+                    ? new Promise<void>(resolve => {
+                          open = () => void write(adapter, path, data).then(resolve);
+                      })
+                    : write(adapter, path, data);
+            const { ai, generate } = await service(host);
+            const first = ai.imageFor(send('Sonnig', { scope: 'AA01' }));
+            for (let i = 0; i < 20 && !open; i++) {
+                await new Promise(resolve => setImmediate(resolve));
+            }
+            expect(open, 'store write started').to.not.equal(undefined);
+            const second = ai.imageFor(send('Sonnig', { scope: 'AA02' }));
+            await new Promise(resolve => setImmediate(resolve));
+            open!();
+            await Promise.all([first, second]);
+            expect(generate.calls).to.have.length(1);
+            expect(ai.status().requestsToday).to.equal(1);
+            expect(Number(host.states.get('ai.costToday')?.val)).to.equal(0.034);
+        });
+
+        it('keeps a paid picture and does not block the provider when storing it fails', async () => {
+            const host = new FakeHost();
+            const write = host.writeFileAsync.bind(host);
+            const { ai, generate } = await service(host);
+            host.writeFileAsync = (adapter: string, path: string, data: Buffer | string): Promise<void> =>
+                path.startsWith('ai/cache/') ? Promise.reject(new Error('disk full')) : write(adapter, path, data);
+            const answer = await ai.imageFor(send('Sonnig'));
+            expect(answer.image).to.not.equal(undefined);
+            expect(answer.requested).to.equal(true);
+            expect(ai.status().blockedUntil).to.equal(0);
+            expect(host.warnings.join(' ')).to.contain('disk full');
+            host.writeFileAsync = write;
+            await ai.imageFor(send('Regen'));
+            expect(generate.calls).to.have.length(2);
+        });
+
+        it('starts even when the store cannot be written', async () => {
+            const host = new FakeHost();
+            host.writeFileAsync = (): Promise<void> => Promise.reject(new Error('no meta object'));
+            const ai = new AiService(host, { now: () => now, generate: fakeGenerate().fn });
+            await ai.start();
+            expect(host.warnings.join(' ')).to.contain('no meta object');
+        });
+    });
+
     describe('daily limit', () => {
         it('counts every request, also failed ones, and stops at the limit', async () => {
             const host = new FakeHost({ aiGeminiKey: GEMINI_KEY, aiMaxRequestsPerDay: 2 });

@@ -13,6 +13,7 @@ export interface AiApiHost {
             element: ImageElement;
             palette: Record<string, Rgb>;
             states: Record<string, StateSnapshot | undefined>;
+            scope?: string;
         }): { prompt?: string; cached: boolean };
         imageFor(input: AiImageInput): Promise<AiImageAnswer>;
     };
@@ -53,17 +54,21 @@ export class AiApi {
         if (command === 'aiStatus') {
             return { ok: true, ...this.host.ai.status() };
         }
-        let input: Awaited<ReturnType<AiApiHost['aiInput']>>;
+        const mac = typeof message.mac === 'string' && message.mac ? message.mac.toUpperCase() : undefined;
+        let input: Awaited<ReturnType<AiApiHost['aiInput']>> & { scope?: string };
         try {
-            input = await this.host.aiInput({
-                layout: message.layout,
-                element: message.element,
-                mac: typeof message.mac === 'string' && message.mac ? message.mac : undefined,
-                values:
-                    message.values && typeof message.values === 'object' && !Array.isArray(message.values)
-                        ? (message.values as Record<string, ioBroker.StateValue>)
-                        : undefined,
-            });
+            input = {
+                ...(await this.host.aiInput({
+                    layout: message.layout,
+                    element: message.element,
+                    mac,
+                    values:
+                        message.values && typeof message.values === 'object' && !Array.isArray(message.values)
+                            ? (message.values as Record<string, ioBroker.StateValue>)
+                            : undefined,
+                })),
+                scope: mac,
+            };
         } catch (error) {
             return { ok: false, error: (error as Error).message };
         }
