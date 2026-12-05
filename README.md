@@ -194,6 +194,9 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) fix: pictures of a VIS import (copied below `openepaperlink.0.images`) were refused when drawing; layouts imported before show them now
+
 ### 0.2.0 (2026-12-04)
 - (bimmi) third-party notices for the libraries bundled in the admin interface and for the font table
 - (bimmi) notifications of the adapter translated into all eleven languages

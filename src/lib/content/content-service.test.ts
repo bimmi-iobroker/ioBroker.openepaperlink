@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { rasterToRgb, type Layout } from '../../../packages/render/src/index';
-import { decodePng } from '../../../packages/render/src/node/png';
+import { decodePng, encodePng } from '../../../packages/render/src/node/png';
 import type * as EditorPreview from '../../../src-admin/components/editor/preview';
 import { renderMockJson } from '../../../test/mock-ap/json-renderer';
 import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
@@ -714,6 +714,33 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             (h.config as unknown as Record<string, number>).sharpTextBelowPx = 0;
             const preview = await h.content.preview({ layout: small(10), mac: TAG });
             expect(preview.path).to.equal('json');
+        });
+
+        it('draws an image the VIS import copied below the own "images" folder', async () => {
+            const red = new Uint8Array(40 * 20 * 3);
+            for (let i = 0; i < red.length; i += 3) {
+                red[i] = 255;
+            }
+            h.files.set('vis-main/img/red.png', encodePng({ width: 40, height: 20, rgb: red }));
+            const layout: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [
+                    {
+                        type: 'image',
+                        x: 0,
+                        y: 0,
+                        w: 40,
+                        h: 20,
+                        adapter: 'openepaperlink.0.images',
+                        path: 'vis-main/img/red.png',
+                    },
+                ],
+            };
+            const preview = await h.content.preview({ layout, mac: TAG, forceImage: true });
+            expect(h.count('not allowed')).to.equal(0);
+            const rgb = rasterToRgb(preview.raster!);
+            expect([rgb[0], rgb[1], rgb[2]]).to.deep.equal([255, 0, 0]);
         });
 
         it('renders the editor preview from the same fonts and values as a send', async () => {
