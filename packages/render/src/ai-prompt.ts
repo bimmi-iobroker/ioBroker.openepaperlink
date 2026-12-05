@@ -125,7 +125,8 @@ export function chooseAiRule(rules: AiImageRule[], value: string): AiImageRule |
  * Finished prompt of an AI picture: rule chosen by the source value, placeholders filled (`{{value}}`,
  * `{{state:<id>}}`, `{{colors}}`, `{{colorsRgb}}`; `{{param.<key>}}` is filled before by the layout parameters),
  * " Use only <colors>." appended when the rule names no colours, then the fixed palette suffix. Undefined when the
- * source has no value (no request without a value) or no rule matches.
+ * source has no value or the chosen rule needs `{{value}}` without one (no request without a value), or no rule
+ * matches.
  *
  * @param ai - settings of the picture
  * @param states - state values
@@ -145,6 +146,9 @@ export function buildAiPrompt(
         return undefined;
     }
     const template = rule.prompt;
+    if (value.trim() === '' && template.search(VALUE_PLACEHOLDER) >= 0) {
+        return undefined;
+    }
     const namesColors = template.search(COLORS_PLACEHOLDER) >= 0 || template.search(COLORS_RGB_PLACEHOLDER) >= 0;
     let text = template
         .replace(STATE_PLACEHOLDER, (_match, id: string) => valueText(states[id]))

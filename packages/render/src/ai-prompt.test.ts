@@ -134,6 +134,13 @@ describe('AI picture prompt', () => {
             expect(buildAiPrompt(ai, { 'a.0.b': { val: 0 } }, ['black', 'white'])).to.contain('Weather: 0.');
         });
 
+        it('gives undefined without a source when the chosen rule needs {{value}}, a fixed prompt still works', () => {
+            expect(buildAiPrompt({ rules: [{ prompt: 'Weather: {{value}}.' }] }, {}, ['black', 'white'])).to.equal(
+                undefined,
+            );
+            expect(buildAiPrompt({ rules: [{ prompt: 'A cat.' }] }, {}, ['black', 'white'])).to.contain('A cat.');
+        });
+
         it('gives undefined when no rule matches', () => {
             expect(buildAiPrompt({ rules: [{ words: 'x', prompt: 'p' }] }, {}, ['black', 'white'])).to.equal(undefined);
         });

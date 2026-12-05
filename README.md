@@ -112,8 +112,8 @@ finished prompt; if it is the same as the prompt of the picture shown on this ta
 requested (each tag keeps its own picture, also when several tags use the same layout). A picture hidden by
 "Visible if" never asks. A new
 picture is only requested for a send that may go out (not over the daily send limit of the tag, never in the preview),
-with a key, below the daily limit and without a block after errors. Without a value of the source data point there is
-no prompt and no request. Otherwise the last picture stays.
+with a key, below the daily limit and without a block after errors. Without a value of the source data point (or without a
+source, for a prompt with `{{value}}`) there is no prompt and no request. Otherwise the last picture stays.
 
 - **Switch "Reuse stored pictures"** (per element, off by default). Off: every changed prompt costs one new picture, also
   for weather seen before. On: a prompt seen before takes its stored picture without a request, so recurring weather
