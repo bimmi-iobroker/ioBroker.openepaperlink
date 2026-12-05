@@ -1199,6 +1199,8 @@ ioBroker.openepaperlink/
   Freigegebene Abweichung bis Etappe 8 (30.11.2026): Solange das Repo privat ist, laufen die Actions nur auf `ubuntu-latest`
   mit Node 22 (private Repos verbrauchen Freiminuten, Windows zählt doppelt, macOS zehnfach). Die volle Matrix 22/24/26 auf
   Ubuntu, Windows und macOS kommt in Etappe 8 vor dem Checker-Lauf, ebenso Dependabot.
+  Erledigt am 05.12.2026: Das Repo ist öffentlich, jeder Push läuft mit der vollen Matrix (Standard-Workflow ohne
+  `quick-tests`), Dependabot ist seit 04.12.2026 eingerichtet.
 - `io-package.json`: `common.messagebox`/`supportedMessages`, `common.blockly`, `adminUI.config: "json"`, kein `adminTab`
   (seit 01.12.2026), `instanceObjects` mit `info.connection`.
 - **Mock-AP** für Tests: kleiner HTTP- und WS-Server, der die Endpunkte aus 01 mit aufgezeichneten Antworten nachbildet
