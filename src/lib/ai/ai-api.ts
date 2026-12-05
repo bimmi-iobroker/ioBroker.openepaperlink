@@ -9,11 +9,11 @@ export const AI_COMMANDS = new Set(['aiStatus', 'aiPrompt', 'aiGenerate']);
 export interface AiApiHost {
     ai: {
         status(): AiStatus;
-        prompt(
-            element: ImageElement,
-            palette: Record<string, Rgb>,
-            states: Record<string, StateSnapshot | undefined>,
-        ): string | undefined;
+        known(input: {
+            element: ImageElement;
+            palette: Record<string, Rgb>;
+            states: Record<string, StateSnapshot | undefined>;
+        }): { prompt?: string; cached: boolean };
         imageFor(input: AiImageInput): Promise<AiImageAnswer>;
     };
     aiInput(input: {
@@ -68,8 +68,10 @@ export class AiApi {
             return { ok: false, error: (error as Error).message };
         }
         if (command === 'aiPrompt') {
-            const prompt = this.host.ai.prompt(input.element, input.palette, input.states);
-            return prompt === undefined ? { ok: false, error: 'no rule matches the value' } : { ok: true, prompt };
+            const known = this.host.ai.known(input);
+            return known.prompt === undefined
+                ? { ok: false, error: 'no rule matches the value' }
+                : { ok: true, prompt: known.prompt, cached: known.cached };
         }
         const answer = await this.host.ai.imageFor({
             ...input,

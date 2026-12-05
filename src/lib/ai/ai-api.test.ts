@@ -32,7 +32,7 @@ function host(): AiApiHost & { calls: AiImageInput[] } {
         calls,
         ai: {
             status: () => STATUS,
-            prompt: () => 'A cat. Use only black, white, and red.',
+            known: () => ({ prompt: 'A cat. Use only black, white, and red.', cached: true }),
             imageFor: input => {
                 calls.push(input);
                 return Promise.resolve({
@@ -63,6 +63,7 @@ describe('AI picture commands', () => {
         expect(await api.handle('aiPrompt', { layout: 'l', element: 'p' })).to.deep.equal({
             ok: true,
             prompt: 'A cat. Use only black, white, and red.',
+            cached: true,
         });
         expect(await api.handle('aiPrompt', { layout: 'l', element: 'x' })).to.deep.include({ ok: false });
     });

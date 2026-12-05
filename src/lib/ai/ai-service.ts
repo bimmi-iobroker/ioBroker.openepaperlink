@@ -218,18 +218,50 @@ export class AiService {
     }
 
     /**
-     * Finished prompt of an element for a palette.
+     * Finished prompt of an element and whether {@link imageFor} would answer it without a request (same prompt as
+     * the shown picture, or a cached one with `reuse`), for the question "same prompt: new motif?" of the editor.
      *
-     * @param element - AI picture element
-     * @param palette - tag palette
-     * @param states - state values
+     * @param input - element, palette and states
+     * @param input.element - AI picture element
+     * @param input.palette - tag palette
+     * @param input.states - state values
      */
-    public prompt(
+    public known(input: {
+        element: ImageElement;
+        palette: Record<string, Rgb>;
+        states: Record<string, StateSnapshot | undefined>;
+    }): { prompt?: string; cached: boolean } {
+        const plan = this.plan(input.element, input.palette, input.states);
+        if (!plan) {
+            return { cached: false };
+        }
+        const cached =
+            this.store.has(plan.key) &&
+            (this.store.lastKey(plan.slot) === plan.key || input.element.ai?.reuse === true);
+        return { prompt: plan.prompt, cached };
+    }
+
+    private plan(
         element: ImageElement,
         palette: Record<string, Rgb>,
         states: Record<string, StateSnapshot | undefined>,
-    ): string | undefined {
-        return element.ai ? buildAiPrompt(element.ai, states, aiPaletteNames(palette)) : undefined;
+    ): { slot: string; prompt: string; key: string; provider: AiProvider; model: string; quality: string } | undefined {
+        if (!element.ai) {
+            return undefined;
+        }
+        const names = aiPaletteNames(palette);
+        const slot = `${element.path}#${aiPaletteKey(names)}`;
+        const prompt = buildAiPrompt(element.ai, states, names);
+        if (!prompt) {
+            return undefined;
+        }
+        const provider = this.provider;
+        const model = this.model;
+        const quality = provider === 'openai' ? this.quality : '';
+        const w = Math.max(1, Math.round(element.w));
+        const h = Math.max(1, Math.round(element.h));
+        const key = aiCacheKey([provider, model, quality, requestSizeOf(provider, w, h), w, h, prompt]);
+        return { slot, prompt, key, provider, model, quality };
     }
 
     /**
@@ -256,16 +288,13 @@ export class AiService {
         if (!element.ai || !input.states) {
             return shown();
         }
-        const prompt = buildAiPrompt(element.ai, input.states, names);
-        if (!prompt) {
+        const plan = this.plan(element, input.palette, input.states);
+        if (!plan) {
             return shown({ error: 'no rule matches the value' });
         }
-        const provider = this.provider;
-        const model = this.model;
-        const quality = provider === 'openai' ? this.quality : '';
+        const { prompt, key, provider, model, quality } = plan;
         const w = Math.max(1, Math.round(element.w));
         const h = Math.max(1, Math.round(element.h));
-        const key = aiCacheKey([provider, model, quality, requestSizeOf(provider, w, h), w, h, prompt]);
         const path = input.writeFile ? element.path : undefined;
         if (!input.fresh && shownKey === key) {
             const image = await this.store.get(key);

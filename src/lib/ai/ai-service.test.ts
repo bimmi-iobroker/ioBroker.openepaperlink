@@ -160,6 +160,20 @@ describe('AI picture service', () => {
             expect(generate.calls).to.have.length(2);
         });
 
+        it('tells the editor whether the button would answer without a request', async () => {
+            const { ai } = await service();
+            const known = (text: string, element = ELEMENT): { prompt?: string; cached: boolean } =>
+                ai.known({ element, palette: BWR, states: weather(text) });
+            expect(known('Sonnig').cached).to.equal(false);
+            await ai.imageFor(send('Sonnig'));
+            expect(known('Sonnig')).to.include({ cached: true });
+            expect(known('Sonnig').prompt).to.contain('Use only');
+            await ai.imageFor(send('Regen'));
+            expect(known('Sonnig').cached).to.equal(false);
+            const element = { ...ELEMENT, ai: { ...ELEMENT.ai!, reuse: true } };
+            expect(known('Sonnig', element).cached).to.equal(true);
+        });
+
         it('"fresh" asks for a new motif also for the same prompt', async () => {
             const { ai, generate } = await service();
             await ai.imageFor(send('Sonnig'));
