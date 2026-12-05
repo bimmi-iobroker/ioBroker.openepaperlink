@@ -340,8 +340,10 @@ export function defineHealthRestartTests(getContext: () => HealthContext, github
         expect(await state('aps.ap1.health.crashed')).to.equal(true);
         expect(await state('aps.ap1.health.lastCrashText')).to.contain('0x40000004');
         expect(await state('aps.ap1.health.logMark')).to.contain('Reboot. Reason: Panic');
-        await waitFor(async () => (await state('aps.ap2.health.crashCount')) === 0);
-        expect(await state('aps.ap2.health.crashed')).to.equal(false);
+        await waitFor(
+            async () =>
+                (await state('aps.ap2.health.crashCount')) === 0 && (await state('aps.ap2.health.crashed')) === false,
+        );
     });
 
     it('does not ask GitHub again within 24 h after its own restart', async function () {
