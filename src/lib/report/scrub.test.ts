@@ -77,6 +77,15 @@ describe('scrubText', () => {
         expect(scrubText('via http://ap-kitchen/imgupload, retry', known)).to.equal('via <url>, retry');
     });
 
+    it('replaces configured API keys and key-like texts', () => {
+        const key = ['custom', 'secret', 'value', '42'].join('-');
+        const google = ['AI', 'za', 'q'.repeat(35)].join('');
+        const openai = ['sk', 'proj', 'r'.repeat(30)].join('-');
+        expect(scrubText(`failed with ${key} and ${google} or ${openai}`, { ...known, secrets: [key] })).to.equal(
+            'failed with <secret> and <secret> or <secret>',
+        );
+    });
+
     it('ignores known values that are too short', () => {
         expect(scrubText('a b c', { ...known, names: ['a', 'b'] })).to.equal('a b c');
     });

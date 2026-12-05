@@ -38,6 +38,7 @@ import {
     type FontChoices,
     type ParamBinding,
 } from './PropertyFields';
+import AiImageFields, { type AiEditorContext } from './AiImageFields';
 import SymbolPicker from './SymbolPicker';
 import { typeLabel } from './TilePalette';
 
@@ -49,6 +50,8 @@ export interface PropertiesPanelProps {
     palette: readonly string[];
     fonts: FontChoices;
     symbols: Record<string, Record<string, number>> | undefined;
+    /** Draft as rendered, preview tag and values, for the AI picture. */
+    ai?: AiEditorContext;
 }
 
 const COLOR_PROPS: Record<LayoutElement['type'], ColorRule['prop'][]> = {
@@ -1217,16 +1220,20 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         {num('w', ctx.t('Width'), false, 1)}
                         {num('h', ctx.t('Height'), false, 1)}
                     </Grid2>
-                    <TextProp
-                        label={ctx.t('Adapter (file storage)')}
-                        value={element.adapter}
-                        onChange={adapter => update({ adapter: adapter.trim() })}
-                    />
-                    <TextProp
-                        label={ctx.t('Path')}
-                        value={element.path}
-                        onChange={path => update({ path: path.trim() })}
-                    />
+                    {element.ai ? null : (
+                        <>
+                            <TextProp
+                                label={ctx.t('Adapter (file storage)')}
+                                value={element.adapter}
+                                onChange={adapter => update({ adapter: adapter.trim() })}
+                            />
+                            <TextProp
+                                label={ctx.t('Path')}
+                                value={element.path}
+                                onChange={path => update({ path: path.trim() })}
+                            />
+                        </>
+                    )}
                     <NumField
                         label={ctx.t('Threshold (0 to 255)')}
                         value={element.threshold}
@@ -1235,6 +1242,23 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         max={255}
                         onChange={threshold => update({ threshold })}
                     />
+                    <BoolProp
+                        label={ctx.t('Dithering (grey tones as a dot pattern)')}
+                        value={element.dither}
+                        onChange={dither => update({ dither: dither || undefined })}
+                    />
+                    {element.ai ? (
+                        <Section title={ctx.t('AI picture')}>
+                            <AiImageFields
+                                key={element.id}
+                                ctx={ctx}
+                                element={element}
+                                ai={props.ai}
+                                binding={bind('state')}
+                                onChange={ai => update({ ai })}
+                            />
+                        </Section>
+                    ) : null}
                 </>
             );
             break;
@@ -1261,7 +1285,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant="subtitle2">
-                {typeLabel(ctx, element.type)} ({id})
+                {typeLabel(ctx, element.type === 'image' && element.ai ? 'aiImage' : element.type)} ({id})
             </Typography>
             <TextProp
                 label={ctx.t('Name in the layer list')}

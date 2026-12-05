@@ -25,6 +25,7 @@ import RedoIcon from '@mui/icons-material/Redo';
 import SaveIcon from '@mui/icons-material/Save';
 import SendIcon from '@mui/icons-material/Send';
 import UndoIcon from '@mui/icons-material/Undo';
+import { withAiPaths } from '../../../packages/render/src/ai-prompt';
 import { collectStateIds } from '../../../packages/render/src/compiler';
 import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
 import { metricsForEngine } from '../../../packages/render/src/ttf';
@@ -45,6 +46,7 @@ import { call, createElement, defaultFont, instanceKey, SYMBOL_FONTS, type Addab
 import LayersPanel from './LayersPanel';
 import LayoutExchange from './LayoutExchange';
 import LayoutList, { type DeleteResult } from './LayoutList';
+import { missingAiPictures } from './logic/ai-image';
 import { editorDrafts } from './logic/draft-store';
 import {
     createEditorState,
@@ -284,7 +286,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         () => instantiateForPreview(state.layout, previewParams(state.layout.testValues), symbols),
         [state.layout, symbols],
     );
-    const renderLayout = instance.layout;
+    const aiAdapter = inst;
+    const renderLayout = useMemo(() => withAiPaths(instance.layout, aiAdapter), [instance.layout, aiAdapter]);
     const stateIds = useMemo(() => collectStateIds(renderLayout).filter(id => id !== ''), [renderLayout]);
     const liveValues = useLiveValues(ctx, stateIds, state.valueMode === 'live');
     const testValues = state.layout.testValues;
@@ -660,7 +663,14 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         const step = 8 + (state.layout.elements.length % 8) * 8;
         editorDispatch({
             type: 'add',
-            element: createElement(type, { x: step, y: step, font: textFont, adapter: '0_userdata.0' }),
+            element: createElement(type, {
+                x: step,
+                y: step,
+                font: textFont,
+                adapter: '0_userdata.0',
+                size: { w: sizeW, h: sizeH },
+                instance: aiAdapter,
+            }),
         });
     };
 
@@ -992,6 +1002,10 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             loading={!preview.setup && !preview.setupError}
                                             canvasRef={canvasRef}
                                             centerCross={centerCross}
+                                            placeholders={{
+                                                ids: missingAiPictures(renderLayout, preview.setup?.images),
+                                                text: ctx.t('No AI picture yet'),
+                                            }}
                                         />
                                     </Box>
                                     <Box sx={{ px: 1, maxWidth: 520 }}>
@@ -1088,6 +1102,14 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                         palette={palette}
                                         fonts={fontChoices}
                                         symbols={symbols}
+                                        ai={{
+                                            layout: renderLayout,
+                                            mac: tag?.mac,
+                                            palette: tag?.mac ? setup?.palette : undefined,
+                                            values,
+                                            plainValues,
+                                            onPicture: () => setSetupReload(value => value + 1),
+                                        }}
                                     />
                                     <Divider />
                                     <TestValuesPanel

@@ -41,7 +41,8 @@ export type LibraryKind =
     | 'quote'
     | 'doorsWindows'
     | 'deviceStatus'
-    | 'nowPlaying';
+    | 'nowPlaying'
+    | 'aiWeather';
 
 /** Entry of `lib/library/index.json`. */
 export interface LibraryIndexEntry {

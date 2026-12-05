@@ -22,6 +22,7 @@ const EXPECTED_NAMES = new Set([
     'WriteBlockedError',
     'TimeoutError',
     'AbortError',
+    'AiServiceError',
 ]);
 
 const EXPECTED_MESSAGES = new Set(['queue closed']);

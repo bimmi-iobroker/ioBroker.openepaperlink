@@ -8,6 +8,8 @@ export interface KnownValues {
     names: readonly string[];
     /** state IDs used by triggers */
     ids: readonly string[];
+    /** API keys of the AI picture */
+    secrets?: readonly string[];
 }
 
 /** Known values that are empty. */
@@ -129,6 +131,8 @@ export function scrubText(text: string, known: KnownValues = NO_KNOWN_VALUES): s
     if (result.length > MAX_INPUT_LENGTH) {
         result = `${result.slice(0, MAX_INPUT_LENGTH).replace(/\S*$/, '')} …`;
     }
+    result = replaceKnown(result, known.secrets ?? [], '<secret>');
+    result = result.replace(/sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,}/g, '<secret>');
     result = replaceKnown(result, known.ids, '<id>');
     result = replaceKnown(result, known.macs.flatMap(macVariants), '<mac>');
     result = replaceKnown(result, known.aps, '<ap>');

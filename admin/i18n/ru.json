@@ -32,5 +32,20 @@
     "Warn when no tag checks in at an AP (min after the expected check-in, 0 = automatic, -1 = off)": "Предупреждать, если ни одна метка не выходит на связь с AP (мин после ожидаемого выхода на связь, 0 = автоматически, -1 = выкл.)",
     "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.": "Автоматически: maxsleep AP + 5 мин, не менее 10 мин после ожидаемого выхода на связь каждой метки. Предупреждение появляется, когда все метки, выходившие на связь с AP за 24 ч, просрочены.",
     "Hint on new firmware (GitHub)": "Сообщать о новой прошивке (GitHub)",
-    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Раз в день адаптер без учётных данных запрашивает у GitHub новейший выпуск прошивки AP и прошивку меток; GitHub видит адрес этого хоста. Адаптер никогда не устанавливает прошивку."
+    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Раз в день адаптер без учётных данных запрашивает у GitHub новейший выпуск прошивки AP и прошивку меток; GitHub видит адрес этого хоста. Адаптер никогда не устанавливает прошивку.",
+    "AI picture": "Изображение ИИ",
+    "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider. Details in the README, section \"AI picture\".": "Необязательно: элемент макета \"Изображение ИИ\" получает картинку от сервиса ИИ-изображений. Без ключа ничего не отправляется. Каждое новое изображение стоит денег на вашем счёте у провайдера (Gemini около 0,03 USD). Готовый промпт с подставленными значениями состояний уходит провайдеру. Подробности в README, раздел \"AI picture\".",
+    "Provider": "Провайдер",
+    "Google Gemini": "Google Gemini",
+    "OpenAI (experimental, not tested)": "OpenAI (экспериментально, не проверено)",
+    "Requests to the AI service per day at most (all tags)": "Максимум запросов к сервису ИИ в день (все метки)",
+    "Gemini API key": "Ключ API Gemini",
+    "Google AI Studio, project with billing": "Google AI Studio, проект с оплатой",
+    "Gemini model": "Модель Gemini",
+    "OpenAI API key": "Ключ API OpenAI",
+    "OpenAI model": "Модель OpenAI",
+    "OpenAI quality": "Качество OpenAI",
+    "Low": "Низкое",
+    "Medium": "Среднее",
+    "High": "Высокое"
 }

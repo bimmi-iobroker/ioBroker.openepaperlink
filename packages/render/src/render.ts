@@ -1,4 +1,5 @@
 import type { Rgb } from './colors';
+import { isPaletteRed, isPaletteYellow } from './ai-prompt';
 import { compileLayout, type CompileContext, type CompileResult, type FirmwareElement } from './compiler';
 import type { RenderFont } from './font';
 import type { Layout } from './model';
@@ -140,7 +141,12 @@ function drawElement(
         const v = element.image;
         const image = context.images?.[String(v[4] ?? '')];
         if (image) {
-            drawImage(painter, image, num(v, 0), num(v, 1), num(v, 2), num(v, 3), Number(v[5] ?? 128));
+            const box = [num(v, 0), num(v, 1), num(v, 2), num(v, 3)] as const;
+            if (Number(v[6] ?? 0) === 1) {
+                ditherImage(painter, image, ...box);
+            } else {
+                drawImage(painter, image, ...box, Number(v[5] ?? 128));
+            }
         }
     } else if (Array.isArray(element.box)) {
         const v = element.box;
@@ -233,7 +239,8 @@ function drawImage(
     const colors = painter.raster.colors;
     const black = nearestColorIndex([0, 0, 0], colors);
     const white = nearestColorIndex([255, 255, 255], colors);
-    const red = colors.findIndex(c => c[0] >= 200 && c[1] <= 80 && c[2] <= 80);
+    const red = colors.findIndex(isPaletteRed);
+    const yellow = colors.findIndex(isPaletteYellow);
     const { width, height } = painter.raster;
     const rowFrom = Math.max(0, -y);
     const rowTo = Math.min(h, height - y);
@@ -252,10 +259,64 @@ function drawImage(
             const b = image.rgb[p + 2];
             if (red >= 0 && r >= 128 && r - Math.max(g, b) >= 80) {
                 painter.color = red;
+            } else if (yellow >= 0 && r >= 128 && g >= 128 && Math.min(r, g) - b >= 80) {
+                painter.color = yellow;
             } else {
                 painter.color = 0.299 * r + 0.587 * g + 0.114 * b < threshold ? black : white;
             }
             painter.pixel(x + col, y + row);
         }
+    }
+}
+
+function ditherImage(painter: Painter, image: RgbImageLike, x: number, y: number, w: number, h: number): void {
+    if (w <= 0 || h <= 0 || image.width <= 0 || image.height <= 0) {
+        return;
+    }
+    const colors = painter.raster.colors;
+    const { width, height } = painter.raster;
+    const rowFrom = Math.max(0, -y);
+    const rowTo = Math.min(h, height - y);
+    const colFrom = Math.max(0, -x);
+    const colTo = Math.min(w, width - x);
+    const cols = colTo - colFrom;
+    if (cols <= 0 || rowTo <= rowFrom) {
+        return;
+    }
+    let current = new Float32Array(cols * 3);
+    let next = new Float32Array(cols * 3);
+    for (let row = rowFrom; row < rowTo; row++) {
+        const sy = Math.min(image.height - 1, Math.floor(((row + 0.5) * image.height) / h));
+        for (let i = 0; i < cols; i++) {
+            const sx = Math.min(image.width - 1, Math.floor(((colFrom + i + 0.5) * image.width) / w));
+            const p = (sy * image.width + sx) * 3;
+            for (let c = 0; c < 3; c++) {
+                current[i * 3 + c] += image.rgb[p + c];
+            }
+        }
+        for (let i = 0; i < cols; i++) {
+            const col = colFrom + i;
+            const sx = Math.min(image.width - 1, Math.floor(((col + 0.5) * image.width) / w));
+            const wanted: Rgb = [0, 1, 2].map(c => Math.max(0, Math.min(255, current[i * 3 + c]))) as Rgb;
+            const index = nearestColorIndex(wanted, colors);
+            const chosen = colors[index];
+            if (!image.alpha || image.alpha[sy * image.width + sx] >= 128) {
+                painter.color = index;
+                painter.pixel(x + col, y + row);
+            }
+            for (let c = 0; c < 3; c++) {
+                const error = wanted[c] - chosen[c];
+                if (i + 1 < cols) {
+                    current[(i + 1) * 3 + c] += (error * 7) / 16;
+                    next[(i + 1) * 3 + c] += error / 16;
+                }
+                if (i > 0) {
+                    next[(i - 1) * 3 + c] += (error * 3) / 16;
+                }
+                next[i * 3 + c] += (error * 5) / 16;
+            }
+        }
+        [current, next] = [next, current];
+        next.fill(0);
     }
 }

@@ -436,3 +436,46 @@ describe('export of states inserted into texts', () => {
         expect((back.elements[0] as { text: string }).text).to.equal('pH {{state:a.0.min}} to {{state:a.0.max}}');
     });
 });
+
+describe('export of AI pictures', () => {
+    const layout: Layout = {
+        schema: 1,
+        id: 'weather',
+        elements: [
+            {
+                id: 'picture',
+                type: 'image',
+                x: 0,
+                y: 0,
+                w: 296,
+                h: 128,
+                adapter: 'openepaperlink.0',
+                path: 'ai/weather-picture.png',
+                ai: {
+                    source: { state: 'my.0.weather' },
+                    rules: [
+                        { words: 'rain', prompt: 'Rain at {{state:my.0.place}}. {{colors}}' },
+                        { prompt: '{{value}}' },
+                    ],
+                },
+            },
+        ],
+    };
+
+    it('keeps the derived file of an AI picture and turns its states into parameters', () => {
+        const file = exportLayout(layout);
+        const element = file.layout.elements[0] as {
+            adapter: string;
+            path: string;
+            ai: { source: { state: string }; rules: { prompt: string }[] };
+        };
+        expect(element.adapter).to.equal('openepaperlink.0');
+        expect(element.path).to.equal('ai/weather-picture.png');
+        expect(element.ai.source.state).to.equal('{{param.picture_ai}}');
+        expect(element.ai.rules[0].prompt).to.equal('Rain at {{state:{{param.picture_state}}}}. {{colors}}');
+        expect(extractBindings(layout)).to.deep.equal({ picture_ai: 'my.0.weather', picture_state: 'my.0.place' });
+        expect(JSON.stringify(file)).not.to.contain('my.0.');
+        const back = instantiate(file.layout, extractBindings(layout));
+        expect(back.elements[0]).to.deep.equal(layout.elements[0]);
+    });
+});

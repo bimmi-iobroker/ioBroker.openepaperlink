@@ -105,7 +105,7 @@ class Extractor {
                       : String(element.type),
             );
             delete element.instance;
-            if (element.type === 'image') {
+            if (element.type === 'image' && !isRecord(element.ai)) {
                 for (const field of IMAGE_FIELDS) {
                     const value = element[field];
                     if (typeof value === 'string' && !isPlaceholder(value)) {
@@ -114,11 +114,14 @@ class Extractor {
                 }
             }
             if (element.type === 'text' && typeof element.text === 'string') {
-                element.text = element.text.replace(
-                    /\{\{(\s*)state:([^{}\s]+)(\s*)\}\}/g,
-                    (_match, before: string, id: string, after: string) =>
-                        `{{${before}state:${this.placeholder(`state:${id}`, `${base}_state`, 'state', id)}${after}}}`,
-                );
+                element.text = this.inlineStates(element.text, base);
+            }
+            if (element.type === 'image' && isRecord(element.ai) && Array.isArray(element.ai.rules)) {
+                for (const rule of element.ai.rules) {
+                    if (isRecord(rule) && typeof rule.prompt === 'string') {
+                        rule.prompt = this.inlineStates(rule.prompt, base);
+                    }
+                }
             }
             for (const [prop, value] of Object.entries(element)) {
                 if (prop !== 'elements') {
@@ -129,6 +132,14 @@ class Extractor {
                 this.elements(element.elements);
             }
         }
+    }
+
+    private inlineStates(text: string, base: string): string {
+        return text.replace(
+            /\{\{(\s*)state:([^{}\s]+)(\s*)\}\}/g,
+            (_match, before: string, id: string, after: string) =>
+                `{{${before}state:${this.placeholder(`state:${id}`, `${base}_state`, 'state', id)}${after}}}`,
+        );
     }
 
     private bindingsIn(value: unknown, base: string): void {

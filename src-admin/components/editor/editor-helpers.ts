@@ -4,6 +4,7 @@ import type { UiAnswer } from '../../../src/lib/ui/ui-types';
 import { request } from '../api';
 import type { UiContext } from '../types';
 import { walkElements } from './logic/tree';
+import { newAiElement } from './logic/ai-image';
 
 /** Answer of a layout or editor command; these commands use more reason codes than `UiAnswer`. */
 export interface EditorAnswer {
@@ -34,6 +35,7 @@ export const ADDABLE_TYPES = [
     'bar',
     'chart',
     'image',
+    'aiImage',
 ] as const;
 
 /** Element type offered in the building box. */
@@ -176,6 +178,10 @@ export interface NewElementOptions {
     y: number;
     font: string;
     adapter: string;
+    /** Size of the label (AI picture over the whole label). */
+    size?: { w: number; h: number };
+    /** Instance folder (file storage of the AI picture). */
+    instance?: string;
 }
 
 /**
@@ -252,5 +258,7 @@ export function createElement(type: AddableType, options: NewElementOptions): La
             };
         case 'image':
             return { type, x, y, w: 48, h: 48, adapter: options.adapter, path: '', threshold: 128 };
+        case 'aiImage':
+            return newAiElement(options.size ?? { w: 296, h: 128 }, options.instance ?? options.adapter);
     }
 }

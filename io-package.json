@@ -114,8 +114,23 @@
         "retriggerStuckPending": true,
         "sendGuard": false,
         "checkinWatchMin": 0,
-        "firmwareCheck": false
+        "firmwareCheck": false,
+        "aiProvider": "gemini",
+        "aiGeminiKey": "",
+        "aiGeminiModel": "gemini-3.1-flash-lite-image",
+        "aiOpenaiKey": "",
+        "aiOpenaiModel": "gpt-image-2.6-flare",
+        "aiOpenaiQuality": "low",
+        "aiMaxRequestsPerDay": 6
     },
+    "encryptedNative": [
+        "aiGeminiKey",
+        "aiOpenaiKey"
+    ],
+    "protectedNative": [
+        "aiGeminiKey",
+        "aiOpenaiKey"
+    ],
     "notifications": [
         {
             "scope": "openepaperlink",
@@ -241,12 +256,56 @@
                     "severity": "alert",
                     "regex": [],
                     "limit": 10
+                },
+                {
+                    "category": "aiImage",
+                    "name": {
+                        "en": "AI picture needs attention",
+                        "de": "KI-Bild braucht Aufmerksamkeit",
+                        "ru": "Изображению ИИ требуется внимание",
+                        "pt": "A imagem de IA precisa de atenção",
+                        "nl": "AI-afbeelding vraagt aandacht",
+                        "fr": "L'image IA nécessite votre attention",
+                        "it": "L'immagine IA richiede attenzione",
+                        "es": "La imagen de IA requiere atención",
+                        "pl": "Obraz AI wymaga uwagi",
+                        "uk": "Зображення ШІ потребує уваги",
+                        "zh-cn": "AI 图片需要处理"
+                    },
+                    "description": {
+                        "en": "The image AI service refused requests: the API key is wrong, the credit or quota is used up, or the model is not available. The tag keeps its last picture.",
+                        "de": "Der Bild-KI-Dienst hat Anfragen abgelehnt: Der API-Schlüssel ist falsch, das Guthaben oder Kontingent ist aufgebraucht oder das Modell ist nicht verfügbar. Das Etikett behält sein letztes Bild.",
+                        "ru": "Сервис ИИ-изображений отклонил запросы: неверный ключ API, исчерпан баланс или квота либо модель недоступна. Метка сохраняет последнее изображение.",
+                        "pt": "O serviço de imagens de IA recusou pedidos: a chave de API está errada, o crédito ou a quota esgotou-se ou o modelo não está disponível. A etiqueta mantém a última imagem.",
+                        "nl": "De AI-beelddienst heeft verzoeken geweigerd: de API-sleutel is onjuist, het tegoed of quotum is op of het model is niet beschikbaar. Het label houdt zijn laatste afbeelding.",
+                        "fr": "Le service d'images IA a refusé des requêtes : la clé API est erronée, le crédit ou le quota est épuisé, ou le modèle n'est pas disponible. L'étiquette garde sa dernière image.",
+                        "it": "Il servizio di immagini IA ha rifiutato le richieste: la chiave API è errata, il credito o la quota sono esauriti oppure il modello non è disponibile. L'etichetta mantiene l'ultima immagine.",
+                        "es": "El servicio de imágenes de IA rechazó solicitudes: la clave de API es incorrecta, el crédito o la cuota se agotó o el modelo no está disponible. La etiqueta conserva su última imagen.",
+                        "pl": "Usługa obrazów AI odrzuciła żądania: klucz API jest błędny, środki lub limit się wyczerpały albo model jest niedostępny. Etykieta zachowuje ostatni obraz.",
+                        "uk": "Сервіс зображень ШІ відхилив запити: ключ API неправильний, баланс або квоту вичерпано чи модель недоступна. Мітка зберігає останнє зображення.",
+                        "zh-cn": "图像 AI 服务拒绝了请求：API 密钥错误、额度或配额已用完，或模型不可用。标签保留其最后一张图片。"
+                    },
+                    "severity": "notify",
+                    "regex": [],
+                    "limit": 10
                 }
             ]
         }
     ],
     "objects": [],
     "instanceObjects": [
+        {
+            "_id": "",
+            "type": "meta",
+            "common": {
+                "name": {
+                    "en": "Files of the instance (AI pictures)",
+                    "de": "Dateien der Instanz (KI-Bilder)"
+                },
+                "type": "meta.user"
+            },
+            "native": {}
+        },
         {
             "_id": "info",
             "type": "channel",
@@ -356,6 +415,98 @@
                 "read": true,
                 "write": true,
                 "def": "[]"
+            },
+            "native": {}
+        },
+        {
+            "_id": "ai",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "AI picture",
+                    "de": "KI-Bild"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "ai.requestsToday",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Requests to the image AI service today",
+                    "de": "Anfragen an den Bild-KI-Dienst heute"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false,
+                "def": 0
+            },
+            "native": {}
+        },
+        {
+            "_id": "ai.costToday",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Estimated cost of today's AI pictures",
+                    "de": "Geschätzte Kosten der KI-Bilder heute"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false,
+                "unit": "USD",
+                "def": 0
+            },
+            "native": {}
+        },
+        {
+            "_id": "ai.lastImage",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Time of the last new AI picture",
+                    "de": "Zeitpunkt des letzten neuen KI-Bildes"
+                },
+                "type": "number",
+                "role": "date",
+                "read": true,
+                "write": false,
+                "def": 0
+            },
+            "native": {}
+        },
+        {
+            "_id": "ai.lastError",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Last error of the image AI service",
+                    "de": "Letzter Fehler des Bild-KI-Dienstes"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
+            "_id": "ai.blockedUntil",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Requests paused until (0: not paused, -1: until restart)",
+                    "de": "Anfragen pausiert bis (0: nicht pausiert, -1: bis Neustart)"
+                },
+                "type": "number",
+                "role": "date",
+                "read": true,
+                "write": false,
+                "def": 0
             },
             "native": {}
         }

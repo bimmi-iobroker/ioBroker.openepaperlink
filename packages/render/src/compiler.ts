@@ -790,6 +790,7 @@ function compileImage(element: ImageElement, session: Session, flag: Flag): void
             Math.round(element.h),
             key,
             element.threshold ?? 128,
+            ...(element.dither === true ? [1] : []),
         ],
     });
 }

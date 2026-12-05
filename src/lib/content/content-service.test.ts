@@ -2,8 +2,8 @@ import { expect } from 'chai';
 import { build } from 'esbuild';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { rasterToRgb, type Layout } from '../../../packages/render/src/index';
-import { decodePng } from '../../../packages/render/src/node/png';
+import { rasterToRgb, type Condition, type ImageElement, type Layout } from '../../../packages/render/src/index';
+import { decodePng, encodePng } from '../../../packages/render/src/node/png';
 import type * as EditorPreview from '../../../src-admin/components/editor/preview';
 import { renderMockJson } from '../../../test/mock-ap/json-renderer';
 import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
@@ -716,6 +716,33 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(preview.path).to.equal('json');
         });
 
+        it('draws an image the VIS import copied below the own "images" folder', async () => {
+            const red = new Uint8Array(40 * 20 * 3);
+            for (let i = 0; i < red.length; i += 3) {
+                red[i] = 255;
+            }
+            h.files.set('vis-main/img/red.png', encodePng({ width: 40, height: 20, rgb: red }));
+            const layout: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [
+                    {
+                        type: 'image',
+                        x: 0,
+                        y: 0,
+                        w: 40,
+                        h: 20,
+                        adapter: 'openepaperlink.0.images',
+                        path: 'vis-main/img/red.png',
+                    },
+                ],
+            };
+            const preview = await h.content.preview({ layout, mac: TAG, forceImage: true });
+            expect(h.count('not allowed')).to.equal(0);
+            const rgb = rasterToRgb(preview.raster!);
+            expect([rgb[0], rgb[1], rgb[2]]).to.deep.equal([255, 0, 0]);
+        });
+
         it('renders the editor preview from the same fonts and values as a send', async () => {
             const layout: Layout = {
                 schema: 1,
@@ -1022,6 +1049,150 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect((beside.reports ?? []).flatMap(report => report.reasons).join('|')).to.contain(
                 'BarlowPx1-SB-16.vlw lies beside',
             );
+        });
+    });
+
+    describe('AI pictures', () => {
+        const ai = {
+            calls: [] as { mayGenerate?: boolean; writeFile?: boolean; hasStates: boolean; palette: string[] }[],
+            scopes: [] as (string | undefined)[],
+            elements: [] as string[],
+            imageFor(input: {
+                element: { id?: string };
+                palette: Record<string, unknown>;
+                states?: Record<string, unknown>;
+                mayGenerate?: boolean;
+                writeFile?: boolean;
+                scope?: string;
+            }): Promise<{ image?: { width: number; height: number; rgb: Uint8Array } }> {
+                this.calls.push({
+                    mayGenerate: input.mayGenerate,
+                    writeFile: input.writeFile,
+                    hasStates: input.states !== undefined,
+                    palette: Object.keys(input.palette),
+                });
+                this.scopes.push(input.scope);
+                this.elements.push(String(input.element.id));
+                return Promise.resolve({ image: { width: 384, height: 40, rgb: new Uint8Array(384 * 40 * 3) } });
+            },
+        };
+        const layout = (n: number): Layout => ({
+            schema: 1,
+            id: 'weather',
+            size: 'tag',
+            elements: [
+                {
+                    type: 'image',
+                    id: 'picture',
+                    x: 0,
+                    y: 0,
+                    w: 384,
+                    h: 40,
+                    adapter: '0_userdata.0',
+                    path: 'elsewhere.png',
+                    ai: { source: { state: 'test.0.weather' }, rules: [{ prompt: 'A cat.' }] },
+                },
+                { type: 'box', x: 300 + n * 5, y: 130, w: 4, h: 4, fill: 'black' },
+            ],
+        });
+        let service: ContentService;
+
+        beforeEach(() => {
+            ai.calls = [];
+            ai.scopes = [];
+            ai.elements = [];
+            service = new ContentService(h, { now: () => Date.now() + h.offset, ai });
+            h.states.set('test.0.weather', 'Sonnig');
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+        });
+
+        it('lets a command and a trigger that may send ask for a picture, the time-neutral render never', async () => {
+            const sent = await service.render(TAG, { layout: layout(1) });
+            expect(sent.ok, sent.error).to.equal(true);
+            expect(sent.path).to.equal('image');
+            expect(ai.calls[0]).to.deep.equal({
+                mayGenerate: true,
+                writeFile: true,
+                hasStates: true,
+                palette: ['white', 'black', 'red'],
+            });
+            expect(h.count('not allowed')).to.equal(0);
+        });
+
+        it('does not let a trigger ask for a picture at the daily limit of the tag', async () => {
+            h.avoidMidnight();
+            h.states.set(`tags.${TAG}.content.trigger`, JSON.stringify({ mode: 'change', maxPerDay: 1 }));
+            expect((await service.render(TAG, { layout: layout(1), origin: 'trigger' })).ok).to.equal(true);
+            await waitFor(() => h.state('content.state') === 'shown' || h.state('content.state') === 'sent');
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            ai.calls = [];
+            const over = await service.render(TAG, { layout: layout(2), origin: 'trigger' });
+            expect(over.skipped).to.equal('dailyLimit');
+            expect(ai.calls.map(call => call.mayGenerate)).to.deep.equal([false]);
+        });
+
+        it('does not let a trigger ask when the content source is the AP', async () => {
+            h.states.set(`tags.${TAG}.content.source`, 'ap');
+            await service.render(TAG, { layout: layout(1), origin: 'trigger' });
+            expect(ai.calls.map(call => call.mayGenerate)).to.deep.equal([false]);
+        });
+
+        it('shows only the stored picture in the editor preview, without states and without writing', async () => {
+            await service.preview({ layout: layout(1), mac: TAG, forceImage: true });
+            await service.previewSetup({ layout: layout(1), mac: TAG });
+            expect(ai.calls.map(call => [call.mayGenerate, call.writeFile, call.hasStates])).to.deep.equal([
+                [false, false, false],
+                [false, false, false],
+            ]);
+        });
+
+        it('names the tag for every picture, so each tag keeps its own shown picture', async () => {
+            await service.render(TAG, { layout: layout(1) });
+            await service.preview({ layout: layout(2), mac: TAG, forceImage: true });
+            await service.previewSetup({ layout: layout(3), mac: TAG });
+            expect(ai.scopes).to.deep.equal([TAG, TAG, TAG]);
+        });
+
+        it('never lets a hidden AI picture ask, neither by its own condition nor by its group', async () => {
+            const base = layout(1).elements[0] as ImageElement;
+            const night: Condition = { source: { state: 'test.0.weather' }, op: '==', value: 'Nacht' };
+            const hidden: Layout = {
+                ...layout(1),
+                params: [{ key: 'night', type: 'string', default: 'no' }],
+                elements: [
+                    { ...base, visibleIf: night },
+                    {
+                        type: 'group',
+                        id: 'g',
+                        x: 0,
+                        y: 0,
+                        visibleIf: { source: { param: 'night' }, op: '==', value: 'yes' },
+                        elements: [{ ...base, id: 'moon', path: 'moon.png' }],
+                    },
+                    { ...base, id: 'sun', path: 'sun.png' },
+                ],
+            };
+            await service.render(TAG, { layout: hidden });
+            const asked = ai.elements.filter((_id, index) => ai.calls[index].mayGenerate);
+            expect(asked).to.deep.equal(['sun']);
+        });
+
+        it('gives element, palette and states of an AI picture of a draft', async () => {
+            const input = await service.aiInput({
+                layout: layout(1),
+                element: 'picture',
+                mac: TAG,
+                values: { 'test.0.weather': 'Regen' },
+            });
+            expect(input.element.path).to.equal('ai/weather-picture.png');
+            expect(input.element.adapter).to.equal('openepaperlink.0');
+            expect(input.states['test.0.weather']?.val).to.equal('Regen');
+            expect(Object.keys(input.palette)).to.deep.equal(['white', 'black', 'red']);
+            let failed = '';
+            await service
+                .aiInput({ layout: layout(1), element: 'nope' })
+                .catch((error: Error) => (failed = error.message));
+            expect(failed).to.contain('no AI picture element');
         });
     });
 

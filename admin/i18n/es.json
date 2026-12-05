@@ -32,5 +32,20 @@
     "Warn when no tag checks in at an AP (min after the expected check-in, 0 = automatic, -1 = off)": "Avisar cuando ninguna etiqueta se registra en un AP (min tras el registro esperado, 0 = automático, -1 = desactivado)",
     "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.": "Automático: maxsleep del AP + 5 min, al menos 10 min tras el registro esperado de cada etiqueta. El aviso llega cuando todas las etiquetas que se registraron en un AP en las últimas 24 h están atrasadas.",
     "Hint on new firmware (GitHub)": "Aviso de firmware nuevo (GitHub)",
-    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Una vez al día el adaptador consulta a GitHub, sin credenciales, la versión más reciente del firmware del AP y el firmware de las etiquetas; GitHub ve la dirección de este host. El adaptador nunca instala firmware."
+    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Una vez al día el adaptador consulta a GitHub, sin credenciales, la versión más reciente del firmware del AP y el firmware de las etiquetas; GitHub ve la dirección de este host. El adaptador nunca instala firmware.",
+    "AI picture": "Imagen de IA",
+    "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider. Details in the README, section \"AI picture\".": "Opcional: el elemento de diseño \"Imagen de IA\" recibe su imagen de un servicio de imágenes de IA. Sin clave no se envía nada. Cada imagen nueva cuesta dinero en tu cuenta del proveedor (Gemini unos 0,03 USD). El prompt final, con los valores de estados insertados, va al proveedor. Detalles en el README, sección \"AI picture\".",
+    "Provider": "Proveedor",
+    "Google Gemini": "Google Gemini",
+    "OpenAI (experimental, not tested)": "OpenAI (experimental, no probado)",
+    "Requests to the AI service per day at most (all tags)": "Solicitudes al servicio de IA por día como máximo (todas las etiquetas)",
+    "Gemini API key": "Clave de API de Gemini",
+    "Google AI Studio, project with billing": "Google AI Studio, proyecto con facturación",
+    "Gemini model": "Modelo de Gemini",
+    "OpenAI API key": "Clave de API de OpenAI",
+    "OpenAI model": "Modelo de OpenAI",
+    "OpenAI quality": "Calidad de OpenAI",
+    "Low": "Baja",
+    "Medium": "Media",
+    "High": "Alta"
 }

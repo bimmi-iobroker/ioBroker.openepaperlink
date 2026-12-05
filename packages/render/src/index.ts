@@ -1,3 +1,4 @@
+export * from './ai-prompt';
 export * from './arrows';
 export * from './chart';
 export * from './colors';

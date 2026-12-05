@@ -27,6 +27,7 @@ export const LIBRARY_LABELS: Readonly<Record<string, string>> = {
     library_doors_windows: 'Doors and windows',
     library_device_status: 'Device status',
     library_now_playing: 'Now playing',
+    library_ai_weather: 'AI weather picture with temperature',
 };
 
 const MSG_INVALID_JSON = 'The file is not valid JSON';

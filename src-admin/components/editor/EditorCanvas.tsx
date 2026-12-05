@@ -20,6 +20,8 @@ export interface EditorCanvasProps {
     canvasRef: React.RefObject<HTMLCanvasElement | null>;
     /** Show the faint centre cross of the label (editor only, never in the preview image). */
     centerCross?: boolean;
+    /** Elements drawn as a gray area with a text (AI pictures without a picture, editor only). */
+    placeholders?: { ids: string[]; text: string };
 }
 
 type Drag =
@@ -307,6 +309,38 @@ export default function EditorCanvas(props: EditorCanvasProps): React.JSX.Elemen
                                 />
                             </g>
                         ) : null}
+                        {(props.placeholders?.ids ?? []).map(id => {
+                            const rect = absoluteBounds(state, id);
+                            if (!rect) {
+                                return null;
+                            }
+                            return (
+                                <g
+                                    key={`ph-${id}`}
+                                    data-testid="editor-ai-placeholder"
+                                    pointerEvents="none"
+                                >
+                                    <rect
+                                        x={rect.x * zoom}
+                                        y={rect.y * zoom}
+                                        width={Math.max(1, rect.w) * zoom}
+                                        height={Math.max(1, rect.h) * zoom}
+                                        fill="#9e9e9e"
+                                        fillOpacity={0.55}
+                                    />
+                                    <text
+                                        x={(rect.x + rect.w / 2) * zoom}
+                                        y={(rect.y + rect.h / 2) * zoom}
+                                        textAnchor="middle"
+                                        dominantBaseline="middle"
+                                        fill="#212121"
+                                        fontSize={12}
+                                    >
+                                        {props.placeholders!.text}
+                                    </text>
+                                </g>
+                            );
+                        })}
                         {state.selection.map(id => {
                             const rect = absoluteBounds(state, id);
                             if (!rect) {

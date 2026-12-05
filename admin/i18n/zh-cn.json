@@ -32,5 +32,20 @@
     "Warn when no tag checks in at an AP (min after the expected check-in, 0 = automatic, -1 = off)": "当没有标签在 AP 签到时发出警告（预期签到后的分钟数，0 = 自动，-1 = 关闭）",
     "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.": "自动：AP 的 maxsleep + 5 分钟，至少为每个标签预期签到后 10 分钟。当 24 小时内在某 AP 签到过的所有标签都已逾期时发出警告。",
     "Hint on new firmware (GitHub)": "提示新固件（GitHub）",
-    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "适配器每天一次在不使用凭据的情况下向 GitHub 查询 AP 固件的最新版本和标签固件；GitHub 会看到本主机的地址。适配器从不安装固件。"
+    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "适配器每天一次在不使用凭据的情况下向 GitHub 查询 AP 固件的最新版本和标签固件；GitHub 会看到本主机的地址。适配器从不安装固件。",
+    "AI picture": "AI 图片",
+    "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider. Details in the README, section \"AI picture\".": "可选：布局元素\"AI 图片\"的图片来自图像 AI 服务。没有密钥时不会发送任何内容。每张新图片都会在您的服务商账户中产生费用（Gemini 约 0.03 美元）。填入状态值后的最终提示词会发送给服务商。详情见 README 的 \"AI picture\" 一节。",
+    "Provider": "服务商",
+    "Google Gemini": "Google Gemini",
+    "OpenAI (experimental, not tested)": "OpenAI（实验性，未经测试）",
+    "Requests to the AI service per day at most (all tags)": "每天向 AI 服务发出的请求上限（所有标签）",
+    "Gemini API key": "Gemini API 密钥",
+    "Google AI Studio, project with billing": "Google AI Studio，已开通结算的项目",
+    "Gemini model": "Gemini 模型",
+    "OpenAI API key": "OpenAI API 密钥",
+    "OpenAI model": "OpenAI 模型",
+    "OpenAI quality": "OpenAI 质量",
+    "Low": "低",
+    "Medium": "中",
+    "High": "高"
 }
