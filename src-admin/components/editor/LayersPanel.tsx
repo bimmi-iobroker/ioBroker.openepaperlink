@@ -95,7 +95,7 @@ function elementTitle(ctx: UiContext, element: LayoutElement): string {
     if (element.type === 'symbol') {
         return `${typeLabel(ctx, element.type)}: ${element.symbol}`;
     }
-    return typeLabel(ctx, element.type);
+    return typeLabel(ctx, element.type === 'image' && element.ai ? 'aiImage' : element.type);
 }
 
 /**

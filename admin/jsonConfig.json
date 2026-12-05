@@ -335,14 +335,15 @@
                 },
                 "aiGeminiKey": {
                     "type": "password",
-                    "label": "Gemini API key (Google AI Studio, project with billing)",
+                    "label": "Gemini API key",
                     "visible": true,
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 6,
                     "lg": 4,
-                    "xl": 4
+                    "xl": 4,
+                    "help": "Google AI Studio, project with billing"
                 },
                 "aiGeminiModel": {
                     "type": "autocomplete",

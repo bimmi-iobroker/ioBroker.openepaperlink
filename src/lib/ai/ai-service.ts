@@ -210,7 +210,7 @@ export class AiService {
             hasKey: { gemini: this.keyOf('gemini') !== '', openai: this.keyOf('openai') !== '' },
             requestsToday: this.requestsToday,
             limit: this.limit,
-            blockedUntil: this.blockedUntil(),
+            blockedUntil: this.blockedUntil() >= FOREVER ? -1 : this.blockedUntil(),
             lastError: this.lastError,
             lastImage: this.lastImage,
             typicalCostUsd: AI_TYPICAL_COST_USD[this.model],

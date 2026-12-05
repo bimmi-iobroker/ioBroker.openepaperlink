@@ -274,6 +274,7 @@ describe('AI picture service', () => {
             expect(host.notifications).to.have.length(1);
             expect(String(host.states.get('ai.lastError')?.val)).to.equal('key: bad key ***');
             expect(host.states.get('ai.blockedUntil')?.val).to.equal(-1);
+            expect(ai.status().blockedUntil).to.equal(-1);
             expect(host.warnings.join(' ')).not.to.contain(GEMINI_KEY);
         });
 

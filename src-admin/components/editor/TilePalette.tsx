@@ -67,6 +67,8 @@ export function typeLabel(ctx: UiContext, type: string): string {
             return ctx.t('Fill level');
         case 'image':
             return ctx.t('Image');
+        case 'aiImage':
+            return ctx.t('AI picture');
         case 'chart':
             return ctx.t('Chart');
         case 'group':
