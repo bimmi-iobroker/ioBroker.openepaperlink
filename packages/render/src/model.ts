@@ -238,6 +238,28 @@ export interface ImageElement extends ElementBase {
     adapter: string;
     path: string;
     threshold?: number;
+    /** Floyd-Steinberg dithering onto the palette instead of the hard mapping (default false). */
+    dither?: boolean;
+    /** Picture made by an image AI service; `adapter` and `path` are then set by the adapter. */
+    ai?: AiImageOptions;
+}
+
+/** Rule of an AI picture: the first rule whose words occur in the source value gives the prompt. */
+export interface AiImageRule {
+    /** Words separated by `|`, compared lower case as substrings; empty or missing: fallback rule. */
+    words?: string;
+    /** Prompt with the placeholders `{{value}}`, `{{state:<id>}}`, `{{param.<key>}}`, `{{colors}}`, `{{colorsRgb}}`. */
+    prompt: string;
+}
+
+/** Settings of an AI picture. */
+export interface AiImageOptions {
+    /** State whose value is `{{value}}` and is checked against the rule words; only `use: 'val'`. */
+    source?: StateBinding;
+    /** 1 to 20 rules. */
+    rules: AiImageRule[];
+    /** Take a stored picture for a prompt seen before instead of a new motif (default false). */
+    reuse?: boolean;
 }
 
 /** Group of elements with an offset; tiles of the editor are groups. Resolved before compiling. */

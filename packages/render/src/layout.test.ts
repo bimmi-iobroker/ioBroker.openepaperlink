@@ -609,6 +609,77 @@ describe('Images', () => {
         });
     });
 
+    it('maps yellow pixels to yellow after the red rule when the palette has yellow', () => {
+        const bwry = { ...BWR, yellow: [255, 255, 0] as [number, number, number] };
+        const colours = {
+            width: 4,
+            height: 1,
+            rgb: new Uint8Array([255, 255, 0, 230, 200, 40, 255, 128, 0, 255, 255, 200]),
+        };
+        const raster = renderFirmwareElements([{ image: [0, 0, 4, 1, 'k', 128] }], {
+            width: 4,
+            height: 1,
+            palette: bwry,
+            renderFonts: {},
+            images: { k: colours },
+        });
+        const name = (index: number): string => Object.keys(bwry)[index];
+        expect(Array.from(raster.indices).map(name)).to.deep.equal(['yellow', 'yellow', 'red', 'white']);
+        const withoutYellow = renderFirmwareElements([{ image: [0, 0, 4, 1, 'k', 128] }], {
+            width: 4,
+            height: 1,
+            palette: BWR,
+            renderFonts: {},
+            images: { k: colours },
+        });
+        expect(Array.from(withoutYellow.indices).map(index => Object.keys(BWR)[index])).to.deep.equal([
+            'white',
+            'white',
+            'red',
+            'white',
+        ]);
+    });
+
+    it('passes the dither switch to the drawing list only when it is on', () => {
+        const ctx = { ...context({ width: 12, height: 6, images: { 'test.0/a.png': image } }), renderFonts: {} };
+        const on = renderLayout({ schema: 1, elements: [{ ...element, dither: true }] }, ctx);
+        expect(on.compile.draw).to.deep.equal([{ image: [2, 1, 8, 4, 'test.0/a.png', 128, 1] }]);
+        const off = renderLayout({ schema: 1, elements: [{ ...element, dither: false }] }, ctx);
+        expect(off.compile.draw).to.deep.equal([{ image: [2, 1, 8, 4, 'test.0/a.png', 128] }]);
+    });
+
+    it('dithers a grey area into a mix of black and white and keeps flat palette colours', () => {
+        const size = 16;
+        const grey = { width: size, height: size, rgb: new Uint8Array(size * size * 3).fill(128) };
+        const raster = renderFirmwareElements([{ image: [0, 0, size, size, 'k', 128, 1] }], {
+            width: size,
+            height: size,
+            palette: BW,
+            renderFonts: {},
+            images: { k: grey },
+        });
+        const black = raster.colors.findIndex(c => c[0] === 0);
+        const share = Array.from(raster.indices).filter(index => index === black).length / (size * size);
+        expect(share).to.be.within(0.4, 0.6);
+        const hard = renderFirmwareElements([{ image: [0, 0, size, size, 'k', 128] }], {
+            width: size,
+            height: size,
+            palette: BW,
+            renderFonts: {},
+            images: { k: grey },
+        });
+        expect(new Set(hard.indices).size).to.equal(1);
+        const red = { width: 4, height: 4, rgb: new Uint8Array(48).map((_, i) => (i % 3 === 0 ? 255 : 0)) };
+        const flat = renderFirmwareElements([{ image: [0, 0, 4, 4, 'k', 128, 1] }], {
+            width: 4,
+            height: 4,
+            palette: BWR,
+            renderFonts: {},
+            images: { k: red },
+        });
+        expect(new Set(flat.indices)).to.deep.equal(new Set([Object.keys(BWR).indexOf('red')]));
+    });
+
     it('goes red with a reason and draws nothing when the image is missing', () => {
         const result = compile([element]);
         expect(result.reports[0].reasons).to.deep.equal(['image needs the image way', 'image test.0/a.png is missing']);

@@ -1,3 +1,4 @@
+import { aiStateIds } from './ai-prompt';
 import { addConditionStateIds, evaluateCondition, type ConditionContext } from './conditions';
 import type { ColorRule, GroupElement, LayoutElement } from './model';
 import { textStateIds } from './format';
@@ -163,6 +164,11 @@ export function elementStateIds(elements: LayoutElement[]): string[] {
                 break;
             case 'symbol':
                 element.variants?.forEach(variant => addConditionStateIds(variant.when, ids));
+                break;
+            case 'image':
+                if (element.ai) {
+                    aiStateIds(element.ai).forEach(id => ids.add(id));
+                }
                 break;
             case 'group':
                 element.elements.forEach(visit);

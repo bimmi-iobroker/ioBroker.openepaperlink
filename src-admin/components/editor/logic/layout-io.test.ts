@@ -212,6 +212,48 @@ describe('editor layout check', () => {
         ]);
     });
 
+    it('checks AI pictures: id, rules, source and switches', () => {
+        const ai = (extra: Record<string, unknown>, id = 'p'): Layout => ({
+            ...valid(),
+            elements: [
+                {
+                    type: 'image',
+                    ...(id ? { id } : {}),
+                    x: 0,
+                    y: 0,
+                    w: 10,
+                    h: 10,
+                    adapter: 'openepaperlink.0',
+                    path: 'ai/x-p.png',
+                    ai: { rules: [{ prompt: 'A cat.' }] },
+                    ...extra,
+                } as never,
+            ],
+        });
+        expect(validateLayout(ai({}))).to.deep.equal([]);
+        expect(validateLayout(ai({ dither: true, ai: { rules: [{ prompt: 'x' }], reuse: true } }))).to.deep.equal([]);
+        expect(validateLayout(ai({}, ''))).to.deep.equal([
+            { key: 'editor_error_missing_field', path: 'elements[0].id' },
+        ]);
+        expect(keys(validateLayout(ai({ dither: 'yes' })))).to.deep.equal(['editor_error_bad_option']);
+        expect(keys(validateLayout(ai({ ai: { rules: [] } })))).to.deep.equal(['editor_error_missing_field']);
+        expect(keys(validateLayout(ai({ ai: { rules: [{ prompt: 'x'.repeat(4001) }] } })))).to.deep.equal([
+            'editor_error_bad_element',
+        ]);
+        expect(keys(validateLayout(ai({ ai: { rules: [{ words: 7, prompt: 'x' }] } })))).to.deep.equal([
+            'editor_error_bad_element',
+        ]);
+        expect(
+            keys(validateLayout(ai({ ai: { rules: Array.from({ length: 21 }, () => ({ prompt: 'x' })) } }))),
+        ).to.deep.equal(['editor_error_bad_element']);
+        expect(
+            keys(validateLayout(ai({ ai: { rules: [{ prompt: 'x' }], source: { state: 'a.0.b', use: 'ts' } } }))),
+        ).to.deep.equal(['editor_error_bad_option']);
+        expect(keys(validateLayout(ai({ ai: { rules: [{ prompt: 'x' }], reuse: 1 } })))).to.deep.equal([
+            'editor_error_bad_option',
+        ]);
+    });
+
     it('checks the fields of a chart', () => {
         const chart = (patch: Record<string, unknown>): Layout => ({
             ...valid(),

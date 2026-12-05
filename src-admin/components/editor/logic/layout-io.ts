@@ -1,3 +1,4 @@
+import { AI_MAX_PROMPT, AI_MAX_RULES, AI_MAX_WORDS } from '../../../../packages/render/src/ai-prompt';
 import type { Layout } from '../../../../packages/render/src/model';
 
 /** Problem found when checking a layout; `key` is a translation key, `path` points to the value (e.g. `elements[2].x`). */
@@ -279,6 +280,51 @@ class Checker {
         this.history(element, path, 'hours');
     }
 
+    image(element: Record<string, unknown>, path: string): void {
+        if (element.dither !== undefined && typeof element.dither !== 'boolean') {
+            this.add('editor_error_bad_option', `${path}.dither`);
+        }
+        const ai = element.ai;
+        if (ai === undefined) {
+            return;
+        }
+        if (!isRecord(ai)) {
+            this.add('editor_error_bad_element', `${path}.ai`);
+            return;
+        }
+        if (typeof element.id !== 'string' || element.id === '') {
+            this.add('editor_error_missing_field', `${path}.id`);
+        }
+        const rules = ai.rules;
+        if (!Array.isArray(rules) || rules.length === 0) {
+            this.add('editor_error_missing_field', `${path}.ai.rules`);
+        } else if (rules.length > AI_MAX_RULES) {
+            this.add('editor_error_bad_element', `${path}.ai.rules`);
+        } else {
+            rules.forEach((rule: unknown, index) => {
+                const ok =
+                    isRecord(rule) &&
+                    typeof rule.prompt === 'string' &&
+                    rule.prompt.length <= AI_MAX_PROMPT &&
+                    (rule.words === undefined || (typeof rule.words === 'string' && rule.words.length <= AI_MAX_WORDS));
+                if (!ok) {
+                    this.add('editor_error_bad_element', `${path}.ai.rules[${index}]`);
+                }
+            });
+        }
+        const source = ai.source;
+        if (source !== undefined) {
+            if (!isRecord(source) || typeof source.state !== 'string') {
+                this.add('editor_error_missing_field', `${path}.ai.source`);
+            } else if (source.use !== undefined && source.use !== 'val') {
+                this.add('editor_error_bad_option', `${path}.ai.source.use`);
+            }
+        }
+        if (ai.reuse !== undefined && typeof ai.reuse !== 'boolean') {
+            this.add('editor_error_bad_option', `${path}.ai.reuse`);
+        }
+    }
+
     series(entry: unknown, path: string): void {
         if (!isRecord(entry)) {
             this.add('editor_error_bad_element', path);
@@ -338,6 +384,9 @@ class Checker {
             }
             case 'chart':
                 this.chart(element, path);
+                break;
+            case 'image':
+                this.image(element, path);
                 break;
             case 'group':
                 this.elements(element.elements, `${path}.elements`);

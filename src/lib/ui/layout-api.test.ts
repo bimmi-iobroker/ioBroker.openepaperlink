@@ -245,3 +245,40 @@ describe('layout commands', () => {
         expect(checkLayout({ ...layout, elements: [symbol, bar] })).to.deep.equal([]);
     });
 });
+
+describe('layout commands with AI pictures', () => {
+    const aiLayout = (id: string): Record<string, unknown> => ({
+        schema: 1,
+        id,
+        size: { w: 296, h: 128 },
+        elements: [
+            {
+                type: 'image',
+                id: 'picture',
+                x: 0,
+                y: 0,
+                w: 296,
+                h: 128,
+                adapter: '0_userdata.0',
+                path: 'other.png',
+                ai: { rules: [{ prompt: 'A cat.' }] },
+            },
+        ],
+    });
+
+    it('stores an AI picture with the file derived from layout and element id, also for a copy', async () => {
+        const host = fakeHost();
+        const api = new LayoutApi(host);
+        const saved = await api.handle('saveLayout', { layout: aiLayout('weather'), create: true });
+        expect(saved?.ok).to.equal(true);
+        const stored = JSON.parse(host.files.get('openepaperlink.0.layouts/weather.json')!) as {
+            elements: { adapter: string; path: string }[];
+        };
+        expect(stored.elements[0]).to.include({ adapter: 'openepaperlink.0', path: 'ai/weather-picture.png' });
+        await api.handle('copyLayout', { id: 'weather', newId: 'weather2' });
+        const copy = JSON.parse(host.files.get('openepaperlink.0.layouts/weather2.json')!) as {
+            elements: { path: string }[];
+        };
+        expect(copy.elements[0].path).to.equal('ai/weather2-picture.png');
+    });
+});
