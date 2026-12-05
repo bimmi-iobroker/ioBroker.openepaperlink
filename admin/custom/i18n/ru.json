@@ -695,7 +695,7 @@
     "Off: every changed prompt costs one picture (about 0.03 USD with Gemini). On: a prompt seen before costs nothing, but the motifs repeat.": "Выкл.: каждый изменённый промпт стоит одно изображение (с Gemini около 0,03 USD). Вкл.: уже встречавшийся промпт ничего не стоит, но мотивы повторяются.",
     "Every change makes a new picture. Better show numbers in a value field.": "Каждое изменение даёт новое изображение. Числа лучше показывать в поле значения.",
     "Finished prompt": "Итоговый промпт",
-    "No rule matches the value.": "Ни одно правило не подходит к значению.",
+    "No prompt: the source data point has no value or no rule matches.": "Нет промпта: у исходной точки данных нет значения или ни одно правило не подходит.",
     "Provider %s, model %s, requests today %s of %s.": "Провайдер %s, модель %s, запросов сегодня %s из %s.",
     "Last picture: %s.": "Последнее изображение: %s.",
     "Last error: %s": "Последняя ошибка: %s",
@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "Один запрос к %s стоит около %s USD на вашем счёте у провайдера и учитывается в дневном лимите (использовано %s из %s).",
     "Dithering (grey tones as a dot pattern)": "Дизеринг (оттенки серого как точечный узор)",
     "AI picture": "Изображение ИИ",
-    "No AI picture yet": "Изображения ИИ ещё нет"
+    "No AI picture yet": "Изображения ИИ ещё нет",
+    "AI weather picture with temperature": "Погода от ИИ с температурой"
 }

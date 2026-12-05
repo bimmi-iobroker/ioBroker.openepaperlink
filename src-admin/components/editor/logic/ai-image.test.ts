@@ -63,6 +63,11 @@ describe('editor AI picture', () => {
         );
     });
 
+    it('gives no prompt while the source has no value', () => {
+        const bound = element('a', { ai: { source: { state: '{{param.weather}}' }, rules: AI_WEATHER_RULES } });
+        expect(aiPreviewPrompt(bound, undefined, { 'param.weather': { val: 'Leichter Regen' } })).to.equal(undefined);
+    });
+
     it('warns when a state of the prompt holds a number', () => {
         expect(hasNumericAiValue(element('a'), { 'w.0.text': { val: 'Sonnig' } })).to.equal(false);
         expect(hasNumericAiValue(element('a'), { 'w.0.text': { val: 21.5 } })).to.equal(true);

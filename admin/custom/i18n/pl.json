@@ -695,7 +695,7 @@
     "Off: every changed prompt costs one picture (about 0.03 USD with Gemini). On: a prompt seen before costs nothing, but the motifs repeat.": "Wył.: każdy zmieniony prompt kosztuje jeden obraz (z Gemini około 0,03 USD). Wł.: znany już prompt nic nie kosztuje, ale motywy się powtarzają.",
     "Every change makes a new picture. Better show numbers in a value field.": "Każda zmiana tworzy nowy obraz. Liczby lepiej pokazywać w polu wartości.",
     "Finished prompt": "Gotowy prompt",
-    "No rule matches the value.": "Żadna reguła nie pasuje do wartości.",
+    "No prompt: the source data point has no value or no rule matches.": "Brak promptu: źródłowy punkt danych nie ma wartości lub żadna reguła nie pasuje.",
     "Provider %s, model %s, requests today %s of %s.": "Dostawca %s, model %s, zapytania dziś %s z %s.",
     "Last picture: %s.": "Ostatni obraz: %s.",
     "Last error: %s": "Ostatni błąd: %s",
@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "Jedno zapytanie do %s kosztuje około %s USD na Twoim koncie u dostawcy i wlicza się do limitu dziennego (wykorzystano %s z %s).",
     "Dithering (grey tones as a dot pattern)": "Dithering (odcienie szarości jako wzór punktów)",
     "AI picture": "Obraz AI",
-    "No AI picture yet": "Brak jeszcze obrazu AI"
+    "No AI picture yet": "Brak jeszcze obrazu AI",
+    "AI weather picture with temperature": "Obraz pogody AI z temperaturą"
 }

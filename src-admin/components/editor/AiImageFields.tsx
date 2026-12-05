@@ -251,7 +251,7 @@ export default function AiImageFields(props: {
             ) : null}
             <TextProp
                 label={ctx.t('Finished prompt')}
-                value={prompt ?? ctx.t('No rule matches the value.')}
+                value={prompt ?? ctx.t('No prompt: the source data point has no value or no rule matches.')}
                 multiline
                 disabled
                 testId="editor-ai-prompt"

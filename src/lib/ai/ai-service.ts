@@ -290,7 +290,7 @@ export class AiService {
         }
         const plan = this.plan(element, input.palette, input.states);
         if (!plan) {
-            return shown({ error: 'no rule matches the value' });
+            return shown({ error: 'no prompt: the source has no value or no rule matches' });
         }
         const { prompt, key, provider, model, quality } = plan;
         const w = Math.max(1, Math.round(element.w));

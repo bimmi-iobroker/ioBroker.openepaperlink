@@ -695,7 +695,7 @@
     "Off: every changed prompt costs one picture (about 0.03 USD with Gemini). On: a prompt seen before costs nothing, but the motifs repeat.": "关闭：每个变化的提示词都会产生一张图片的费用（Gemini 约 0.03 美元）。开启：之前出现过的提示词不再收费，但画面会重复。",
     "Every change makes a new picture. Better show numbers in a value field.": "每次变化都会生成新图片。数字最好用数值字段显示。",
     "Finished prompt": "最终提示词",
-    "No rule matches the value.": "没有规则匹配该值。",
+    "No prompt: the source data point has no value or no rule matches.": "没有提示词：源数据点没有值，或没有规则匹配。",
     "Provider %s, model %s, requests today %s of %s.": "服务商 %s，模型 %s，今日请求 %s / %s。",
     "Last picture: %s.": "最近图片：%s。",
     "Last error: %s": "最近错误：%s",

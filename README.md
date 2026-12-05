@@ -110,7 +110,8 @@ tones. The editor shows the finished prompt and a button "Generate picture now" 
 **When a new picture is made:** the triggers of the tag decide when a send happens. On a send the adapter builds the
 finished prompt; if it is the same as the prompt of the picture shown, the picture stays and nothing is requested. A new
 picture is only requested for a send that may go out (not over the daily send limit of the tag, never in the preview),
-with a key, below the daily limit and without a block after errors. Otherwise the last picture stays.
+with a key, below the daily limit and without a block after errors. Without a value of the source data point there is
+no prompt and no request. Otherwise the last picture stays.
 
 - **Switch "Reuse stored pictures"** (per element, off by default). Off: every changed prompt costs one new picture, also
   for weather seen before. On: a prompt seen before takes its stored picture without a request, so recurring weather

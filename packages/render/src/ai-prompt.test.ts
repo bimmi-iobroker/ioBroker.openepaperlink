@@ -126,6 +126,14 @@ describe('AI picture prompt', () => {
             expect(prompt.endsWith(AI_PALETTE_SUFFIX)).to.equal(true);
         });
 
+        it('gives undefined when the source has no value, so no request is made without a value', () => {
+            const ai: AiImageOptions = { source: { state: 'a.0.b' }, rules: [{ prompt: 'Weather: {{value}}.' }] };
+            for (const states of [{}, { 'a.0.b': undefined }, { 'a.0.b': { val: null } }, { 'a.0.b': { val: ' ' } }]) {
+                expect(buildAiPrompt(ai, states, ['black', 'white'])).to.equal(undefined);
+            }
+            expect(buildAiPrompt(ai, { 'a.0.b': { val: 0 } }, ['black', 'white'])).to.contain('Weather: 0.');
+        });
+
         it('gives undefined when no rule matches', () => {
             expect(buildAiPrompt({ rules: [{ words: 'x', prompt: 'p' }] }, {}, ['black', 'white'])).to.equal(undefined);
         });

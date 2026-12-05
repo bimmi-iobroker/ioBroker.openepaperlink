@@ -70,7 +70,7 @@ export class AiApi {
         if (command === 'aiPrompt') {
             const known = this.host.ai.known(input);
             return known.prompt === undefined
-                ? { ok: false, error: 'no rule matches the value' }
+                ? { ok: false, error: 'no prompt: the source has no value or no rule matches' }
                 : { ok: true, prompt: known.prompt, cached: known.cached };
         }
         const answer = await this.host.ai.imageFor({

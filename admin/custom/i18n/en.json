@@ -695,7 +695,7 @@
     "Off: every changed prompt costs one picture (about 0.03 USD with Gemini). On: a prompt seen before costs nothing, but the motifs repeat.": "Off: every changed prompt costs one picture (about 0.03 USD with Gemini). On: a prompt seen before costs nothing, but the motifs repeat.",
     "Every change makes a new picture. Better show numbers in a value field.": "Every change makes a new picture. Better show numbers in a value field.",
     "Finished prompt": "Finished prompt",
-    "No rule matches the value.": "No rule matches the value.",
+    "No prompt: the source data point has no value or no rule matches.": "No prompt: the source data point has no value or no rule matches.",
     "Provider %s, model %s, requests today %s of %s.": "Provider %s, model %s, requests today %s of %s.",
     "Last picture: %s.": "Last picture: %s.",
     "Last error: %s": "Last error: %s",
@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).",
     "Dithering (grey tones as a dot pattern)": "Dithering (grey tones as a dot pattern)",
     "AI picture": "AI picture",
-    "No AI picture yet": "No AI picture yet"
+    "No AI picture yet": "No AI picture yet",
+    "AI weather picture with temperature": "AI weather picture with temperature"
 }

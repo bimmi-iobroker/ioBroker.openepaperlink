@@ -86,7 +86,7 @@ export function missingAiPictures(layout: Layout, images: Record<string, unknown
  * @param element AI picture element
  * @param palette palette of the preview tag, undefined without a tag
  * @param values test or live values by state id
- * @returns prompt, undefined when no rule matches
+ * @returns prompt, undefined when the source has no value or no rule matches
  */
 export function aiPreviewPrompt(
     element: ImageElement,

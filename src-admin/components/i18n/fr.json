@@ -695,7 +695,7 @@
     "Off: every changed prompt costs one picture (about 0.03 USD with Gemini). On: a prompt seen before costs nothing, but the motifs repeat.": "Désactivé : chaque prompt modifié coûte une image (environ 0,03 USD avec Gemini). Activé : un prompt déjà vu ne coûte rien, mais les motifs se répètent.",
     "Every change makes a new picture. Better show numbers in a value field.": "Chaque modification crée une nouvelle image. Mieux vaut afficher les nombres dans un champ de valeur.",
     "Finished prompt": "Prompt final",
-    "No rule matches the value.": "Aucune règle ne correspond à la valeur.",
+    "No prompt: the source data point has no value or no rule matches.": "Pas de prompt : le point de données source n’a pas de valeur ou aucune règle ne correspond.",
     "Provider %s, model %s, requests today %s of %s.": "Fournisseur %s, modèle %s, requêtes aujourd'hui %s sur %s.",
     "Last picture: %s.": "Dernière image : %s.",
     "Last error: %s": "Dernière erreur : %s",

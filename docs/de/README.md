@@ -119,7 +119,8 @@ Kostenschätzung vor der Anfrage).
 **Wann ein neues Bild entsteht:** Wann gesendet wird, bestimmen die Auslöser des Etiketts. Beim Senden baut der Adapter
 den fertigen Prompt; ist er gleich dem Prompt des gezeigten Bildes, bleibt das Bild, und es gibt keine Anfrage. Ein neues
 Bild wird nur bei einer Sendung angefragt, die hinausgehen darf (nicht über dem Tageslimit des Etiketts, nie in der
-Vorschau), mit Schlüssel, unter der Tagesgrenze und ohne Sperre nach Fehlern. Sonst bleibt das letzte Bild.
+Vorschau), mit Schlüssel, unter der Tagesgrenze und ohne Sperre nach Fehlern. Ohne Wert des Quell-Datenpunkts gibt es
+keinen Prompt und keine Anfrage. Sonst bleibt das letzte Bild.
 
 - **Schalter "Gespeicherte Bilder wiederverwenden"** (je Element, Vorgabe aus). Aus: Jeder geänderte Prompt kostet ein
   neues Bild, auch bei schon einmal dagewesenem Wetter. An: Ein bekannter Prompt nimmt sein gespeichertes Bild ohne
