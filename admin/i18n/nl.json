@@ -32,5 +32,19 @@
     "Warn when no tag checks in at an AP (min after the expected check-in, 0 = automatic, -1 = off)": "Waarschuwen als geen label zich bij een AP meldt (min na de verwachte check-in, 0 = automatisch, -1 = uit)",
     "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.": "Automatisch: maxsleep van de AP + 5 min, minstens 10 min na de verwachte check-in van elk label. De waarschuwing komt als alle labels die zich in de laatste 24 h bij een AP meldden te laat zijn.",
     "Hint on new firmware (GitHub)": "Melding van nieuwe firmware (GitHub)",
-    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Eén keer per dag vraagt de adapter GitHub, zonder inloggegevens, naar de nieuwste release van de AP-firmware en naar de labelfirmware; GitHub ziet daarbij het adres van deze host. De adapter installeert nooit firmware."
+    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Eén keer per dag vraagt de adapter GitHub, zonder inloggegevens, naar de nieuwste release van de AP-firmware en naar de labelfirmware; GitHub ziet daarbij het adres van deze host. De adapter installeert nooit firmware.",
+    "AI picture": "AI-afbeelding",
+    "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider. Details in the README, section \"AI picture\".": "Optioneel: het layout-element \"AI-afbeelding\" krijgt zijn afbeelding van een AI-beelddienst. Zonder sleutel wordt niets verstuurd. Elke nieuwe afbeelding kost geld op je account bij de aanbieder (Gemini ongeveer 0,03 USD). De uiteindelijke prompt, met de ingevulde state-waarden, gaat naar de aanbieder. Details in de README, sectie \"AI picture\".",
+    "Provider": "Aanbieder",
+    "Google Gemini": "Google Gemini",
+    "OpenAI (experimental, not tested)": "OpenAI (experimenteel, niet getest)",
+    "Requests to the AI service per day at most (all tags)": "Verzoeken aan de AI-dienst per dag maximaal (alle labels)",
+    "Gemini API key (Google AI Studio, project with billing)": "Gemini-API-sleutel (Google AI Studio, project met facturering)",
+    "Gemini model": "Gemini-model",
+    "OpenAI API key": "OpenAI-API-sleutel",
+    "OpenAI model": "OpenAI-model",
+    "OpenAI quality": "OpenAI-kwaliteit",
+    "Low": "Laag",
+    "Medium": "Gemiddeld",
+    "High": "Hoog"
 }

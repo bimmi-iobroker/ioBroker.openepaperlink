@@ -32,5 +32,19 @@
     "Warn when no tag checks in at an AP (min after the expected check-in, 0 = automatic, -1 = off)": "Ostrzegaj, gdy żadna etykieta nie zgłasza się w AP (min po oczekiwanym zgłoszeniu, 0 = automatycznie, -1 = wyłączone)",
     "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.": "Automatycznie: maxsleep AP + 5 min, co najmniej 10 min po oczekiwanym zgłoszeniu każdej etykiety. Ostrzeżenie pojawia się, gdy wszystkie etykiety zgłaszające się w AP w ciągu 24 h są spóźnione.",
     "Hint on new firmware (GitHub)": "Informacja o nowym oprogramowaniu (GitHub)",
-    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Raz dziennie adapter pyta GitHub, bez danych logowania, o najnowsze wydanie oprogramowania AP i etykiet; GitHub widzi adres tego hosta. Adapter nigdy nie instaluje oprogramowania."
+    "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Raz dziennie adapter pyta GitHub, bez danych logowania, o najnowsze wydanie oprogramowania AP i etykiet; GitHub widzi adres tego hosta. Adapter nigdy nie instaluje oprogramowania.",
+    "AI picture": "Obraz AI",
+    "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider. Details in the README, section \"AI picture\".": "Opcjonalnie: element układu \"Obraz AI\" otrzymuje obraz z usługi obrazów AI. Bez klucza nic nie jest wysyłane. Każdy nowy obraz kosztuje pieniądze na Twoim koncie u dostawcy (Gemini około 0,03 USD). Gotowy prompt z wstawionymi wartościami stanów trafia do dostawcy. Szczegóły w README, sekcja \"AI picture\".",
+    "Provider": "Dostawca",
+    "Google Gemini": "Google Gemini",
+    "OpenAI (experimental, not tested)": "OpenAI (eksperymentalne, nieprzetestowane)",
+    "Requests to the AI service per day at most (all tags)": "Maksymalna liczba zapytań do usługi AI dziennie (wszystkie etykiety)",
+    "Gemini API key (Google AI Studio, project with billing)": "Klucz API Gemini (Google AI Studio, projekt z rozliczeniami)",
+    "Gemini model": "Model Gemini",
+    "OpenAI API key": "Klucz API OpenAI",
+    "OpenAI model": "Model OpenAI",
+    "OpenAI quality": "Jakość OpenAI",
+    "Low": "Niska",
+    "Medium": "Średnia",
+    "High": "Wysoka"
 }
