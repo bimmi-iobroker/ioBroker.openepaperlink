@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "Один запит до %s коштує близько %s USD на вашому рахунку в провайдера і враховується в денному ліміті (використано %s з %s).",
     "Dithering (grey tones as a dot pattern)": "Дизеринг (відтінки сірого як точковий візерунок)",
     "AI picture": "Зображення ШІ",
-    "No AI picture yet": "Зображення ШІ ще немає"
+    "No AI picture yet": "Зображення ШІ ще немає",
+    "AI weather picture with temperature": "Погода від ШІ з температурою"
 }

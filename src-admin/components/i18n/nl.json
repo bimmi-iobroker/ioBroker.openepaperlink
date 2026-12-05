@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "Eén verzoek aan %s kost ongeveer %s USD op je account bij de aanbieder en telt mee voor de daglimiet (%s van %s gebruikt).",
     "Dithering (grey tones as a dot pattern)": "Dithering (grijstinten als puntpatroon)",
     "AI picture": "AI-afbeelding",
-    "No AI picture yet": "Nog geen AI-afbeelding"
+    "No AI picture yet": "Nog geen AI-afbeelding",
+    "AI weather picture with temperature": "AI-weerafbeelding met temperatuur"
 }

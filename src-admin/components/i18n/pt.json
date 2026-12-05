@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "Um pedido a %s custa cerca de %s USD na sua conta do fornecedor e conta para o limite diário (%s de %s usados).",
     "Dithering (grey tones as a dot pattern)": "Pontilhado (tons de cinzento como padrão de pontos)",
     "AI picture": "Imagem de IA",
-    "No AI picture yet": "Ainda sem imagem de IA"
+    "No AI picture yet": "Ainda sem imagem de IA",
+    "AI weather picture with temperature": "Imagem do tempo por IA com temperatura"
 }

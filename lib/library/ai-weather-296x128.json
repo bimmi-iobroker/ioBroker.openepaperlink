@@ -1,0 +1,106 @@
+{
+    "schema": 1,
+    "id": "ai-weather-296x128",
+    "name": "AI weather picture with temperature 296x128",
+    "size": {
+        "w": 296,
+        "h": 128
+    },
+    "params": [
+        {
+            "key": "weather",
+            "type": "state"
+        },
+        {
+            "key": "temperature",
+            "type": "state"
+        },
+        {
+            "key": "unit",
+            "type": "string",
+            "default": " °C"
+        }
+    ],
+    "elements": [
+        {
+            "id": "picture",
+            "type": "image",
+            "x": 0,
+            "y": 0,
+            "w": 296,
+            "h": 128,
+            "adapter": "openepaperlink.0",
+            "path": "",
+            "threshold": 128,
+            "ai": {
+                "source": {
+                    "state": "{{param.weather}}"
+                },
+                "rules": [
+                    {
+                        "words": "thunder|gewitter",
+                        "prompt": "Create a creepy image that depicts the current weather: {{value}}, using only {{colorsRgb}}."
+                    },
+                    {
+                        "words": "drizzle|niesel",
+                        "prompt": "Create a cheerful image of a light drizzle. Show people with umbrellas and light rain falling. Use only {{colors}}."
+                    },
+                    {
+                        "words": "rain|regen|schauer|shower",
+                        "prompt": "Create a highly detailed and artistic image of children with umbrellas dancing in the rain. Ensure the mood is cheerful despite the rain. Use only {{colors}}."
+                    },
+                    {
+                        "words": "snow|schnee|sleet|graupel",
+                        "prompt": "Create a cheerful and festive image of a snowy scene. Show people dressed in warm clothing, playing in the snow, building snowmen, and having snowball fights. Ensure the mood is fun and festive. Use only {{colors}}."
+                    },
+                    {
+                        "words": "mist|fog|nebel|dunst|haze",
+                        "prompt": "Create a cheerful and mysterious image of a foggy day. Show people walking through a misty landscape with street lights glowing softly. Ensure the mood is mysterious and calm. Use only {{colors}}."
+                    },
+                    {
+                        "words": "clear|sunny|klar|sonnig|heiter",
+                        "prompt": "Create an artistic and cheerful image of a sunny and clear sky. Show people enjoying the outdoors, having picnics, and flying kites. Ensure the mood is joyful and vibrant. Use only {{colors}}."
+                    },
+                    {
+                        "words": "cloud|overcast|wolk|bewölkt|bedeckt",
+                        "prompt": "Create a lively and enjoyable image of a partly cloudy day. Show people flying kites and having picnics under the sky filled with fluffy clouds. Use only {{colors}}."
+                    },
+                    {
+                        "prompt": "Create a funny comic image of the current weather: {{value}}. Use only {{colors}}."
+                    }
+                ]
+            }
+        },
+        {
+            "id": "temperature-box",
+            "type": "box",
+            "x": 195,
+            "y": 96,
+            "w": 101,
+            "h": 32,
+            "fill": "white"
+        },
+        {
+            "id": "temperature",
+            "type": "value",
+            "x": 292,
+            "y": 100,
+            "font": "@default",
+            "size": 24,
+            "color": "black",
+            "align": "right",
+            "source": {
+                "state": "{{param.temperature}}"
+            },
+            "format": {
+                "decimals": 0,
+                "unit": "{{param.unit}}"
+            },
+            "fallback": "--"
+        }
+    ],
+    "testValues": {
+        "param.weather": "Leichter Regen",
+        "param.temperature": 7
+    }
+}

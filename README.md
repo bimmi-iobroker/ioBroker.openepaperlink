@@ -42,7 +42,9 @@ values to ioBroker states, and the adapter sends the content when the states cha
 - Monitoring of the access points: versions, no check-in of tags, restarts and crashes, radio offline, with ioBroker
   notifications; optional hint on new firmware (off by default, the adapter never installs firmware).
 - Error reporting of crashes and unexpected program errors through Sentry, without personal data and switchable off.
-- Templates with parameters and a library of 14 ready layouts for 296x128 and 384x168 (see below), export and import
+- AI picture: a picture from Google Gemini or OpenAI (experimental, not tested), chosen by rules from a state value
+  and drawn in the colours of the tag, with daily limit, cost estimate and reuse of stored pictures (see below).
+- Templates with parameters and a library of 15 ready layouts for 296x128 and 384x168 (see below), export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
 - Script interface by `sendTo`.
@@ -71,9 +73,10 @@ Every new tag starts with content source "AP" and trigger "command", so nothing 
 ## Layout library
 
 The library in the layout editor holds general building blocks (date, value with trend, 2 and 4 fields, fill level,
-chart, notice) and complete examples (water level, plant care, greeting with reminder, quote of the day, doors and
-windows, device status, now playing). Each comes in 296x128 and 384x168; copy one, then pick your states. The images
-show the 296x128 versions with example values, drawn by the renderer of the adapter.
+chart, notice), complete examples (water level, plant care, greeting with reminder, quote of the day, doors and
+windows, device status, now playing) and the AI weather picture with temperature (see "AI picture"). Each comes in
+296x128 and 384x168; copy one, then pick your states. The images show the 296x128 versions of the first 14 with example
+values, drawn by the renderer of the adapter.
 
 ![Layout library](docs/images/library.png)
 
@@ -85,6 +88,59 @@ For small texts the editor offers pixel fonts (Barlow SemiBold Pixel, Barlow Reg
 pixel font can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after confirmation
 (size panel of the editor or "Fonts and space" of the access point). Without these files on every access point of the
 tag the layout is sent as image.
+
+## AI picture
+
+The layout element **AI picture** gets its picture from an image AI service: Google Gemini, or OpenAI
+(**experimental, not tested**). Without a key nothing is sent and the element stays white. The picture is cut to the size
+of the element and drawn in the colours of the tag like every image (red and yellow where the tag has them, otherwise a
+brightness threshold, optionally dithering); a layout with an AI picture always goes the image way.
+
+**Setup:** in the instance settings, tab "AI picture", choose the provider and enter its API key. Gemini image models have
+no free tier: the key must belong to a Google AI Studio project with billing. The tab also holds the model, the OpenAI
+quality and the daily limit of requests (default 6, for all tags together, separate from the battery protection).
+
+**Prompt:** in the editor, "AI picture" in the building box places the element over the whole label. A source data point
+gives the value `{{value}}`; rules choose the prompt: the first rule with a word contained in the value wins (words
+separated by `|`, compared in lower case), a rule without words always matches. The template "Weather picture" brings
+eight rules for weather texts in English and German. Placeholders: `{{value}}`, `{{state:<id>}}`, `{{param.<key>}}`,
+`{{colors}}` and `{{colorsRgb}}` (the colours of the tag). The adapter adds a fixed note for flat areas without grey
+tones. The editor shows the finished prompt and a button "Generate picture now" (with a cost estimate before the request).
+
+**When a new picture is made:** the triggers of the tag decide when a send happens. On a send the adapter builds the
+finished prompt; if it is the same as the prompt of the picture shown, the picture stays and nothing is requested. A new
+picture is only requested for a send that may go out (not over the daily send limit of the tag, never in the preview),
+with a key, below the daily limit and without a block after errors. Otherwise the last picture stays.
+
+- **Switch "Reuse stored pictures"** (per element, off by default). Off: every changed prompt costs one new picture, also
+  for weather seen before. On: a prompt seen before takes its stored picture without a request, so recurring weather
+  costs nothing, but the motifs repeat.
+- **Costs:** the adapter shows an estimate (`ai.costToday`, editor); the real costs are in your account with the
+  provider. Gemini `gemini-3.1-flash-lite-image`: about 0.03 USD per picture (measured 0.034 USD). With the limit of 6 a
+  day at most about 0.20 USD a day.
+- **Example, sparing like a weather script:** copy "AI weather picture with temperature" from the library, bind the
+  weather text of the day (for example `daswetter.0.location_1.ForecastDaily.Day_1.symbol_description`) and the
+  temperature, keep "Reuse stored pictures" off and set the trigger of the tag to cron `0 5 * * *`. The tag then gets a
+  new picture at most once a day at 05:00, and only when the weather text changed. Put numbers such as the temperature
+  into a value field, not into the prompt: every new number would make a new picture.
+- **Errors:** a wrong key, an exhausted quota or an unknown model block the provider (until a restart of the instance or
+  until midnight) and raise an ioBroker notification (category `aiImage`) once; rate limits and network errors block for
+  15 minutes; a refused prompt is not requested again that day. The last picture stays in every case; `ai.lastError`
+  tells why.
+- **Files:** pictures are kept below `openepaperlink.0/ai/` (at most 20 MB, oldest first), the picture shown per element
+  as `ai/<layout>-<element>.png`. Older adapter versions show that last picture as a normal image.
+
+**Privacy:** sent to the provider are the finished prompt (the rule text with the values of the states you put into it),
+model, size, your API key and, as with every web request, the address of your ioBroker host. No images, no addresses of
+tags or access points. Do not put personal values into prompts.
+
+- OpenAI: API data are not used for training; they are kept up to 30 days for abuse monitoring; the 2.6 models run in the
+  USA only.
+- Google Gemini: paid data are not used to improve products; prompts and pictures are kept 55 days for abuse monitoring,
+  flagged content may be read by authorized staff; Google logs usage details including IP addresses. In the EEA,
+  Switzerland and the UK the rules for paid services apply to all use. Google's terms say the Gemini API is for
+  professional or business purposes, not for consumer use (a hint, no legal advice). Gemini pictures carry an invisible
+  SynthID watermark.
 
 ## Objects
 
@@ -101,6 +157,7 @@ tag the layout is sent as image.
 | `tags.<MAC>.cmd.*` | send, refresh, clear, reboot, scan, deep sleep |
 | `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
 | `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
+| `ai.*` | AI requests and estimated costs today, time of the last picture, last error, block of the provider (-1 until restart) |
 
 ## Monitoring
 
@@ -160,6 +217,11 @@ sendTo('openepaperlink.0', 'tagCmd', { mac: '0000021EAABBCCDD', cmd: 'refresh' }
 
 // list tags and access points
 sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)));
+
+// AI picture: state (never the key), finished prompt, new picture now (counts against the daily limit)
+sendTo('openepaperlink.0', 'aiStatus', {}, answer => log(JSON.stringify(answer)));
+sendTo('openepaperlink.0', 'aiPrompt', { layout: 'weather', element: 'picture', mac: '0000021EAABBCCDD' }, answer => log(answer.prompt));
+sendTo('openepaperlink.0', 'aiGenerate', { layout: 'weather', element: 'picture', fresh: true }, answer => log(JSON.stringify(answer)));
 ```
 
 ## Notes
@@ -195,6 +257,11 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (bimmi) new: AI picture: layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`
+- (bimmi) new: AI picture with OpenAI as provider, experimental and not tested
+- (bimmi) new: library template "AI weather picture with temperature"
+- (bimmi) new: switch "Dithering" for image elements
+- (bimmi) change: images on tags with yellow are drawn with yellow where the picture is yellow (before: black or white)
 - (bimmi) fix: pictures of a VIS import (copied below `openepaperlink.0.images`) were refused when drawing; layouts imported before show them now
 
 ### 0.2.0 (2026-12-04)

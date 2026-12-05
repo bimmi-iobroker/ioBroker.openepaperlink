@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).",
     "Dithering (grey tones as a dot pattern)": "Dithering (grey tones as a dot pattern)",
     "AI picture": "AI picture",
-    "No AI picture yet": "No AI picture yet"
+    "No AI picture yet": "No AI picture yet",
+    "AI weather picture with temperature": "AI weather picture with temperature"
 }

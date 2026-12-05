@@ -306,5 +306,27 @@
         },
         "kind": "nowPlaying",
         "file": "now-playing-384x168.json"
+    },
+    {
+        "id": "ai-weather-296x128",
+        "name": "AI weather picture with temperature",
+        "nameKey": "library_ai_weather",
+        "size": {
+            "w": 296,
+            "h": 128
+        },
+        "kind": "aiWeather",
+        "file": "ai-weather-296x128.json"
+    },
+    {
+        "id": "ai-weather-384x168",
+        "name": "AI weather picture with temperature",
+        "nameKey": "library_ai_weather",
+        "size": {
+            "w": 384,
+            "h": 168
+        },
+        "kind": "aiWeather",
+        "file": "ai-weather-384x168.json"
     }
 ]

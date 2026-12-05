@@ -43,7 +43,10 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
   mit Benachrichtigungen von ioBroker; wahlweise Hinweis auf neue Firmware (Vorgabe aus, der Adapter spielt nie
   Firmware ein).
 - Fehlerberichte über Sentry für Abstürze und unerwartete Programmfehler, ohne persönliche Daten und abschaltbar.
-- Vorlagen mit Parametern und eine Bibliothek mit 14 fertigen Layouts für 296x128 und 384x168 (siehe unten), Export
+- KI-Bild: ein Bild von Google Gemini oder OpenAI (experimentell, nicht getestet), per Regeln aus einem Datenpunkt
+  gewählt und in den Farben des Etiketts gezeichnet, mit Tagesgrenze, Kostenschätzung und Wiederverwendung gespeicherter
+  Bilder (siehe unten).
+- Vorlagen mit Parametern und eine Bibliothek mit 15 fertigen Layouts für 296x128 und 384x168 (siehe unten), Export
   und Import als JSON-Datei ohne private Datenpunkt-Pfade.
 - Import von VIS-1-Ansichten als Startlayouts, mit Bildern und Vorlagen für gleich aufgebaute Ansichten.
 - Skript-Schnittstelle per `sendTo`.
@@ -76,9 +79,10 @@ Layout zuweist.
 ## Layout-Bibliothek
 
 Die Bibliothek im Layout-Editor enthält allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve,
-Hinweis) und vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
-Gerätestatus, Gerade läuft). Jedes gibt es in 296x128 und 384x168; kopieren, dann die eigenen Datenpunkte wählen. Die
-Bilder zeigen die Fassungen in 296x128 mit Beispielwerten, gezeichnet vom Renderer des Adapters.
+Hinweis), vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
+Gerätestatus, Gerade läuft) und das KI-Wetterbild mit Temperatur (siehe "KI-Bild"). Jedes gibt es in 296x128 und
+384x168; kopieren, dann die eigenen Datenpunkte wählen. Die Bilder zeigen die ersten 14 in 296x128 mit Beispielwerten,
+gezeichnet vom Renderer des Adapters.
 
 ![Layout-Bibliothek](../images/library.png)
 
@@ -91,6 +95,62 @@ Pixelschrift kann ab Firmware 3.01 den JSON-Weg gehen: Der Adapter erzeugt je Gr
 lädt sie nach Rückfrage hoch (Größenanzeige im Editor oder "Schriften und Platz" des Access Points). Fehlen diese Dateien
 auf einem Access Point des Etiketts, geht das Layout als Bild. Gewählt wird je Text und Wert unter "Pixelschriften", die
 Größe aus der Liste der vorhandenen Größen.
+
+## KI-Bild
+
+Das Layout-Element **KI-Bild** bekommt sein Bild von einem Bild-KI-Dienst: Google Gemini oder OpenAI
+(**experimentell, nicht getestet**). Ohne Schlüssel wird nichts gesendet und die Fläche bleibt weiß. Das Bild wird auf
+die Größe des Elements zugeschnitten und wie jedes Bild in den Farben des Etiketts gezeichnet (Rot und Gelb, wo das
+Etikett sie hat, sonst über die Helligkeitsschwelle, wahlweise gerastert); ein Layout mit KI-Bild geht immer den Bildweg.
+
+**Einrichtung:** In den Instanzeinstellungen im Reiter "KI-Bild" den Anbieter wählen und seinen API-Schlüssel eintragen.
+Die Bildmodelle von Gemini haben keinen kostenlosen Zugang: Der Schlüssel muss zu einem Projekt in Google AI Studio mit
+Abrechnung gehören. Im Reiter stehen auch Modell, Qualität bei OpenAI und die Tagesgrenze der Anfragen (Vorgabe 6, für
+alle Etiketten zusammen, getrennt vom Batterieschutz).
+
+**Prompt:** Im Editor legt "KI-Bild" in der Elementleiste das Element über das ganze Etikett. Ein Datenpunkt als Quelle
+liefert den Wert `{{value}}`; Regeln wählen den Prompt: Es gilt die erste Regel mit einem Wort, das im Wert vorkommt
+(Wörter mit `|` getrennt, Vergleich in Kleinbuchstaben), eine Regel ohne Wörter passt immer. Die Vorlage "Wetterbild"
+bringt acht Regeln für Wettertexte auf Englisch und Deutsch. Platzhalter: `{{value}}`, `{{state:<id>}}`,
+`{{param.<key>}}`, `{{colors}}` und `{{colorsRgb}}` (die Farben des Etiketts). Der Adapter hängt einen festen Hinweis für
+flache Flächen ohne Grautöne an. Der Editor zeigt den fertigen Prompt und einen Knopf "Bild jetzt erzeugen" (mit
+Kostenschätzung vor der Anfrage).
+
+**Wann ein neues Bild entsteht:** Wann gesendet wird, bestimmen die Auslöser des Etiketts. Beim Senden baut der Adapter
+den fertigen Prompt; ist er gleich dem Prompt des gezeigten Bildes, bleibt das Bild, und es gibt keine Anfrage. Ein neues
+Bild wird nur bei einer Sendung angefragt, die hinausgehen darf (nicht über dem Tageslimit des Etiketts, nie in der
+Vorschau), mit Schlüssel, unter der Tagesgrenze und ohne Sperre nach Fehlern. Sonst bleibt das letzte Bild.
+
+- **Schalter "Gespeicherte Bilder wiederverwenden"** (je Element, Vorgabe aus). Aus: Jeder geänderte Prompt kostet ein
+  neues Bild, auch bei schon einmal dagewesenem Wetter. An: Ein bekannter Prompt nimmt sein gespeichertes Bild ohne
+  Anfrage; wiederkehrendes Wetter kostet dann nichts, aber die Motive wiederholen sich.
+- **Kosten:** Der Adapter zeigt eine Schätzung (`ai.costToday`, Editor); die echten Kosten stehen im Konto beim Anbieter.
+  Gemini `gemini-3.1-flash-lite-image`: etwa 0,03 USD je Bild (gemessen 0,034 USD). Mit der Grenze von 6 am Tag höchstens
+  etwa 0,20 USD am Tag.
+- **Beispiel, sparsam wie ein Wetter-Skript:** "KI-Wetterbild mit Temperatur" aus der Bibliothek kopieren, den Wettertext
+  des Tages (zum Beispiel `daswetter.0.location_1.ForecastDaily.Day_1.symbol_description`) und die Temperatur zuordnen,
+  "Gespeicherte Bilder wiederverwenden" aus lassen und als Auslöser des Etiketts Cron `0 5 * * *` setzen. Das Etikett
+  bekommt dann höchstens einmal am Tag um 05:00 ein neues Bild, und nur, wenn sich der Wettertext geändert hat. Zahlen wie
+  die Temperatur in ein Wertfeld legen, nicht in den Prompt: Jede neue Zahl ergäbe ein neues Bild.
+- **Fehler:** Ein falscher Schlüssel, ein erschöpftes Kontingent oder ein unbekanntes Modell sperren den Anbieter (bis zum
+  Neustart der Instanz oder bis Mitternacht) und lösen einmal eine ioBroker-Benachrichtigung aus (Kategorie `aiImage`);
+  Ratenlimits und Netzfehler sperren 15 Minuten; ein abgelehnter Prompt wird an diesem Tag nicht erneut angefragt. Das
+  letzte Bild bleibt in jedem Fall; `ai.lastError` nennt den Grund.
+- **Dateien:** Die Bilder liegen unter `openepaperlink.0/ai/` (höchstens 20 MB, älteste zuerst), das gezeigte Bild je
+  Element als `ai/<layout>-<element>.png`. Ältere Adapter-Versionen zeigen dieses letzte Bild als normales Bild.
+
+**Datenschutz:** An den Anbieter gehen der fertige Prompt (der Regeltext mit den eingesetzten Werten der Datenpunkte),
+Modell, Größe, Ihr API-Schlüssel und, wie bei jeder Web-Anfrage, die Adresse Ihres ioBroker-Hosts. Keine Bilder, keine
+Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts einsetzen.
+
+- OpenAI: API-Daten werden nicht zum Training verwendet; sie werden bis zu 30 Tage zur Missbrauchskontrolle aufbewahrt;
+  die Modelle 2.6 laufen nur in den USA.
+- Google Gemini: Daten bezahlter Nutzung werden nicht zur Produktverbesserung verwendet; Prompts und Bilder werden 55 Tage
+  zur Missbrauchskontrolle aufbewahrt, markierte Inhalte können von berechtigtem Personal gelesen werden; Google
+  protokolliert Nutzungsdaten samt IP-Adressen. Im EWR, in der Schweiz und im Vereinigten Königreich gelten für jede
+  Nutzung die Regeln bezahlter Dienste. Laut Bedingungen von Google ist die Gemini-API für berufliche oder geschäftliche
+  Zwecke gedacht, nicht für Verbraucher (Hinweis, keine Rechtsberatung). Gemini-Bilder tragen ein unsichtbares
+  SynthID-Wasserzeichen.
 
 ## Objekte
 
@@ -107,6 +167,7 @@ Größe aus der Liste der vorhandenen Größen.
 | `tags.<MAC>.cmd.*` | senden, aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
 | `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Grund für eine fehlende AP-Vorschau, Pixelvergleich |
 | `settings.sendAllowlist` | Etiketten, die bei eingeschalteter Sendesperre beschrieben werden dürfen (JSON-Liste der MACs) |
+| `ai.*` | KI-Anfragen und geschätzte Kosten heute, Zeit des letzten Bildes, letzter Fehler, Sperre des Anbieters (-1 bis zum Neustart) |
 
 ## Überwachung
 
@@ -169,6 +230,11 @@ sendTo('openepaperlink.0', 'tagCmd', { mac: '0000021EAABBCCDD', cmd: 'refresh' }
 
 // Etiketten und Access Points auflisten
 sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)));
+
+// KI-Bild: Zustand (nie der Schlüssel), fertiger Prompt, neues Bild jetzt (zählt gegen die Tagesgrenze)
+sendTo('openepaperlink.0', 'aiStatus', {}, answer => log(JSON.stringify(answer)));
+sendTo('openepaperlink.0', 'aiPrompt', { layout: 'wetter', element: 'picture', mac: '0000021EAABBCCDD' }, answer => log(answer.prompt));
+sendTo('openepaperlink.0', 'aiGenerate', { layout: 'wetter', element: 'picture', fresh: true }, answer => log(JSON.stringify(answer)));
 ```
 
 ## Hinweise

@@ -1,6 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { AI_WEATHER_RULES } from '../packages/render/src/ai-prompt';
 import type {
+    BoxElement,
     ChartElement,
     GroupElement,
     Layout,
@@ -38,6 +40,7 @@ const NAMES: Record<LibraryKind, string> = {
     chart: 'Chart',
     notice: 'Notice',
     ...DEMO_NAMES,
+    aiWeather: 'AI weather picture with temperature',
 };
 
 function options(size: { w: number; h: number }): TileOptions {
@@ -232,9 +235,62 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
                 testValues: {},
             };
         }
+        case 'aiWeather':
+            return aiWeather(size);
         default:
             return buildDemo(kind, size);
     }
+}
+
+function aiWeather(size: { w: number; h: number }): Built {
+    const textSize = size.h >= 168 ? 30 : 24;
+    const boxW = Math.round(size.w * 0.34);
+    const boxH = textSize + 2 * PADDING;
+    const box: BoxElement = {
+        id: 'temperature-box',
+        type: 'box',
+        x: size.w - boxW,
+        y: size.h - boxH,
+        w: boxW,
+        h: boxH,
+        fill: 'white',
+    };
+    return {
+        params: [
+            { key: 'weather', type: 'state' },
+            { key: 'temperature', type: 'state' },
+            { key: 'unit', type: 'string', default: ' °C' },
+        ],
+        elements: [
+            {
+                id: 'picture',
+                type: 'image',
+                x: 0,
+                y: 0,
+                w: size.w,
+                h: size.h,
+                adapter: 'openepaperlink.0',
+                path: '',
+                threshold: 128,
+                ai: { source: { state: '{{param.weather}}' }, rules: AI_WEATHER_RULES.map(rule => ({ ...rule })) },
+            },
+            box,
+            {
+                id: 'temperature',
+                type: 'value',
+                x: size.w - PADDING,
+                y: size.h - boxH + PADDING,
+                font: LIBRARY_FONT,
+                size: textSize,
+                color: 'black',
+                align: 'right',
+                source: { state: '{{param.temperature}}' },
+                format: { decimals: 0, unit: '{{param.unit}}' },
+                fallback: '--',
+            },
+        ],
+        testValues: { 'param.weather': 'Leichter Regen', 'param.temperature': 7 },
+    };
 }
 
 function main(): void {

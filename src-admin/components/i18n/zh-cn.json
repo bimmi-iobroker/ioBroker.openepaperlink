@@ -710,5 +710,6 @@
     "One request to %s costs about %s USD in your account with the provider and counts against the daily limit (%s of %s used).": "向 %s 发出一次请求，约在您的服务商账户中产生 %s 美元费用，并计入每日上限（已用 %s / %s）。",
     "Dithering (grey tones as a dot pattern)": "抖动（灰度以点阵表现）",
     "AI picture": "AI 图片",
-    "No AI picture yet": "尚无 AI 图片"
+    "No AI picture yet": "尚无 AI 图片",
+    "AI weather picture with temperature": "带温度的 AI 天气图片"
 }

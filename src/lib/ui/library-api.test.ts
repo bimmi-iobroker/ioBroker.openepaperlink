@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import type { Rgb } from '../../../packages/render/src/colors';
 import { compileLayout } from '../../../packages/render/src/compiler';
 import { EXPORT_FORMAT, exportLayout } from '../../../packages/render/src/exchange';
+import { AI_WEATHER_RULES } from '../../../packages/render/src/ai-prompt';
 import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
 import { instantiate } from '../../../packages/render/src/params';
 import { readFontMetrics } from '../../../packages/render/src/ttf';
@@ -38,6 +39,7 @@ const EXAMPLES = new Set([
     'deviceStatus',
     'nowPlaying',
 ]);
+const AI_PICTURES = new Set(['aiWeather']);
 const BWR: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
 
 function fakeHost(): LibraryHost & { files: Map<string, string> } {
@@ -78,10 +80,12 @@ function strings(value: unknown, key = '', found: [string, string][] = []): [str
 }
 
 describe('template library files', () => {
-    it('has 7 building blocks and 7 examples in 296x128 and 384x168 with unique ids and translation keys', () => {
-        expect(INDEX).to.have.length(28);
-        expect(new Set(INDEX.map(item => item.id)).size).to.equal(28);
-        expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(new Set([...BUILDING_BLOCKS, ...EXAMPLES]));
+    it('has 7 building blocks, 7 examples and 1 AI picture in 296x128 and 384x168 with unique ids and translation keys', () => {
+        expect(INDEX).to.have.length(30);
+        expect(new Set(INDEX.map(item => item.id)).size).to.equal(30);
+        expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(
+            new Set([...BUILDING_BLOCKS, ...EXAMPLES, ...AI_PICTURES]),
+        );
         for (const kind of new Set(INDEX.map(item => item.kind))) {
             const sizes = INDEX.filter(item => item.kind === kind).map(item => `${item.size.w}x${item.size.h}`);
             expect(sizes, kind).to.deep.equal(['296x128', '384x168']);
@@ -129,7 +133,7 @@ describe('template library files', () => {
 
     it('compiles every non-chart template with invented values in both fonts without red elements (examples with the bundled symbol font)', () => {
         const overLimit: string[] = [];
-        for (const entry of INDEX.filter(item => item.kind !== 'chart')) {
+        for (const entry of INDEX.filter(item => item.kind !== 'chart' && !AI_PICTURES.has(item.kind))) {
             for (const font of [FALLBACK_FONT, PREFERRED_FONT]) {
                 const layout = replaceLibraryFont(template(entry), font);
                 const bindings: Record<string, string> = {};
@@ -164,6 +168,45 @@ describe('template library files', () => {
     });
 });
 
+describe('library template "AI weather picture with temperature"', () => {
+    it('has the AI picture over the whole label with the weather template and reuse off, the temperature bottom right', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'aiWeather')) {
+            const layout = template(entry);
+            const [picture, ...rest] = layout.elements;
+            expect(picture, entry.id).to.deep.include({ type: 'image', x: 0, y: 0, w: entry.size.w, h: entry.size.h });
+            if (picture.type !== 'image') {
+                throw new Error('no image');
+            }
+            expect(picture.ai?.source).to.deep.equal({ state: '{{param.weather}}' });
+            expect(picture.ai?.rules).to.deep.equal(AI_WEATHER_RULES);
+            expect(picture.ai?.reuse).to.equal(undefined);
+            expect((layout.params ?? []).map(def => [def.key, def.type, def.default])).to.deep.equal([
+                ['weather', 'state', undefined],
+                ['temperature', 'state', undefined],
+                ['unit', 'string', ' °C'],
+            ]);
+            const value = rest.find(element => element.type === 'value');
+            expect(value, entry.id).to.deep.include({ align: 'right', color: 'black' });
+            const box = rest.find(element => element.type === 'box');
+            expect(box, entry.id).to.deep.include({ fill: 'white' });
+            expect(box!.x + (box as { w: number }).w).to.equal(entry.size.w);
+            expect(box!.y + (box as { h: number }).h).to.equal(entry.size.h);
+        }
+    });
+
+    it('gets file storage and path of the instance when copied', async () => {
+        const host = fakeHost();
+        const answer = await handleLibraryMessage(
+            'copyFromLibrary',
+            { libraryId: 'ai-weather-296x128', id: 'weather', fontsOnAllAps: [], barlowApproved: false },
+            host,
+        );
+        expect(answer).to.deep.include({ ok: true, id: 'weather' });
+        const picture = stored(host, 'weather').elements[0];
+        expect(picture).to.deep.include({ adapter: 'openepaperlink.0', path: 'ai/weather-picture.png' });
+    });
+});
+
 describe('library commands', () => {
     it('picks Barlow only when it is on all APs and approved', () => {
         expect(libraryFont(['Barlow-SemiBold.ttf', 'Signika-SB.ttf'], true)).to.equal('Barlow-SemiBold.ttf');
@@ -175,7 +218,7 @@ describe('library commands', () => {
         const answer = await handleLibraryMessage('getLibrary', {}, fakeHost());
         expect(answer?.ok).to.equal(true);
         const items = answer?.items as LibraryItem[];
-        expect(items).to.have.length(28);
+        expect(items).to.have.length(30);
         const trend = items.find(item => item.id === 'value-trend-296x128');
         expect(trend).to.include({ name: 'Value with trend', nameKey: 'library_value_trend', kind: 'valueTrend' });
         expect(trend?.size).to.deep.equal({ w: 296, h: 128 });
