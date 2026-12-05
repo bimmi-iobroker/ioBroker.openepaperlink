@@ -65,6 +65,8 @@ import { BUDGET_FILE, ReportBudget } from './lib/report/budget';
 import { DEV_TEST_DELAY_MS, devSentryTests, runDevSentryTests } from './lib/report/dev-test';
 import { ErrorReporter, adapterRootFinder, errors, type SentryLike } from './lib/report/reporter';
 import type { KnownValues } from './lib/report/scrub';
+import { AiApi } from './lib/ai/ai-api';
+import { AiService } from './lib/ai/ai-service';
 
 interface ApEntry {
     host: string;
@@ -145,6 +147,8 @@ class Openepaperlink extends utils.Adapter {
     public guard: WriteGuard = createWriteGuard();
     private sendAllowlist: string[] | undefined = [];
     public content!: ContentService;
+    private ai?: AiService;
+    private aiApi?: AiApi;
     public scheduler: TriggerScheduler | undefined;
     public devMode: DevMode = { mode: 'off' };
     private readonly ui = new UiApi(this);
@@ -195,7 +199,18 @@ class Openepaperlink extends utils.Adapter {
                 'Development write guard active (dev-settings.json: OEPL_WRITE_ALLOWLIST / OEPL_APCFG_ALLOW / OEPL_FILE_ALLOW / OEPL_FILE_ALLOW_FILE)',
             );
         }
-        await this.ensureInstanceObjects(['images', 'settings', 'settings.sendAllowlist']);
+        await this.ensureInstanceObjects([
+            '',
+            'images',
+            'settings',
+            'settings.sendAllowlist',
+            'ai',
+            'ai.requestsToday',
+            'ai.costToday',
+            'ai.lastImage',
+            'ai.lastError',
+            'ai.blockedUntil',
+        ]);
         const listState = await this.getStateAsync('settings.sendAllowlist');
         this.sendAllowlist = parseSendAllowlist(listState?.val ?? '[]');
         this.guard = combineGuards(
@@ -220,7 +235,20 @@ class Openepaperlink extends utils.Adapter {
             },
             { timers: adapterTimers(this) },
         );
+        this.ai = new AiService({
+            namespace: this.namespace,
+            config: this.config,
+            log: this.log,
+            readFileAsync: (adapter, path) => this.readFileAsync(adapter, path),
+            writeFileAsync: (adapter, path, data) => this.writeFileAsync(adapter, path, data),
+            delFileAsync: (adapter, path) => this.delFileAsync(adapter, path),
+            getStateAsync: id => this.getStateAsync(id),
+            setState: (id, value, ack) => this.setState(id, value, ack),
+            notify: message => this.notify('aiImage', message),
+        });
+        await this.ai.start();
         this.content = new ContentService(this, {
+            ai: this.ai,
             noLayoutLimits: this.devMode.noLayoutLimits === true,
             history,
             deferTrigger: (mac, at, why) => void this.scheduler?.defer(mac, at, why),
@@ -228,6 +256,8 @@ class Openepaperlink extends utils.Adapter {
         const symbols = await loadSymbolCatalog();
         this.previews = new PreviewService(this);
         await this.content.init();
+        const content = this.content;
+        this.aiApi = new AiApi({ ai: this.ai, aiInput: input => content.aiInput(input) });
         const triggersOn = devTriggersEnabled(this.devMode, devSettings);
         this.scheduler = new TriggerScheduler(this.schedulerHost(), {
             enabled: triggersOn,
@@ -334,6 +364,9 @@ class Openepaperlink extends utils.Adapter {
             macs: tags.map(tag => tag.mac),
             names: [...tags.map(tag => tag.alias).filter(Boolean), hostname(), this.host ?? ''].filter(Boolean),
             ids: this.scheduler?.watchedIds() ?? [],
+            secrets: [this.config.aiGeminiKey, this.config.aiOpenaiKey].filter(
+                (key): key is string => typeof key === 'string' && key !== '',
+            ),
         };
     }
 
@@ -477,7 +510,7 @@ class Openepaperlink extends utils.Adapter {
      * @param category - category
      * @param message - text
      */
-    private notify(category: HealthCategory, message: string): void {
+    private notify(category: HealthCategory | 'aiImage', message: string): void {
         const register = this.registerNotification as unknown as
             ((scope: string, category: string, message: string) => Promise<void>) | undefined;
         if (typeof register !== 'function') {
@@ -1206,7 +1239,11 @@ class Openepaperlink extends utils.Adapter {
             const definition = definitions.find(entry => entry._id === id);
             if (definition) {
                 const { _id, ...object } = definition;
-                await this.setObjectNotExistsAsync(_id, object);
+                if (_id === '') {
+                    await this.setForeignObjectNotExistsAsync(String(this.namespace), object);
+                } else {
+                    await this.setObjectNotExistsAsync(_id, object);
+                }
             }
         }
         if ((await this.getStateAsync('settings.sendAllowlist')) === null) {
@@ -1710,6 +1747,10 @@ class Openepaperlink extends utils.Adapter {
 
     private async handleCommand(command: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
         const mac = typeof message.mac === 'string' ? message.mac.toUpperCase() : '';
+        const ai = await this.aiApi?.handle(command, message);
+        if (ai) {
+            return ai;
+        }
         const fonts = await this.fonts.handle(command, message);
         if (fonts) {
             return fonts;
@@ -1795,6 +1836,9 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'uploadFont', write: true },
                         { command: 'getAps', write: false },
                         { command: 'discover', write: false },
+                        { command: 'aiStatus', write: false },
+                        { command: 'aiPrompt', write: false },
+                        { command: 'aiGenerate', write: true },
                         { command: 'help', write: false },
                     ],
                 };
@@ -1886,6 +1930,7 @@ class Openepaperlink extends utils.Adapter {
             for (const client of this.clients.values()) {
                 client.stop();
             }
+            this.ai?.stop();
             this.content?.stop();
             this.scheduler?.stop();
             this.hints?.stop();

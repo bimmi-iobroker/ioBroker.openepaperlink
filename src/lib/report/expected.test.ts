@@ -1,3 +1,4 @@
+import { AiServiceError } from '../ai/providers';
 import { expect } from 'chai';
 import { ExchangeError } from '../../../packages/render/src/exchange';
 import { ParamError } from '../../../packages/render/src/params';
@@ -37,6 +38,7 @@ describe('isExpectedError', () => {
             new WriteBlockedError('blocked'),
             new ParamError([]),
             new ExchangeError([]),
+            new AiServiceError('quota', 'no credit'),
             timeout,
             abort,
             new Error('queue closed'),

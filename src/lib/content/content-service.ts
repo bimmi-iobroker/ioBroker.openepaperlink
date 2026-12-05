@@ -18,6 +18,7 @@ import {
     type ChartPoint,
     type CompileResult,
     type HistoryRequest,
+    type ImageElement,
     type Layout,
     type Raster,
     type RenderFont,
@@ -30,6 +31,8 @@ import {
     isVlwFontName,
     parseVlw,
     vlwRenderFont,
+    aiStateIds,
+    withAiPaths,
 } from '../../../packages/render/src/index';
 import {
     decodeImage,
@@ -108,6 +111,25 @@ export interface ContentOptions {
     symbols?: () => Promise<SymbolCatalog>;
     /** hands a held back trigger result that may not be sent now (quiet time, AP sleep time) to the scheduler */
     deferTrigger?: (mac: string, at: number, why: string) => void;
+    /** pictures of AI picture elements; without it they are read like other images */
+    ai?: AiImages;
+}
+
+/** Source of the pictures of AI picture elements (implemented by `AiService`). */
+export interface AiImages {
+    imageFor(input: {
+        element: ImageElement;
+        palette: Record<string, Rgb>;
+        states?: Record<string, StateSnapshot | undefined>;
+        mayGenerate?: boolean;
+        writeFile?: boolean;
+    }): Promise<{ image?: RgbImageLike }>;
+}
+
+/** What a render may do with AI picture elements. */
+interface AiRenderContext {
+    states: Record<string, StateSnapshot | undefined>;
+    mayGenerate: boolean;
 }
 
 /** History functions the content service uses (implemented by `HistoryReader`). */
@@ -241,6 +263,7 @@ export class ContentService {
     private readonly symbols: () => Promise<SymbolCatalog>;
     private readonly historyWarned = new Set<string>();
     private readonly onDefer?: (mac: string, at: number, why: string) => void;
+    private readonly ai?: AiImages;
 
     /**
      * @param host - adapter
@@ -256,6 +279,7 @@ export class ContentService {
         this.history = options.history;
         this.symbols = options.symbols ?? loadSymbolCatalog;
         this.onDefer = options.deferTrigger;
+        this.ai = options.ai;
     }
 
     /**
@@ -266,7 +290,7 @@ export class ContentService {
      * @throws {ParamError} when values are missing or invalid
      */
     public async instantiate(layout: Layout, params: Record<string, unknown>): Promise<Layout> {
-        return resolveTemplate(layout, params, await this.symbols());
+        return withAiPaths(resolveTemplate(layout, params, await this.symbols()), this.host.namespace);
     }
 
     /**
@@ -805,6 +829,7 @@ export class ContentService {
         const compareNeutral = origin === 'trigger' && message.timeOnly !== true;
         let prepared: Prepared;
         try {
+            const mayGenerate = hasAiImage(layout) && (await this.mayGenerate(merged, origin, message));
             const history = await this.historyData(layout, this.now(), mac);
             if (origin === 'trigger' && history.failed.length > 0) {
                 this.warnOnce(
@@ -812,7 +837,7 @@ export class ContentService {
                 );
                 return { ok: true, skipped: 'historyError' };
             }
-            prepared = await this.prepare(merged, layout, params, forceImage, history);
+            prepared = await this.prepare(merged, layout, params, forceImage, history, mayGenerate);
             prepared.neutralKey = hasTimeValues(layout)
                 ? hashKey((await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history)).key)
                 : hashKey(prepared.key);
@@ -842,6 +867,30 @@ export class ContentService {
             return { ...this.describe(prepared), ok: true, queued: true };
         }
         return this.send(merged, prepared, origin === 'command', false, false, daily);
+    }
+
+    private async mayGenerate(
+        merged: MergedTag,
+        origin: RenderOrigin,
+        message: Record<string, unknown>,
+    ): Promise<boolean> {
+        const mac = merged.mac;
+        if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
+            return false;
+        }
+        if (origin === 'command') {
+            return message.resend !== true;
+        }
+        if ((await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
+            return false;
+        }
+        const { limit } = await this.dailyLimit(mac);
+        if (this.content(mac).sendsToday >= limit) {
+            return false;
+        }
+        const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
+        const client = target ? this.host.clients.get(target) : undefined;
+        return !client || !this.sleepTimeBlock(client);
     }
 
     private unchanged(content: TagContent, prepared: Prepared, compareNeutral: boolean): boolean {
@@ -1296,6 +1345,7 @@ export class ContentService {
         params: Record<string, unknown>,
         forceImage: boolean,
         history: HistoryData,
+        mayGenerate = false,
     ): Promise<Prepared> {
         const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
         const type = await this.host.tagType(merged.measurement.hwType, target);
@@ -1323,6 +1373,7 @@ export class ContentService {
             previous: this.previous.get(merged.mac),
             history,
             checkFiles: true,
+            ai: { states, mayGenerate },
         });
         return output.prepared;
     }
@@ -1437,7 +1488,7 @@ export class ContentService {
         const { merged, target, type, width, height } = await this.targetOf(input);
         const apKeys = merged ? [...merged.entries.keys()] : [...this.host.clients.keys()];
         const loaded = await this.setupFor({
-            layout: input.layout,
+            layout: withAiPaths(input.layout, this.host.namespace),
             width,
             height,
             palette: paletteOf(type),
@@ -1482,6 +1533,7 @@ export class ContentService {
         noThrow?: boolean;
         history?: HistoryData;
         checkFiles?: boolean;
+        ai?: AiRenderContext;
     }): Promise<{
         prepared: Prepared;
         palette: Record<string, Rgb>;
@@ -1556,6 +1608,7 @@ export class ContentService {
      * @param input.previous - trend values of the last send
      * @param input.checkFiles - before a send: compare the pixel VLW files on the APs (`/check_file`) instead of only
      *   looking at their font lists
+     * @param input.ai - states and permissions of a send for AI pictures; without it they show their stored picture
      */
     public async setupFor(input: {
         layout: Layout;
@@ -1567,6 +1620,7 @@ export class ContentService {
         apKeys: string[];
         previous?: Record<string, TrendMemory>;
         checkFiles?: boolean;
+        ai?: AiRenderContext;
     }): Promise<{
         setup: RenderSetup;
         names: Set<string>;
@@ -1651,7 +1705,7 @@ export class ContentService {
             names,
             renderFonts,
             fontSources,
-            images: await this.layoutImages(input.layout),
+            images: await this.layoutImages(input.layout, input.palette, input.ai),
         };
     }
 
@@ -1804,7 +1858,11 @@ export class ContentService {
         return Number.isFinite(value) && value >= 0 ? value : DEFAULT_SHARP_TEXT_BELOW_PX;
     }
 
-    private async layoutImages(layout: Layout): Promise<Record<string, RgbImageLike>> {
+    private async layoutImages(
+        layout: Layout,
+        palette: Record<string, Rgb>,
+        ai?: AiRenderContext,
+    ): Promise<Record<string, RgbImageLike>> {
         const images: Record<string, RgbImageLike> = {};
         for (const element of flatElements(layout.elements)) {
             if (element.type !== 'image') {
@@ -1812,6 +1870,24 @@ export class ContentService {
             }
             const key = `${element.adapter}/${element.path}`;
             if (images[key]) {
+                continue;
+            }
+            if (element.ai && this.ai) {
+                try {
+                    const answer = await this.ai.imageFor({
+                        element,
+                        palette,
+                        states: ai?.states,
+                        mayGenerate: ai?.mayGenerate === true,
+                        writeFile: ai !== undefined,
+                    });
+                    if (answer.image) {
+                        images[key] = answer.image;
+                    }
+                } catch (error) {
+                    errors.report('render', error);
+                    this.host.log.debug(`AI picture ${key} not available: ${(error as Error).message}`);
+                }
                 continue;
             }
             if (!IMAGE_ADAPTER.test(element.adapter) || !IMAGE_PATH.test(element.path) || element.path.includes('..')) {
@@ -1935,6 +2011,64 @@ export class ContentService {
     }
 
     /**
+     * Element, palette and state values of an AI picture for the editor and scripts (`aiPrompt`, `aiGenerate`): the
+     * layout (stored id, JSON or object, also an unsaved draft) is filled with its test parameters and `param.<key>`
+     * of `values`; states come from `values` or are read live. Without a tag the palette is black, white and red.
+     *
+     * @param input - layout, element id, tag and test values
+     * @param input.layout - layout id, JSON text or object
+     * @param input.element - id of the AI picture element
+     * @param input.mac - tag whose palette is used
+     * @param input.values - test values (`<state id>` or `param.<key>`)
+     */
+    public async aiInput(input: {
+        layout: unknown;
+        element: unknown;
+        mac?: string;
+        values?: Record<string, ioBroker.StateValue>;
+    }): Promise<{
+        element: ImageElement;
+        palette: Record<string, Rgb>;
+        states: Record<string, StateSnapshot | undefined>;
+    }> {
+        const raw = await this.loadLayout(input.layout);
+        const values = input.values ?? {};
+        const params: Record<string, unknown> = { ...testParams(raw) };
+        for (const [key, value] of Object.entries(values)) {
+            if (key.startsWith('param.')) {
+                params[key.slice(6)] = value;
+            }
+        }
+        const layout = await this.instantiate(raw, params);
+        const element = flatElements(layout.elements).find(
+            (candidate): candidate is ImageElement =>
+                candidate.type === 'image' && candidate.ai !== undefined && candidate.id === input.element,
+        );
+        if (!element?.ai) {
+            throw new Error(`no AI picture element "${String(input.element)}" in the layout`);
+        }
+        let palette: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
+        if (input.mac) {
+            const merged = this.host.registry.get(input.mac.toUpperCase());
+            if (!merged) {
+                throw new Error(`unknown tag ${input.mac}`);
+            }
+            const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
+            palette = paletteOf(await this.host.tagType(merged.measurement.hwType, target));
+        }
+        const states: Record<string, StateSnapshot | undefined> = {};
+        for (const id of aiStateIds(element.ai)) {
+            if (id in values) {
+                states[id] = { val: values[id], ts: 0, lc: 0 };
+            } else {
+                const state = await this.host.getForeignStateAsync(id);
+                states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
+            }
+        }
+        return { element, palette, states };
+    }
+
+    /**
      * Reads a layout given as object, JSON text or layout file id.
      *
      * @param input - layout, JSON text or id of a file in `<namespace>.layouts`
@@ -2026,4 +2160,8 @@ function hashKey(key: string): string {
 
 function dayKey(date: Date): string {
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+function hasAiImage(layout: Layout): boolean {
+    return flatElements(layout.elements).some(element => element.type === 'image' && element.ai !== undefined);
 }
