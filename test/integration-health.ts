@@ -114,8 +114,8 @@ export const OLD_LOG = [
 
 /**
  * Sets the mock APs up for the monitoring suite: firmware 3.01 with radio 37, uptime in the status messages, the old
- * log at AP 1, `maxsleep` 10 like the case of 2 December. The other tags of the fixture sleep deeply: their check-ins
- * are months old, and a silent tag stays watched, so only the two tags of the suite count.
+ * log at AP 1, `maxsleep` 10 like the case of 2 December. The check-ins of the fixture are months old and a silent tag
+ * stays watched: the two tags of the suite get a fresh check-in, the others sleep deeply, so only the two count.
  *
  * @param ap1 - first mock AP
  * @param ap2 - second mock AP
@@ -136,6 +136,9 @@ export function prepareHealthAps(ap1: MockAp, ap2: MockAp): void {
         for (const [mac, tag] of ap.tags) {
             if (mac !== TAG_A && mac !== TAG_B) {
                 tag.nextcheckin = NEVER_TIMESTAMP;
+            } else {
+                tag.lastseen = ap.apTime();
+                tag.nextcheckin = ap.apTime() + 3600;
             }
         }
     }
