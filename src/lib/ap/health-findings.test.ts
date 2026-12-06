@@ -20,9 +20,23 @@ class FakeHost implements HealthHost {
         debug: () => undefined,
     };
     public getState = (id: string): Promise<ioBroker.StateValue | undefined> => Promise.resolve(this.states.get(id));
+    public prepared = new Set<string>();
+    public unprepared: string[] = [];
+    public objectless = new Set<string>();
     public setState = (id: string, value: ioBroker.StateValue): Promise<void> => {
+        const tagMac = /^tags\.([^.]+)\./.exec(id)?.[1];
+        if (tagMac !== undefined && !this.prepared.has(tagMac)) {
+            this.unprepared.push(id);
+        }
         this.states.set(id, value);
         return Promise.resolve();
+    };
+    public prepareTag = (mac: string): Promise<boolean> => {
+        if (this.objectless.has(mac)) {
+            return Promise.resolve(false);
+        }
+        this.prepared.add(mac);
+        return Promise.resolve(true);
     };
     public notify = (category: HealthCategory, message: string): void => {
         this.notes.push({ category, message });
@@ -336,6 +350,24 @@ describe('AP health service: silence of single tags', () => {
         expect(host.infos.filter(text => text.startsWith(`Tag ${SILENT}: check-in watch switched off`))).to.have.length(
             1,
         );
+    });
+
+    it('creates the objects of a tag before it writes a state of the tag (D24)', async () => {
+        const host = new FakeHost();
+        const service = await silentScene(host);
+        expect(host.states.get(`tags.${SILENT}.status.noCheckin`)).to.equal(true);
+        const back = Math.floor((START + 63 * 60_000) / 1000);
+        await service.onTag('ap1', tag(SILENT, back, back + 60), START + 63 * 60_000);
+        expect(host.states.get(`tags.${SILENT}.status.noCheckin`)).to.equal(false);
+        expect(host.unprepared).to.deep.equal([]);
+    });
+
+    it('writes no state of a tag without objects, but still reports its silence (D24)', async () => {
+        const host = new FakeHost();
+        host.objectless.add(SILENT);
+        await silentScene(host);
+        expect([...host.states.keys()].filter(id => id.startsWith('tags.'))).to.deep.equal([]);
+        expect(host.notes.map(note => note.category)).to.deep.equal(['tagNoCheckin']);
     });
 
     it('deleting the tag clears the incident', async () => {

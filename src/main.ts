@@ -427,6 +427,14 @@ class Openepaperlink extends utils.Adapter {
             log: this.log,
             getState: async id => (await this.getStateAsync(id))?.val,
             setState: (id, value) => this.writeOwnState(id, value, true, true),
+            prepareTag: async mac => {
+                const merged = this.registry.get(mac);
+                if (!merged || merged.isApDisplay) {
+                    return false;
+                }
+                await this.ensureTagObjects(merged);
+                return true;
+            },
             notify: (category, message) => this.notify(category, message),
             readLog: async (apKey, file) => {
                 const client = this.clients.get(apKey);

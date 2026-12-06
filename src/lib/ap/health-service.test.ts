@@ -26,6 +26,7 @@ class FakeHost implements HealthHost {
         this.states.set(id, value);
         return Promise.resolve();
     };
+    public prepareTag = (): Promise<boolean> => Promise.resolve(true);
     public notify = (category: HealthCategory, message: string): void => {
         this.notes.push({ category, message });
     };
