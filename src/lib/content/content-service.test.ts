@@ -1135,6 +1135,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect((await service.render(TAG, { layout: layout(1), origin: 'trigger' })).ok).to.equal(true);
             await waitFor(() => h.state('content.state') === 'shown' || h.state('content.state') === 'sent');
             await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
             ai.calls = [];
             const over = await service.render(TAG, { layout: layout(2), origin: 'trigger' });
             expect(over.skipped).to.equal('dailyLimit');
