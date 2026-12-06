@@ -98,6 +98,6 @@
         }
     ],
     "testValues": {
-        "param.value": 1768469400000
+        "{{param.value}}": 1768469400000
     }
 }

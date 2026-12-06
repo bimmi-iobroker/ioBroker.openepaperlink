@@ -3,7 +3,6 @@
     "Address (host or host:port)": "Address (host or host:port)",
     "Key (a-z, 0-9, _)": "Key (a-z, 0-9, _)",
     "Search access points": "Search access points",
-    "The search lists access points in the log and as answer; add them to the table yourself.": "The search lists access points in the log and as answer; add them to the table yourself.",
     "Connection": "Connection",
     "Connection type": "Connection type",
     "WebSocket (recommended)": "WebSocket (recommended)",
@@ -47,5 +46,8 @@
     "OpenAI quality": "OpenAI quality",
     "Low": "Low",
     "Medium": "Medium",
-    "High": "High"
+    "High": "High",
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
 }

@@ -11,6 +11,7 @@ const STATUS_COLORS: Record<TagStatus, 'default' | 'info' | 'success' | 'error' 
     waiting: 'info',
     shown: 'success',
     error: 'error',
+    layoutMissing: 'warning',
     apContent: 'default',
     offline: 'warning',
     ghost: 'default',
@@ -201,12 +202,17 @@ export default function TagCard(props: {
                                                   apName(aps, tag.linkAp),
                                               )
                                             : lastErrorText(ctx.t, tag.lastError)
-                                        : status === 'apContent'
+                                        : status === 'layoutMissing'
                                           ? ctx.t(
-                                                'The tag shows the content mode "%s" of the AP, not a layout sent by the adapter.',
-                                                tag.contentModeName,
+                                                'The assigned layout "%s" does not exist any more. Please choose another one.',
+                                                tag.layoutMissing ?? '',
                                             )
-                                          : ''
+                                          : status === 'apContent'
+                                            ? ctx.t(
+                                                  'The tag shows the content mode "%s" of the AP, not a layout sent by the adapter.',
+                                                  tag.contentModeName,
+                                              )
+                                            : ''
                                 }
                             >
                                 <Chip

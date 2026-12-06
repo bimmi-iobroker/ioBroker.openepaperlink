@@ -1,7 +1,7 @@
 import type { TagView } from '../../../src/lib/ui/ui-types';
 import { resolveText } from './format';
 
-export type TagStatus = 'waiting' | 'shown' | 'error' | 'apContent' | 'offline' | 'ghost';
+export type TagStatus = 'waiting' | 'shown' | 'error' | 'layoutMissing' | 'apContent' | 'offline' | 'ghost';
 export type StateFilter = 'all' | 'offline' | 'lowBat' | 'waiting' | 'error' | 'ghost';
 export type SortKey = 'alias' | 'room' | 'lastSeen' | 'battery';
 
@@ -25,6 +25,7 @@ export const STATUS_LABELS: Record<TagStatus, string> = {
     waiting: 'Waiting',
     shown: 'Shown',
     error: 'Error',
+    layoutMissing: 'Layout missing',
     apContent: 'AP content',
     offline: 'Offline',
     ghost: 'Ghost',
@@ -63,6 +64,9 @@ export function tagStatus(tag: TagView): TagStatus[] {
     if (tag.contentState === 'error') {
         result.push('error');
     }
+    if (tag.layoutMissing) {
+        result.push('layoutMissing');
+    }
     if (!tag.adapterContent && tag.knownAt.length > 0 && !tag.ghost) {
         result.push('apContent');
     }
@@ -95,7 +99,7 @@ function matchesState(tag: TagView, state: StateFilter): boolean {
         case 'waiting':
             return tagStatus(tag).includes('waiting');
         case 'error':
-            return tag.contentState === 'error';
+            return tag.contentState === 'error' || !!tag.layoutMissing;
         case 'ghost':
             return tag.ghost;
         default:

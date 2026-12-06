@@ -41,6 +41,10 @@ export interface TagView {
     lastShown: number | null;
     expectedAt: number | null;
     lastError: string;
+    /** Id of the assigned layout when it does not exist (content source "layout"), else null. */
+    layoutMissing: string | null;
+    /** `content.warning`: missing layout, states without object or value; empty without warning. */
+    contentWarning: string;
     pending: number;
     /** The content on the tag comes from the adapter (layout assigned and still set at the drawing AP). */
     adapterContent: boolean;
@@ -71,6 +75,8 @@ export interface ApView {
     /** No watched tag checked in in time (`health.noCheckin`), with the time of the last check-in. */
     noCheckin: boolean;
     lastCheckin: number | null;
+    /** Tags watched at this AP (`health.watchedTags`). */
+    watchedTags: number;
     /** The running start follows a crash (`health.crashed`), with time and text. */
     crashed: boolean;
     lastCrash: number | null;
@@ -208,6 +214,10 @@ export interface SendProbeAnswer extends UiAnswer {
     path?: 'json' | 'image';
     bytes?: number;
     jpegBytes?: number;
+    /** estimated render time at the AP in s */
+    renderEstimate?: number;
+    /** states of the layout without object or value, as in `content.warning` */
+    warning?: string;
     expectedAt?: number | null;
 }
 

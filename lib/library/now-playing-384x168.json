@@ -98,7 +98,7 @@
         }
     ],
     "testValues": {
-        "param.artist": "The Example Band",
-        "param.track": "Sunday Morning Song"
+        "{{param.artist}}": "The Example Band",
+        "{{param.track}}": "Sunday Morning Song"
     }
 }

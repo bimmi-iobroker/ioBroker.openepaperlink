@@ -81,6 +81,10 @@ export interface ApClientOptions {
     reconnectMinMs: number;
     reconnectMaxMs: number;
     silenceMs: number;
+    /** A connection that worked and is lost for this long is reported as warning. */
+    unreachableWarnMs: number;
+    /** After the start an AP not connected for this long (or after two failed attempts) is reported as warning. */
+    unreachableStartMs: number;
     timing?: Partial<QueueTiming>;
     guard?: WriteGuard;
     transport?: Transport;
@@ -96,6 +100,8 @@ export const DEFAULT_CLIENT_OPTIONS: ApClientOptions = {
     reconnectMinMs: 5_000,
     reconnectMaxMs: 60_000,
     silenceMs: 90_000,
+    unreachableWarnMs: 5 * 60_000,
+    unreachableStartMs: 30_000,
 };
 
 export class WriteBlockedError extends Error {
@@ -116,6 +122,17 @@ export interface ApClientEvents {
     apConfig: [ApConfig];
     warning: [string];
     info: [string];
+    debug: [string];
+}
+
+interface Reachability {
+    startedAt: number;
+    everOnline: boolean;
+    failures: number;
+    reason: string;
+    downSince?: number;
+    warned: boolean;
+    timer?: unknown;
 }
 
 /**
@@ -140,6 +157,8 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     private lastMessageAt = 0;
     private watchdogTimer: unknown;
     private readonly tagTypes = new Map<number, Promise<TagType | undefined>>();
+    private reach: Reachability = { startedAt: 0, everOnline: false, failures: 0, reason: '', warned: false };
+    private failureReason: string | undefined;
 
     /**
      * @param key - AP key used in object ids
@@ -167,6 +186,8 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     /** Starts WebSocket or polling and the periodic AP settings read. */
     public start(): void {
         this.stopped = false;
+        this.reach = { startedAt: Date.now(), everOnline: false, failures: 0, reason: '', warned: false };
+        this.armReachCheck(this.options.unreachableStartMs);
         if (this.options.mode === 'ws') {
             this.connectSocket();
             this.watchdogTimer = this.timers.setInterval(
@@ -187,6 +208,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         this.timers.clearInterval(this.pollTimer);
         this.timers.clearInterval(this.configTimer);
         this.timers.clearInterval(this.watchdogTimer);
+        this.timers.clearTimeout(this.reach.timer);
         this.queue.close();
         if (this.socket) {
             this.socket.onclose = null;
@@ -672,7 +694,64 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     private setOnline(online: boolean): void {
         if (this.isOnline !== online) {
             this.isOnline = online;
+            if (online) {
+                this.noteReachable();
+            } else {
+                this.noteLost();
+            }
             this.emit('online', online);
+        }
+    }
+
+    private noteReachable(): void {
+        const reach = this.reach;
+        this.timers.clearTimeout(reach.timer);
+        if (reach.warned) {
+            const minutes = Math.max(1, Math.round((Date.now() - (reach.downSince ?? reach.startedAt)) / 60_000));
+            this.emit('info', `AP ${this.key} reachable again after ${minutes} min`);
+        }
+        this.reach = { ...reach, everOnline: true, failures: 0, reason: '', downSince: undefined, warned: false };
+    }
+
+    private noteLost(): void {
+        this.reach.downSince = Date.now();
+        this.reach.failures = 0;
+        this.armReachCheck(this.options.unreachableWarnMs);
+    }
+
+    private noteFailure(reason: string): void {
+        this.reach.failures++;
+        this.reach.reason = reason;
+        this.emit('debug', `AP ${this.key} (${this.address}): connection attempt failed: ${reason}`);
+        this.checkReach();
+    }
+
+    private armReachCheck(delayMs: number): void {
+        this.timers.clearTimeout(this.reach.timer);
+        this.reach.timer = this.timers.setTimeout(() => this.checkReach(), delayMs);
+    }
+
+    private checkReach(): void {
+        const reach = this.reach;
+        if (this.stopped || this.isOnline || reach.warned) {
+            return;
+        }
+        const reason = reach.reason || 'no connection';
+        const now = Date.now();
+        if (!reach.everOnline) {
+            if (reach.failures >= 2 || now - reach.startedAt >= this.options.unreachableStartMs) {
+                reach.warned = true;
+                this.emit('warning', `AP ${this.key} (${this.address}) not reachable: ${reason}; retrying`);
+            }
+            return;
+        }
+        if (reach.downSince !== undefined && now - reach.downSince >= this.options.unreachableWarnMs) {
+            reach.warned = true;
+            const minutes = Math.max(1, Math.round(this.options.unreachableWarnMs / 60_000));
+            this.emit(
+                'warning',
+                `AP ${this.key} (${this.address}) not reachable for ${minutes} min: ${reason}; retrying`,
+            );
         }
     }
 
@@ -685,7 +764,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             this.setOnline(true);
         } catch (error) {
             this.setOnline(false);
-            this.emit('warning', `AP ${this.key}: polling failed: ${(error as Error).message}`);
+            this.noteFailure(`polling failed: ${(error as Error).message}`);
         }
     }
 
@@ -698,7 +777,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         try {
             socket = new WebSocket(`ws://${host}:${port}/ws`);
         } catch (error) {
-            this.emit('warning', `AP ${this.key}: WebSocket failed: ${(error as Error).message}`);
+            this.noteFailure(`WebSocket failed: ${(error as Error).message}`);
             this.scheduleReconnect();
             return;
         }
@@ -711,7 +790,11 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             this.lastMessageAt = Date.now();
             this.handleMessage(String(event.data));
         };
-        socket.onerror = () => undefined;
+        socket.onerror = () => {
+            if (socket === this.socket && socket.readyState === socket.CONNECTING) {
+                this.handleClose();
+            }
+        };
         socket.onclose = () => this.handleClose();
     }
 
@@ -719,10 +802,17 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         if (this.socket) {
             this.socket.onclose = null;
             this.socket.onmessage = null;
+            this.socket.onerror = null;
         }
         this.socket = undefined;
         this.runstate = undefined;
-        this.setOnline(false);
+        const reason = this.failureReason ?? 'no connection';
+        this.failureReason = undefined;
+        if (this.isOnline) {
+            this.setOnline(false);
+        } else {
+            this.noteFailure(reason);
+        }
         this.scheduleReconnect();
     }
 
@@ -736,7 +826,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             if (this.stopped) {
                 return;
             }
-            this.emit('warning', `AP ${this.key}: synchronisation failed: ${(error as Error).message}`);
+            this.failureReason = `synchronisation failed: ${(error as Error).message}`;
             this.socket?.close();
         }
     }

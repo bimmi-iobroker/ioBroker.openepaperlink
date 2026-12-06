@@ -59,15 +59,15 @@
         "desc": {
             "en": "Connects OpenEPaperLink access points and e-paper tags",
             "de": "Verbindet OpenEPaperLink-Access-Points und E-Paper-Etiketten",
-            "ru": "Соединяет точки доступа OpenEPaperLink и теги электронной бумаги.",
+            "ru": "Соединяет точки доступа OpenEPaperLink и метки электронной бумаги.",
             "pt": "Conecta pontos de acesso OpenEPaperLink e etiquetas de papel eletrônico",
-            "nl": "Verbindt OpenEPaperLink-toegangspunten en e-paper-tags",
-            "fr": "Connecte les points d'accès OpenEPaperLink et les balises e-paper",
-            "it": "Collega punti di accesso OpenEPaperLink e tag e-paper",
+            "nl": "Verbindt OpenEPaperLink-toegangspunten en e-paper-labels",
+            "fr": "Connecte les points d'accès OpenEPaperLink et les étiquettes e-paper",
+            "it": "Collega punti di accesso OpenEPaperLink ed etichette e-paper",
             "es": "Conecta puntos de acceso OpenEPaperLink y etiquetas de papel electrónico",
-            "pl": "Łączy punkty dostępowe OpenEPaperLink i znaczniki e-papierowe",
-            "uk": "Підключає точки доступу OpenEPaperLink і теги електронного паперу",
-            "zh-cn": "连接 OpenEPaperLink 接入点和电子纸标签"
+            "pl": "Łączy punkty dostępowe OpenEPaperLink i etykiety e-papierowe",
+            "uk": "Підключає точки доступу OpenEPaperLink і мітки електронного паперу",
+            "zh-cn": "连接 OpenEPaperLink 接入点和电子纸价签"
         },
         "authors": [
             "bimmi <bimmi0815@googlemail.com>"
@@ -204,17 +204,17 @@
                         "zh-cn": "没有标签签到"
                     },
                     "description": {
-                        "en": "None of the tags that checked in at an access point within 24 h checked in again in time.",
-                        "de": "Keines der Etiketten, die sich in den letzten 24 h an einem Access Point gemeldet haben, hat sich rechtzeitig wieder gemeldet.",
-                        "ru": "Ни одна из меток, выходивших на связь с точкой доступа за последние 24 ч, не вышла на связь снова вовремя.",
-                        "pt": "Nenhuma das etiquetas que comunicaram com um access point nas últimas 24 h voltou a comunicar a tempo.",
-                        "nl": "Geen van de labels die zich de afgelopen 24 uur bij een access point hebben gemeld, heeft zich op tijd opnieuw gemeld.",
-                        "fr": "Aucune des étiquettes qui se sont signalées à un point d'accès au cours des dernières 24 h ne s'est signalée de nouveau à temps.",
-                        "it": "Nessuna delle etichette che si sono collegate a un access point nelle ultime 24 h si è ricollegata in tempo.",
-                        "es": "Ninguna de las etiquetas que se comunicaron con un punto de acceso en las últimas 24 h volvió a comunicarse a tiempo.",
-                        "pl": "Żadna z etykiet, które zgłosiły się do punktu dostępowego w ciągu ostatnich 24 h, nie zgłosiła się ponownie na czas.",
-                        "uk": "Жодна з міток, що виходили на зв'язок з точкою доступу протягом останніх 24 год, не вийшла на зв'язок знову вчасно.",
-                        "zh-cn": "在过去 24 小时内向某个接入点签到过的标签，没有一个按时再次签到。"
+                        "en": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "de": "Kein Etikett, das sich zuletzt an diesem Access Point gemeldet hat, hat sich rechtzeitig wieder gemeldet. Gezählt werden Etiketten mit einer Meldung hier in den letzten 24 Stunden und Etiketten, die seit ihrer letzten Meldung hier still sind; Etiketten, die sich an einem anderen Access Point melden, zählen nicht.",
+                        "ru": "Ни одна метка, последний раз выходившая на связь с этой точкой доступа, не вышла на связь повторно вовремя. Учитываются метки, выходившие здесь на связь за последние 24 часа, и метки, молчащие с момента последнего выхода на связь здесь; метки, выходящие на связь с другой точкой доступа, не учитываются.",
+                        "pt": "Nenhuma etiqueta que fez o último check-in neste ponto de acesso voltou a fazer check-in a tempo. São contadas as etiquetas com um check-in aqui nas últimas 24 horas e as etiquetas que estão em silêncio desde o último check-in aqui; as etiquetas que fazem check-in noutro ponto de acesso não contam.",
+                        "nl": "Geen label dat het laatst bij dit access point incheckte, heeft op tijd opnieuw ingecheckt. Geteld worden labels met een check-in hier in de afgelopen 24 uur en labels die sinds hun laatste check-in hier stil zijn; labels die bij een ander access point inchecken, tellen niet mee.",
+                        "fr": "Aucune étiquette ayant pris contact en dernier avec ce point d'accès n'a repris contact à temps. Sont comptées les étiquettes ayant pris contact ici au cours des dernières 24 heures et celles qui sont silencieuses depuis leur dernier contact ici ; les étiquettes qui prennent contact avec un autre point d'accès ne comptent pas.",
+                        "it": "Nessuna etichetta che ha fatto l'ultimo check-in su questo access point ha rifatto il check-in in tempo. Vengono contate le etichette con un check-in qui nelle ultime 24 ore e quelle silenziose dall'ultimo check-in qui; le etichette che fanno check-in su un altro access point non contano.",
+                        "es": "Ninguna etiqueta que hizo su último check-in en este punto de acceso volvió a hacer check-in a tiempo. Se cuentan las etiquetas con un check-in aquí en las últimas 24 horas y las etiquetas que están en silencio desde su último check-in aquí; las etiquetas que hacen check-in en otro punto de acceso no cuentan.",
+                        "pl": "Żadna etykieta, która ostatnio zgłosiła się do tego punktu dostępowego, nie zgłosiła się ponownie na czas. Liczone są etykiety ze zgłoszeniem tutaj w ciągu ostatnich 24 godzin oraz etykiety milczące od ostatniego zgłoszenia tutaj; etykiety zgłaszające się do innego punktu dostępowego nie są liczone.",
+                        "uk": "Жодна мітка, що востаннє виходила на зв'язок із цією точкою доступу, не вийшла на зв'язок повторно вчасно. Враховуються мітки, що виходили тут на зв'язок за останні 24 години, і мітки, які мовчать від останнього виходу на зв'язок тут; мітки, що виходять на зв'язок з іншою точкою доступу, не враховуються.",
+                        "zh-cn": "最后一次在此接入点签到的价签中，没有任何一个按时再次签到。统计对象为过去 24 小时内在此签到的价签，以及自上次在此签到后一直沉默的价签；在其他接入点签到的价签不计入。"
                     },
                     "severity": "alert",
                     "regex": [],

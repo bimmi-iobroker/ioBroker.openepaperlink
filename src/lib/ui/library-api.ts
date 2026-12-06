@@ -72,6 +72,8 @@ export interface LibraryHost {
     readonly namespace: string;
     readFileAsync(adapter: string, path: string): Promise<{ file: string | Buffer; mimeType?: string }>;
     writeFileAsync(adapter: string, path: string, data: string | Buffer): Promise<void>;
+    /** Called after a layout was stored. */
+    layoutsChanged?(): void;
 }
 
 /** Options of the library commands. */
@@ -148,6 +150,7 @@ export class LibraryApi {
             writeFileAsync: (adapter, path, data) => host.writeFileAsync(adapter, path, data),
             delFileAsync: () => Promise.reject(new Error('not supported')),
             getStatesAsync: () => Promise.resolve({}),
+            layoutsChanged: () => host.layoutsChanged?.(),
         };
         this.layouts = new LayoutApi(layoutHost);
     }

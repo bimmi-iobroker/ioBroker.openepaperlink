@@ -13,6 +13,7 @@ import {
     FormControlLabel,
     Grid,
     LinearProgress,
+    ListSubheader,
     MenuItem,
     Switch,
     TextField,
@@ -38,10 +39,12 @@ import Feedback, { type FeedbackMessage } from './Feedback';
 import { useIsPhone } from './hooks';
 import LayoutSection from './LayoutSection';
 import {
+    LAYOUT_CHOICE,
     LUT_OPTIONS,
     TAG_COMMAND_LABELS,
     buildModeConfig,
     changedTagFields,
+    contentChoices,
     initialValues,
     normalizeCard,
     rotationOptions,
@@ -52,7 +55,6 @@ import PerApTable from './PerApTable';
 import { apName } from './TagCard';
 import type { UiContext } from './types';
 
-const LAYOUT_CHOICE = 'layout';
 const FIELD_SX = { '& .MuiInputBase-root': { minHeight: 44 } };
 const ALIAS_MAX = 64;
 
@@ -393,20 +395,25 @@ export default function TagSettingsDialog(props: {
                                     helperText={currentCard?.desc ?? ''}
                                     onChange={e => chooseContent(e.target.value)}
                                 >
-                                    {loaded.cards.some(card => card.id === base?.contentMode) || !base ? null : (
-                                        <MenuItem value={String(base.contentMode)}>
-                                            {cardFor(loaded.cards, base.contentMode, tag.contentModeName).name}
-                                        </MenuItem>
+                                    {contentChoices(loaded.cards, base?.contentMode, tag.contentModeName).map(choice =>
+                                        choice.kind === 'layout' ? (
+                                            <MenuItem
+                                                key={LAYOUT_CHOICE}
+                                                value={LAYOUT_CHOICE}
+                                            >
+                                                {ctx.t('Layout from ioBroker')}
+                                            </MenuItem>
+                                        ) : choice.kind === 'header' ? (
+                                            <ListSubheader key="ap-content">{ctx.t('Content of the AP')}</ListSubheader>
+                                        ) : (
+                                            <MenuItem
+                                                key={choice.value}
+                                                value={choice.value}
+                                            >
+                                                {choice.name}
+                                            </MenuItem>
+                                        ),
                                     )}
-                                    {loaded.cards.map(card => (
-                                        <MenuItem
-                                            key={card.id}
-                                            value={String(card.id)}
-                                        >
-                                            {card.name}
-                                        </MenuItem>
-                                    ))}
-                                    <MenuItem value={LAYOUT_CHOICE}>{ctx.t('Layout from ioBroker')}</MenuItem>
                                 </TextField>
                             </Grid>
                         </Grid>

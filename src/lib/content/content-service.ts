@@ -34,6 +34,9 @@ import {
     aiStateIds,
     resolveElements,
     withAiPaths,
+    paramsFromTestValues,
+    testValuesForPreview,
+    ParamError,
 } from '../../../packages/render/src/index';
 import {
     decodeImage,
@@ -66,6 +69,14 @@ import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
 import { dailyLimitOf, inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
 import { loadSymbolCatalog } from '../ui/editor-api';
 import { isLayoutId } from '../ui/layout-api';
+import {
+    contentWarningText,
+    layoutWarningText,
+    parseContentWarning,
+    stateWarningText,
+    type StateIssues,
+    type WarningParts,
+} from './content-warning';
 import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
 import { errors } from '../report/reporter';
 
@@ -79,6 +90,8 @@ export interface ContentHost {
     delStateAsync?(id: string): Promise<void>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     getForeignStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
+    /** Object of a state; without it a state without value counts as "no value", never as "missing". */
+    getForeignObjectAsync?(id: string): Promise<ioBroker.Object | null | undefined>;
     readFileAsync(adapter: string, path: string): Promise<{ file: string | Buffer; mimeType?: string }>;
     writeFileAsync(adapter: string, path: string, data: Buffer | string): Promise<void>;
     tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined>;
@@ -177,6 +190,8 @@ interface Prepared {
     result: CompileResult;
     /** Text engine the content was rendered for. */
     engine?: TextEngine;
+    /** States of the layout without object or value at this render. */
+    stateIssues?: StateIssues;
 }
 
 interface TagContent {
@@ -184,12 +199,16 @@ interface TagContent {
     lastNeutral?: string;
     keyLoaded?: boolean;
     limitWarnDay?: string;
+    anywayWarnDay?: string;
+    unchangedLimitDay?: string;
+    warningParts?: WarningParts;
+    warningWritten?: string;
     lastJson?: string;
     lastTarget?: string;
     lastPrepared?: Prepared;
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
-    queued?: { prepared: Prepared; since: number; origin: RenderOrigin; compareNeutral: boolean };
+    queued?: { prepared: Prepared; since: number; origin: RenderOrigin; compareNeutral: boolean; force?: boolean };
     counterLoaded?: boolean;
     completedWhileSending?: boolean;
     sendsToday: number;
@@ -240,6 +259,8 @@ export interface RenderAnswer {
     expectedAt?: number;
     /** with `skipped: 'apSleep'`: end of the AP sleep time in ms */
     until?: number;
+    /** states of the layout without object or value, as in `content.warning` */
+    warning?: string;
 }
 
 /**
@@ -265,6 +286,10 @@ export class ContentService {
     private readonly history?: HistorySource;
     private readonly symbols: () => Promise<SymbolCatalog>;
     private readonly historyWarned = new Set<string>();
+    /** States warned about per tag in this run (`open` while the issue lasts, then `resolved`). */
+    private readonly stateWarned = new Map<string, Map<string, 'open' | 'resolved'>>();
+    /** Missing assigned layout warned about per tag in this run. */
+    private readonly layoutWarned = new Map<string, string>();
     private readonly onDefer?: (mac: string, at: number, why: string) => void;
     private readonly ai?: AiImages;
 
@@ -302,6 +327,34 @@ export class ContentService {
      */
     public async instantiate(layout: Layout, params: Record<string, unknown>): Promise<Layout> {
         return withAiPaths(resolveTemplate(layout, params, await this.symbols()), this.host.namespace);
+    }
+
+    private async instantiateWithExamples(
+        layout: Layout,
+        params: Record<string, unknown>,
+        values: Record<string, unknown>,
+    ): Promise<Layout> {
+        const stateKeys = new Set((layout.params ?? []).filter(def => def.type === 'state').map(def => def.key));
+        const hasExample = (key: string): boolean => {
+            const example = values[`{{param.${key}}}`];
+            return stateKeys.has(key) && example !== undefined && example !== null && example !== '';
+        };
+        let current = layout;
+        for (;;) {
+            try {
+                return await this.instantiate(current, params);
+            } catch (error) {
+                if (
+                    !(error instanceof ParamError) ||
+                    error.problems.length === 0 ||
+                    !error.problems.every(problem => problem.reason === 'missing' && hasExample(problem.key))
+                ) {
+                    throw error;
+                }
+                const dropped = new Set(error.problems.map(problem => problem.key));
+                current = { ...current, params: (current.params ?? []).filter(def => !dropped.has(def.key)) };
+            }
+        }
     }
 
     /**
@@ -588,8 +641,16 @@ export class ContentService {
             return false;
         }
         content.queued = undefined;
-        if (this.unchanged(content, queued.prepared, queued.compareNeutral)) {
-            return true;
+        const same = this.unchanged(content, queued.prepared, queued.compareNeutral);
+        if (same) {
+            if (!queued.force) {
+                return true;
+            }
+            const { limit } = await this.dailyLimit(merged.mac);
+            if (content.sendsToday >= limit) {
+                this.unchangedAtLimit(merged.mac, limit);
+                return true;
+            }
         }
         if (queued.origin === 'trigger') {
             const quietUntil = await this.quietUntil(merged.mac);
@@ -599,7 +660,7 @@ export class ContentService {
             }
         }
         const daily = dailyLimitOf(this.host.config.maxSendsPerDay, { maxPerDay: this.ownDailyLimits.get(merged.mac) });
-        const answer = await this.send(merged, queued.prepared, queued.origin === 'command', false, false, daily);
+        const answer = await this.send(merged, queued.prepared, queued.origin === 'command', false, false, daily, same);
         if (answer.skipped === 'apSleep' && answer.until !== undefined) {
             this.deferTrigger(merged.mac, answer.until, 'sleep time of the AP');
         }
@@ -804,6 +865,23 @@ export class ContentService {
     }
 
     /**
+     * Command `cmd.send` of a tag: sends the assigned layout, also when the content did not change; such a send counts
+     * against the daily limit and is skipped above it. A failure is logged as warning and written to
+     * `content.lastError`.
+     *
+     * @param macInput - tag MAC
+     */
+    public async sendByCommand(macInput: string): Promise<RenderAnswer> {
+        const mac = macInput.toUpperCase();
+        const answer = await this.sendAssigned(mac, { force: true });
+        if (!answer.ok) {
+            this.host.log.warn(`Tag ${mac}: command send failed: ${answer.error}`);
+            await this.host.setState(`tags.${mac}.content.lastError`, String(answer.error), true);
+        }
+        return answer;
+    }
+
+    /**
      * `sendTo('render')`: renders the layout and sends it to the drawing AP, as JSON or, when the traffic light is red,
      * a limit is exceeded or `forceImage` is set, as image.
      *
@@ -850,15 +928,20 @@ export class ContentService {
             }
             prepared = await this.prepare(merged, layout, params, forceImage, history, mayGenerate);
             prepared.neutralKey = hasTimeValues(layout)
-                ? hashKey((await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history)).key)
+                ? hashKey(
+                      (await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history, false, false))
+                          .key,
+                  )
                 : hashKey(prepared.key);
         } catch (error) {
             errors.report('render', error);
             return this.fail(mac, `rendering failed: ${(error as Error).message}`);
         }
         await this.writeResultStates(mac, prepared);
+        await this.noteStateIssues(merged, prepared.stateIssues);
         const content = await this.loadedContent(mac);
-        if (!message.force && this.unchanged(content, prepared, compareNeutral)) {
+        const unchanged = this.unchanged(content, prepared, compareNeutral);
+        if (!message.force && unchanged) {
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
         if (message.resend === true) {
@@ -868,16 +951,20 @@ export class ContentService {
             return { ...this.describe(prepared), ok: true, skipped: 'sourceAp' };
         }
         const daily = await this.dailyLimit(mac);
+        if (unchanged && origin === 'command' && content.sendsToday >= daily.limit && !this.blocked(merged)) {
+            return { ...this.describe(prepared), ...this.unchangedAtLimit(mac, daily.limit) };
+        }
         if (this.blocked(merged)) {
             const keepCommand = origin === 'trigger' && content.queued?.origin === 'command';
+            const force = message.force === true || (keepCommand && content.queued?.force === true);
             content.queued = keepCommand
-                ? { prepared, since: this.now(), origin: 'command', compareNeutral: false }
-                : { prepared, since: this.now(), origin, compareNeutral };
+                ? { prepared, since: this.now(), origin: 'command', compareNeutral: false, force }
+                : { prepared, since: this.now(), origin, compareNeutral, force };
             await this.host.setState(`tags.${mac}.content.state`, 'waiting', true);
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
         }
-        return this.send(merged, prepared, origin === 'command', false, false, daily);
+        return this.send(merged, prepared, origin === 'command', false, false, daily, unchanged);
     }
 
     private async mayGenerate(
@@ -936,6 +1023,19 @@ export class ContentService {
         }
     }
 
+    private unchangedAtLimit(mac: string, limit: number): RenderAnswer {
+        const content = this.content(mac);
+        const today = dayKey(new Date(this.now()));
+        const text = `Tag ${mac}: command not sent, content unchanged and daily limit of ${limit} sends reached`;
+        if (content.unchangedLimitDay !== today) {
+            content.unchangedLimitDay = today;
+            this.host.log.info(text);
+        } else {
+            this.host.log.debug(text);
+        }
+        return { ok: true, skipped: 'dailyLimit' };
+    }
+
     private async dailyLimitReached(mac: string, limit: number, own = false): Promise<RenderAnswer> {
         const content = this.content(mac);
         const today = dayKey(new Date(this.now()));
@@ -961,6 +1061,7 @@ export class ContentService {
             level: prepared.result.level,
             reasons: prepared.result.reasons,
             reports: prepared.result.reports,
+            ...(stateWarningText(prepared.stateIssues) ? { warning: stateWarningText(prepared.stateIssues) } : {}),
         };
     }
 
@@ -1097,14 +1198,14 @@ export class ContentService {
         }
         content.sameImageCheckUntil = undefined;
         if (content.lastPrepared?.path === 'json') {
-            this.host.log.info(`Tag ${mac}: AP ${apKey} kept the old image after the re-trigger, sending "refresh"`);
+            this.host.log.info(`Tag ${mac}: AP ${apKey} kept the old image (same content), sending "refresh"`);
             try {
                 await this.host.clients.get(apKey)?.tagCmd(mac, 'refresh');
             } catch (error) {
                 this.host.log.warn(`Tag ${mac}: "refresh" failed: ${(error as Error).message}`);
             }
         } else {
-            this.host.log.warn(`Tag ${mac}: AP ${apKey} kept the old image after the re-trigger (same image)`);
+            this.host.log.warn(`Tag ${mac}: AP ${apKey} kept the old image (same image)`);
         }
     }
 
@@ -1164,6 +1265,7 @@ export class ContentService {
         retrigger = false,
         resend = false,
         daily?: { limit: number; own: boolean },
+        sameContent = false,
     ): Promise<RenderAnswer> {
         const mac = merged.mac;
         if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
@@ -1198,14 +1300,21 @@ export class ContentService {
             if (!byCommand) {
                 return this.dailyLimitReached(mac, limit, own);
             }
-            this.host.log.warn(`Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`);
+            const text = `Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`;
+            const today = dayKey(new Date(this.now()));
+            if (content.anywayWarnDay !== today) {
+                content.anywayWarnDay = today;
+                this.host.log.warn(text);
+            } else {
+                this.host.log.debug(text);
+            }
         }
         this.sending.add(mac);
         content.completedWhileSending = false;
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;
         content.awaitingPreview = false;
-        content.sameImageCheckUntil = undefined;
+        content.sameImageCheckUntil = sameContent ? this.now() + SAME_IMAGE_WINDOW_MS : undefined;
         let record: TagRecord | undefined;
         try {
             if (prepared.path === 'image' && prepared.jpeg) {
@@ -1357,6 +1466,7 @@ export class ContentService {
         forceImage: boolean,
         history: HistoryData,
         mayGenerate = false,
+        collectIssues = true,
     ): Promise<Prepared> {
         const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
         const type = await this.host.tagType(merged.measurement.hwType, target);
@@ -1366,9 +1476,14 @@ export class ContentService {
             throw new Error(`size of tag type ${merged.measurement.hwType} unknown`);
         }
         const states: Record<string, StateSnapshot | undefined> = {};
+        const issues: StateIssues = { missing: [], noValue: [] };
         for (const id of collectStateIds(layout)) {
             const state = await this.host.getForeignStateAsync(id);
             states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
+            if (collectIssues && (state?.val === null || state?.val === undefined)) {
+                const known = state ? true : await this.host.getForeignObjectAsync?.(id);
+                (known === null ? issues.missing : issues.noValue).push(id);
+            }
         }
         const output = await this.renderFor({
             layout,
@@ -1387,7 +1502,99 @@ export class ContentService {
             ai: { states, mayGenerate },
             aiScope: merged.mac,
         });
-        return output.prepared;
+        return collectIssues ? { ...output.prepared, stateIssues: issues } : output.prepared;
+    }
+
+    /**
+     * States of the layout without object or value (only with content source "layout"): part of `content.warning`, a
+     * warning per tag and state once per run, an info once when a warned state has a value again.
+     *
+     * @param merged - tag
+     * @param issues - states without object or value at this render
+     */
+    private async noteStateIssues(merged: MergedTag, issues: StateIssues | undefined): Promise<void> {
+        const mac = merged.mac;
+        const layoutSource = (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val === 'layout';
+        const current = layoutSource && issues ? issues : { missing: [], noValue: [] };
+        const label = merged.alias ? `${merged.alias} (${mac})` : mac;
+        const warned = this.stateWarned.get(mac) ?? new Map<string, 'open' | 'resolved'>();
+        this.stateWarned.set(mac, warned);
+        const now = new Set([...current.missing, ...current.noValue]);
+        for (const [id, text] of [
+            ...current.missing.map(id => [id, 'does not exist'] as const),
+            ...current.noValue.map(id => [id, 'has no value yet'] as const),
+        ]) {
+            if (!warned.has(id)) {
+                this.host.log.warn(`Tag ${label}: state ${id} ${text}`);
+            }
+            if (warned.get(id) !== 'resolved') {
+                warned.set(id, 'open');
+            }
+        }
+        for (const [id, mark] of warned) {
+            if (mark === 'open' && !now.has(id)) {
+                warned.set(id, 'resolved');
+                this.host.log.info(`Tag ${label}: state ${id} now has a value`);
+            }
+        }
+        await this.setWarningPart(mac, 'states', stateWarningText(current));
+    }
+
+    /**
+     * Checks the assigned layout of every tag of the registry: part `layoutMissing` of `content.warning` and one
+     * warning per tag and missing layout in this run.
+     */
+    public async checkAssignments(): Promise<void> {
+        for (const merged of this.host.registry.tags()) {
+            await this.checkAssignment(merged.mac);
+        }
+    }
+
+    /**
+     * Checks the assigned layout of one tag (content source "layout", layout given as id).
+     *
+     * @param mac - tag MAC
+     */
+    public async checkAssignment(mac: string): Promise<void> {
+        const merged = this.host.registry.get(mac);
+        if (!merged || merged.isApDisplay) {
+            return;
+        }
+        const source = (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val;
+        const assigned = (await this.host.getStateAsync(`tags.${mac}.content.layout`))?.val;
+        let missing = '';
+        if (source === 'layout' && typeof assigned === 'string' && isLayoutId(assigned.trim())) {
+            const id = assigned.trim();
+            try {
+                await this.host.readFileAsync(`${this.host.namespace}.layouts`, `${id}.json`);
+            } catch {
+                missing = id;
+            }
+        }
+        if (missing && this.layoutWarned.get(mac) !== missing) {
+            const label = merged.alias ? `${merged.alias} (${mac})` : mac;
+            this.host.log.warn(`Tag ${label}: assigned layout ${missing} does not exist`);
+            this.layoutWarned.set(mac, missing);
+        }
+        if (!missing) {
+            this.layoutWarned.delete(mac);
+        }
+        await this.setWarningPart(mac, 'layout', missing ? layoutWarningText(missing) : '');
+    }
+
+    private async setWarningPart(mac: string, part: keyof WarningParts, text: string): Promise<void> {
+        const content = this.content(mac);
+        if (!content.warningParts) {
+            const stored = (await this.host.getStateAsync(`tags.${mac}.content.warning`))?.val;
+            content.warningParts = parseContentWarning(typeof stored === 'string' ? stored : '');
+            content.warningWritten = contentWarningText(content.warningParts);
+        }
+        content.warningParts = { ...content.warningParts, [part]: text };
+        const value = contentWarningText(content.warningParts);
+        if (content.warningWritten !== value) {
+            content.warningWritten = value;
+            await this.host.setState(`tags.${mac}.content.warning`, value, true);
+        }
     }
 
     /**
@@ -1413,15 +1620,10 @@ export class ContentService {
         forceImage?: boolean;
     }): Promise<PreviewResult> {
         const { merged, target, type, width, height } = await this.targetOf(input);
-        const values = input.values ?? {};
-        const params: Record<string, unknown> = {};
+        const values = testValuesForPreview(input.values ?? {}, input.layout.params);
+        const params = paramsFromTestValues(values, input.layout.params);
         const states: Record<string, StateSnapshot | undefined> = {};
-        for (const [key, value] of Object.entries(values)) {
-            if (key.startsWith('param.')) {
-                params[key.slice(6)] = value;
-            }
-        }
-        const layout = await this.instantiate(input.layout, params);
+        const layout = await this.instantiateWithExamples(input.layout, params, values);
         for (const id of collectStateIds(layout)) {
             if (id in values) {
                 states[id] = { val: values[id], ts: 0, lc: 0 };
@@ -2055,14 +2257,9 @@ export class ContentService {
         states: Record<string, StateSnapshot | undefined>;
     }> {
         const raw = await this.loadLayout(input.layout);
-        const values = input.values ?? {};
-        const params: Record<string, unknown> = { ...testParams(raw) };
-        for (const [key, value] of Object.entries(values)) {
-            if (key.startsWith('param.')) {
-                params[key.slice(6)] = value;
-            }
-        }
-        const layout = await this.instantiate(raw, params);
+        const values = testValuesForPreview(input.values ?? {}, raw.params);
+        const params = { ...testParams(raw), ...paramsFromTestValues(values, raw.params) };
+        const layout = await this.instantiateWithExamples(raw, params, values);
         const element = flatElements(layout.elements).find(
             (candidate): candidate is ImageElement =>
                 candidate.type === 'image' && candidate.ai !== undefined && candidate.id === input.element,

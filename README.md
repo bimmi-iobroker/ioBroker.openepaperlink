@@ -56,7 +56,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 
 ## Installation
 
-Until the adapter is accepted into the ioBroker repository, install it from npm. In the admin open "Adapters", press the icon "Install from custom URL", choose the tab "From npm", enter `iobroker.openepaperlink` and press "Install". On the command line run:
+Until the adapter is accepted into the ioBroker repository, install it from npm. In the admin switch on the expert mode (cap icon at the bottom of the menu), open "Adapters" and press the icon with the arrow pointing to a bar in the toolbar (custom installation). Choose the tab "From npm", enter `iobroker.openepaperlink` and press "Install". On the command line run:
 
 ```
 iob url iobroker.openepaperlink
@@ -70,14 +70,18 @@ After the installation open the tab "Instances", press the plus sign on the adap
 
 ## Getting started
 
-1. In the settings of the instance, in the tab "Access points" press "Search access points", or enter the address of each access
-   point (host or host:port) with a short key such as `kitchen`.
+1. In the settings of the instance, in the tab "Access points" press "Search access points" (it adds the access points it
+   finds to the table, the instance must be running), or enter the address of each access point (host or host:port) with
+   a short key such as `ap1`.
 2. After saving, the instance connects and creates `aps.<key>.*` and `tags.<MAC>.*`. Tags appear in the tab "Tags".
 3. Open "Layouts", start from the library or an empty layout, place the elements and bind them to states.
-4. In "Tags" assign the layout to a tag and choose the trigger. "Send probe" sends once and shows the way (JSON or
-   image), the size and the estimated render time.
+4. In the tab "Tags" open the tag, choose the first entry "Layout from ioBroker" as "Content type", set the layout and
+   the trigger (for example "Only by command") and press "Save assignment". "Send probe" sends when the content has
+   changed and shows the way (JSON or image), the size and the estimated render time, then follows the tag until it
+   shows the content (at most 10 minutes).
 
-Every new tag starts with content source "AP" and trigger "command", so nothing is sent until you assign a layout.
+Every new tag starts with the content of the AP and the trigger "Only by command", so nothing is sent until you assign
+a layout.
 
 ## Layout library
 
@@ -167,8 +171,8 @@ tags or access points. Do not put personal values into prompts.
 | `tags.<MAC>.info.*` | type, size, colours, LED, button, NFC, firmware, offered tag firmware |
 | `tags.<MAC>.status.*` | available, last seen, next check-in, battery, signal, temperature, pending, connecting and drawing AP |
 | `tags.<MAC>.settings.*` | alias, content mode, rotation, LUT, inversion, drawing AP (written to the AP) |
-| `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error |
-| `tags.<MAC>.cmd.*` | send, refresh, clear, reboot, scan, deep sleep |
+| `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error, warning (state without object or value, missing layout) |
+| `tags.<MAC>.cmd.*` | send (also without a change of the content; such a send counts against the daily limit and is skipped above it), refresh, clear, reboot, scan, deep sleep |
 | `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
 | `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
 | `ai.*` | AI requests and estimated costs today, time of the last picture, last error, block of the provider (-1 until restart) |
@@ -279,6 +283,22 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) change: `cmd.send` sends also when the content did not change and the tag redraws it; such a send counts against the daily limit of the tag and is skipped above it (one info per tag and day)
+- (bimmi) new: state `content.warning` and a warning in the log when a layout uses a state without object or without value, or when the assigned layout no longer exists; the tag dialog, the tag card and the filter "Error" show it
+- (bimmi) new: "Search access points" adds the access points it finds to the table of the settings (save to keep them)
+- (bimmi) fix: an access point that cannot be reached is reported ("not reachable ... retrying", later "reachable again"); `info.online` is `false` until the connection stands, and the adapter tries again after a failed connection attempt
+- (bimmi) fix: copied library templates show their example values in the preview, the JPEG size and the AI prompt; a default state is used in "Live values"
+- (bimmi) fix: "Send probe" shows the way, the size and the render time and follows the send until the tag shows it; the tag card loads the new picture
+- (bimmi) fix: the library template "Four fields" fits the render limit of 384 x 168 tags (no title row)
+- (bimmi) fix: an AP key that is not a valid id (a-z, 0-9, _) is refused in the settings; keys of older settings are logged with the key that is used
+- (bimmi) fix: the warnings of the check-in watch use the local time and the alias of the tag, "expected at" only for a reliable expectation; the AP warning says which tags it counts
+- (bimmi) fix: the content type menu of the tag dialog starts with "Layout from ioBroker"; README step 4 uses the labels of the dialog
+- (bimmi) fix: the font choice of the editor judges a font by the access points of the target tag; without a target it marks nothing red
+- (bimmi) fix: the size display names the element that cannot be drawn as JSON or the exceeded limit, and why the JPEG size is missing
+- (bimmi) fix: no warning "has no existing object" at start for new tag states
+- (bimmi) fix: translations use one word per term (tag, way, path, probe) in fr, pl, ru, uk and zh-cn
+
 ### 0.3.1 (2026-12-06)
 - (bimmi) new: warning and notification `tagNoCheckin` for a single tag that stays silent while other tags of its access point check in; after the update every tag that is already silent is reported once
 - (bimmi) fix: a delayed status message of an access point no longer counts as a restart (the reason of the real restart is kept)

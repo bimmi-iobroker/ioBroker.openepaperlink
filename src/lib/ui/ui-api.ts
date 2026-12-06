@@ -232,6 +232,7 @@ export class UiApi {
                 fonts,
                 noCheckin: states[`${health}.noCheckin`]?.val === true,
                 lastCheckin: num(states[`${health}.lastCheckin`]),
+                watchedTags: num(states[`${health}.watchedTags`]) ?? 0,
                 crashed: states[`${health}.crashed`]?.val === true,
                 lastCrash: num(states[`${health}.lastCrash`]),
                 lastCrashText: text(states[`${health}.lastCrashText`]),
@@ -261,6 +262,7 @@ export class UiApi {
             ...this.host.registry.tags().map(t => t.mac),
             ...devices.map(d => d._id.split('.')[3]),
         ]);
+        const layoutIds = await this.layoutIds();
         const ghostLimit = Date.now() - Math.max(1, Number(this.host.config.ghostDays) || 30) * 86_400_000;
         const views: TagView[] = [];
         for (const mac of macs) {
@@ -275,15 +277,21 @@ export class UiApi {
             const contentMode = merged ? merged.settings.contentMode : (num(s('settings.contentMode')) ?? 0);
             const source = text(s('content.source'));
             const contentState = text(s('content.state'));
+            const assigned = text(s('content.layout'));
+            const layoutMissing =
+                source === 'layout' && isLayoutId(assigned) && !layoutIds.has(assigned) ? assigned : null;
             const card = cardContent({
                 source,
-                layout: text(s('content.layout')),
+                layout: assigned,
+                layoutMissing: layoutMissing !== null,
                 contentMode,
                 contentState: (['waiting', 'sent', 'shown', 'error'].includes(contentState)
                     ? contentState
                     : '') as ContentStateName,
                 apUrl: text(s('preview.apUrl')),
                 ownUrl: text(s('preview.url')),
+                apTs: s('preview.apUrl')?.ts,
+                ownTs: s('preview.url')?.ts,
             });
             const parsedTrigger = parseTrigger(s('content.trigger')?.val);
             const trigger = parsedTrigger.ok ? parsedTrigger.trigger : undefined;
@@ -314,6 +322,8 @@ export class UiApi {
                 lastShown: num(s('content.lastShown')),
                 expectedAt: num(s('content.expectedAt')),
                 lastError: text(s('content.lastError')),
+                layoutMissing,
+                contentWarning: text(s('content.warning')),
                 pending: num(s('status.pending')) ?? 0,
                 previewUrl: card.previewUrl,
                 previewKind: card.previewKind,
@@ -692,6 +702,17 @@ export class UiApi {
             return this.setAssignment(mac, { ...message, layout: JSON.stringify(layout) });
         }
         return this.setAssignment(mac, message);
+    }
+
+    private async layoutIds(): Promise<Set<string>> {
+        try {
+            const entries = await this.host.readDirAsync(`${this.host.namespace}.layouts`, '');
+            return new Set(
+                entries.filter(e => !e.isDir && e.file.endsWith('.json')).map(e => e.file.replace(/\.json$/, '')),
+            );
+        } catch {
+            return new Set();
+        }
     }
 
     private async getLayouts(): Promise<Answer> {

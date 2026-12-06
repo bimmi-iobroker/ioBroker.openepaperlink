@@ -211,6 +211,17 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         uk: 'Стан вмісту',
         'zh-cn': '内容状态',
     },
+    'Content warning': {
+        ru: 'Предупреждение о содержимом',
+        pt: 'Aviso sobre o conteúdo',
+        nl: 'Waarschuwing over de inhoud',
+        fr: 'Avertissement sur le contenu',
+        it: 'Avviso sul contenuto',
+        es: 'Aviso sobre el contenido',
+        pl: 'Ostrzeżenie dotyczące treści',
+        uk: 'Попередження щодо вмісту',
+        'zh-cn': '内容警告',
+    },
     Crashes: {
         ru: 'Сбои',
         pt: 'Falhas',

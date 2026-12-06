@@ -11,6 +11,7 @@ import {
 } from './ap-health';
 import type { ApFirmware } from './firmware';
 import { silentTags, type ApView } from './tag-silence';
+import { tagLabel, tagSilenceText, timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 /** Categories of the ioBroker notifications of the adapter (`io-package.json`, scope `openepaperlink`). */
@@ -36,6 +37,8 @@ export interface HealthHost {
     getState: (id: string) => Promise<ioBroker.StateValue | undefined>;
     /** Writes a state of the instance (relative id, acknowledged, only when changed). */
     setState: (id: string, value: ioBroker.StateValue) => Promise<void>;
+    /** Creates the objects of a tag before a state of it is written; `false` when the tag has none (nothing is written). */
+    prepareTag: (mac: string) => Promise<boolean>;
     /** Sends an ioBroker notification. */
     notify: (category: HealthCategory, message: string) => void;
     /** Reads a log file of the AP (`/log.txt`, `/logold.txt`); empty when missing. */
@@ -48,6 +51,8 @@ export interface HealthHost {
     watchSetting: () => number;
     /** Connection mode is polling (no status messages, no uptime). */
     pollMode: () => boolean;
+    /** Alias of a tag, empty without one. */
+    tagName: (mac: string) => string;
 }
 
 interface PendingRestart {
@@ -101,13 +106,6 @@ interface TagIncident {
 
 function num(value: ioBroker.StateValue | undefined): number | undefined {
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function timeText(ms: number): string {
-    return new Date(ms)
-        .toISOString()
-        .replace('T', ' ')
-        .replace(/\.\d+Z$/, ' UTC');
 }
 
 function minutesText(ms: number): string {
@@ -613,7 +611,7 @@ export class HealthService {
                 state.silentSince = now;
                 await this.set(apKey, 'health.noCheckin', true);
                 const last = result.lastCheckin !== undefined ? timeText(result.lastCheckin * 1000) : '?';
-                const message = `AP ${apKey}: none of ${result.watched} tags checked in, last at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
+                const message = `AP ${apKey}: none of the ${result.watched} tags watched here checked in again, last check-in at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
                 this.host.log.warn(message);
                 this.host.notify('apNoCheckin', message);
             }
@@ -646,7 +644,7 @@ export class HealthService {
         if (checkinBufferSec(undefined, this.host.watchSetting()) === undefined) {
             for (const mac of [...this.tagIncidents.keys()]) {
                 this.tagIncidents.delete(mac);
-                await this.host.setState(`tags.${mac}.status.noCheckin`, false);
+                await this.setTagSilence(mac, false);
                 this.host.log.info(`Tag ${mac}: check-in watch switched off`);
             }
             return;
@@ -657,9 +655,9 @@ export class HealthService {
                 continue;
             }
             this.tagIncidents.delete(mac);
-            await this.host.setState(`tags.${mac}.status.noCheckin`, false);
+            await this.setTagSilence(mac, false);
             const since = incident.since !== undefined ? ` after ${minutesText(now - incident.since)}` : '';
-            this.host.log.info(`Tag ${mac}: checks in again${since}`);
+            this.host.log.info(`Tag ${tagLabel(mac, this.host.tagName(mac))}: checks in again${since}`);
         }
         const views = new Map<string, ApView>();
         for (const [apKey, state] of this.aps) {
@@ -676,10 +674,16 @@ export class HealthService {
                 continue;
             }
             this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now });
-            await this.host.setState(`tags.${found.mac}.status.noCheckin`, true);
-            const message = `Tag ${found.mac}: no check-in since ${timeText(found.lastCheckin * 1000)}, expected at ${timeText(found.expected * 1000)}`;
+            await this.setTagSilence(found.mac, true);
+            const message = tagSilenceText(found, this.host.tagName(found.mac));
             this.host.log.warn(message);
             this.host.notify('tagNoCheckin', message);
+        }
+    }
+
+    private async setTagSilence(mac: string, silent: boolean): Promise<void> {
+        if (await this.host.prepareTag(mac)) {
+            await this.host.setState(`tags.${mac}.status.noCheckin`, silent);
         }
     }
 

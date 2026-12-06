@@ -92,7 +92,7 @@ class Harness {
     public readonly log = {
         silly: (m: string) => this.logs.push(m),
         debug: (m: string) => this.logs.push(m),
-        info: (m: string) => this.logs.push(m),
+        info: (m: string) => this.logs.push(`INFO ${m}`),
         warn: (m: string) => this.logs.push(`WARN ${m}`),
         error: (m: string) => this.logs.push(`ERROR ${m}`),
         level: 'debug',
@@ -169,6 +169,14 @@ class Harness {
 
     public getForeignStateAsync(id: string): Promise<ioBroker.State | null> {
         return this.getStateAsync(id);
+    }
+
+    public readonly objects = new Set<string>();
+
+    public getForeignObjectAsync(id: string): Promise<ioBroker.Object | null> {
+        return Promise.resolve(
+            this.objects.has(id) || this.states.has(id) ? ({ _id: id, type: 'state' } as ioBroker.Object) : null,
+        );
     }
 
     public readFileAsync(_adapter: string, file: string): Promise<{ file: string | Buffer }> {
@@ -1127,6 +1135,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect((await service.render(TAG, { layout: layout(1), origin: 'trigger' })).ok).to.equal(true);
             await waitFor(() => h.state('content.state') === 'shown' || h.state('content.state') === 'sent');
             await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
             ai.calls = [];
             const over = await service.render(TAG, { layout: layout(2), origin: 'trigger' });
             expect(over.skipped).to.equal('dailyLimit');
@@ -1492,6 +1501,205 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             } finally {
                 scheduler.stop();
             }
+        });
+
+        describe('assigned layout that does not exist (UA-10)', () => {
+            const check = (): Promise<void> => h.content.checkAssignments();
+            const missingWarnings = (): string[] =>
+                h.logs.filter(line => line.startsWith('WARN') && line.includes('layout gone does not exist'));
+
+            beforeEach(() => {
+                h.states.set(`tags.${TAG}.content.source`, 'layout');
+                h.states.set(`tags.${TAG}.content.layout`, 'gone');
+                h.states.set(`tags.${TAG}.content.warning`, 'noValue: test.0.empty');
+            });
+
+            it('names it in content.warning next to the states part and warns once', async () => {
+                await check();
+                await check();
+                expect(h.state('content.warning')).to.equal('layoutMissing: gone; noValue: test.0.empty');
+                expect(missingWarnings()).to.have.length(1);
+                h.files.set('gone.json', JSON.stringify({ ...variant(1), id: 'gone' }));
+                await check();
+                expect(h.state('content.warning')).to.equal('noValue: test.0.empty');
+            });
+
+            it('stays quiet for the content source AP and for a layout given as JSON', async () => {
+                h.states.set(`tags.${TAG}.content.source`, 'ap');
+                await check();
+                h.states.set(`tags.${TAG}.content.source`, 'layout');
+                h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(1)));
+                await check();
+                expect(h.state('content.warning')).to.equal('noValue: test.0.empty');
+                expect(missingWarnings()).to.have.length(0);
+            });
+        });
+
+        describe('command cmd.send', () => {
+            beforeEach(() => {
+                h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(1)));
+            });
+
+            it('sends the assigned layout', async () => {
+                const answer = await h.content.sendByCommand(TAG);
+                expect(answer.ok, answer.error).to.equal(true);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            });
+
+            it('reports a missing assignment as warning and in content.lastError', async () => {
+                h.states.delete(`tags.${TAG}.content.layout`);
+                const answer = await h.content.sendByCommand(TAG);
+                expect(answer.ok).to.equal(false);
+                expect(h.count('command send failed: no layout assigned')).to.equal(1);
+                expect(String(h.state('content.lastError'))).to.include('no layout assigned');
+            });
+
+            it('sends again without a change of the content (UA-03)', async () => {
+                expect((await h.content.sendByCommand(TAG)).ok).to.equal(true);
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                const again = await h.content.sendByCommand(TAG);
+                expect(again.skipped).to.equal(undefined);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            });
+
+            it('makes the AP draw an unchanged content again with "refresh" (UA-03)', async () => {
+                expect((await h.content.sendByCommand(TAG)).ok).to.equal(true);
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                expect((await h.content.sendByCommand(TAG)).skipped).to.equal(undefined);
+                await waitFor(() => ap1.callsTo('/tag_cmd').some(call => call.form.cmd === 'refresh'));
+                await waitFor(() => h.state('content.state') === 'shown');
+                expect(h.count('kept the old image')).to.equal(1);
+            });
+
+            it('sends a command given during a transfer after "xfer complete", also without a change (UA-03)', async () => {
+                network.autoTransfer = false;
+                await h.content.sendByCommand(TAG);
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+                const held = await h.content.sendByCommand(TAG);
+                expect(held.queued).to.equal(true);
+                network.autoTransfer = true;
+                network.completeTransfer(ap1, TAG);
+                await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
+            });
+
+            it('counts sends without a change against the daily limit, with one info line a day (UA-03)', async () => {
+                h.avoidMidnight();
+                (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+                await h.content.sendByCommand(TAG);
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                const over = await h.content.sendByCommand(TAG);
+                expect(over.skipped).to.equal('dailyLimit');
+                const again = await h.content.sendByCommand(TAG);
+                expect(again.skipped).to.equal('dailyLimit');
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+                expect(h.logs.filter(line => line.startsWith('INFO') && line.includes('unchanged'))).to.have.length(1);
+            });
+
+            it('sends a changed content above the daily limit with one warning a day (UA-03)', async () => {
+                h.avoidMidnight();
+                (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+                await h.content.sendByCommand(TAG);
+                for (const n of [2, 3]) {
+                    await waitFor(() => h.state('content.state') === 'shown');
+                    await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                    h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(n)));
+                    expect((await h.content.sendByCommand(TAG)).skipped).to.equal(undefined);
+                }
+                expect(ap1.callsTo('/jsonupload')).to.have.length(3);
+                const warnings = h.logs.filter(
+                    line => line.startsWith('WARN') && line.includes('sending anyway (command)'),
+                );
+                expect(warnings).to.have.length(1);
+            });
+        });
+
+        describe('states without object or value (UA-08)', () => {
+            const value = (id: string, y: number): Layout['elements'][number] => ({
+                type: 'value',
+                x: 10,
+                y,
+                font: 'Signika-SB.ttf',
+                size: 20,
+                source: { state: id },
+                fallback: '--',
+            });
+            const LAYOUT: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [value('test.0.level', 20), value('test.0.gone', 60), value('test.0.empty', 100)],
+            };
+            const warnings = (id: string): string[] =>
+                h.logs.filter(line => line.startsWith('WARN') && line.includes(` ${id} `));
+            let sends = 0;
+            const sendAgain = async (): Promise<void> => {
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                sends++;
+                const moved: Layout = {
+                    ...LAYOUT,
+                    elements: [
+                        ...LAYOUT.elements,
+                        { type: 'box', x: 300 + sends * 5, y: 130, w: 4, h: 4, fill: 'black' },
+                    ],
+                };
+                const answer = await h.content.render(TAG, { layout: moved });
+                expect(answer.skipped, answer.error).to.equal(undefined);
+            };
+
+            beforeEach(() => {
+                h.objects.add('test.0.empty');
+            });
+
+            it('names them in content.warning and warns once per state and run', async () => {
+                expect((await h.content.render(TAG, { layout: LAYOUT })).ok).to.equal(true);
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone; noValue: test.0.empty');
+                expect(warnings('test.0.gone')).to.have.length(1);
+                expect(warnings('test.0.gone')[0]).to.include('does not exist');
+                expect(warnings('test.0.empty')).to.have.length(1);
+                expect(warnings('test.0.empty')[0]).to.include('has no value yet');
+                await sendAgain();
+                expect(warnings('test.0.gone')).to.have.length(1);
+                h.states.set('test.0.empty', 5);
+                await sendAgain();
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone');
+                expect(h.logs.filter(line => line.startsWith('INFO') && line.includes('test.0.empty'))).to.have.length(
+                    1,
+                );
+                h.states.set('test.0.empty', null);
+                await sendAgain();
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone; noValue: test.0.empty');
+                expect(warnings('test.0.empty')).to.have.length(1);
+            });
+
+            it('gives the warning in the answer of a probe of the assigned layout', async () => {
+                h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(LAYOUT));
+                const answer = await h.content.sendAssigned(TAG);
+                expect(answer.ok, answer.error).to.equal(true);
+                expect(answer.warning).to.equal('missing: test.0.gone; noValue: test.0.empty');
+            });
+
+            it('lists a state of a layout with time values once', async () => {
+                const timed: Layout = { ...STAMPED, elements: [...STAMPED.elements, value('test.0.gone', 120)] };
+                expect((await h.content.render(TAG, { layout: timed })).ok).to.equal(true);
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone');
+                expect(warnings('test.0.gone')).to.have.length(1);
+            });
+
+            it('clears the warning of an earlier run when all states have values, quiet for the content source AP', async () => {
+                h.states.set(`tags.${TAG}.content.warning`, 'noValue: test.0.gone');
+                h.states.set('test.0.gone', 1);
+                h.states.set('test.0.empty', 2);
+                expect((await h.content.render(TAG, { layout: LAYOUT })).ok).to.equal(true);
+                expect(h.state('content.warning')).to.equal('');
+                h.states.set(`tags.${TAG}.content.source`, 'ap');
+                h.states.delete('test.0.gone');
+                await sendAgain();
+                expect(h.state('content.warning')).to.equal('');
+                expect(warnings('test.0.gone')).to.have.length(0);
+            });
         });
 
         it('stops trigger sends at the daily limit with one warning a day, commands still send', async () => {

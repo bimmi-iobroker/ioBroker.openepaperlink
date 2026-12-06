@@ -300,3 +300,78 @@ export function instantiate(layout: Layout, params: Record<string, unknown>, opt
     }
     return result as unknown as Layout;
 }
+
+function filled(value: unknown): boolean {
+    return value !== undefined && value !== null && value !== '';
+}
+
+/**
+ * Parameter values from the editor test values of a layout (`param.<key>` entries); empty values are left out, so the
+ * default applies. For a `state` parameter only a complete state id counts: a measured value stored there (copies of
+ * templates made before 0.3.2) is an example value of the state, see {@link testValuesForPreview}.
+ *
+ * @param testValues - test values of the layout
+ * @param defs - parameters of the layout
+ * @returns values by parameter key
+ */
+export function paramsFromTestValues(
+    testValues: Record<string, unknown> | undefined,
+    defs: readonly ParamDef[] | undefined,
+): Record<string, unknown> {
+    const types = new Map((defs ?? []).map(def => [def.key, def.type]));
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(testValues ?? {})) {
+        if (!key.startsWith('param.') || !filled(value)) {
+            continue;
+        }
+        const paramKey = key.slice(6);
+        if (types.get(paramKey) === 'state' && !isStateId(value)) {
+            continue;
+        }
+        result[paramKey] = value;
+    }
+    return result;
+}
+
+/**
+ * Test values used for the preview of a layout. The example value of a `state` parameter is the test value of its
+ * placeholder `{{param.<key>}}`, or else a value under `param.<key>` that is no state id; it is added under the
+ * placeholder and, when `params` are given (mode "test values" of the editor), also under the state the parameter
+ * resolves to (given value or default), unless that state has its own test value.
+ *
+ * @param testValues - test values of the layout
+ * @param defs - parameters of the layout
+ * @param params - parameter values of the preview
+ * @returns test values by state id or key
+ */
+export function testValuesForPreview<T>(
+    testValues: Record<string, T> | undefined,
+    defs: readonly ParamDef[] | undefined,
+    params?: Record<string, unknown>,
+): Record<string, T> {
+    const own = testValues ?? {};
+    const result: Record<string, T> = { ...own };
+    for (const def of (defs ?? []).filter(param => param.type === 'state')) {
+        const placeholder = `{{param.${def.key}}}`;
+        const legacy = own[`param.${def.key}`];
+        const example = filled(own[placeholder])
+            ? own[placeholder]
+            : filled(legacy) && !isStateId(legacy)
+              ? legacy
+              : undefined;
+        if (example === undefined) {
+            continue;
+        }
+        if (!filled(own[placeholder])) {
+            result[placeholder] = example;
+        }
+        if (params) {
+            const given = params[def.key];
+            const id = isStateId(given) ? given : isStateId(def.default) ? def.default : undefined;
+            if (id !== undefined && !Object.prototype.hasOwnProperty.call(own, id)) {
+                result[id] = example;
+            }
+        }
+    }
+    return result;
+}

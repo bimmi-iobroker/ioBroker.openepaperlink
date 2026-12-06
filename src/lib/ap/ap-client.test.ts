@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import { createHash } from 'node:crypto';
+import * as net from 'node:net';
 import { startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
 import { ApClient, WriteBlockedError, isAllowedApFilePath } from './ap-client';
 import type { RequestAttempt } from './http-queue';
@@ -329,5 +330,111 @@ describe('ApClient against mock AP', () => {
         await waitFor(() => syncs >= 2);
         poller.stop();
         expect(ap1.wsClientCount).to.equal(0);
+    });
+});
+
+describe('ApClient connection attempts (D25)', () => {
+    it('tries again after a failed connection attempt and connects once the AP is up', async () => {
+        const probe = net.createServer();
+        await new Promise<void>(resolve => probe.listen(0, '127.0.0.1', resolve));
+        const port = (probe.address() as net.AddressInfo).port;
+        await new Promise<void>(resolve => probe.close(() => resolve()));
+        const { ap1, ap2 } = await startMockPair(3);
+        const late = new ApClient('ap1', `127.0.0.1:${port}`, { timing: FAST, reconnectMinMs: 20, reconnectMaxMs: 40 });
+        late.start();
+        let running = false;
+        try {
+            await new Promise(resolve => setTimeout(resolve, 150));
+            await ap1.stop();
+            await ap1.start(port);
+            running = true;
+            await waitFor(() => late.isOnline, 3000);
+        } finally {
+            late.stop();
+            if (running) {
+                await ap1.stop();
+            }
+            await ap2.stop();
+        }
+    });
+});
+
+describe('ApClient reachability warnings (UA-04)', () => {
+    async function freePort(): Promise<number> {
+        const server = net.createServer();
+        await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+        const port = (server.address() as net.AddressInfo).port;
+        await new Promise<void>(resolve => server.close(() => resolve()));
+        return port;
+    }
+
+    function collect(client: ApClient): { warnings: string[]; infos: string[] } {
+        const seen = { warnings: [] as string[], infos: [] as string[] };
+        client.on('warning', text => seen.warnings.push(text));
+        client.on('info', text => seen.infos.push(text));
+        return seen;
+    }
+
+    it('warns once when an AP is not reachable after the start', async () => {
+        const port = await freePort();
+        const client = new ApClient('ap9', `127.0.0.1:${port}`, {
+            timing: FAST,
+            reconnectMinMs: 20,
+            reconnectMaxMs: 40,
+        });
+        const seen = collect(client);
+        client.start();
+        try {
+            await new Promise(resolve => setTimeout(resolve, 500));
+        } finally {
+            client.stop();
+        }
+        expect(seen.warnings).to.deep.equal([`AP ap9 (127.0.0.1:${port}) not reachable: no connection; retrying`]);
+    });
+
+    it('warns once in polling mode as well', async () => {
+        const port = await freePort();
+        const client = new ApClient('ap9', `127.0.0.1:${port}`, { timing: FAST, mode: 'poll', pollIntervalMs: 30 });
+        const seen = collect(client);
+        client.start();
+        try {
+            await new Promise(resolve => setTimeout(resolve, 400));
+        } finally {
+            client.stop();
+        }
+        expect(seen.warnings).to.have.length(1);
+        expect(seen.warnings[0]).to.match(
+            new RegExp(`^AP ap9 \\(127\\.0\\.0\\.1:${port}\\) not reachable: .+; retrying$`),
+        );
+    });
+
+    it('stays quiet during a short loss, warns after the limit and reports the return', async () => {
+        const { ap1, ap2 } = await startMockPair(3);
+        const options = { timing: FAST, reconnectMinMs: 20, reconnectMaxMs: 40, unreachableWarnMs: 400 };
+        const client = new ApClient('ap1', ap1.address, options);
+        const seen = collect(client);
+        let running = true;
+        client.start();
+        try {
+            await waitFor(() => client.isOnline);
+            const port = ap1.port;
+            await ap1.stop();
+            running = false;
+            await new Promise(resolve => setTimeout(resolve, 200));
+            expect(seen.warnings).to.deep.equal([]);
+            await waitFor(() => seen.warnings.length > 0, 2000);
+            expect(seen.warnings[0]).to.match(/^AP ap1 \(127\.0\.0\.1:\d+\) not reachable for 1 min: .+; retrying$/);
+            await ap1.start(port);
+            running = true;
+            await waitFor(() => client.isOnline, 3000);
+            expect(seen.infos.filter(text => text.startsWith('AP ap1 reachable again after'))).to.have.length(1);
+            expect(seen.warnings).to.have.length(1);
+        } finally {
+            client.stop();
+            if (running) {
+                await ap1.stop();
+            }
+            await ap2.stop();
+        }
     });
 });

@@ -48,6 +48,7 @@ import LayoutExchange from './LayoutExchange';
 import LayoutList, { type DeleteResult } from './LayoutList';
 import { missingAiPictures } from './logic/ai-image';
 import { editorDrafts } from './logic/draft-store';
+import { fontChoicesFor } from './logic/fonts';
 import {
     createEditorState,
     editorReducer,
@@ -63,7 +64,7 @@ import { importNoteText, visibleNotes } from './logic/messages';
 import { canRedo, canUndo } from './logic/history';
 import { keyToAction } from './logic/keyboard';
 import { DEFAULT_COLOR_NAMES, newLayout, validateLayout, type LayoutIssue } from './logic/layout-io';
-import { instantiateForPreview, previewParams } from './logic/params';
+import { instantiateForPreview, previewParams, previewProblems, previewTestValues } from './logic/params';
 import type { TileKind } from './logic/tiles';
 import { rasterToRgba, type PreviewValue } from './preview';
 import PropertiesPanel from './PropertiesPanel';
@@ -192,7 +193,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     const [pendingOpen, setPendingOpen] = useState<string | null>(null);
     const [askSend, setAskSend] = useState(false);
     const [childDialog, setChildDialog] = useState(false);
-    const [jpeg, setJpeg] = useState<{ bytes?: number; loading: boolean }>({ loading: false });
+    const [jpeg, setJpeg] = useState<{ bytes?: number; loading: boolean; error?: string }>({ loading: false });
     const [centerCross, setCenterCross] = useState<boolean>(() => readPref(CENTER_CROSS_KEY, true));
     const [hiddenNotes, setHiddenNotes] = useState<{ key: string; notes: string[] }>({ key: '', notes: [] });
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -282,18 +283,30 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         [tag?.mac, sizeW, sizeH],
     );
 
+    const params = useMemo(
+        () => previewParams(state.layout.testValues, state.layout.params),
+        [state.layout.testValues, state.layout.params],
+    );
     const instance = useMemo(
-        () => instantiateForPreview(state.layout, previewParams(state.layout.testValues), symbols),
-        [state.layout, symbols],
+        () => instantiateForPreview(state.layout, params, symbols),
+        [state.layout, params, symbols],
     );
     const aiAdapter = inst;
     const renderLayout = useMemo(() => withAiPaths(instance.layout, aiAdapter), [instance.layout, aiAdapter]);
     const stateIds = useMemo(() => collectStateIds(renderLayout).filter(id => id !== ''), [renderLayout]);
     const liveValues = useLiveValues(ctx, stateIds, state.valueMode === 'live');
     const testValues = state.layout.testValues;
+    const shownTestValues = useMemo(
+        () => previewTestValues(testValues, state.layout.params, params),
+        [testValues, state.layout.params, params],
+    );
+    const problems = useMemo(
+        () => previewProblems(instance.problems, state.valueMode, shownTestValues, state.layout.params),
+        [instance.problems, state.valueMode, shownTestValues, state.layout.params],
+    );
     const values = useMemo(() => {
         const result: Record<string, PreviewValue | undefined> = {};
-        for (const [key, value] of Object.entries(testValues ?? {})) {
+        for (const [key, value] of Object.entries(state.valueMode === 'test' ? shownTestValues : (testValues ?? {}))) {
             if (state.valueMode === 'test' || key.startsWith('param.')) {
                 result[key] = { val: value };
             }
@@ -304,7 +317,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
             }
         }
         return result;
-    }, [testValues, state.valueMode, stateIds, liveValues]);
+    }, [testValues, shownTestValues, state.valueMode, stateIds, liveValues]);
     const plainValues = useMemo(() => {
         const result: Record<string, PreviewValue['val']> = {};
         for (const [key, value] of Object.entries(values)) {
@@ -337,19 +350,14 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
             const value = values[id];
             states[id] = value ? { val: value.val, ts: value.ts ?? 0, lc: value.lc ?? 0 } : undefined;
         }
-        const params: Record<string, unknown> = {};
+        const measured: Record<string, unknown> = {};
         for (const def of renderLayout.params ?? []) {
             if (def.default !== undefined) {
-                params[def.key] = def.default;
+                measured[def.key] = def.default;
             }
         }
-        for (const [key, value] of Object.entries(values)) {
-            if (key.startsWith('param.') && value) {
-                params[key.slice(6)] = value.val;
-            }
-        }
-        return { states, params, width: drawnWidth };
-    }, [stateIds, values, renderLayout.params, drawnWidth]);
+        return { states, params: { ...measured, ...params }, width: drawnWidth };
+    }, [stateIds, values, renderLayout.params, params, drawnWidth]);
     useEffect(() => {
         editorDispatch({ type: 'setMeasureValues', values: measureValues });
     }, [measureValues, openId, editorDispatch]);
@@ -408,7 +416,11 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                     forceImage: false,
                 });
                 if (!cancelled) {
-                    setJpeg({ bytes: answer.ok ? answer.jpegBytes : undefined, loading: false });
+                    setJpeg(
+                        answer.ok
+                            ? { bytes: answer.jpegBytes, loading: false }
+                            : { loading: false, error: answer.error ?? ctxRef.current.t('Unknown error') },
+                    );
                 }
             })();
         }, JPEG_DELAY_MS);
@@ -648,15 +660,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     };
 
     const onAllAps = fontsInfo?.onAllAps ?? [];
-    const fontChoices = useMemo(
-        () => ({
-            onAll: fontsInfo?.onAllAps ?? [],
-            uploadNeeded: (fontsInfo?.bundled ?? [])
-                .filter(font => font.missingOn.length > 0 || (fontsInfo?.aps.length ?? 0) === 0)
-                .map(font => font.name),
-        }),
-        [fontsInfo],
-    );
+    const targetApKeys = useMemo(() => (tag ? (tag.drawingAp ? [tag.drawingAp] : tag.knownAt) : []), [tag]);
+    const fontChoices = useMemo(() => fontChoicesFor(fontsInfo, targetApKeys), [fontsInfo, targetApKeys]);
     const textFont = defaultFont(onAllAps);
 
     const addElement = (type: AddableType): void => {
@@ -908,14 +913,14 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                             </Box>
                         </Alert>
                     ) : null}
-                    {openId && instance.problems.length ? (
+                    {openId && problems.length ? (
                         <Alert
                             severity="info"
                             data-testid="editor-param-problems"
                         >
                             {ctx.t(
                                 'Preview without a valid value for: %s. Enter test values or defaults.',
-                                instance.problems.map(problem => problem.key).join(', '),
+                                problems.map(problem => problem.key).join(', '),
                             )}
                         </Alert>
                     ) : null}
@@ -1016,6 +1021,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             compile={compile}
                                             jpegBytes={jpeg.bytes}
                                             jpegLoading={jpeg.loading}
+                                            jpegError={jpeg.error}
                                             limits={setup?.limits}
                                             pixelMissing={setup?.pixelJson?.missing}
                                             onUploaded={() => setSetupReload(value => value + 1)}

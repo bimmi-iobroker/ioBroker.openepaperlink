@@ -1,4 +1,5 @@
 import * as dgram from 'node:dgram';
+import { toIdPart } from '../objects/object-defs';
 import { runtimeTimers, type Timers } from '../timers';
 import type { ApItem } from './types';
 
@@ -165,4 +166,64 @@ function bindSocket(socket: dgram.Socket, port: number, address?: string): Promi
         socket.once('listening', handlers.listening);
         socket.bind(port, address);
     });
+}
+
+/** Row of the access point table of the instance settings. */
+export interface ApRow {
+    host: string;
+    key: string;
+}
+
+/** Answer of the command `discover` to the instance settings. */
+export interface DiscoveryAnswer {
+    ok: true;
+    aps: (DiscoveredAp & { configured: boolean })[];
+    result: string;
+    args?: number[];
+    native?: { aps: ApRow[] };
+}
+
+function tableRows(rows: unknown): ApRow[] {
+    if (!Array.isArray(rows)) {
+        return [];
+    }
+    return (rows as (Partial<ApRow> | null)[])
+        .filter((row): row is Partial<ApRow> => !!row && typeof row === 'object')
+        .map(row => ({ host: String(row.host ?? ''), key: String(row.key ?? '') }));
+}
+
+/**
+ * Answer of the AP search to the instance settings: the rows of the table plus the new APs (`native.aps`, saved only
+ * by the user), the result text `found` with the number of found and new APs. An AP is new when its IP is neither the
+ * address of a row (also `host:port`) nor the IP of a running client; its key comes from its alias, valid and unique.
+ *
+ * @param found - found APs
+ * @param clientIps - IPs of the running clients (host names resolved)
+ * @param rows - rows of the access point table in the form
+ */
+export function discoveryAnswer(found: DiscoveredAp[], clientIps: Set<string>, rows: unknown): DiscoveryAnswer {
+    const list = found.map(ap => ({ ...ap, configured: clientIps.has(ap.ip) }));
+    const table = tableRows(rows);
+    const known = new Set(table.map(row => row.host.trim().split(':')[0]));
+    const keys = new Set(table.map(row => toIdPart(row.key || row.host)));
+    const added: ApRow[] = [];
+    for (const ap of found) {
+        if (known.has(ap.ip) || clientIps.has(ap.ip)) {
+            continue;
+        }
+        let key = toIdPart(ap.alias || ap.ip);
+        while (keys.has(key)) {
+            key = `${key}_2`;
+        }
+        keys.add(key);
+        known.add(ap.ip);
+        added.push({ host: ap.ip, key });
+    }
+    return {
+        ok: true,
+        aps: list,
+        result: 'found',
+        args: [found.length, added.length],
+        native: { aps: [...table, ...added] },
+    };
 }

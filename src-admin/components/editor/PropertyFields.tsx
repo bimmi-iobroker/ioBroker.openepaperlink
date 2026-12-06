@@ -21,6 +21,7 @@ import type { ParamDef } from '../../../packages/render/src/model';
 import { PIXEL_FONTS } from '../../../packages/render/src/pixel-font';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
+import type { FontChoices } from './logic/fonts';
 import { boundParamKey, paramForField, placeholder, type ParamType } from './logic/params';
 import { insertAtCaret, statePlaceholder } from './logic/text-insert';
 
@@ -345,6 +346,7 @@ export interface ValueTextFieldProps<T> {
     parse: (text: string) => T;
     onChange: (value: T) => void;
     testId?: string;
+    helperText?: string;
 }
 
 /**
@@ -364,6 +366,7 @@ export function ValueTextField<T>(props: ValueTextFieldProps<T>): React.JSX.Elem
             {...DENSE}
             label={props.label}
             value={text}
+            helperText={props.helperText}
             slotProps={{ htmlInput: { 'data-testid': props.testId } }}
             onChange={event => {
                 setText(event.target.value);
@@ -542,13 +545,7 @@ export function fontLabel(ctx: UiContext, name: string): string {
     return label ? ctx.t(label) : name;
 }
 
-/** Fonts the font choice offers. */
-export interface FontChoices {
-    /** Fonts on all APs that may draw the tag (symbol fonts included; the text font choice leaves them out). */
-    onAll: readonly string[];
-    /** Fonts shipped with the adapter that are missing on at least one AP. */
-    uploadNeeded: readonly string[];
-}
+export type { FontChoices };
 
 /** Properties of the font choice. */
 export interface FontFieldProps {
@@ -566,13 +563,15 @@ export interface FontFieldProps {
  */
 export function FontField(props: FontFieldProps): React.JSX.Element {
     const { ctx, value } = props;
+    const neutral = props.fonts.neutral === true;
     const fonts: FontChoices = {
         onAll: props.fonts.onAll.filter(name => !SYMBOL_FONTS.includes(name)),
         uploadNeeded: props.fonts.uploadNeeded.filter(name => !SYMBOL_FONTS.includes(name)),
     };
     const pixel = Object.keys(PIXEL_FONTS);
     const known = fonts.onAll.includes(value) || fonts.uploadNeeded.includes(value) || pixel.includes(value);
-    const needsUpload = fonts.uploadNeeded.includes(value) && !fonts.onAll.includes(value);
+    const missing = fonts.uploadNeeded.includes(value) && !fonts.onAll.includes(value);
+    const needsUpload = missing && !neutral;
     return (
         <TextField
             {...DENSE}
@@ -585,15 +584,19 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                     ? ctx.t(
                           'Upload needed: the element is red and the layout goes the image way. Upload the font in the AP settings (Fonts and space).',
                       )
-                    : pixel.includes(value)
+                    : missing
                       ? ctx.t(
-                            'Pixel font: whole pixels. JSON way when its files are on all APs, otherwise the layout goes the image way.',
+                            'Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.',
                         )
-                      : undefined
+                      : pixel.includes(value)
+                        ? ctx.t(
+                              'Pixel font: whole pixels. JSON way when its files are on all APs, otherwise the layout goes the image way.',
+                          )
+                        : undefined
             }
             onChange={event => props.onChange(event.target.value)}
         >
-            <ListSubheader>{ctx.t('On all APs')}</ListSubheader>
+            <ListSubheader>{neutral ? ctx.t('On all APs') : ctx.t('On the APs of the target')}</ListSubheader>
             {fonts.onAll.map(name => (
                 <MenuItem
                     key={`all-${name}`}

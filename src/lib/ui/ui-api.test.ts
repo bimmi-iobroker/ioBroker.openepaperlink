@@ -184,3 +184,64 @@ describe('UI API: library, export/import and chart data', () => {
         expect((await api.handle('getChartData', { layout: '{"schema":1,"elements":[]}' }))?.ok).to.equal(true);
     });
 });
+
+describe('UI API: AP views (UA-12)', () => {
+    it('gives the number of watched tags of an AP to the card', async () => {
+        const ns = 'openepaperlink.0';
+        const host = {
+            namespace: ns,
+            config: {},
+            clients: new Map([['ap1', { key: 'ap1', address: '127.0.0.1', isOnline: true }]]),
+            registry: { tags: () => [], get: () => undefined },
+            getStatesAsync: (pattern: string) =>
+                Promise.resolve(
+                    pattern === 'aps.*'
+                        ? {
+                              [`${ns}.aps.ap1.health.noCheckin`]: { val: true },
+                              [`${ns}.aps.ap1.health.watchedTags`]: { val: 3 },
+                          }
+                        : {},
+                ),
+            getDevicesAsync: () => Promise.resolve([]),
+            getForeignObjectsAsync: () => Promise.resolve({}),
+            readDirAsync: () => Promise.resolve([]),
+            contentModeNames: () => ({}),
+        } as unknown as UiHost;
+        const answer = (await new UiApi(host).handle('getTags', {})) as unknown as { aps: object[] };
+        expect(answer.aps[0]).to.include({ noCheckin: true, watchedTags: 3 });
+    });
+});
+
+describe('UI API: tag views (UA-08)', () => {
+    it('gives content.warning of a tag to the dialog', async () => {
+        const ns = 'openepaperlink.0';
+        const host = {
+            namespace: ns,
+            config: {},
+            clients: new Map(),
+            registry: {
+                tags: () => [{ mac: MAC }],
+                get: () => ({
+                    mac: MAC,
+                    alias: '',
+                    isApDisplay: false,
+                    entries: new Map(),
+                    settings: { contentMode: 0 },
+                    measurement: { hwType: 0 },
+                }),
+            },
+            getStatesAsync: (pattern: string) =>
+                Promise.resolve(
+                    pattern === 'tags.*'
+                        ? { [`${ns}.tags.${MAC}.content.warning`]: { val: 'noValue: test.0.empty' } }
+                        : {},
+                ),
+            getDevicesAsync: () => Promise.resolve([]),
+            getForeignObjectsAsync: () => Promise.resolve({}),
+            readDirAsync: () => Promise.resolve([]),
+            contentModeNames: () => ({}),
+        } as unknown as UiHost;
+        const answer = (await new UiApi(host).handle('getTags', {})) as unknown as { tags: object[] };
+        expect(answer.tags[0]).to.include({ contentWarning: 'noValue: test.0.empty' });
+    });
+});

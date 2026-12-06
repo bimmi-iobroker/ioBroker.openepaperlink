@@ -108,6 +108,6 @@
         }
     ],
     "testValues": {
-        "param.value": 3.904
+        "{{param.value}}": 3.904
     }
 }

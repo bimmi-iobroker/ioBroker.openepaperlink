@@ -283,3 +283,51 @@ export function parseLayoutParams(text: string): LayoutParamsResult {
     }
     return { ok: true, value: parsed as Record<string, unknown> };
 }
+
+/** Answer of `getLayout` for the layout assigned to a tag. */
+export interface LayoutRead {
+    /** id of the assigned layout */
+    id: string;
+    answer: { ok: boolean; error?: string; code?: string };
+}
+
+/**
+ * Text of the tag dialog when the assigned layout could not be read, empty when it was read.
+ *
+ * @param t - translation function
+ * @param read - id and answer of `getLayout`
+ * @returns the text
+ */
+export function layoutReadError(t: (key: string, ...args: (string | number)[]) => string, read: LayoutRead): string {
+    if (read.answer.ok) {
+        return '';
+    }
+    if (read.answer.code === 'notFound') {
+        return t('The assigned layout "%s" does not exist any more. Please choose another one.', read.id);
+    }
+    return t('Layout could not be read: %s', read.answer.error ?? t('Unknown error'));
+}
+
+/** Value of the content type "Layout from ioBroker" in the tag dialog. */
+export const LAYOUT_CHOICE = 'layout';
+
+/** Entry of the content type menu: the layout of the adapter, a heading or a content mode of the AP. */
+export type ContentChoice = { kind: 'layout' } | { kind: 'header' } | { kind: 'card'; value: string; name: string };
+
+/**
+ * Entries of the content type menu: the layout of the adapter first, then the heading "Content of the AP" and the
+ * content modes of the AP. A current content mode that is not among the cards of the AP stays as extra entry.
+ *
+ * @param cards - content modes of the AP
+ * @param base - current content mode at the AP, undefined when unknown
+ * @param baseName - name of the current content mode when it is not among the cards
+ * @returns the entries in menu order
+ */
+export function contentChoices(cards: FormCard[], base: number | undefined, baseName: string): ContentChoice[] {
+    const extra: ContentChoice[] =
+        base === undefined || cards.some(card => card.id === base)
+            ? []
+            : [{ kind: 'card', value: String(base), name: baseName || `#${base}` }];
+    const modes: ContentChoice[] = cards.map(card => ({ kind: 'card', value: String(card.id), name: card.name }));
+    return [{ kind: 'layout' }, { kind: 'header' }, ...extra, ...modes];
+}

@@ -3,7 +3,6 @@
     "Address (host or host:port)": "Indirizzo (host o host:port)",
     "Key (a-z, 0-9, _)": "Chiave (a-z, 0-9, _)",
     "Search access points": "Cerca access point",
-    "The search lists access points in the log and as answer; add them to the table yourself.": "La ricerca elenca gli access point nel log e come risposta; aggiungili tu stesso alla tabella.",
     "Connection": "Connessione",
     "Connection type": "Tipo di connessione",
     "WebSocket (recommended)": "WebSocket (consigliato)",
@@ -47,5 +46,8 @@
     "OpenAI quality": "Qualità OpenAI",
     "Low": "Bassa",
     "Medium": "Media",
-    "High": "Alta"
+    "High": "Alta",
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Solo a-z, 0-9 e _ (ad es. ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "%s access point trovati, %s nuovi nella tabella. Salva per conservarli.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "La ricerca aggiunge alla tabella gli access point trovati; salva poi. Il pulsante funziona solo mentre l'istanza è in esecuzione."
 }

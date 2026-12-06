@@ -206,7 +206,14 @@ openepaperlink.0
     content.sendsToday, content.lastSent, content.lastShown   value / date
     content.expectedAt               date   erwartete Anzeige = nächster Check-in (`nextcheckin`) bei ausstehender Sendung
     content.lastError                text
-    cmd.send                         button   jetzt rendern und senden ("Probe senden")
+    content.warning                  text     Hinweise ohne gescheiterte Sendung (Quelle "layout"), Teile mit "; ":
+                                              "layoutMissing: <id>", "missing: <id>, ..." (Datenpunkt ohne Objekt),
+                                              "noValue: <id>, ..." (ohne Wert); leer ohne Hinweis. Warnung im Log
+                                              je Etikett und Datenpunkt einmal je Adapterlauf
+    cmd.send                         button   jetzt rendern und senden, auch ohne Änderung des Inhalts; ohne Änderung
+                                              zählt die Sendung gegen das Tageslimit und entfällt darüber (Info einmal
+                                              je Tag); mit Änderung sendet der Befehl auch über dem Limit (Warnung einmal
+                                              je Etikett und Tag)
     cmd.refresh, cmd.clear, cmd.reboot, cmd.scan, cmd.deepSleep   button
     cmd.led                          json     Muster (3.11), cmd.ledStop button
     cmd.notice                       json     Hinweisseite (3.13)
@@ -250,7 +257,10 @@ Bedingungen (`visibleIf`, Farbe nach Schwellwert): Vergleich eines Datenpunkts o
 mit und/oder. Ausgewertet wird **im Adapter vor dem Senden**; JSON kennt keine Bedingungen. Farbe nach Schwellwert gibt es
 an jeder Farbe eines Elements (`colorIf`: Eigenschaft, Bedingung, Farbe; die erste passende Regel gilt), bei `value` und
 `bar` zusätzlich über den eigenen Wert (`thresholds`). Weitere Felder des Layouts (Etappe 4): `preferJson` (siehe Regel
-für kleine Texte), `testValues` (Testwerte der Editor-Vorschau, vom Compiler nicht benutzt), `version` (Zähler beim
+für kleine Texte), `testValues` (Testwerte der Editor-Vorschau, vom Compiler nicht benutzt; Schlüssel sind Datenpunkt-IDs,
+`param.<key>` als Parameterwert und `{{param.<key>}}` als Beispielwert eines Datenpunkt-Parameters. Bei Typ `state` gilt
+`param.<key>` nur als vollständige ID, ein Messwert dort zählt als Beispielwert, und im Modus "Testwerte" gilt der
+Beispielwert auch für den Datenpunkt der Vorgabe), `version` (Zähler beim
 Speichern gegen gleichzeitiges Überschreiben).
 
 Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
@@ -869,7 +879,8 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
   `maxsleep` 0, Check-ins rund alle 40 s: 10 min). In der Nachtruhe ist `nextcheckin` das Fensterende, also kein Fehlalarm.
   Einstellung `checkinWatchMin`: 0 automatisch, über 0 fester Puffer in min, -1 aus.
 - **Funkstille**, wenn alle beobachteten Etiketten überfällig sind: `health.noCheckin` true, eine Warnung ("AP <key>: none of
-  <n> tags checked in, last at <zeit>, limit <m> min after the expected check-in") und eine Benachrichtigung (3.14.5).
+  the <n> tags watched here checked in again, last check-in at <zeit>, limit <m> min after the expected check-in", Zeit in
+  Ortszeit des Adapter-Hosts wie in 3.14.7) und eine Benachrichtigung (3.14.5).
   **Vorfall:** Bei der Warnung merkt sich der Adapter die neueste lokale Meldung der beobachteten Etiketten. Zurück
   genommen wird nur mit einer neueren lokalen Meldung (Info mit Dauer), mit dem Abschalten (`checkinWatchMin` -1) oder
   wenn kein Etikett mehr beobachtet ist (alle gelöscht, alle seit 24 h nur am anderen AP oder nach einem Adapterstart nur
@@ -1164,8 +1175,10 @@ jederzeit abschalten, dann nimmt Sentry nichts mehr an.
   Einzelmeldungen; ein AP mit nur einem Etikett meldet über 3.14.2.
 - **Ausgenommen** wie in 3.14.2: Anzeige des AP, Tiefschlaf, gelöschte Einträge, Einträge ohne gültiges `lastseen`. Mit
   `checkinWatchMin` -1 aus; ein Puffer über 0 ändert die Frist je Etikett nicht.
-- **Folgen:** `tags.<MAC>.status.noCheckin` true, eine Warnung ("Tag <MAC>: no check-in since <zeit>, expected at
-  <zeit>", Zeiten in UTC) und eine Benachrichtigung `tagNoCheckin` (3.14.5). **Höchstens eine je Etikett und Vorfall.**
+- **Folgen:** `tags.<MAC>.status.noCheckin` true, eine Warnung ("Tag "<alias>" (<MAC>): no check-in since <zeit>, expected at
+  <zeit>", ohne Alias nur die MAC; "expected at" nur bei vertrauenswürdiger Erwartung mindestens 1 min nach der letzten
+  Meldung; alle Zeiten der Überwachung in Ortszeit des Adapter-Hosts wie im ioBroker-Log, `2026-12-04 15:39:19`) und eine
+  Benachrichtigung `tagNoCheckin` (3.14.5). **Höchstens eine je Etikett und Vorfall.**
   Ende mit einer neueren Meldung an irgendeinem AP (Info mit Dauer, keine Benachrichtigung), beim Abschalten der
   Überwachung (State false, Info) und beim Löschen des Etiketts (Info). Ein Neustart des AP oder des Adapters beendet den
   Vorfall nicht; beim Adapterstart mit `status.noCheckin` true gilt `status.lastSeen` als Marke.

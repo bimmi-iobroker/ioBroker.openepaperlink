@@ -1,4 +1,4 @@
-import { instantiate, ParamError, type Layout } from '../../../packages/render/src/index';
+import { instantiate, ParamError, paramsFromTestValues, type Layout } from '../../../packages/render/src/index';
 
 /** Symbol code points by symbol font file and symbol name (as answered by `getSymbols`). */
 export type SymbolCatalog = Record<string, Record<string, number>>;
@@ -26,13 +26,7 @@ export function resolveTemplate(layout: Layout, params: Record<string, unknown>,
  * @param layout - layout
  */
 export function testParams(layout: Layout): Record<string, unknown> {
-    const result: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(layout.testValues ?? {})) {
-        if (key.startsWith('param.')) {
-            result[key.slice(6)] = value;
-        }
-    }
-    return result;
+    return paramsFromTestValues(layout.testValues, layout.params);
 }
 
 /**

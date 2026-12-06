@@ -58,7 +58,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 
 ## Installation
 
-Bis zur Aufnahme des Adapters ins ioBroker-Repository wird er aus npm installiert. Im Admin unter "Adapter" das Symbol "Installieren aus eigener URL" drücken, den Reiter "Von npm" wählen, `iobroker.openepaperlink` eintragen und "Installieren" drücken. Auf der Kommandozeile:
+Bis zur Aufnahme des Adapters ins ioBroker-Repository wird er aus npm installiert. Im Admin den Expertenmodus einschalten (Doktorhut unten im Menü), unter "Adapter" in der Werkzeugleiste das Symbol mit dem Pfeil auf einen Strich ("Installieren aus eigener URL") drücken, den Reiter "Von npm" wählen, `iobroker.openepaperlink` eintragen und "Installieren" drücken. Auf der Kommandozeile:
 
 ```
 iob url iobroker.openepaperlink
@@ -72,17 +72,20 @@ Nach der Installation im Reiter "Instanzen" beim Adapter "openepaperlink" das Pl
 
 ## Erste Schritte
 
-1. In den Einstellungen der Instanz im Reiter "Access Points" auf "Access Points suchen" drücken oder die Adresse jedes Access Points
-   (Host oder Host:Port) mit einem kurzen Schlüssel wie `kueche` eintragen.
+1. In den Einstellungen der Instanz im Reiter "Access Points" auf "Access Points suchen" drücken (die Suche trägt gefundene
+   Access Points in die Tabelle ein, die Instanz muss laufen) oder die Adresse jedes Access Points (Host oder Host:Port)
+   mit einem kurzen Schlüssel wie `ap1` eintragen.
 2. Nach dem Speichern verbindet sich die Instanz und legt `aps.<schlüssel>.*` und `tags.<MAC>.*` an. Die Etiketten
    erscheinen im Reiter "Etiketten".
 3. Unter "Layouts" mit einer Vorlage aus der Bibliothek oder einem leeren Layout beginnen, Elemente platzieren und an
    Datenpunkte binden.
-4. Unter "Etiketten" das Layout einem Etikett zuweisen und den Auslöser wählen. "Probe senden" sendet einmal und zeigt
-   den Weg (JSON oder Bild), die Größe und die geschätzte Zeichenzeit.
+4. Im Reiter "Etiketten" das Etikett öffnen, als "Inhaltsart" den ersten Eintrag "Layout aus ioBroker" wählen, das
+   Layout und den Auslöser (z. B. "Nur per Befehl") einstellen und "Zuweisung speichern" drücken. "Probe senden" sendet,
+   wenn sich der Inhalt geändert hat, und zeigt den Weg (JSON oder Bild), die Größe und die geschätzte Zeichenzeit;
+   danach verfolgt der Dialog das Etikett, bis es den Inhalt zeigt (höchstens 10 Minuten).
 
-Jedes neue Etikett beginnt mit der Inhaltsquelle "AP" und dem Auslöser "Befehl"; gesendet wird also erst, wenn du ein
-Layout zuweist.
+Jedes neue Etikett beginnt mit dem Inhalt des AP und dem Auslöser "Nur per Befehl"; gesendet wird also erst, wenn du
+ein Layout zuweist.
 
 ## Layout-Bibliothek
 
@@ -176,8 +179,8 @@ Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts 
 | `tags.<MAC>.info.*` | Typ, Größe, Farben, LED, Taste, NFC, Firmware, angebotene Etikett-Firmware |
 | `tags.<MAC>.status.*` | erreichbar, zuletzt gesehen, nächste Meldung, Batterie, Funk, Temperatur, offen, verbindender und zeichnender AP |
 | `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, LUT, Invertierung, zeichnender AP (wird an den AP geschrieben) |
-| `tags.<MAC>.content.*` | Quelle, Layout, Parameter, Auslöser, Zustand der letzten Sendung, Weg, Größe, Sendungen heute, letzter Fehler |
-| `tags.<MAC>.cmd.*` | senden, aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
+| `tags.<MAC>.content.*` | Quelle, Layout, Parameter, Auslöser, Zustand der letzten Sendung, Weg, Größe, Sendungen heute, letzter Fehler, Hinweis (Datenpunkt ohne Objekt oder Wert, fehlendes Layout) |
+| `tags.<MAC>.cmd.*` | senden (auch ohne Änderung des Inhalts; eine solche Sendung zählt gegen das Tageslimit und entfällt darüber), aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
 | `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Grund für eine fehlende AP-Vorschau, Pixelvergleich |
 | `settings.sendAllowlist` | Etiketten, die bei eingeschalteter Sendesperre beschrieben werden dürfen (JSON-Liste der MACs) |
 | `ai.*` | KI-Anfragen und geschätzte Kosten heute, Zeit des letzten Bildes, letzter Fehler, Sperre des Anbieters (-1 bis zum Neustart) |

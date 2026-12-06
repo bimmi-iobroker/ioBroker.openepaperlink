@@ -90,6 +90,6 @@
         }
     ],
     "testValues": {
-        "param.value": 21.4
+        "{{param.value}}": 21.4
     }
 }

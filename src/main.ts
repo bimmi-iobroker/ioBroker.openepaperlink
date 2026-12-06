@@ -1,11 +1,14 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
+import { parseApEntries, type ApEntry } from './lib/ap/ap-config';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
 import { readDevSettings, type DevSettings } from './lib/ap/dev-settings';
-import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
+import { discoverByUdp, discoveryAnswer, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
 import { FirmwareRegistry, textEngineForVersion, type EngineChoice } from './lib/ap/firmware';
 import {
     DEFAULT_REPO,
@@ -44,14 +47,7 @@ import { ContentService } from './lib/content/content-service';
 import { PixelVlwFiles } from './lib/content/pixel-vlw-files';
 import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
 import { HistoryReader } from './lib/history/history-reader';
-import {
-    AP_SETTINGS,
-    CHANNEL_NAMES,
-    apStateDefs,
-    tagStateDefs,
-    toIdPart,
-    type StateDef,
-} from './lib/objects/object-defs';
+import { AP_SETTINGS, CHANNEL_NAMES, apStateDefs, tagStateDefs, type StateDef } from './lib/objects/object-defs';
 import { PreviewService } from './lib/preview/preview-service';
 import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
@@ -68,11 +64,6 @@ import { ErrorReporter, adapterRootFinder, errors, type SentryLike } from './lib
 import type { KnownValues } from './lib/report/scrub';
 import { AiApi } from './lib/ai/ai-api';
 import { AiService } from './lib/ai/ai-service';
-
-interface ApEntry {
-    host: string;
-    key: string;
-}
 
 const UNLOAD_FLUSH_MS = 1000;
 
@@ -164,6 +155,7 @@ class Openepaperlink extends utils.Adapter {
     private readonly radioHint = new Map<string, string>();
     private readonly publishChains = new Map<string, Promise<void>>();
     private readonly createdAps = new Set<string>();
+    private apKeys: string[] = [];
     private readonly writingTags = new Map<string, number>();
     private readonly apWriteBuffer = new Map<string, Record<string, ioBroker.StateValue>>();
     private readonly apWriteTimers = new Map<string, ioBroker.Timeout | undefined>();
@@ -231,6 +223,9 @@ class Openepaperlink extends utils.Adapter {
         }
         await this.subscribeStatesAsync('settings.sendAllowlist');
         const aps = this.configuredAps();
+        for (const note of parseApEntries(this.config.aps).notes) {
+            this.log.warn(note);
+        }
         this.devMode = checkDevMode(
             devSettings,
             aps.map(ap => ap.host),
@@ -294,6 +289,7 @@ class Openepaperlink extends utils.Adapter {
             this.log.warn(`Development start mode: ${this.devMode.mode}`);
         }
         this.registry.setApOrder(aps.map(ap => ap.key));
+        this.apKeys = aps.map(ap => ap.key);
         if (aps.length === 0) {
             this.log.warn('No access point configured');
         }
@@ -305,6 +301,7 @@ class Openepaperlink extends utils.Adapter {
         }
         this.health = this.createHealth();
         await this.restoreTagSilence();
+        await this.ensureNewTagStates();
         this.firmware.subscribe(event => {
             this.pixelVlw.forget(event.apKey);
             if (event.kind === 'read') {
@@ -427,6 +424,14 @@ class Openepaperlink extends utils.Adapter {
             log: this.log,
             getState: async id => (await this.getStateAsync(id))?.val,
             setState: (id, value) => this.writeOwnState(id, value, true, true),
+            prepareTag: async mac => {
+                const merged = this.registry.get(mac);
+                if (!merged || merged.isApDisplay) {
+                    return false;
+                }
+                await this.ensureTagObjects(merged);
+                return true;
+            },
             notify: (category, message) => this.notify(category, message),
             readLog: async (apKey, file) => {
                 const client = this.clients.get(apKey);
@@ -449,6 +454,7 @@ class Openepaperlink extends utils.Adapter {
                 return Number.isFinite(value) ? value : undefined;
             },
             pollMode: () => this.config.connectionMode === 'poll',
+            tagName: mac => this.registry.get(mac)?.alias ?? '',
             watchSetting: () => {
                 const value = Number(this.config.checkinWatchMin);
                 return Number.isFinite(value) ? value : 0;
@@ -583,22 +589,7 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private configuredAps(): ApEntry[] {
-        const raw = (this.config.aps ?? []) as unknown as Partial<ApEntry>[];
-        const used = new Set<string>();
-        const result: ApEntry[] = [];
-        for (const entry of raw) {
-            const host = String(entry.host ?? '').trim();
-            if (!host) {
-                continue;
-            }
-            let key = toIdPart(String(entry.key ?? '') || host);
-            while (used.has(key)) {
-                key = `${key}_2`;
-            }
-            used.add(key);
-            result.push({ host, key });
-        }
-        return result;
+        return parseApEntries(this.config.aps).entries;
     }
 
     private startClient(ap: ApEntry): void {
@@ -628,6 +619,7 @@ class Openepaperlink extends utils.Adapter {
         client.on('apitem', item => this.apItems.get(ap.key)?.push(item));
         client.on('warning', text => this.log.warn(text));
         client.on('info', text => this.log.info(text));
+        client.on('debug', text => this.log.debug(text));
         client.start();
     }
 
@@ -673,6 +665,11 @@ class Openepaperlink extends utils.Adapter {
     }
 
     /** Stored layouts (for the pixel font files they need). */
+    /** Layout commands, VIS import and library call this after a layout was stored or deleted. */
+    public layoutsChanged(): void {
+        this.safe('layout check', this.content.checkAssignments());
+    }
+
     public async storedLayouts(): Promise<Layout[]> {
         const dir = `${this.namespace}.layouts`;
         let entries: { file: string; isDir: boolean }[] = [];
@@ -823,6 +820,7 @@ class Openepaperlink extends utils.Adapter {
             this.initialSyncs.add(apKey);
             if (this.initialSyncs.size === this.clients.size) {
                 await this.markUnknownTags();
+                await this.content.checkAssignments();
                 this.safe('firmware hints', this.hints?.apply() ?? Promise.resolve());
                 void this.previews.updateAll(this.registry.tags().map(tag => tag.mac));
             }
@@ -1064,8 +1062,29 @@ class Openepaperlink extends utils.Adapter {
         await this.extendObjectAsync(base, { type: 'device', common: { name: ap.key }, native: { host: ap.host } });
         await this.createStates(base, apStateDefs());
         await this.setStateChangedAsync(`${base}.info.host`, ap.host, true);
+        await this.setStateChangedAsync(`${base}.info.online`, false, true);
         this.createdAps.add(ap.key);
         this.apItems.set(ap.key, []);
+    }
+
+    /**
+     * States added in a later version (`content.warning`) for every existing tag device, also for tags no AP knows
+     * any more, before any of them is written.
+     */
+    private async ensureNewTagStates(): Promise<void> {
+        const defs = tagStateDefs([...this.clients.keys()], this.contentModes).filter(
+            def => def.id === 'content.warning',
+        );
+        const view = await this.getObjectViewAsync('system', 'device', {
+            startkey: `${this.namespace}.tags.`,
+            endkey: `${this.namespace}.tags.\u9999`,
+        });
+        for (const row of view?.rows ?? []) {
+            const mac = row.id.slice(this.namespace.length + 1).split('.')[1];
+            if (mac) {
+                await this.createStates(`tags.${mac}`, defs);
+            }
+        }
     }
 
     private async ensureTagObjects(merged: MergedTag): Promise<void> {
@@ -1178,8 +1197,8 @@ class Openepaperlink extends utils.Adapter {
 
     private async onOnline(apKey: string, online: boolean): Promise<void> {
         await this.setStateChangedAsync(`aps.${apKey}.info.online`, online, true);
-        const all = [...this.clients.values()].every(client => client.isOnline);
-        await this.setStateChangedAsync('info.connection', this.clients.size > 0 && all, true);
+        const all = this.apKeys.every(key => this.clients.get(key)?.isOnline === true);
+        await this.setStateChangedAsync('info.connection', this.apKeys.length > 0 && all, true);
     }
 
     private async onApLog(apKey: string, text: string): Promise<void> {
@@ -1252,6 +1271,9 @@ class Openepaperlink extends utils.Adapter {
         if (state.ack) {
             if (parts[2] === 'tags' && parts[4] === 'content' && TRIGGER_INPUTS.has(parts[5])) {
                 await this.scheduler?.refresh(parts[3]);
+            }
+            if (parts[2] === 'tags' && parts[4] === 'content' && (parts[5] === 'layout' || parts[5] === 'source')) {
+                await this.content.checkAssignment(parts[3]);
             }
             return;
         }
@@ -1641,12 +1663,11 @@ class Openepaperlink extends utils.Adapter {
 
     private async runTagCommand(mac: string, command: string, id: string): Promise<void> {
         try {
-            let result: { ok: boolean; error?: string };
             if (command === 'send') {
-                result = await this.content.sendAssigned(mac);
-            } else {
-                result = await this.tagCommand(mac, command);
+                await this.content.sendByCommand(mac);
+                return;
             }
+            const result = await this.tagCommand(mac, command);
             if (!result.ok) {
                 this.log.warn(`Tag ${mac}: command ${command} failed: ${result.error}`);
                 await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);
@@ -1765,6 +1786,22 @@ class Openepaperlink extends utils.Adapter {
         await this.setState(id, false, true);
     }
 
+    private async clientIps(): Promise<Set<string>> {
+        const ips = new Set<string>();
+        for (const client of this.clients.values()) {
+            const host = client.address.split(':')[0];
+            ips.add(host);
+            if (!isIP(host)) {
+                try {
+                    ips.add((await lookup(host)).address);
+                } catch {
+                    continue;
+                }
+            }
+        }
+        return ips;
+    }
+
     /** Searches APs by UDP list request and by `apitem` messages of the configured APs. */
     public async discover(): Promise<DiscoveredAp[]> {
         if (this.devMode.mode === 'mock') {
@@ -1841,9 +1878,9 @@ class Openepaperlink extends utils.Adapter {
         switch (command) {
             case 'discover': {
                 const found = await this.discover();
-                const configured = new Set([...this.clients.values()].map(c => c.address.split(':')[0]));
-                const list = found.map(ap => ({ ...ap, configured: configured.has(ap.ip) }));
-                return { ok: true, aps: list, result: list.map(ap => `${ap.ip} ${ap.alias}`).join(', ') || '-' };
+                const answer = discoveryAnswer(found, await this.clientIps(), message.aps);
+                this.log.info(`AP search: ${found.map(ap => `${ap.ip} (${ap.alias})`).join(', ') || 'nothing found'}`);
+                return { ...answer };
             }
             case 'getAps':
                 return {

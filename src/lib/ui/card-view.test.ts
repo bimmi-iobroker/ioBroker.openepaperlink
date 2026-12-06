@@ -64,3 +64,23 @@ describe('Tag card content', () => {
         expect(card.contentState).to.equal('');
     });
 });
+
+describe('Tag card with a missing layout (UA-10)', () => {
+    it('shows no send state while the assigned layout does not exist', () => {
+        const card = cardContent(input({ contentState: 'error', layoutMissing: true }));
+        expect(card.contentState).to.equal('');
+        expect(cardContent(input({ contentState: 'error' })).contentState).to.equal('error');
+    });
+});
+
+describe('Tag card picture after a new preview (UA-06)', () => {
+    it('changes the picture URL with the time of the preview state', () => {
+        const first = cardContent(input({ apUrl: AP_URL, apTs: 1000 }));
+        const second = cardContent(input({ apUrl: AP_URL, apTs: 2000 }));
+        expect(first.previewUrl).to.not.equal(second.previewUrl);
+        expect(second.previewUrl).to.equal(`${AP_URL}?v=2000`);
+        expect(cardContent(input({ ownTs: 1000 })).previewUrl).to.not.equal(
+            cardContent(input({ ownTs: 2000 })).previewUrl,
+        );
+    });
+});

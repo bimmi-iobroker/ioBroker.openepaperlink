@@ -224,8 +224,8 @@
         }
     ],
     "testValues": {
-        "param.open1": false,
-        "param.open2": true,
-        "param.open3": false
+        "{{param.open1}}": false,
+        "{{param.open2}}": true,
+        "{{param.open3}}": false
     }
 }

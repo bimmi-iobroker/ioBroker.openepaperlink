@@ -11,6 +11,12 @@ export interface CardInput {
     contentState: ContentStateName;
     apUrl: string;
     ownUrl: string;
+    /** Time of the last write of `preview.apUrl` in ms; changes the URL so the browser loads a new picture. */
+    apTs?: number;
+    /** Time of the last write of `preview.url` in ms. */
+    ownTs?: number;
+    /** The assigned layout does not exist: the card shows that instead of the state of the last send. */
+    layoutMissing?: boolean;
 }
 
 export interface CardContent {
@@ -19,6 +25,10 @@ export interface CardContent {
     contentState: ContentStateName;
     previewUrl: string | null;
     previewKind: PreviewKind;
+}
+
+function versioned(url: string, ts: number | undefined): string {
+    return ts ? `${url}${url.includes('?') ? '&' : '?'}v=${ts}` : url;
 }
 
 const LAYOUT_CONTENT_MODES = new Set([CONTENT_MODE_EXTERNAL_IMAGE, CONTENT_MODE_JSON_TEMPLATE]);
@@ -32,12 +42,23 @@ const LAYOUT_CONTENT_MODES = new Set([CONTENT_MODE_EXTERNAL_IMAGE, CONTENT_MODE_
 export function cardContent(input: CardInput): CardContent {
     const adapterContent =
         input.source === 'layout' && input.layout !== '' && LAYOUT_CONTENT_MODES.has(input.contentMode);
-    const sendState = adapterContent || input.contentState === 'waiting' ? input.contentState : '';
+    const sendState =
+        !input.layoutMissing && (adapterContent || input.contentState === 'waiting') ? input.contentState : '';
     if (input.apUrl) {
-        return { adapterContent, contentState: sendState, previewUrl: input.apUrl, previewKind: 'ap' };
+        return {
+            adapterContent,
+            contentState: sendState,
+            previewUrl: versioned(input.apUrl, input.apTs),
+            previewKind: 'ap',
+        };
     }
     if (adapterContent && input.ownUrl) {
-        return { adapterContent, contentState: sendState, previewUrl: input.ownUrl, previewKind: 'adapter' };
+        return {
+            adapterContent,
+            contentState: sendState,
+            previewUrl: versioned(input.ownUrl, input.ownTs),
+            previewKind: 'adapter',
+        };
     }
     return { adapterContent, contentState: sendState, previewUrl: null, previewKind: null };
 }

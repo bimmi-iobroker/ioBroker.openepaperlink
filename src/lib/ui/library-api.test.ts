@@ -6,7 +6,7 @@ import { compileLayout } from '../../../packages/render/src/compiler';
 import { EXPORT_FORMAT, exportLayout } from '../../../packages/render/src/exchange';
 import { AI_WEATHER_RULES } from '../../../packages/render/src/ai-prompt';
 import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
-import { instantiate } from '../../../packages/render/src/params';
+import { instantiate, isStateId } from '../../../packages/render/src/params';
 import { readFontMetrics } from '../../../packages/render/src/ttf';
 import { checkLayout } from './layout-api';
 import {
@@ -125,6 +125,16 @@ describe('template library files', () => {
         }
     });
 
+    it('keeps example values of state parameters under the placeholder, not as state id (UA-02)', () => {
+        for (const entry of INDEX) {
+            const layout = template(entry);
+            for (const def of (layout.params ?? []).filter(param => param.type === 'state')) {
+                const value = layout.testValues?.[`param.${def.key}`];
+                expect(value === undefined || isStateId(value), `${entry.id} param.${def.key}`).to.equal(true);
+            }
+        }
+    });
+
     it('passes the layout check', () => {
         for (const entry of INDEX) {
             expect(checkLayout(template(entry)), entry.id).to.deep.equal([]);
@@ -141,7 +151,7 @@ describe('template library files', () => {
                 for (const def of layout.params ?? []) {
                     if (def.type === 'state') {
                         bindings[def.key] = `0_userdata.0.example.${def.key}`;
-                        states[bindings[def.key]] = { val: Number(layout.testValues?.[`param.${def.key}`] ?? 1) };
+                        states[bindings[def.key]] = { val: Number(layout.testValues?.[`{{param.${def.key}}}`] ?? 1) };
                     }
                 }
                 const result = compileLayout(instantiate(layout, bindings), {
@@ -164,7 +174,7 @@ describe('template library files', () => {
                 }
             }
         }
-        expect([...new Set(overLimit)]).to.deep.equal(['field4-296x128', 'field4-384x168']);
+        expect([...new Set(overLimit)]).to.deep.equal([]);
     });
 });
 

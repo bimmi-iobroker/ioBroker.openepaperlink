@@ -100,7 +100,7 @@
         }
     ],
     "testValues": {
-        "param.weather": "Leichter Regen",
-        "param.temperature": 7
+        "{{param.weather}}": "Leichter Regen",
+        "{{param.temperature}}": 7
     }
 }

@@ -56,6 +56,16 @@ function tile(kind: TileKind, size: { w: number; h: number }, id: string): Group
     return group;
 }
 
+function fullHeightTile(kind: TileKind, size: { w: number; h: number }, id: string): GroupElement {
+    let height = size.h;
+    while (height - headerHeight(height) < size.h) {
+        height++;
+    }
+    const group = tile(kind, { w: size.w, h: height }, id);
+    group.y = 0;
+    return group;
+}
+
 function header(size: { w: number; h: number }): GroupElement {
     const group = tile('header', size, 'header');
     group.elements[1].id = 'title';
@@ -112,7 +122,7 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
                     { key: 'dateFormat', type: 'string', default: 'DD.MM.YYYY' },
                 ],
                 elements: [header(size), field],
-                testValues: { 'param.value': EXAMPLE_DATE },
+                testValues: { '{{param.value}}': EXAMPLE_DATE },
             };
         }
         case 'valueTrend': {
@@ -126,7 +136,7 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
             return {
                 params: [title('Temperature'), ...params],
                 elements: [header(size), group],
-                testValues: { 'param.value': 21.4 },
+                testValues: { '{{param.value}}': 21.4 },
             };
         }
         case 'field2': {
@@ -139,16 +149,21 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
             return {
                 params: [title('Overview'), ...params],
                 elements: [header(size), group],
-                testValues: { 'param.value1': 21.4, 'param.value2': 54 },
+                testValues: { '{{param.value1}}': 21.4, '{{param.value2}}': 54 },
             };
         }
         case 'field4': {
-            const group = tile('field4', size, 'fields');
+            const group = fullHeightTile('field4', size, 'fields');
             const params = bindFields(group, 4, [' °C', ' %', ' °C', ' %']);
             return {
-                params: [title('Overview'), ...params],
-                elements: [header(size), group],
-                testValues: { 'param.value1': 21.4, 'param.value2': 54, 'param.value3': 7.8, 'param.value4': 81 },
+                params,
+                elements: [group],
+                testValues: {
+                    '{{param.value1}}': 21.4,
+                    '{{param.value2}}': 54,
+                    '{{param.value3}}': 7.8,
+                    '{{param.value4}}': 81,
+                },
             };
         }
         case 'level': {
@@ -180,7 +195,7 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
                     { key: 'unit', type: 'string', default: ' %' },
                 ],
                 elements: [header(size), group],
-                testValues: { 'param.value': 72 },
+                testValues: { '{{param.value}}': 72 },
             };
         }
         case 'chart': {
@@ -211,7 +226,7 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
             return {
                 params: [title('Last 24 hours'), { key: 'value', type: 'state' }],
                 elements: [header(size), group],
-                testValues: { 'param.value': 21.4 },
+                testValues: { '{{param.value}}': 21.4 },
             };
         }
         case 'notice': {
@@ -289,7 +304,7 @@ function aiWeather(size: { w: number; h: number }): Built {
                 fallback: '--',
             },
         ],
-        testValues: { 'param.weather': 'Leichter Regen', 'param.temperature': 7 },
+        testValues: { '{{param.weather}}': 'Leichter Regen', '{{param.temperature}}': 7 },
     };
 }
 

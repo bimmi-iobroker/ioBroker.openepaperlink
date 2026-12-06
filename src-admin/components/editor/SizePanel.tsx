@@ -6,7 +6,7 @@ import { formatBytes } from '../logic/format';
 import type { UiContext } from '../types';
 import { TrafficLight } from './LayersPanel';
 import type { EditorAction, EditorState } from './logic/editor-state';
-import { reasonText } from './logic/messages';
+import { jpegText, pathText, reasonText } from './logic/messages';
 
 /** Properties of the size display. */
 export interface SizePanelProps {
@@ -17,36 +17,14 @@ export interface SizePanelProps {
     /** JPEG size of the image way from the adapter (`renderPreview`), undefined while unknown. */
     jpegBytes: number | undefined;
     jpegLoading: boolean;
+    /** Error of `renderPreview` when the JPEG size cannot be calculated. */
+    jpegError?: string;
     /** Limits of the adapter (from the render setup). */
     limits?: Partial<CompileLimits>;
     /** Pixel font files of the layout that are missing, with the APs they are missing on (from the render setup). */
     pixelMissing?: Record<string, string[]>;
     /** Called after a pixel font file was uploaded (loads the render setup again). */
     onUploaded?: () => void;
-}
-
-/**
- * Text of the way a layout goes, with its reason.
- *
- * @param ctx UI context
- * @param compile compile result
- * @returns translated text
- */
-export function pathText(ctx: UiContext, compile: CompileResult): string {
-    switch (compile.pathReason) {
-        case 'json':
-            return ctx.t('JSON');
-        case 'pixel':
-            return ctx.t('Image (pixel font): text in whole pixels');
-        case 'sharp':
-            return ctx.t('Image (sharpness): small text looks sharper as image');
-        case 'red':
-            return ctx.t('Image: an element cannot be drawn as JSON (red)');
-        case 'limits':
-            return ctx.t('Image: a limit of the AP is exceeded');
-        case 'forced':
-            return ctx.t('Image: forced');
-    }
 }
 
 function Row(props: { label: string; children: React.ReactNode; testId?: string }): React.JSX.Element {
@@ -103,7 +81,7 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                         label={ctx.t('Way')}
                         testId="editor-path"
                     >
-                        {pathText(ctx, compile)}
+                        {pathText(ctx.t, compile, limits, ctx.lang)}
                     </Row>
                     <Row label={ctx.t('JSON')}>
                         {formatBytes(compile.bytes, ctx.lang)} / {formatBytes(limits.maxBytes, ctx.lang)}
@@ -117,11 +95,11 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                     </Row>
                     {compile.path === 'image' ? (
                         <Row label={ctx.t('JPEG')}>
-                            {props.jpegBytes !== undefined
-                                ? ctx.t('about %s', formatBytes(props.jpegBytes, ctx.lang))
-                                : props.jpegLoading
-                                  ? '...'
-                                  : '?'}
+                            {jpegText(ctx.t, ctx.lang, {
+                                bytes: props.jpegBytes,
+                                loading: props.jpegLoading,
+                                error: props.jpegError,
+                            })}
                         </Row>
                     ) : null}
                     {compile.reasons.length || compile.notes?.length ? (

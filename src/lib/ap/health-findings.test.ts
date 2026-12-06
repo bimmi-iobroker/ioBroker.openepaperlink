@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import type { ApFirmware } from './firmware';
 import { HealthService, type HealthCategory, type HealthHost } from './health-service';
+import { timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 const START = Date.UTC(2026, 0, 1, 12, 0, 0);
@@ -20,9 +21,23 @@ class FakeHost implements HealthHost {
         debug: () => undefined,
     };
     public getState = (id: string): Promise<ioBroker.StateValue | undefined> => Promise.resolve(this.states.get(id));
+    public prepared = new Set<string>();
+    public unprepared: string[] = [];
+    public objectless = new Set<string>();
     public setState = (id: string, value: ioBroker.StateValue): Promise<void> => {
+        const tagMac = /^tags\.([^.]+)\./.exec(id)?.[1];
+        if (tagMac !== undefined && !this.prepared.has(tagMac)) {
+            this.unprepared.push(id);
+        }
         this.states.set(id, value);
         return Promise.resolve();
+    };
+    public prepareTag = (mac: string): Promise<boolean> => {
+        if (this.objectless.has(mac)) {
+            return Promise.resolve(false);
+        }
+        this.prepared.add(mac);
+        return Promise.resolve(true);
     };
     public notify = (category: HealthCategory, message: string): void => {
         this.notes.push({ category, message });
@@ -33,6 +48,8 @@ class FakeHost implements HealthHost {
     public maxSleepMin = (): number | undefined => 0;
     public watchSetting = (): number => this.setting;
     public pollMode = (): boolean => false;
+    public names = new Map<string, string>();
+    public tagName = (mac: string): string => this.names.get(mac) ?? '';
 }
 
 function firmware(readAt: number): ApFirmware {
@@ -142,6 +159,11 @@ describe('AP health service: findings of 05.12.2026', () => {
         const service = await started(host, [tag('0000AA0000000101', lastseen, lastseen + 60)]);
         await service.tick(START + 30 * 60_000);
         expect(host.notes.map(note => note.category)).to.deep.equal(['apNoCheckin']);
+        expect(host.notes[0].message).to.match(
+            new RegExp(
+                `^AP ap1: none of the 1 tags watched here checked in again, last check-in at ${timeText(START)}, limit \\d+ min after the expected check-in$`,
+            ),
+        );
         const boot = START + 5 * HOUR;
         service.onOnline('ap1', false);
         service.onOnline('ap1', true);
@@ -287,11 +309,10 @@ describe('AP health service: silence of single tags', () => {
         return service;
     }
 
-    it('reports once per incident with the times in UTC, ends it with a check-in and reports a new one', async () => {
+    it('reports once per incident with both times, ends it with a check-in and reports a new one', async () => {
         const host = new FakeHost();
         const service = await silentScene(host);
-        const text =
-            'Tag 0000AA0000000101: no check-in since 2026-01-01 12:00:00 UTC, expected at 2026-01-01 12:01:00 UTC';
+        const text = `Tag ${SILENT}: no check-in since ${timeText(START)}, expected at ${timeText(START + 60_000)}`;
         expect(host.notes).to.deep.equal([{ category: 'tagNoCheckin', message: text }]);
         expect(host.warnings).to.include(text);
         expect(host.states.get(`tags.${SILENT}.status.noCheckin`)).to.equal(true);
@@ -308,6 +329,13 @@ describe('AP health service: silence of single tags', () => {
             await service.onTag('ap1', tag(OTHER, sec, sec + 60), now);
         });
         expect(host.notes.map(note => note.category)).to.deep.equal(['tagNoCheckin', 'tagNoCheckin']);
+    });
+
+    it('names the alias of the silent tag (UA-11)', async () => {
+        const host = new FakeHost();
+        host.names.set(SILENT, 'Desk sign');
+        await silentScene(host);
+        expect(host.notes.map(note => note.message.split(':')[0])).to.deep.equal([`Tag "Desk sign" (${SILENT})`]);
     });
 
     it('an adapter start with an open incident reports no second time', async () => {
@@ -336,6 +364,24 @@ describe('AP health service: silence of single tags', () => {
         expect(host.infos.filter(text => text.startsWith(`Tag ${SILENT}: check-in watch switched off`))).to.have.length(
             1,
         );
+    });
+
+    it('creates the objects of a tag before it writes a state of the tag (D24)', async () => {
+        const host = new FakeHost();
+        const service = await silentScene(host);
+        expect(host.states.get(`tags.${SILENT}.status.noCheckin`)).to.equal(true);
+        const back = Math.floor((START + 63 * 60_000) / 1000);
+        await service.onTag('ap1', tag(SILENT, back, back + 60), START + 63 * 60_000);
+        expect(host.states.get(`tags.${SILENT}.status.noCheckin`)).to.equal(false);
+        expect(host.unprepared).to.deep.equal([]);
+    });
+
+    it('writes no state of a tag without objects, but still reports its silence (D24)', async () => {
+        const host = new FakeHost();
+        host.objectless.add(SILENT);
+        await silentScene(host);
+        expect([...host.states.keys()].filter(id => id.startsWith('tags.'))).to.deep.equal([]);
+        expect(host.notes.map(note => note.category)).to.deep.equal(['tagNoCheckin']);
     });
 
     it('deleting the tag clears the incident', async () => {

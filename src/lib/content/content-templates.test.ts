@@ -382,6 +382,85 @@ describe('ContentService with templates and history', () => {
         }
     });
 
+    describe('templates copied with example values of state parameters (UA-02)', () => {
+        const copy = (file: string, defaults: Record<string, string>, testValues: Layout['testValues']): Layout => {
+            const layout = libraryTemplate(file);
+            return {
+                ...layout,
+                params: (layout.params ?? []).map(def =>
+                    defaults[def.key] !== undefined ? { ...def, default: defaults[def.key] } : def,
+                ),
+                testValues,
+            };
+        };
+
+        it('previews with the defaults instead of taking the example values as state ids', async () => {
+            const layout = copy(
+                'field2-384x168.json',
+                { value1: 'test.0.a', value2: 'test.0.b' },
+                { 'param.value1': 21.4, 'param.value2': 54 },
+            );
+            const result = await host.content.preview({ layout, mac: MACS[0], values: layout.testValues });
+            expect(result.result.json).to.be.a('string');
+        });
+
+        it('reads the chart data of the default state', async () => {
+            const layout = copy('chart-384x168.json', { value: 'test.0.level' }, { 'param.value': 21.4 });
+            await host.content.chartData({ layout });
+            expect(host.history.charts[0].request.stateIds).to.deep.equal(['test.0.level']);
+        });
+
+        it('gives the input of the AI picture', async () => {
+            const layout = copy(
+                'ai-weather-384x168.json',
+                { weather: 'test.0.weather', temperature: 'test.0.temperature' },
+                { 'param.weather': 'Leichter Regen', 'param.temperature': 7 },
+            );
+            const input = await host.content.aiInput({
+                layout,
+                element: 'picture',
+                values: { ...layout.testValues, 'test.0.weather': 'Leichter Regen' },
+            });
+            expect(input.states['test.0.weather']?.val).to.equal('Leichter Regen');
+        });
+    });
+
+    describe('templates copied without defaults, previewed with the example values (UA-02)', () => {
+        it('previews a state parameter without default with the example value of its placeholder', async () => {
+            const layout = libraryTemplate('field2-384x168.json');
+            const result = await host.content.preview({
+                layout,
+                mac: MACS[0],
+                values: { '{{param.value1}}': 21.4, '{{param.value2}}': 54 },
+            });
+            expect(firmwareTexts(result.result.json).join(' ')).to.match(/21[.,]4/);
+        });
+
+        it('gives the input of the AI picture without defaults', async () => {
+            const layout = libraryTemplate('ai-weather-384x168.json');
+            const input = await host.content.aiInput({
+                layout,
+                element: 'picture',
+                values: { '{{param.weather}}': 'Leichter Regen', '{{param.temperature}}': 7 },
+            });
+            expect(input.states['{{param.weather}}']?.val).to.equal('Leichter Regen');
+        });
+
+        it('still throws when a missing parameter has no example value', async () => {
+            let error: Error | undefined;
+            try {
+                await host.content.preview({
+                    layout: libraryTemplate('field2-384x168.json'),
+                    mac: MACS[0],
+                    values: { '{{param.value1}}': 21.4 },
+                });
+            } catch (caught) {
+                error = caught as Error;
+            }
+            expect(error?.name).to.equal('ParamError');
+        });
+    });
+
     describe('preview', () => {
         it('fills in parameters from the test values and reads the history', async () => {
             host.history.points = [[{ ts: NOW - 60_000, val: 3 }]];
