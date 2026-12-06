@@ -711,5 +711,6 @@
     "Dithering (grey tones as a dot pattern)": "Rasterung (Grautöne als Punktmuster)",
     "AI picture": "KI-Bild",
     "No AI picture yet": "Noch kein KI-Bild",
-    "AI weather picture with temperature": "KI-Wetterbild mit Temperatur"
+    "AI weather picture with temperature": "KI-Wetterbild mit Temperatur",
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "Die nächste Sendung an ein Etikett mit diesen Farben und denselben Werten zeigt dieses Bild ohne neue Anfrage. Bis dahin zeigt die Vorschau eines anderen Etiketts dessen bisheriges Bild."
 }

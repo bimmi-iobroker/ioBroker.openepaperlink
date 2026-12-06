@@ -711,5 +711,6 @@
     "Dithering (grey tones as a dot pattern)": "Dithering (grey tones as a dot pattern)",
     "AI picture": "AI picture",
     "No AI picture yet": "No AI picture yet",
-    "AI weather picture with temperature": "AI weather picture with temperature"
+    "AI weather picture with temperature": "AI weather picture with temperature",
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag."
 }

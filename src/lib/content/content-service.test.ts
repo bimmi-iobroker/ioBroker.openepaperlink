@@ -7,6 +7,8 @@ import { decodePng, encodePng } from '../../../packages/render/src/node/png';
 import type * as EditorPreview from '../../../src-admin/components/editor/preview';
 import { renderMockJson } from '../../../test/mock-ap/json-renderer';
 import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
+import { AiApi } from '../ai/ai-api';
+import { AiService } from '../ai/ai-service';
 import { ApClient } from '../ap/ap-client';
 import type { EngineChoice } from '../ap/firmware';
 import type { TagType } from '../ap/types';
@@ -1175,6 +1177,50 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             await service.render(TAG, { layout: hidden });
             const asked = ai.elements.filter((_id, index) => ai.calls[index].mayGenerate);
             expect(asked).to.deep.equal(['sun']);
+        });
+
+        it('sends the picture of the editor button to a tag with the same values, without a second request', async () => {
+            const files = new Map<string, Buffer | string>();
+            let requests = 0;
+            const real = new AiService(
+                {
+                    namespace: 'openepaperlink.0',
+                    config: { aiGeminiKey: ['AI', 'za', 'k'.repeat(35)].join('') },
+                    log: { warn: () => undefined, info: () => undefined, debug: () => undefined },
+                    getStateAsync: id => h.getStateAsync(id),
+                    setState: (id, value) => h.setState(id, value),
+                    readFileAsync: (adapter, file) => {
+                        const data = files.get(`${adapter}/${file}`);
+                        return data === undefined
+                            ? Promise.reject(new Error('not found'))
+                            : Promise.resolve({ file: data });
+                    },
+                    writeFileAsync: (adapter, file, data) => {
+                        files.set(`${adapter}/${file}`, data);
+                        return Promise.resolve();
+                    },
+                    delFileAsync: (adapter, file) => {
+                        files.delete(`${adapter}/${file}`);
+                        return Promise.resolve();
+                    },
+                },
+                {
+                    generate: () => {
+                        requests++;
+                        return Promise.resolve({
+                            image: { width: 64, height: 8, rgb: new Uint8Array(64 * 8 * 3).fill(requests * 40) },
+                        });
+                    },
+                },
+            );
+            await real.start();
+            service = new ContentService(h, { now: () => Date.now() + h.offset, ai: real });
+            const api = new AiApi({ ai: real, aiInput: input => service.aiInput(input) });
+            const made = await api.handle('aiGenerate', { layout: layout(1), element: 'picture' });
+            expect(made?.ok, String(made?.error)).to.equal(true);
+            const sent = await service.render(TAG, { layout: layout(1) });
+            expect(sent.ok, sent.error).to.equal(true);
+            expect(requests).to.equal(1);
         });
 
         it('gives element, palette and states of an AI picture of a draft', async () => {

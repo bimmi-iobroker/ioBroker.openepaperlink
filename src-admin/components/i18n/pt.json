@@ -711,5 +711,6 @@
     "Dithering (grey tones as a dot pattern)": "Pontilhado (tons de cinzento como padrão de pontos)",
     "AI picture": "Imagem de IA",
     "No AI picture yet": "Ainda sem imagem de IA",
-    "AI weather picture with temperature": "Imagem do tempo por IA com temperatura"
+    "AI weather picture with temperature": "Imagem do tempo por IA com temperatura",
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "O próximo envio para uma etiqueta com estas cores e os mesmos valores mostra esta imagem sem um novo pedido. Até lá, a pré-visualização de outra etiqueta mostra a imagem dessa etiqueta."
 }

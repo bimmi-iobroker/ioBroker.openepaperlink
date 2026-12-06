@@ -261,7 +261,9 @@ export class AiService {
         }
         const cached =
             this.store.has(plan.key) &&
-            (this.store.lastKey(plan.slot) === plan.key || input.element.ai?.reuse === true);
+            (this.store.lastKey(plan.slot) === plan.key ||
+                input.element.ai?.reuse === true ||
+                this.store.isNewerThanShown(plan.key, plan.slot));
         return { prompt: plan.prompt, cached };
     }
 
@@ -291,9 +293,10 @@ export class AiService {
 
     /**
      * The picture of an AI picture element for a palette. Without states only the picture shown so far (or the
-     * element file). With states: the shown picture when the prompt is unchanged; otherwise with `reuse` a cached
-     * one, else (or when there is none) a new request if `mayGenerate`, a key, the daily limit and no block allow
-     * it. A failure keeps the shown picture.
+     * element file). With states: the shown picture when the prompt is unchanged; otherwise without `reuse` a cached
+     * picture of this prompt stored after the slot got its picture (the editor button or another tag asked for it
+     * just before), with `reuse` any cached one, else (or when there is none) a new request if `mayGenerate`, a key,
+     * the daily limit and no block allow it. A failure keeps the shown picture.
      *
      * @param input - element, palette, states and permissions
      */
@@ -326,6 +329,13 @@ export class AiService {
                 if (path) {
                     await this.store.show(slot, key, path);
                 }
+                return { image, prompt, cached: true, requested: false };
+            }
+        }
+        if (!input.fresh && element.ai.reuse !== true && this.store.isNewerThanShown(key, slot)) {
+            const image = await this.store.get(key);
+            if (image) {
+                await this.store.show(slot, key, path).catch((error: Error) => this.storeWarning(error));
                 return { image, prompt, cached: true, requested: false };
             }
         }

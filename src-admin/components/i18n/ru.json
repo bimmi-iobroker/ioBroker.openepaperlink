@@ -711,5 +711,6 @@
     "Dithering (grey tones as a dot pattern)": "Дизеринг (оттенки серого как точечный узор)",
     "AI picture": "Изображение ИИ",
     "No AI picture yet": "Изображения ИИ ещё нет",
-    "AI weather picture with temperature": "Погода от ИИ с температурой"
+    "AI weather picture with temperature": "Погода от ИИ с температурой",
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "Следующая отправка на метку с этими цветами и теми же значениями покажет это изображение без нового запроса. До тех пор предпросмотр другой метки показывает изображение этой метки."
 }

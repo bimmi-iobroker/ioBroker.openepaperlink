@@ -235,6 +235,10 @@ describe('AI picture service', () => {
             ).to.equal(true);
             expect(
                 ai.known({ element: ELEMENT, palette: BWR, states: weather('Regen'), scope: 'AA01' }).cached,
+            ).to.equal(true);
+            await ai.imageFor(send('Schnee', { scope: 'AA01' }));
+            expect(
+                ai.known({ element: ELEMENT, palette: BWR, states: weather('Regen'), scope: 'AA01' }).cached,
             ).to.equal(false);
         });
 
@@ -285,6 +289,180 @@ describe('AI picture service', () => {
             const ai = new AiService(host, { now: () => now, generate: fakeGenerate().fn });
             await ai.start();
             expect(host.warnings.join(' ')).to.contain('no meta object');
+        });
+    });
+
+    describe('fresh picture of a prompt goes to the tags (D18)', () => {
+        type Input = Parameters<AiService['imageFor']>[0];
+        const button = (text: string, extra: Partial<Input> = {}): Input => send(text, { ...extra });
+        const tag = (text: string, mac: string, extra: Partial<Input> = {}): Input =>
+            send(text, { scope: mac, ...extra });
+
+        it('reuse off: the button without a tag, then a send to a tag of the same palette asks once', async () => {
+            const host = new FakeHost();
+            const { ai, generate } = await service(host);
+            const made = await ai.imageFor(button('Sonnig', { writeFile: false }));
+            expect(host.files.has('openepaperlink.0/ai/weather-picture.png')).to.equal(false);
+            const sent = await ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(generate.calls).to.have.length(1);
+            expect([sent.requested, sent.cached]).to.deep.equal([false, true]);
+            expect(sent.image!.rgb[0]).to.equal(made.image!.rgb[0]);
+            expect(host.states.get('ai.requestsToday')?.val).to.equal(1);
+            expect(host.states.get('ai.costToday')?.val).to.equal(0.034);
+            expect(host.files.has('openepaperlink.0/ai/weather-picture.png')).to.equal(true);
+            const shown = await ai.imageFor({ element: ELEMENT, palette: BWR, scope: 'AA01' });
+            expect(shown.image!.rgb[0]).to.equal(made.image!.rgb[0]);
+        });
+
+        it('reuse on: the button, then a send asks once', async () => {
+            const element = { ...ELEMENT, ai: { ...ELEMENT.ai!, reuse: true } };
+            const { ai, generate } = await service();
+            await ai.imageFor(button('Sonnig', { element }));
+            await ai.imageFor(tag('Sonnig', 'AA01', { element }));
+            expect(generate.calls).to.have.length(1);
+        });
+
+        it('the button with tag A, then a send to tag B of the same palette asks once', async () => {
+            const { ai, generate } = await service();
+            await ai.imageFor(tag('Sonnig', 'AA01'));
+            const b = await ai.imageFor(tag('Sonnig', 'AA02'));
+            expect(generate.calls).to.have.length(1);
+            expect(b.requested).to.equal(false);
+        });
+
+        it('another palette or a changed prompt still asks', async () => {
+            const { ai, generate } = await service();
+            await ai.imageFor(button('Sonnig'));
+            await ai.imageFor(tag('Sonnig', 'AA01', { palette: BW }));
+            await ai.imageFor(tag('Regen', 'AA02'));
+            expect(generate.calls).to.have.length(3);
+        });
+
+        it('keeps the picture over a restart', async () => {
+            const host = new FakeHost();
+            const first = await service(host);
+            await first.ai.imageFor(button('Sonnig'));
+            const second = await service(host, first.generate);
+            const sent = await second.ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(first.generate.calls).to.have.length(1);
+            expect(sent.requested).to.equal(false);
+        });
+
+        it('does not take an older picture once the tag showed another one since', async () => {
+            const { ai, generate } = await service();
+            await ai.imageFor(button('Sonnig'));
+            await ai.imageFor(tag('Regen', 'AA01'));
+            const back = await ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(back.requested).to.equal(true);
+            expect(generate.calls).to.have.length(3);
+        });
+
+        it('takes the picture also for a render that will not send, without counting', async () => {
+            const host = new FakeHost();
+            const { ai, generate } = await service(host);
+            const made = await ai.imageFor(button('Sonnig'));
+            const sent = await ai.imageFor(tag('Sonnig', 'AA01', { mayGenerate: false }));
+            expect(sent.requested).to.equal(false);
+            expect(sent.image!.rgb[0]).to.equal(made.image!.rgb[0]);
+            expect(generate.calls).to.have.length(1);
+            expect(host.states.get('ai.requestsToday')?.val).to.equal(1);
+        });
+
+        it('asks when the stored picture is not readable', async () => {
+            const host = new FakeHost();
+            const { ai, generate } = await service(host);
+            await ai.imageFor(button('Sonnig'));
+            for (const name of [...host.files.keys()].filter(name => /cache\/[0-9a-f]{16}\.png$/.test(name))) {
+                host.files.delete(name);
+            }
+            const sent = await ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(sent.requested).to.equal(true);
+            expect(generate.calls).to.have.length(2);
+        });
+
+        it('a new motif of the button reaches a tag that showed the same prompt', async () => {
+            const { ai } = await service();
+            const old = await ai.imageFor(tag('Sonnig', 'AA01'));
+            const fresh = await ai.imageFor(button('Sonnig', { fresh: true }));
+            const sent = await ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(fresh.image!.rgb[0]).not.to.equal(old.image!.rgb[0]);
+            expect(sent.image!.rgb[0]).to.equal(fresh.image!.rgb[0]);
+        });
+
+        it('shows the taken picture also when remembering it fails, with a warning', async () => {
+            const host = new FakeHost();
+            const { ai, generate } = await service(host);
+            const made = await ai.imageFor(button('Sonnig'));
+            const write = host.writeFileAsync.bind(host);
+            host.writeFileAsync = (adapter, path, data) =>
+                path.endsWith('index.json') ? Promise.reject(new Error('disk full')) : write(adapter, path, data);
+            const sent = await ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(sent.image!.rgb[0]).to.equal(made.image!.rgb[0]);
+            expect(generate.calls).to.have.length(1);
+            expect(host.warnings.join()).to.contain('disk full');
+        });
+
+        it('tells the editor that the button of tag A would take the picture without a request', async () => {
+            const { ai } = await service();
+            await ai.imageFor(button('Sonnig'));
+            const known = ai.known({ element: ELEMENT, palette: BWR, states: weather('Sonnig'), scope: 'AA01' });
+            expect(known.cached).to.equal(true);
+        });
+
+        it('takes no picture of a store written by 0.3.0 (no counters)', async () => {
+            const host = new FakeHost();
+            const first = await service(host);
+            await first.ai.imageFor(button('Sonnig'));
+            const index = JSON.parse(String(host.files.get('openepaperlink.0/ai/cache/index.json'))) as {
+                entries: Record<string, Record<string, unknown>>;
+                last: unknown;
+                files: unknown;
+                rejected: unknown;
+            };
+            const v030 = { entries: index.entries, last: index.last, files: index.files, rejected: index.rejected };
+            for (const entry of Object.values(v030.entries)) {
+                delete entry.seq;
+            }
+            host.files.set('openepaperlink.0/ai/cache/index.json', JSON.stringify(v030));
+            const second = await service(host, first.generate);
+            const sent = await second.ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(sent.requested).to.equal(true);
+            const again = await second.ai.imageFor(tag('Sonnig', 'AA02'));
+            expect(again.requested).to.equal(false);
+        });
+
+        it('takes no old picture after going back to 0.3.0 and forward again', async () => {
+            const host = new FakeHost();
+            const first = await service(host);
+            await first.ai.imageFor(tag('Sonnig', 'AA01'));
+            await first.ai.imageFor(tag('Regen', 'AA01'));
+            const file = 'openepaperlink.0/ai/cache/index.json';
+            const saved = JSON.parse(String(host.files.get(file))) as Record<string, unknown>;
+            const v030 = { entries: saved.entries, last: saved.last, files: saved.files, rejected: saved.rejected };
+            host.files.set(file, JSON.stringify(v030));
+            const back = await service(host, first.generate);
+            const sent = await back.ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(sent.requested).to.equal(true);
+            expect(first.generate.calls).to.have.length(3);
+        });
+
+        it('loads a broken order without forgetting the shown pictures', async () => {
+            const host = new FakeHost();
+            const first = await service(host);
+            await first.ai.imageFor(tag('Sonnig', 'AA01'));
+            const file = 'openepaperlink.0/ai/cache/index.json';
+            const saved = JSON.parse(String(host.files.get(file))) as Record<string, unknown>;
+            host.files.set(
+                file,
+                JSON.stringify({
+                    ...saved,
+                    entries: { ...(saved.entries as object), nothing: null },
+                    shownSeq: { x: 'a' },
+                }),
+            );
+            const second = await service(host, first.generate);
+            const again = await second.ai.imageFor(tag('Sonnig', 'AA01'));
+            expect(again.requested).to.equal(false);
         });
     });
 

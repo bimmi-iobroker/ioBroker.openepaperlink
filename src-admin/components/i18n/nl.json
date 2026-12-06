@@ -711,5 +711,6 @@
     "Dithering (grey tones as a dot pattern)": "Dithering (grijstinten als puntpatroon)",
     "AI picture": "AI-afbeelding",
     "No AI picture yet": "Nog geen AI-afbeelding",
-    "AI weather picture with temperature": "AI-weerafbeelding met temperatuur"
+    "AI weather picture with temperature": "AI-weerafbeelding met temperatuur",
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "De volgende verzending naar een label met deze kleuren en dezelfde waarden toont deze afbeelding zonder nieuw verzoek. Tot dan toont de voorvertoning van een ander label de afbeelding van dat label."
 }

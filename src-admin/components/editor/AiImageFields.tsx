@@ -313,6 +313,15 @@ export default function AiImageFields(props: {
             >
                 {busy ? ctx.t('Waiting for the AI service...') : ctx.t('Generate picture now')}
             </Button>
+            <Typography
+                variant="body2"
+                color="text.secondary"
+                data-testid="editor-ai-next-send"
+            >
+                {ctx.t(
+                    'The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.',
+                )}
+            </Typography>
             {message ? <Alert severity={message.severity}>{message.text}</Alert> : null}
             <ConfirmDialog
                 ctx={ctx}

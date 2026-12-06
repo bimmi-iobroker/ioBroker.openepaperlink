@@ -118,8 +118,10 @@ Kostenschätzung vor der Anfrage).
 
 **Wann ein neues Bild entsteht:** Wann gesendet wird, bestimmen die Auslöser des Etiketts. Beim Senden baut der Adapter
 den fertigen Prompt; ist er gleich dem Prompt des Bildes, das dieses Etikett zeigt, bleibt das Bild, und es gibt keine
-Anfrage (jedes Etikett behält sein eigenes Bild, auch wenn mehrere Etiketten dasselbe Layout nutzen). Ein per
-"Sichtbar wenn" ausgeblendetes Bild fragt nie an. Ein neues
+Anfrage (jedes Etikett behält sein eigenes Bild, auch wenn mehrere Etiketten dasselbe Layout nutzen). Ist für denselben
+Prompt ein Bild entstanden, nachdem das Etikett sein Bild bekam (Knopf "Bild jetzt erzeugen" oder Sendung an ein anderes
+Etikett), übernimmt das Etikett es ohne Anfrage; Etiketten mit denselben Farben und demselben Prompt zeigen so meist dasselbe Motiv.
+Ein per "Sichtbar wenn" ausgeblendetes Bild fragt nie an. Ein neues
 Bild wird nur bei einer Sendung angefragt, die hinausgehen darf (nicht über dem Tageslimit des Etiketts, nie in der
 Vorschau), mit Schlüssel, unter der Tagesgrenze und ohne Sperre nach Fehlern. Ohne Wert des Quell-Datenpunkts (oder ohne Quelle bei
 einem Prompt mit `{{value}}`) gibt es keinen Prompt und keine Anfrage. Sonst bleibt das letzte Bild.

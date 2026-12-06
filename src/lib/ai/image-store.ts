@@ -18,6 +18,8 @@ export interface CacheEntry {
     h: number;
     costUsd?: number;
     bytes: number;
+    /** Order of storing, see {@link AiImageStore.isNewerThanShown}; missing in stores of 0.3.0. */
+    seq?: number;
 }
 
 interface Index {
@@ -28,6 +30,22 @@ interface Index {
     files: Record<string, string>;
     /** Keys refused by the provider, with the end of the block. */
     rejected: Record<string, number>;
+    /** Order of the last change of the key per slot; missing in stores of 0.3.0. */
+    shownSeq: Record<string, number>;
+    /** Last number given to an entry or a slot. */
+    seq: number;
+}
+
+function emptyIndex(): Index {
+    return { entries: {}, last: {}, files: {}, rejected: {}, shownSeq: {}, seq: 0 };
+}
+
+function record<T>(value: unknown): Record<string, T> {
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, T>) : {};
+}
+
+function isCount(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
 /** Most bytes kept in the cache. */
@@ -92,7 +110,7 @@ export function fitImage(image: RgbImageLike, width: number, height: number): Rg
  * preview and older adapter versions read.
  */
 export class AiImageStore {
-    private index: Index = { entries: {}, last: {}, files: {}, rejected: {} };
+    private index: Index = emptyIndex();
     private writing: Promise<void> = Promise.resolve();
 
     /**
@@ -111,14 +129,37 @@ export class AiImageStore {
         try {
             const file = await this.host.readFileAsync(this.adapter, INDEX_FILE);
             const data = JSON.parse(file.file.toString()) as Partial<Index>;
+            const entries = Object.fromEntries(
+                Object.entries(record<unknown>(data.entries)).filter(
+                    (pair): pair is [string, CacheEntry] => record<unknown>(pair[1]) === pair[1],
+                ),
+            );
+            const savedByThisVersion = isCount(data.seq);
+            for (const entry of Object.values(entries)) {
+                if (!savedByThisVersion || !isCount(entry.seq)) {
+                    delete entry.seq;
+                }
+            }
+            const shownSeq = Object.fromEntries(
+                Object.entries(savedByThisVersion ? record<unknown>(data.shownSeq) : {}).filter(
+                    (pair): pair is [string, number] => isCount(pair[1]),
+                ),
+            );
+            const numbers = [
+                ...Object.values(entries).map(entry => entry.seq),
+                ...Object.values(shownSeq),
+                data.seq,
+            ].filter(isCount);
             this.index = {
-                entries: data.entries && typeof data.entries === 'object' ? data.entries : {},
-                last: data.last && typeof data.last === 'object' ? data.last : {},
-                files: data.files && typeof data.files === 'object' ? data.files : {},
-                rejected: data.rejected && typeof data.rejected === 'object' ? data.rejected : {},
+                entries,
+                last: record<string>(data.last),
+                files: record<string>(data.files),
+                rejected: record<number>(data.rejected),
+                shownSeq,
+                seq: Math.max(0, ...numbers),
             };
         } catch {
-            this.index = { entries: {}, last: {}, files: {}, rejected: {} };
+            this.index = emptyIndex();
         }
     }
 
@@ -138,6 +179,18 @@ export class AiImageStore {
      */
     public lastKey(slot: string): string | undefined {
         return this.index.last[slot];
+    }
+
+    /**
+     * True when the picture of the key was stored after the slot got the picture it shows now (or the slot shows
+     * none). Stores last saved by 0.3.0 have no order: their pictures never count as newer.
+     *
+     * @param key - cache key
+     * @param slot - `<element file>#<palette>[@<MAC>]`
+     */
+    public isNewerThanShown(key: string, slot: string): boolean {
+        const stored = this.index.entries[key]?.seq;
+        return typeof stored === 'number' && stored > (this.index.shownSeq[slot] ?? 0);
     }
 
     /**
@@ -210,7 +263,14 @@ export class AiImageStore {
     ): Promise<void> {
         const png = encodePng({ width: image.width, height: image.height, rgb: image.rgb });
         await this.host.writeFileAsync(this.adapter, `${CACHE_DIR}/${key}.png`, png);
-        this.index.entries[key] = { ts: now, ...meta, w: image.width, h: image.height, bytes: png.length };
+        this.index.entries[key] = {
+            ts: now,
+            ...meta,
+            w: image.width,
+            h: image.height,
+            bytes: png.length,
+            seq: ++this.index.seq,
+        };
         delete this.index.rejected[key];
         await this.cleanUp(now, key);
     }
@@ -225,6 +285,9 @@ export class AiImageStore {
     public async show(slot: string, key: string, path?: string): Promise<void> {
         const changed = this.index.last[slot] !== key;
         this.index.last[slot] = key;
+        if (changed) {
+            this.index.shownSeq[slot] = ++this.index.seq;
+        }
         if (path && this.index.files[path] !== key) {
             try {
                 const file = await this.host.readFileAsync(this.adapter, `${CACHE_DIR}/${key}.png`);

@@ -109,7 +109,9 @@ tones. The editor shows the finished prompt and a button "Generate picture now" 
 
 **When a new picture is made:** the triggers of the tag decide when a send happens. On a send the adapter builds the
 finished prompt; if it is the same as the prompt of the picture shown on this tag, the picture stays and nothing is
-requested (each tag keeps its own picture, also when several tags use the same layout). A picture hidden by
+requested (each tag keeps its own picture, also when several tags use the same layout). If another picture for the
+same prompt was made after the tag got its picture (button "Generate picture now" or a send to another tag), the tag
+takes it without a request, so tags with the same colours and the same prompt usually share the motif. A picture hidden by
 "Visible if" never asks. A new
 picture is only requested for a send that may go out (not over the daily send limit of the tag, never in the preview),
 with a key, below the daily limit and without a block after errors. Without a value of the source data point (or without a
@@ -275,6 +277,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: warning and notification `tagNoCheckin` for a single tag that stays silent while other tags check in
 - (bimmi) fixed: object names in all eleven admin languages; read-only AP settings get the roles `indicator`/`value`; states without a value are left empty instead of `null` (values `null` of earlier versions are removed at start)
 - (bimmi) changed: `common.nogit`, the package is installed from npm only
+- (bimmi) fixed: the picture of "Generate picture now" goes to the next send of the layout with the same prompt and colours, without a second request (also between tags)
 
 ### 0.3.0 (2026-12-06)
 - (bimmi) new: AI picture (optional, off by default, needs your own API key): layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`

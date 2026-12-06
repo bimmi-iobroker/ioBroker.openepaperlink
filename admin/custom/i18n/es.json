@@ -711,5 +711,6 @@
     "Dithering (grey tones as a dot pattern)": "Tramado (tonos de gris como patrón de puntos)",
     "AI picture": "Imagen de IA",
     "No AI picture yet": "Aún no hay imagen de IA",
-    "AI weather picture with temperature": "Imagen del tiempo por IA con temperatura"
+    "AI weather picture with temperature": "Imagen del tiempo por IA con temperatura",
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "El próximo envío a una etiqueta con estos colores y los mismos valores muestra esta imagen sin una nueva solicitud. Hasta entonces, la vista previa de otra etiqueta muestra la imagen de esa etiqueta."
 }
