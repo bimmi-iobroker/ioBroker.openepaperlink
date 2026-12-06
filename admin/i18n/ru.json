@@ -47,7 +47,7 @@
     "Low": "Низкое",
     "Medium": "Среднее",
     "High": "Высокое",
-    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
-    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
-    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Только a-z, 0-9 и _ (например, ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "Найдено точек доступа: %s, новых в таблице: %s. Сохраните, чтобы оставить их.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "Поиск добавляет найденные точки доступа в таблицу; затем сохраните. Кнопка работает только при запущенном экземпляре."
 }

@@ -47,7 +47,7 @@
     "Low": "Baixa",
     "Medium": "Média",
     "High": "Alta",
-    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
-    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
-    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Apenas a-z, 0-9 e _ (p. ex. ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "%s pontos de acesso encontrados, %s novos na tabela. Salve para mantê-los.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "A pesquisa adiciona à tabela os pontos de acesso encontrados; salve depois. O botão só funciona enquanto a instância estiver em execução."
 }

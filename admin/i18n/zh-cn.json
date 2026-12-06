@@ -47,7 +47,7 @@
     "Low": "低",
     "Medium": "中",
     "High": "高",
-    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
-    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
-    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
+    "Only a-z, 0-9 and _ (e.g. ap1)": "仅限 a-z、0-9 和 _（例如 ap1）",
+    "%s access points found, %s new in the table. Save to keep them.": "找到 %s 个接入点，表中新增 %s 个。请保存以保留。",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "搜索会将找到的接入点添加到表中；之后请保存。该按钮仅在实例运行时可用。"
 }
