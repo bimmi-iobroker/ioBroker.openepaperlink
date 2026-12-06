@@ -27,6 +27,9 @@
                             "type": "text",
                             "attr": "key",
                             "title": "Key (a-z, 0-9, _)",
+                            "validator": "!data.key || /^[a-z0-9_]+$/.test(data.key)",
+                            "validatorErrorText": "Only a-z, 0-9 and _ (e.g. ap1)",
+                            "validatorNoSaveOnError": true,
                             "width": "50%",
                             "filter": false,
                             "sort": false

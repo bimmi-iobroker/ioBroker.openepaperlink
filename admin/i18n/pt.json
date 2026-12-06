@@ -47,5 +47,6 @@
     "OpenAI quality": "Qualidade OpenAI",
     "Low": "Baixa",
     "Medium": "Média",
-    "High": "Alta"
+    "High": "Alta",
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)"
 }

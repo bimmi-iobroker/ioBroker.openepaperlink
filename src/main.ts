@@ -221,6 +221,9 @@ class Openepaperlink extends utils.Adapter {
         }
         await this.subscribeStatesAsync('settings.sendAllowlist');
         const aps = this.configuredAps();
+        for (const note of parseApEntries(this.config.aps).notes) {
+            this.log.warn(note);
+        }
         this.devMode = checkDevMode(
             devSettings,
             aps.map(ap => ap.host),

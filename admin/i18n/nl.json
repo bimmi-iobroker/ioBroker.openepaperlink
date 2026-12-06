@@ -47,5 +47,6 @@
     "OpenAI quality": "OpenAI-kwaliteit",
     "Low": "Laag",
     "Medium": "Gemiddeld",
-    "High": "Hoog"
+    "High": "Hoog",
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)"
 }
