@@ -21,7 +21,6 @@ import type { FeedbackMessage } from './Feedback';
 import { layoutReadError, parseLayoutParams } from './logic/content-form';
 import { failedAtOtherAp, suggestedDrawingAp, wantedForSave } from './logic/drawing-ap';
 import { apName } from './TagCard';
-import { formatAbsolute, formatRelative } from './logic/format';
 import {
     checkParamValues,
     paramFields,
@@ -32,6 +31,7 @@ import {
     type ParamValues,
 } from './logic/param-form';
 import { formToTrigger, triggerToForm, type TriggerForm } from './logic/trigger-form';
+import { probeSummary } from './logic/probe-status';
 import ParamsForm from './ParamsForm';
 import TriggerFields from './TriggerFields';
 import type { UiContext } from './types';
@@ -272,24 +272,7 @@ export default function LayoutSection(props: {
         setProbe({ severity: 'info', text: ctx.t('Sending probe...') });
         const answer = await request<SendProbeAnswer>(ctx, 'sendProbe', { mac: props.mac });
         setBusy(false);
-        if (answer.code === 'blocked') {
-            setProbe({ severity: 'warning', text: ctx.t('Writing blocked') });
-        } else if (!answer.ok) {
-            setProbe({ severity: 'error', text: answer.error ?? ctx.t('Unknown error') });
-        } else if (answer.skipped) {
-            setProbe({ severity: 'warning', text: ctx.t('Not sent: %s', answer.skipped) });
-        } else if (answer.expectedAt) {
-            setProbe({
-                severity: 'info',
-                text: ctx.t(
-                    'Waiting for the next check-in, expected %s (%s)',
-                    formatRelative(answer.expectedAt, Date.now(), ctx.lang),
-                    formatAbsolute(answer.expectedAt, ctx.lang),
-                ),
-            });
-        } else {
-            setProbe({ severity: 'info', text: ctx.t('Waiting for the next check-in') });
-        }
+        setProbe(probeSummary(ctx.t, answer, Date.now(), ctx.lang));
     };
 
     const known = props.layouts.some(l => l.id === layout);
