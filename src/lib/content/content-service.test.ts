@@ -1531,6 +1531,16 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(ap1.callsTo('/jsonupload')).to.have.length(2);
             });
 
+            it('makes the AP draw an unchanged content again with "refresh" (UA-03)', async () => {
+                expect((await h.content.sendByCommand(TAG)).ok).to.equal(true);
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                expect((await h.content.sendByCommand(TAG)).skipped).to.equal(undefined);
+                await waitFor(() => ap1.callsTo('/tag_cmd').some(call => call.form.cmd === 'refresh'));
+                await waitFor(() => h.state('content.state') === 'shown');
+                expect(h.count('kept the old image')).to.equal(1);
+            });
+
             it('sends a command given during a transfer after "xfer complete", also without a change (UA-03)', async () => {
                 network.autoTransfer = false;
                 await h.content.sendByCommand(TAG);

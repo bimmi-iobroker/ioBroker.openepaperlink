@@ -603,7 +603,8 @@ export class ContentService {
             return false;
         }
         content.queued = undefined;
-        if (this.unchanged(content, queued.prepared, queued.compareNeutral)) {
+        const same = this.unchanged(content, queued.prepared, queued.compareNeutral);
+        if (same) {
             if (!queued.force) {
                 return true;
             }
@@ -621,7 +622,7 @@ export class ContentService {
             }
         }
         const daily = dailyLimitOf(this.host.config.maxSendsPerDay, { maxPerDay: this.ownDailyLimits.get(merged.mac) });
-        const answer = await this.send(merged, queued.prepared, queued.origin === 'command', false, false, daily);
+        const answer = await this.send(merged, queued.prepared, queued.origin === 'command', false, false, daily, same);
         if (answer.skipped === 'apSleep' && answer.until !== undefined) {
             this.deferTrigger(merged.mac, answer.until, 'sleep time of the AP');
         }
@@ -925,7 +926,7 @@ export class ContentService {
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
         }
-        return this.send(merged, prepared, origin === 'command', false, false, daily);
+        return this.send(merged, prepared, origin === 'command', false, false, daily, unchanged);
     }
 
     private async mayGenerate(
@@ -1159,14 +1160,14 @@ export class ContentService {
         }
         content.sameImageCheckUntil = undefined;
         if (content.lastPrepared?.path === 'json') {
-            this.host.log.info(`Tag ${mac}: AP ${apKey} kept the old image after the re-trigger, sending "refresh"`);
+            this.host.log.info(`Tag ${mac}: AP ${apKey} kept the old image (same content), sending "refresh"`);
             try {
                 await this.host.clients.get(apKey)?.tagCmd(mac, 'refresh');
             } catch (error) {
                 this.host.log.warn(`Tag ${mac}: "refresh" failed: ${(error as Error).message}`);
             }
         } else {
-            this.host.log.warn(`Tag ${mac}: AP ${apKey} kept the old image after the re-trigger (same image)`);
+            this.host.log.warn(`Tag ${mac}: AP ${apKey} kept the old image (same image)`);
         }
     }
 
@@ -1226,6 +1227,7 @@ export class ContentService {
         retrigger = false,
         resend = false,
         daily?: { limit: number; own: boolean },
+        sameContent = false,
     ): Promise<RenderAnswer> {
         const mac = merged.mac;
         if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
@@ -1274,7 +1276,7 @@ export class ContentService {
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;
         content.awaitingPreview = false;
-        content.sameImageCheckUntil = undefined;
+        content.sameImageCheckUntil = sameContent ? this.now() + SAME_IMAGE_WINDOW_MS : undefined;
         let record: TagRecord | undefined;
         try {
             if (prepared.path === 'image' && prepared.jpeg) {
