@@ -19,7 +19,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink.git"
+    "url": "git+https://github.com/bimmi-iobroker/ioBroker.openepaperlink.git"
   },
   "engines": {
     "node": ">= 22"
