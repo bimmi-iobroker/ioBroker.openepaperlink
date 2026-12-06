@@ -129,3 +129,35 @@ describe('i18n', () => {
         }
     });
 });
+
+describe('glossary of the translations (UA-17)', () => {
+    const probeKeys = (dict: Record<string, string>): string[] =>
+        Object.keys(dict).filter(key => /\bprobe\b/i.test(key));
+
+    it('keeps "Way" and "Path" apart in ru, uk and pl', () => {
+        for (const lang of ['ru', 'uk', 'pl']) {
+            const dict = readJson(`${lang}.json`);
+            expect(dict.Way, lang).to.not.equal(dict.Path);
+        }
+    });
+
+    it('calls the probe a test send in ru and uk, not a sample', () => {
+        for (const lang of ['ru', 'uk']) {
+            const dict = readJson(`${lang}.json`);
+            for (const key of probeKeys(dict)) {
+                expect(dict[key], `${lang}: ${key}`).to.not.match(/проб/i);
+            }
+        }
+    });
+
+    it('uses one word for "tag" in ru and uk', () => {
+        expect(Object.values(readJson('ru.json')).join(' ')).to.not.match(/этикетк/i);
+        expect(Object.values(readJson('uk.json')).join(' ')).to.not.match(/етикетк/i);
+    });
+
+    it('has a readable start of "Time alone triggers" in ru', () => {
+        const key = Object.keys(readJson('en.json')).find(text => text.startsWith('Time alone triggers'));
+        expect(key).to.be.a('string');
+        expect(readJson('ru.json')[key ?? '']).to.not.match(/^Срабатывание и /);
+    });
+});

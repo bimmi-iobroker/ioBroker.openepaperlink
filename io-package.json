@@ -59,15 +59,15 @@
         "desc": {
             "en": "Connects OpenEPaperLink access points and e-paper tags",
             "de": "Verbindet OpenEPaperLink-Access-Points und E-Paper-Etiketten",
-            "ru": "Соединяет точки доступа OpenEPaperLink и теги электронной бумаги.",
+            "ru": "Соединяет точки доступа OpenEPaperLink и метки электронной бумаги.",
             "pt": "Conecta pontos de acesso OpenEPaperLink e etiquetas de papel eletrônico",
-            "nl": "Verbindt OpenEPaperLink-toegangspunten en e-paper-tags",
-            "fr": "Connecte les points d'accès OpenEPaperLink et les balises e-paper",
-            "it": "Collega punti di accesso OpenEPaperLink e tag e-paper",
+            "nl": "Verbindt OpenEPaperLink-toegangspunten en e-paper-labels",
+            "fr": "Connecte les points d'accès OpenEPaperLink et les étiquettes e-paper",
+            "it": "Collega punti di accesso OpenEPaperLink ed etichette e-paper",
             "es": "Conecta puntos de acceso OpenEPaperLink y etiquetas de papel electrónico",
-            "pl": "Łączy punkty dostępowe OpenEPaperLink i znaczniki e-papierowe",
-            "uk": "Підключає точки доступу OpenEPaperLink і теги електронного паперу",
-            "zh-cn": "连接 OpenEPaperLink 接入点和电子纸标签"
+            "pl": "Łączy punkty dostępowe OpenEPaperLink i etykiety e-papierowe",
+            "uk": "Підключає точки доступу OpenEPaperLink і мітки електронного паперу",
+            "zh-cn": "连接 OpenEPaperLink 接入点和电子纸价签"
         },
         "authors": [
             "bimmi <bimmi0815@googlemail.com>"
