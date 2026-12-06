@@ -7,7 +7,7 @@
     "email": "bimmi0815@googlemail.com"
   },
   "contributors": [],
-  "homepage": "https://github.com/slimline33/ioBroker.openepaperlink",
+  "homepage": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink",
   "license": "MIT",
   "keywords": [
     "ioBroker",
@@ -19,7 +19,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git@github.com:slimline33/ioBroker.openepaperlink.git"
+    "url": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink.git"
   },
   "engines": {
     "node": ">= 22"
@@ -89,7 +89,7 @@
     "check:pixelvlw-list": "node scripts/check-pixel-vlw-list.mjs"
   },
   "bugs": {
-    "url": "https://github.com/slimline33/ioBroker.openepaperlink/issues"
+    "url": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues"
   },
   "readmeFilename": "README.md"
 }

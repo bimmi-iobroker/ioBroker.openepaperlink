@@ -2,7 +2,7 @@
 
 # ioBroker.openepaperlink
 
-[![Test and Release](https://github.com/slimline33/ioBroker.openepaperlink/actions/workflows/test-and-release.yml/badge.svg)](https://github.com/slimline33/ioBroker.openepaperlink/actions/workflows/test-and-release.yml)
+[![Test and Release](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/actions/workflows/test-and-release.yml/badge.svg)](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/actions/workflows/test-and-release.yml)
 
 **This adapter uses Sentry libraries to automatically report exceptions and code errors to the developers.** For more
 details and instructions on disabling error reporting, please refer to the
@@ -18,7 +18,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 [Deutsche Beschreibung](docs/de/README.md)
 
 **Status:** beta. The adapter runs in daily use with two access points and about 15 tags. Feedback is welcome in the
-[issues](https://github.com/slimline33/ioBroker.openepaperlink/issues).
+[issues](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues).
 
 ## Features
 
@@ -236,7 +236,6 @@ sendTo('openepaperlink.0', 'aiGenerate', { layout: 'weather', element: 'picture'
   per tag and day (can be switched off).
 - **Drawing access point:** when a layout is assigned, the access point the tag is connected to is suggested, so no
   notification between access points is needed.
-- Not related to the archived package `iobroker.open-epaper-link`.
 
 ## Third-party fonts and symbols
 
@@ -266,6 +265,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: switch "Dithering" for image elements
 - (bimmi) change: images on tags with yellow are drawn with yellow where the picture is yellow (before: black or white)
 - (bimmi) fix: pictures of a VIS import (copied below `openepaperlink.0.images`) were refused when drawing; layouts imported before show them now
+- (bimmi) change: the repository moved to the GitHub organisation bimmi-iobroker; links in the package updated
 
 ### 0.2.0 (2026-12-04)
 - (bimmi) third-party notices for the libraries bundled in the admin interface and for the font table

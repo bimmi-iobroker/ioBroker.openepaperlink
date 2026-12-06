@@ -17,7 +17,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 [English description](../../README.md)
 
 **Stand:** Beta. Der Adapter läuft im Alltag mit zwei Access Points und rund 15 Etiketten. Rückmeldungen gern in den
-[Issues](https://github.com/slimline33/ioBroker.openepaperlink/issues).
+[Issues](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues).
 
 ## Funktionen
 
@@ -255,7 +255,6 @@ sendTo('openepaperlink.0', 'aiGenerate', { layout: 'wetter', element: 'picture',
   Etiketts ist. Den Grund für eine fehlende AP-Vorschau nennen die Kachel und `preview.apError`. "Angezeigt" steht nur
   bei Inhalt, den der Adapter gesendet hat; steht das Etikett am Access Point auf einer anderen Inhaltsart (etwa nach
   dem Neuanlernen), zeigt die Kachel "Inhalt vom AP".
-- Kein Bezug zum archivierten Paket `iobroker.open-epaper-link`.
 
 ## Schriften und Symbole von Dritten
 

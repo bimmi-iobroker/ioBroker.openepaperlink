@@ -60,8 +60,8 @@
         "platform": "Javascript/Node.js",
         "icon": "openepaperlink.png",
         "enabled": true,
-        "extIcon": "https://raw.githubusercontent.com/slimline33/ioBroker.openepaperlink/main/admin/openepaperlink.png",
-        "readme": "https://github.com/slimline33/ioBroker.openepaperlink/blob/main/README.md",
+        "extIcon": "https://raw.githubusercontent.com/bimmi-iobroker/ioBroker.openepaperlink/main/admin/openepaperlink.png",
+        "readme": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/README.md",
         "docs": {
             "en": "README.md",
             "de": "docs/de/README.md"
