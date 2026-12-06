@@ -56,6 +56,16 @@ function tile(kind: TileKind, size: { w: number; h: number }, id: string): Group
     return group;
 }
 
+function fullHeightTile(kind: TileKind, size: { w: number; h: number }, id: string): GroupElement {
+    let height = size.h;
+    while (height - headerHeight(height) < size.h) {
+        height++;
+    }
+    const group = tile(kind, { w: size.w, h: height }, id);
+    group.y = 0;
+    return group;
+}
+
 function header(size: { w: number; h: number }): GroupElement {
     const group = tile('header', size, 'header');
     group.elements[1].id = 'title';
@@ -143,11 +153,11 @@ function build(kind: LibraryKind, size: { w: number; h: number }): Built {
             };
         }
         case 'field4': {
-            const group = tile('field4', size, 'fields');
+            const group = fullHeightTile('field4', size, 'fields');
             const params = bindFields(group, 4, [' °C', ' %', ' °C', ' %']);
             return {
-                params: [title('Overview'), ...params],
-                elements: [header(size), group],
+                params,
+                elements: [group],
                 testValues: {
                     '{{param.value1}}': 21.4,
                     '{{param.value2}}': 54,

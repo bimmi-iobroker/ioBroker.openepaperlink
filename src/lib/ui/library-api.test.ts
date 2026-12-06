@@ -174,7 +174,7 @@ describe('template library files', () => {
                 }
             }
         }
-        expect([...new Set(overLimit)]).to.deep.equal(['field4-296x128', 'field4-384x168']);
+        expect([...new Set(overLimit)]).to.deep.equal([]);
     });
 });
 

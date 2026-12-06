@@ -8,11 +8,6 @@
     },
     "params": [
         {
-            "key": "title",
-            "type": "string",
-            "default": "Overview"
-        },
-        {
             "key": "label1",
             "type": "string",
             "default": "Label 1"
@@ -75,37 +70,7 @@
             "x": 0,
             "y": 0,
             "w": 296,
-            "h": 26,
-            "tile": "header",
-            "elements": [
-                {
-                    "type": "box",
-                    "x": 0,
-                    "y": 0,
-                    "w": 296,
-                    "h": 26,
-                    "fill": "black",
-                    "id": "header-1"
-                },
-                {
-                    "type": "text",
-                    "x": 4,
-                    "y": 2,
-                    "text": "{{param.title}}",
-                    "font": "@default",
-                    "size": 22,
-                    "color": "white",
-                    "id": "title"
-                }
-            ],
-            "id": "header"
-        },
-        {
-            "type": "group",
-            "x": 0,
-            "y": 26,
-            "w": 296,
-            "h": 102,
+            "h": 128,
             "tile": "field4",
             "elements": [
                 {
@@ -114,16 +79,16 @@
                     "y": 2,
                     "text": "{{param.label1}}",
                     "font": "@default",
-                    "size": 10,
+                    "size": 13,
                     "color": "black",
                     "id": "label1"
                 },
                 {
                     "type": "value",
                     "x": 74,
-                    "y": 14,
+                    "y": 17,
                     "font": "@default",
-                    "size": 33,
+                    "size": 43,
                     "color": "black",
                     "align": "center",
                     "source": {
@@ -142,16 +107,16 @@
                     "y": 2,
                     "text": "{{param.label2}}",
                     "font": "@default",
-                    "size": 10,
+                    "size": 13,
                     "color": "black",
                     "id": "label2"
                 },
                 {
                     "type": "value",
                     "x": 222,
-                    "y": 14,
+                    "y": 17,
                     "font": "@default",
-                    "size": 33,
+                    "size": 43,
                     "color": "black",
                     "align": "center",
                     "source": {
@@ -167,19 +132,19 @@
                 {
                     "type": "text",
                     "x": 4,
-                    "y": 54,
+                    "y": 67,
                     "text": "{{param.label3}}",
                     "font": "@default",
-                    "size": 10,
+                    "size": 13,
                     "color": "black",
                     "id": "label3"
                 },
                 {
                     "type": "value",
                     "x": 74,
-                    "y": 66,
+                    "y": 82,
                     "font": "@default",
-                    "size": 32,
+                    "size": 42,
                     "color": "black",
                     "align": "center",
                     "source": {
@@ -195,19 +160,19 @@
                 {
                     "type": "text",
                     "x": 153,
-                    "y": 54,
+                    "y": 67,
                     "text": "{{param.label4}}",
                     "font": "@default",
-                    "size": 10,
+                    "size": 13,
                     "color": "black",
                     "id": "label4"
                 },
                 {
                     "type": "value",
                     "x": 222,
-                    "y": 66,
+                    "y": 82,
                     "font": "@default",
-                    "size": 32,
+                    "size": 42,
                     "color": "black",
                     "align": "center",
                     "source": {
@@ -225,7 +190,7 @@
                     "x1": 148,
                     "y1": 0,
                     "x2": 148,
-                    "y2": 101,
+                    "y2": 127,
                     "color": "black",
                     "width": 1,
                     "id": "fields-9"
@@ -233,9 +198,9 @@
                 {
                     "type": "line",
                     "x1": 0,
-                    "y1": 51,
+                    "y1": 64,
                     "x2": 295,
-                    "y2": 51,
+                    "y2": 64,
                     "color": "black",
                     "width": 1,
                     "id": "fields-10"
