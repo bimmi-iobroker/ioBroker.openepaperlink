@@ -48,6 +48,7 @@ import LayoutExchange from './LayoutExchange';
 import LayoutList, { type DeleteResult } from './LayoutList';
 import { missingAiPictures } from './logic/ai-image';
 import { editorDrafts } from './logic/draft-store';
+import { fontChoicesFor } from './logic/fonts';
 import {
     createEditorState,
     editorReducer,
@@ -655,15 +656,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     };
 
     const onAllAps = fontsInfo?.onAllAps ?? [];
-    const fontChoices = useMemo(
-        () => ({
-            onAll: fontsInfo?.onAllAps ?? [],
-            uploadNeeded: (fontsInfo?.bundled ?? [])
-                .filter(font => font.missingOn.length > 0 || (fontsInfo?.aps.length ?? 0) === 0)
-                .map(font => font.name),
-        }),
-        [fontsInfo],
-    );
+    const fontChoices = useMemo(() => fontChoicesFor(fontsInfo, []), [fontsInfo]);
     const textFont = defaultFont(onAllAps);
 
     const addElement = (type: AddableType): void => {

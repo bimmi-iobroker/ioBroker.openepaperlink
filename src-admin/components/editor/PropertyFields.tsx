@@ -21,6 +21,7 @@ import type { ParamDef } from '../../../packages/render/src/model';
 import { PIXEL_FONTS } from '../../../packages/render/src/pixel-font';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
+import type { FontChoices } from './logic/fonts';
 import { boundParamKey, paramForField, placeholder, type ParamType } from './logic/params';
 import { insertAtCaret, statePlaceholder } from './logic/text-insert';
 
@@ -544,13 +545,7 @@ export function fontLabel(ctx: UiContext, name: string): string {
     return label ? ctx.t(label) : name;
 }
 
-/** Fonts the font choice offers. */
-export interface FontChoices {
-    /** Fonts on all APs that may draw the tag (symbol fonts included; the text font choice leaves them out). */
-    onAll: readonly string[];
-    /** Fonts shipped with the adapter that are missing on at least one AP. */
-    uploadNeeded: readonly string[];
-}
+export type { FontChoices };
 
 /** Properties of the font choice. */
 export interface FontFieldProps {
