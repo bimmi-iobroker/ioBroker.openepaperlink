@@ -712,5 +712,7 @@
     "AI picture": "Obraz AI",
     "No AI picture yet": "Brak jeszcze obrazu AI",
     "AI weather picture with temperature": "Obraz pogody AI z temperaturą",
-    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "Następne wysłanie do etykiety z tymi kolorami i tymi samymi wartościami pokaże ten obraz bez nowego zapytania. Do tego czasu podgląd innej etykiety pokazuje obraz tej etykiety."
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "Następne wysłanie do etykiety z tymi kolorami i tymi samymi wartościami pokaże ten obraz bez nowego zapytania. Do tego czasu podgląd innej etykiety pokazuje obraz tej etykiety.",
+    "State for the preview (complete state id)": "State for the preview (complete state id)",
+    "Value of the placeholder in the preview": "Value of the placeholder in the preview"
 }
