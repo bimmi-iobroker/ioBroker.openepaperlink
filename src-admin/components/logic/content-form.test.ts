@@ -6,6 +6,7 @@ import {
     buildModeConfig,
     changedTagFields,
     initialValues,
+    layoutReadError,
     normalizeCard,
     normalizeParam,
     paramKind,
@@ -214,5 +215,20 @@ describe('content-form', () => {
             expect(parseLayoutParams('null')).to.deep.equal({ ok: false, error: 'A JSON object is required' });
             expect(parseLayoutParams('5')).to.deep.equal({ ok: false, error: 'A JSON object is required' });
         });
+    });
+});
+
+describe('layoutReadError', () => {
+    const t = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
+
+    it('is empty for a read layout and names the error of the answer otherwise', () => {
+        expect(layoutReadError(t, { id: 'kitchen', answer: { ok: true } })).to.equal('');
+        expect(layoutReadError(t, { id: 'kitchen', answer: { ok: false, error: 'invalid layout id' } })).to.equal(
+            'T:Layout could not be read: invalid layout id',
+        );
+        expect(layoutReadError(t, { id: 'kitchen', answer: { ok: false } })).to.equal(
+            'T:Layout could not be read: T:Unknown error',
+        );
     });
 });

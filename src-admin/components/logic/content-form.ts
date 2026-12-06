@@ -283,3 +283,24 @@ export function parseLayoutParams(text: string): LayoutParamsResult {
     }
     return { ok: true, value: parsed as Record<string, unknown> };
 }
+
+/** Answer of `getLayout` for the layout assigned to a tag. */
+export interface LayoutRead {
+    /** id of the assigned layout */
+    id: string;
+    answer: { ok: boolean; error?: string; code?: string };
+}
+
+/**
+ * Text of the tag dialog when the assigned layout could not be read, empty when it was read.
+ *
+ * @param t - translation function
+ * @param read - id and answer of `getLayout`
+ * @returns the text
+ */
+export function layoutReadError(t: (key: string, ...args: (string | number)[]) => string, read: LayoutRead): string {
+    if (read.answer.ok) {
+        return '';
+    }
+    return t('Layout could not be read: %s', read.answer.error ?? t('Unknown error'));
+}

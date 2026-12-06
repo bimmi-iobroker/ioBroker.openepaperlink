@@ -18,7 +18,7 @@ import type { ApView, LayoutFile, SendProbeAnswer, SetAssignmentAnswer, TagView 
 import { request } from './api';
 import { useLatest } from './hooks';
 import type { FeedbackMessage } from './Feedback';
-import { parseLayoutParams } from './logic/content-form';
+import { layoutReadError, parseLayoutParams } from './logic/content-form';
 import { failedAtOtherAp, suggestedDrawingAp, wantedForSave } from './logic/drawing-ap';
 import { apName } from './TagCard';
 import { formatAbsolute, formatRelative } from './logic/format';
@@ -91,7 +91,7 @@ function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): LayoutInf
                 fields,
                 palette,
                 symbols: symbols?.ok ? symbols.symbols : undefined,
-                error: answer.ok ? '' : (answer.error ?? current.t('Unknown error')),
+                error: layoutReadError(current.t, { id: layoutId, answer }),
             });
         })();
         return () => {
@@ -353,7 +353,7 @@ export default function LayoutSection(props: {
                             severity="warning"
                             sx={{ mb: 1 }}
                         >
-                            {ctx.t('Layout could not be read: %s', info.error)}
+                            {info.error}
                         </Alert>
                     ) : null}
                     {jsonMode ? (
