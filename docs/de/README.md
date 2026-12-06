@@ -58,7 +58,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 
 ## Installation
 
-Bis zur Aufnahme des Adapters ins ioBroker-Repository wird er aus npm installiert. Im Admin unter "Adapter" das Symbol "Installieren aus eigener URL" drücken, den Reiter "Von npm" wählen, `iobroker.openepaperlink` eintragen und "Installieren" drücken. Auf der Kommandozeile:
+Bis zur Aufnahme des Adapters ins ioBroker-Repository wird er aus npm installiert. Im Admin den Expertenmodus einschalten (Doktorhut unten im Menü), unter "Adapter" in der Werkzeugleiste das Symbol mit dem Pfeil auf einen Strich ("Installieren aus eigener URL") drücken, den Reiter "Von npm" wählen, `iobroker.openepaperlink` eintragen und "Installieren" drücken. Auf der Kommandozeile:
 
 ```
 iob url iobroker.openepaperlink

@@ -56,7 +56,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 
 ## Installation
 
-Until the adapter is accepted into the ioBroker repository, install it from npm. In the admin open "Adapters", press the icon "Install from custom URL", choose the tab "From npm", enter `iobroker.openepaperlink` and press "Install". On the command line run:
+Until the adapter is accepted into the ioBroker repository, install it from npm. In the admin switch on the expert mode (cap icon at the bottom of the menu), open "Adapters" and press the icon with the arrow pointing to a bar in the toolbar (custom installation). Choose the tab "From npm", enter `iobroker.openepaperlink` and press "Install". On the command line run:
 
 ```
 iob url iobroker.openepaperlink
