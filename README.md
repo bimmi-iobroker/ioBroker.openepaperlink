@@ -283,6 +283,22 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) change: `cmd.send` sends also when the content did not change and the tag redraws it; such a send counts against the daily limit of the tag and is skipped above it (one info per tag and day)
+- (bimmi) new: state `content.warning` and a warning in the log when a layout uses a state without object or without value, or when the assigned layout no longer exists; the tag dialog, the tag card and the filter "Error" show it
+- (bimmi) new: "Search access points" adds the access points it finds to the table of the settings (save to keep them)
+- (bimmi) fix: an access point that cannot be reached is reported ("not reachable ... retrying", later "reachable again"); `info.online` is `false` until the connection stands, and the adapter tries again after a failed connection attempt
+- (bimmi) fix: copied library templates show their example values in the preview, the JPEG size and the AI prompt; a default state is used in "Live values"
+- (bimmi) fix: "Send probe" shows the way, the size and the render time and follows the send until the tag shows it; the tag card loads the new picture
+- (bimmi) fix: the library template "Four fields" fits the render limit of 384 x 168 tags (no title row)
+- (bimmi) fix: an AP key that is not a valid id (a-z, 0-9, _) is refused in the settings; keys of older settings are logged with the key that is used
+- (bimmi) fix: the warnings of the check-in watch use the local time and the alias of the tag, "expected at" only for a reliable expectation; the AP warning says which tags it counts
+- (bimmi) fix: the content type menu of the tag dialog starts with "Layout from ioBroker"; README step 4 uses the labels of the dialog
+- (bimmi) fix: the font choice of the editor judges a font by the access points of the target tag; without a target it marks nothing red
+- (bimmi) fix: the size display names the element that cannot be drawn as JSON or the exceeded limit, and why the JPEG size is missing
+- (bimmi) fix: no warning "has no existing object" at start for new tag states
+- (bimmi) fix: translations use one word per term (tag, way, path, probe) in fr, pl, ru, uk and zh-cn
+
 ### 0.3.1 (2026-12-06)
 - (bimmi) new: warning and notification `tagNoCheckin` for a single tag that stays silent while other tags of its access point check in; after the update every tag that is already silent is reported once
 - (bimmi) fix: a delayed status message of an access point no longer counts as a restart (the reason of the real restart is kept)
