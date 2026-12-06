@@ -164,6 +164,7 @@ class Openepaperlink extends utils.Adapter {
     private readonly radioHint = new Map<string, string>();
     private readonly publishChains = new Map<string, Promise<void>>();
     private readonly createdAps = new Set<string>();
+    private apKeys: string[] = [];
     private readonly writingTags = new Map<string, number>();
     private readonly apWriteBuffer = new Map<string, Record<string, ioBroker.StateValue>>();
     private readonly apWriteTimers = new Map<string, ioBroker.Timeout | undefined>();
@@ -294,6 +295,7 @@ class Openepaperlink extends utils.Adapter {
             this.log.warn(`Development start mode: ${this.devMode.mode}`);
         }
         this.registry.setApOrder(aps.map(ap => ap.key));
+        this.apKeys = aps.map(ap => ap.key);
         if (aps.length === 0) {
             this.log.warn('No access point configured');
         }
@@ -636,6 +638,7 @@ class Openepaperlink extends utils.Adapter {
         client.on('apitem', item => this.apItems.get(ap.key)?.push(item));
         client.on('warning', text => this.log.warn(text));
         client.on('info', text => this.log.info(text));
+        client.on('debug', text => this.log.debug(text));
         client.start();
     }
 
@@ -1072,6 +1075,7 @@ class Openepaperlink extends utils.Adapter {
         await this.extendObjectAsync(base, { type: 'device', common: { name: ap.key }, native: { host: ap.host } });
         await this.createStates(base, apStateDefs());
         await this.setStateChangedAsync(`${base}.info.host`, ap.host, true);
+        await this.setStateChangedAsync(`${base}.info.online`, false, true);
         this.createdAps.add(ap.key);
         this.apItems.set(ap.key, []);
     }
@@ -1186,8 +1190,8 @@ class Openepaperlink extends utils.Adapter {
 
     private async onOnline(apKey: string, online: boolean): Promise<void> {
         await this.setStateChangedAsync(`aps.${apKey}.info.online`, online, true);
-        const all = [...this.clients.values()].every(client => client.isOnline);
-        await this.setStateChangedAsync('info.connection', this.clients.size > 0 && all, true);
+        const all = this.apKeys.every(key => this.clients.get(key)?.isOnline === true);
+        await this.setStateChangedAsync('info.connection', this.apKeys.length > 0 && all, true);
     }
 
     private async onApLog(apKey: string, text: string): Promise<void> {
