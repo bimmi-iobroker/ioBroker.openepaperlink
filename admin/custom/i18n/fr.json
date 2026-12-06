@@ -714,5 +714,7 @@
     "AI weather picture with temperature": "Image météo IA avec température",
     "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "Le prochain envoi vers une étiquette avec ces couleurs et les mêmes valeurs affiche cette image sans nouvelle requête. D'ici là, l'aperçu d'une autre étiquette affiche l'image de cette étiquette.",
     "State for the preview (complete state id)": "State for the preview (complete state id)",
-    "Value of the placeholder in the preview": "Value of the placeholder in the preview"
+    "Value of the placeholder in the preview": "Value of the placeholder in the preview",
+    "Layout missing": "Layout missing",
+    "The assigned layout \"%s\" does not exist any more. Please choose another one.": "The assigned layout \"%s\" does not exist any more. Please choose another one."
 }

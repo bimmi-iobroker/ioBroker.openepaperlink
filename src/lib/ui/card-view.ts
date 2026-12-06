@@ -11,6 +11,8 @@ export interface CardInput {
     contentState: ContentStateName;
     apUrl: string;
     ownUrl: string;
+    /** The assigned layout does not exist: the card shows that instead of the state of the last send. */
+    layoutMissing?: boolean;
 }
 
 export interface CardContent {
@@ -32,7 +34,8 @@ const LAYOUT_CONTENT_MODES = new Set([CONTENT_MODE_EXTERNAL_IMAGE, CONTENT_MODE_
 export function cardContent(input: CardInput): CardContent {
     const adapterContent =
         input.source === 'layout' && input.layout !== '' && LAYOUT_CONTENT_MODES.has(input.contentMode);
-    const sendState = adapterContent || input.contentState === 'waiting' ? input.contentState : '';
+    const sendState =
+        !input.layoutMissing && (adapterContent || input.contentState === 'waiting') ? input.contentState : '';
     if (input.apUrl) {
         return { adapterContent, contentState: sendState, previewUrl: input.apUrl, previewKind: 'ap' };
     }

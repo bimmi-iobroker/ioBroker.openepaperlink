@@ -302,5 +302,8 @@ export function layoutReadError(t: (key: string, ...args: (string | number)[]) =
     if (read.answer.ok) {
         return '';
     }
+    if (read.answer.code === 'notFound') {
+        return t('The assigned layout "%s" does not exist any more. Please choose another one.', read.id);
+    }
     return t('Layout could not be read: %s', read.answer.error ?? t('Unknown error'));
 }

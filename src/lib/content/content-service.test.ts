@@ -1503,6 +1503,38 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             }
         });
 
+        describe('assigned layout that does not exist (UA-10)', () => {
+            const check = (): Promise<void> => h.content.checkAssignments();
+            const missingWarnings = (): string[] =>
+                h.logs.filter(line => line.startsWith('WARN') && line.includes('layout gone does not exist'));
+
+            beforeEach(() => {
+                h.states.set(`tags.${TAG}.content.source`, 'layout');
+                h.states.set(`tags.${TAG}.content.layout`, 'gone');
+                h.states.set(`tags.${TAG}.content.warning`, 'noValue: test.0.empty');
+            });
+
+            it('names it in content.warning next to the states part and warns once', async () => {
+                await check();
+                await check();
+                expect(h.state('content.warning')).to.equal('layoutMissing: gone; noValue: test.0.empty');
+                expect(missingWarnings()).to.have.length(1);
+                h.files.set('gone.json', JSON.stringify({ ...variant(1), id: 'gone' }));
+                await check();
+                expect(h.state('content.warning')).to.equal('noValue: test.0.empty');
+            });
+
+            it('stays quiet for the content source AP and for a layout given as JSON', async () => {
+                h.states.set(`tags.${TAG}.content.source`, 'ap');
+                await check();
+                h.states.set(`tags.${TAG}.content.source`, 'layout');
+                h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(1)));
+                await check();
+                expect(h.state('content.warning')).to.equal('noValue: test.0.empty');
+                expect(missingWarnings()).to.have.length(0);
+            });
+        });
+
         describe('command cmd.send', () => {
             beforeEach(() => {
                 h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(1)));
@@ -1649,7 +1681,8 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(warnings('test.0.gone')).to.have.length(1);
             });
 
-            it('clears the warning when all states have values and stays quiet for the content source AP', async () => {
+            it('clears the warning of an earlier run when all states have values, quiet for the content source AP', async () => {
+                h.states.set(`tags.${TAG}.content.warning`, 'noValue: test.0.gone');
                 h.states.set('test.0.gone', 1);
                 h.states.set('test.0.empty', 2);
                 expect((await h.content.render(TAG, { layout: LAYOUT })).ok).to.equal(true);

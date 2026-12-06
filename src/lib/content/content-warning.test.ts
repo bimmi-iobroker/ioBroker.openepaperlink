@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { contentWarningText, layoutWarningText, stateWarningText } from './content-warning';
+import { contentWarningText, layoutWarningText, parseContentWarning, stateWarningText } from './content-warning';
 
 describe('content.warning text', () => {
     it('lists missing states before states without value, empty without issue', () => {
@@ -17,5 +17,14 @@ describe('content.warning text', () => {
         );
         expect(contentWarningText({ layout: '', states: '' })).to.equal('');
         expect(contentWarningText({})).to.equal('');
+    });
+
+    it('splits a stored value into its parts', () => {
+        expect(parseContentWarning('layoutMissing: kitchen; missing: a.0.x; noValue: b.0.z')).to.deep.equal({
+            layout: 'layoutMissing: kitchen',
+            states: 'missing: a.0.x; noValue: b.0.z',
+        });
+        expect(parseContentWarning('noValue: b.0.z')).to.deep.equal({ layout: '', states: 'noValue: b.0.z' });
+        expect(parseContentWarning('')).to.deep.equal({ layout: '', states: '' });
     });
 });

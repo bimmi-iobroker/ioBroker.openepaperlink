@@ -128,6 +128,8 @@ export interface LayoutHost {
     writeFileAsync(adapter: string, path: string, data: string | Buffer): Promise<void>;
     delFileAsync(adapter: string, path: string): Promise<void>;
     getStatesAsync(pattern: string): Promise<Record<string, ioBroker.State>>;
+    /** Called after a layout was stored or deleted. */
+    layoutsChanged?(): void;
 }
 
 /**
@@ -339,6 +341,7 @@ export class LayoutApi {
         }
         const next: Layout = { ...withAiPaths(layout, this.host.namespace), version: storedVersion + 1 };
         await this.host.writeFileAsync(this.dir, `${layout.id}.json`, `${JSON.stringify(next, null, 1)}\n`);
+        this.host.layoutsChanged?.();
         return { ok: true, version: next.version, layout: next };
     }
 
@@ -375,6 +378,7 @@ export class LayoutApi {
         } catch (error) {
             return { ok: false, code: 'notFound', error: (error as Error).message };
         }
+        this.host.layoutsChanged?.();
         return { ok: true, users };
     }
 

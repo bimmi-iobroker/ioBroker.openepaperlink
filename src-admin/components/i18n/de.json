@@ -714,5 +714,7 @@
     "AI weather picture with temperature": "KI-Wetterbild mit Temperatur",
     "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "Die nächste Sendung an ein Etikett mit diesen Farben und denselben Werten zeigt dieses Bild ohne neue Anfrage. Bis dahin zeigt die Vorschau eines anderen Etiketts dessen bisheriges Bild.",
     "State for the preview (complete state id)": "Datenpunkt für die Vorschau (vollständige ID)",
-    "Value of the placeholder in the preview": "Wert des Platzhalters in der Vorschau"
+    "Value of the placeholder in the preview": "Wert des Platzhalters in der Vorschau",
+    "Layout missing": "Layout fehlt",
+    "The assigned layout \"%s\" does not exist any more. Please choose another one.": "Das zugewiesene Layout \"%s\" gibt es nicht mehr. Bitte ein anderes wählen."
 }

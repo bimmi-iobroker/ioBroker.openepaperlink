@@ -282,3 +282,20 @@ describe('layout commands with AI pictures', () => {
         expect(copy.elements[0].path).to.equal('ai/weather2-picture.png');
     });
 });
+
+describe('layout commands report changes (UA-10)', () => {
+    it('calls layoutsChanged after save, copy and delete, not after a refused command', async () => {
+        let changes = 0;
+        const host = Object.assign(fakeHost(), { layoutsChanged: (): void => void changes++ });
+        const api = new LayoutApi(host);
+        expect((await api.handle('saveLayout', { layout, create: true }))?.ok).to.equal(true);
+        expect(changes).to.equal(1);
+        expect((await api.handle('copyLayout', { id: 'kitchen', newId: 'kitchen2' }))?.ok).to.equal(true);
+        expect(changes).to.equal(2);
+        expect((await api.handle('deleteLayout', { id: 'kitchen2' }))?.ok).to.equal(true);
+        expect(changes).to.equal(3);
+        expect((await api.handle('saveLayout', { layout, create: true }))?.ok).to.equal(false);
+        expect((await api.handle('deleteLayout', { id: 'nothing' }))?.ok).to.equal(false);
+        expect(changes).to.equal(3);
+    });
+});

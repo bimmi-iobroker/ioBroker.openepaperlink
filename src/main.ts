@@ -685,6 +685,11 @@ class Openepaperlink extends utils.Adapter {
     }
 
     /** Stored layouts (for the pixel font files they need). */
+    /** Layout commands, VIS import and library call this after a layout was stored or deleted. */
+    public layoutsChanged(): void {
+        this.safe('layout check', this.content.checkAssignments());
+    }
+
     public async storedLayouts(): Promise<Layout[]> {
         const dir = `${this.namespace}.layouts`;
         let entries: { file: string; isDir: boolean }[] = [];
@@ -835,6 +840,7 @@ class Openepaperlink extends utils.Adapter {
             this.initialSyncs.add(apKey);
             if (this.initialSyncs.size === this.clients.size) {
                 await this.markUnknownTags();
+                await this.content.checkAssignments();
                 this.safe('firmware hints', this.hints?.apply() ?? Promise.resolve());
                 void this.previews.updateAll(this.registry.tags().map(tag => tag.mac));
             }
@@ -1285,6 +1291,9 @@ class Openepaperlink extends utils.Adapter {
         if (state.ack) {
             if (parts[2] === 'tags' && parts[4] === 'content' && TRIGGER_INPUTS.has(parts[5])) {
                 await this.scheduler?.refresh(parts[3]);
+            }
+            if (parts[2] === 'tags' && parts[4] === 'content' && (parts[5] === 'layout' || parts[5] === 'source')) {
+                await this.content.checkAssignment(parts[3]);
             }
             return;
         }

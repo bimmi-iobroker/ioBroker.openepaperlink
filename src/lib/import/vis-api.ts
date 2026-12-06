@@ -27,6 +27,8 @@ export interface VisImportHost {
     writeFileAsync(adapter: string, path: string, data: string | Buffer): Promise<void>;
     fontsOnAllAps(): Promise<string[]>;
     getForeignStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
+    /** Called after a layout was stored. */
+    layoutsChanged?(): void;
 }
 
 /** One imported view as answered by `importVis`. */
@@ -77,6 +79,7 @@ export class VisImportApi {
             writeFileAsync: (adapter, path, data) => host.writeFileAsync(adapter, path, data),
             delFileAsync: () => Promise.reject(new Error('not supported')),
             getStatesAsync: () => Promise.resolve({}),
+            layoutsChanged: () => host.layoutsChanged?.(),
         });
     }
 

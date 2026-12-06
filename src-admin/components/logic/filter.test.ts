@@ -26,6 +26,7 @@ function makeTag(overrides: Partial<TagView>): TagView {
         lastShown: null,
         expectedAt: null,
         lastError: '',
+        layoutMissing: null,
         pending: 0,
         adapterContent: true,
         previewUrl: null,
@@ -195,5 +196,15 @@ describe('filter', () => {
             { id: 'enum.rooms.kitchen', name: 'Küche' },
             { id: 'enum.rooms.office', name: 'Office' },
         ]);
+    });
+});
+
+describe('filter with a missing layout (UA-10)', () => {
+    const tag = makeTag({ source: 'layout', contentState: '', layoutMissing: 'kitchen' });
+
+    it('has the status layoutMissing and counts for the filter "error"', () => {
+        expect(tagStatus(tag)).to.include('layoutMissing');
+        expect(matchesFilter(tag, { ...DEFAULT_FILTER, state: 'error' }, 'en')).to.equal(true);
+        expect(tagStatus(makeTag({}))).to.not.include('layoutMissing');
     });
 });

@@ -68,7 +68,14 @@ import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
 import { dailyLimitOf, inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
 import { loadSymbolCatalog } from '../ui/editor-api';
 import { isLayoutId } from '../ui/layout-api';
-import { contentWarningText, stateWarningText, type StateIssues, type WarningParts } from './content-warning';
+import {
+    contentWarningText,
+    layoutWarningText,
+    parseContentWarning,
+    stateWarningText,
+    type StateIssues,
+    type WarningParts,
+} from './content-warning';
 import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
 import { errors } from '../report/reporter';
 
@@ -280,6 +287,8 @@ export class ContentService {
     private readonly historyWarned = new Set<string>();
     /** States warned about per tag in this run (`open` while the issue lasts, then `resolved`). */
     private readonly stateWarned = new Map<string, Map<string, 'open' | 'resolved'>>();
+    /** Missing assigned layout warned about per tag in this run. */
+    private readonly layoutWarned = new Map<string, string>();
     private readonly onDefer?: (mac: string, at: number, why: string) => void;
     private readonly ai?: AiImages;
 
@@ -1502,8 +1511,55 @@ export class ContentService {
         await this.setWarningPart(mac, 'states', stateWarningText(current));
     }
 
+    /**
+     * Checks the assigned layout of every tag of the registry: part `layoutMissing` of `content.warning` and one
+     * warning per tag and missing layout in this run.
+     */
+    public async checkAssignments(): Promise<void> {
+        for (const merged of this.host.registry.tags()) {
+            await this.checkAssignment(merged.mac);
+        }
+    }
+
+    /**
+     * Checks the assigned layout of one tag (content source "layout", layout given as id).
+     *
+     * @param mac - tag MAC
+     */
+    public async checkAssignment(mac: string): Promise<void> {
+        const merged = this.host.registry.get(mac);
+        if (!merged || merged.isApDisplay) {
+            return;
+        }
+        const source = (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val;
+        const assigned = (await this.host.getStateAsync(`tags.${mac}.content.layout`))?.val;
+        let missing = '';
+        if (source === 'layout' && typeof assigned === 'string' && isLayoutId(assigned.trim())) {
+            const id = assigned.trim();
+            try {
+                await this.host.readFileAsync(`${this.host.namespace}.layouts`, `${id}.json`);
+            } catch {
+                missing = id;
+            }
+        }
+        if (missing && this.layoutWarned.get(mac) !== missing) {
+            const label = merged.alias ? `${merged.alias} (${mac})` : mac;
+            this.host.log.warn(`Tag ${label}: assigned layout ${missing} does not exist`);
+            this.layoutWarned.set(mac, missing);
+        }
+        if (!missing) {
+            this.layoutWarned.delete(mac);
+        }
+        await this.setWarningPart(mac, 'layout', missing ? layoutWarningText(missing) : '');
+    }
+
     private async setWarningPart(mac: string, part: keyof WarningParts, text: string): Promise<void> {
         const content = this.content(mac);
+        if (!content.warningParts) {
+            const stored = (await this.host.getStateAsync(`tags.${mac}.content.warning`))?.val;
+            content.warningParts = parseContentWarning(typeof stored === 'string' ? stored : '');
+            content.warningWritten = contentWarningText(content.warningParts);
+        }
         content.warningParts = { ...content.warningParts, [part]: text };
         const value = contentWarningText(content.warningParts);
         if (content.warningWritten !== value) {

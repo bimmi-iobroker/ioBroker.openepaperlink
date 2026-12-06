@@ -64,3 +64,11 @@ describe('Tag card content', () => {
         expect(card.contentState).to.equal('');
     });
 });
+
+describe('Tag card with a missing layout (UA-10)', () => {
+    it('shows no send state while the assigned layout does not exist', () => {
+        const card = cardContent(input({ contentState: 'error', layoutMissing: true }));
+        expect(card.contentState).to.equal('');
+        expect(cardContent(input({ contentState: 'error' })).contentState).to.equal('error');
+    });
+});

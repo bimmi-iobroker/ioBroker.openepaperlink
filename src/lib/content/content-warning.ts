@@ -40,6 +40,17 @@ export function layoutWarningText(layoutId: string): string {
 }
 
 /**
+ * Splits a stored `content.warning` into its parts (to keep the part of the other check after a restart).
+ *
+ * @param text - stored value
+ */
+export function parseContentWarning(text: string): WarningParts {
+    const parts = text.split('; ').filter(part => part !== '');
+    const layout = parts.find(part => part.startsWith('layoutMissing: '));
+    return { layout: layout ?? '', states: parts.filter(part => part !== layout).join('; ') };
+}
+
+/**
  * Value of `content.warning`: the parts in the order layout, states, joined by `; `; empty without warning.
  *
  * @param parts - parts of the checks

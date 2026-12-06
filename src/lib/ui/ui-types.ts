@@ -41,6 +41,8 @@ export interface TagView {
     lastShown: number | null;
     expectedAt: number | null;
     lastError: string;
+    /** Id of the assigned layout when it does not exist (content source "layout"), else null. */
+    layoutMissing: string | null;
     pending: number;
     /** The content on the tag comes from the adapter (layout assigned and still set at the drawing AP). */
     adapterContent: boolean;

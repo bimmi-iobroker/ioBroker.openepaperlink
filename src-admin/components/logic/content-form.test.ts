@@ -232,3 +232,17 @@ describe('layoutReadError', () => {
         );
     });
 });
+
+describe('layoutReadError for a missing layout (UA-10)', () => {
+    const t = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
+
+    it('asks for another layout instead of the raw error', () => {
+        expect(
+            layoutReadError(t, {
+                id: 'kitchen',
+                answer: { ok: false, code: 'notFound', error: 'layout kitchen not found' },
+            }),
+        ).to.equal('T:The assigned layout "kitchen" does not exist any more. Please choose another one.');
+    });
+});
