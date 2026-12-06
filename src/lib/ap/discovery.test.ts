@@ -1,7 +1,14 @@
 import { expect } from 'chai';
 import * as dgram from 'node:dgram';
 import { startMockPair, type MockAp } from '../../../test/mock-ap/mock-ap';
-import { buildApListRequest, discoverByUdp, fromApItem, mergeDiscovered, parseApListReply } from './discovery';
+import {
+    buildApListRequest,
+    discoverByUdp,
+    discoveryAnswer,
+    fromApItem,
+    mergeDiscovered,
+    parseApListReply,
+} from './discovery';
 
 describe('AP discovery', () => {
     let ap1: MockAp;
@@ -81,5 +88,19 @@ describe('AP discovery', () => {
         );
         expect(merged).to.have.length(1);
         expect(merged[0].alias).to.equal('AP 1');
+    });
+});
+
+describe('answer of the AP search', () => {
+    const found = [
+        { ip: '127.0.0.11', alias: 'AP One', source: 'udp' as const },
+        { ip: '127.0.0.12', alias: 'AP Two', source: 'udp' as const },
+    ];
+
+    it('lists the found APs and marks those of a running client', () => {
+        const answer = discoveryAnswer(found, new Set(['127.0.0.11']), []);
+        expect(answer.aps.map(ap => ap.configured)).to.deep.equal([true, false]);
+        expect(answer.result).to.equal('127.0.0.11 AP One, 127.0.0.12 AP Two');
+        expect(discoveryAnswer([], new Set(), []).result).to.equal('-');
     });
 });

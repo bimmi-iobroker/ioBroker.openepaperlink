@@ -6,7 +6,7 @@ import { parseApEntries, type ApEntry } from './lib/ap/ap-config';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
 import { readDevSettings, type DevSettings } from './lib/ap/dev-settings';
-import { discoverByUdp, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
+import { discoverByUdp, discoveryAnswer, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
 import { FirmwareRegistry, textEngineForVersion, type EngineChoice } from './lib/ap/firmware';
 import {
     DEFAULT_REPO,
@@ -1860,9 +1860,8 @@ class Openepaperlink extends utils.Adapter {
         switch (command) {
             case 'discover': {
                 const found = await this.discover();
-                const configured = new Set([...this.clients.values()].map(c => c.address.split(':')[0]));
-                const list = found.map(ap => ({ ...ap, configured: configured.has(ap.ip) }));
-                return { ok: true, aps: list, result: list.map(ap => `${ap.ip} ${ap.alias}`).join(', ') || '-' };
+                const clientIps = new Set([...this.clients.values()].map(c => c.address.split(':')[0]));
+                return { ...discoveryAnswer(found, clientIps, message.aps) };
             }
             case 'getAps':
                 return {

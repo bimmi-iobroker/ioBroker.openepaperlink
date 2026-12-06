@@ -166,3 +166,30 @@ function bindSocket(socket: dgram.Socket, port: number, address?: string): Promi
         socket.bind(port, address);
     });
 }
+
+/** Row of the access point table of the instance settings. */
+export interface ApRow {
+    host: string;
+    key: string;
+}
+
+/** Answer of the command `discover` to the instance settings. */
+export interface DiscoveryAnswer {
+    ok: true;
+    aps: (DiscoveredAp & { configured: boolean })[];
+    result: string;
+    args?: number[];
+    native?: { aps: ApRow[] };
+}
+
+/**
+ * Answer of the AP search: the found APs, marked when a running client has their IP.
+ *
+ * @param found - found APs
+ * @param clientIps - IPs of the running clients
+ * @param _rows - rows of the access point table in the form
+ */
+export function discoveryAnswer(found: DiscoveredAp[], clientIps: Set<string>, _rows: unknown): DiscoveryAnswer {
+    const list = found.map(ap => ({ ...ap, configured: clientIps.has(ap.ip) }));
+    return { ok: true, aps: list, result: list.map(ap => `${ap.ip} ${ap.alias}`).join(', ') || '-' };
+}
