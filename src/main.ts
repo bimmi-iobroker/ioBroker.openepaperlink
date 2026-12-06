@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
+import { parseApEntries, type ApEntry } from './lib/ap/ap-config';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
 import { readDevSettings, type DevSettings } from './lib/ap/dev-settings';
@@ -44,14 +45,7 @@ import { ContentService } from './lib/content/content-service';
 import { PixelVlwFiles } from './lib/content/pixel-vlw-files';
 import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
 import { HistoryReader } from './lib/history/history-reader';
-import {
-    AP_SETTINGS,
-    CHANNEL_NAMES,
-    apStateDefs,
-    tagStateDefs,
-    toIdPart,
-    type StateDef,
-} from './lib/objects/object-defs';
+import { AP_SETTINGS, CHANNEL_NAMES, apStateDefs, tagStateDefs, type StateDef } from './lib/objects/object-defs';
 import { PreviewService } from './lib/preview/preview-service';
 import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
@@ -68,11 +62,6 @@ import { ErrorReporter, adapterRootFinder, errors, type SentryLike } from './lib
 import type { KnownValues } from './lib/report/scrub';
 import { AiApi } from './lib/ai/ai-api';
 import { AiService } from './lib/ai/ai-service';
-
-interface ApEntry {
-    host: string;
-    key: string;
-}
 
 const UNLOAD_FLUSH_MS = 1000;
 
@@ -595,22 +584,7 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private configuredAps(): ApEntry[] {
-        const raw = (this.config.aps ?? []) as unknown as Partial<ApEntry>[];
-        const used = new Set<string>();
-        const result: ApEntry[] = [];
-        for (const entry of raw) {
-            const host = String(entry.host ?? '').trim();
-            if (!host) {
-                continue;
-            }
-            let key = toIdPart(String(entry.key ?? '') || host);
-            while (used.has(key)) {
-                key = `${key}_2`;
-            }
-            used.add(key);
-            result.push({ host, key });
-        }
-        return result;
+        return parseApEntries(this.config.aps).entries;
     }
 
     private startClient(ap: ApEntry): void {
