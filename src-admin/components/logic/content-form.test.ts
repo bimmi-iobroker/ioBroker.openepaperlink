@@ -1,7 +1,9 @@
 import { expect } from 'chai';
 import type { ContentCardView, TagSettings } from '../../../src/lib/ui/ui-types';
 import {
+    LAYOUT_CHOICE,
     LUT_OPTIONS,
+    contentChoices,
     TAG_COMMAND_LABELS,
     buildModeConfig,
     changedTagFields,
@@ -244,5 +246,25 @@ describe('layoutReadError for a missing layout (UA-10)', () => {
                 answer: { ok: false, code: 'notFound', error: 'layout kitchen not found' },
             }),
         ).to.equal('T:The assigned layout "kitchen" does not exist any more. Please choose another one.');
+    });
+});
+
+describe('content type menu', () => {
+    const cards = [
+        { id: 0, name: 'Image', desc: '', params: [] },
+        { id: 4, name: 'Weather', desc: '', params: [] },
+    ];
+
+    it('lists the content modes of the AP and the layout of the adapter', () => {
+        expect(contentChoices(cards, 4, '')).to.deep.equal([
+            { kind: 'card', value: '0', name: 'Image' },
+            { kind: 'card', value: '4', name: 'Weather' },
+            { kind: 'layout' },
+        ]);
+        expect(LAYOUT_CHOICE).to.equal('layout');
+    });
+
+    it('keeps a current content mode that is not among the cards', () => {
+        expect(contentChoices(cards, 26, 'Remote')[0]).to.deep.equal({ kind: 'card', value: '26', name: 'Remote' });
     });
 });
