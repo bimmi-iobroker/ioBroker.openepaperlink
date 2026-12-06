@@ -38,7 +38,14 @@ import {
     type ParamValues,
 } from './logic/param-form';
 import { formToTrigger, triggerToForm, type TriggerForm } from './logic/trigger-form';
-import { PROBE_FOLLOW_MS, PROBE_POLL_MS, probeProgress, probeSummary, type ProbeLine } from './logic/probe-status';
+import {
+    PROBE_FOLLOW_MS,
+    PROBE_POLL_MS,
+    contentWarningLines,
+    probeProgress,
+    probeSummary,
+    type ProbeLine,
+} from './logic/probe-status';
 import ParamsForm from './ParamsForm';
 import TriggerFields from './TriggerFields';
 import type { UiContext } from './types';
@@ -178,6 +185,7 @@ export default function LayoutSection(props: {
     const [blocked, setBlocked] = useState(false);
     const [probe, setProbe] = useState<FeedbackMessage | null>(null);
     const [progress, setProgress] = useState<ProbeLine | null>(null);
+    const [warning, setWarning] = useState(props.tag.contentWarning);
     const [follow, setFollow] = useState<{ shownBefore: number | null; startedAt: number } | null>(null);
     const followCtx = useLatest(ctx);
 
@@ -194,6 +202,7 @@ export default function LayoutSection(props: {
             }
             const line = probeProgress(current.t, answer.tag, follow.shownBefore, Date.now(), current.lang);
             setProgress(line);
+            setWarning(answer.tag.contentWarning);
             if (line.done || Date.now() - follow.startedAt >= PROBE_FOLLOW_MS) {
                 setFollow(null);
             }
@@ -311,6 +320,9 @@ export default function LayoutSection(props: {
         const answer = await request<SendProbeAnswer>(ctx, 'sendProbe', { mac: props.mac });
         setBusy(false);
         setProbe(probeSummary(ctx.t, answer, Date.now(), ctx.lang));
+        if (answer.ok) {
+            setWarning(answer.warning ?? '');
+        }
         if (answer.ok && !answer.skipped) {
             const waiting = {
                 contentState: 'waiting',
@@ -522,6 +534,17 @@ export default function LayoutSection(props: {
                     sx={{ mt: 2 }}
                 >
                     {probe.text}
+                </Alert>
+            ) : null}
+            {warning ? (
+                <Alert
+                    severity="warning"
+                    sx={{ mt: 1 }}
+                    data-testid="tag-content-warning"
+                >
+                    {contentWarningLines(ctx.t, warning).map(line => (
+                        <div key={line}>{line}</div>
+                    ))}
                 </Alert>
             ) : null}
             {progress ? (

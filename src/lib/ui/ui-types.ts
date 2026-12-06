@@ -43,6 +43,8 @@ export interface TagView {
     lastError: string;
     /** Id of the assigned layout when it does not exist (content source "layout"), else null. */
     layoutMissing: string | null;
+    /** `content.warning`: missing layout, states without object or value; empty without warning. */
+    contentWarning: string;
     pending: number;
     /** The content on the tag comes from the adapter (layout assigned and still set at the drawing AP). */
     adapterContent: boolean;
@@ -214,6 +216,8 @@ export interface SendProbeAnswer extends UiAnswer {
     jpegBytes?: number;
     /** estimated render time at the AP in s */
     renderEstimate?: number;
+    /** states of the layout without object or value, as in `content.warning` */
+    warning?: string;
     expectedAt?: number | null;
 }
 

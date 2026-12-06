@@ -99,3 +99,32 @@ export function probeProgress(
     }
     return { severity: 'info', text: t('Waiting for the next check-in'), done: false };
 }
+
+/**
+ * Translated lines of `content.warning` (parts `layoutMissing: <id>`, `missing: <ids>`, `noValue: <ids>`); an unknown
+ * part stays as it is.
+ *
+ * @param t - translation function
+ * @param warning - value of `content.warning`
+ * @returns one line per part, none without warning
+ */
+export function contentWarningLines(t: Translate, warning: string): string[] {
+    return warning
+        .split('; ')
+        .filter(part => part !== '')
+        .map(part => {
+            const colon = part.indexOf(': ');
+            const kind = colon > 0 ? part.slice(0, colon) : '';
+            const ids = colon > 0 ? part.slice(colon + 2) : part;
+            switch (kind) {
+                case 'layoutMissing':
+                    return t('The assigned layout "%s" does not exist any more. Please choose another one.', ids);
+                case 'missing':
+                    return t('States that do not exist: %s', ids);
+                case 'noValue':
+                    return t('States without a value yet: %s', ids);
+                default:
+                    return part;
+            }
+        });
+}

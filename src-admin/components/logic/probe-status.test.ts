@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { formatBytes } from './format';
-import { probeProgress, probeSummary } from './probe-status';
+import { contentWarningLines, probeProgress, probeSummary } from './probe-status';
 
 const t = (key: string, ...args: (string | number)[]): string =>
     args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
@@ -68,5 +68,19 @@ describe('probe progress (UA-05)', () => {
             text: 'T:Error: upload failed',
             done: true,
         });
+    });
+});
+
+describe('content warning in the tag dialog (UA-08)', () => {
+    it('translates every part and keeps an unknown one', () => {
+        expect(
+            contentWarningLines(t, 'layoutMissing: kitchen; missing: a.0.x, a.0.y; noValue: b.0.z; other'),
+        ).to.deep.equal([
+            'T:The assigned layout "kitchen" does not exist any more. Please choose another one.',
+            'T:States that do not exist: a.0.x, a.0.y',
+            'T:States without a value yet: b.0.z',
+            'other',
+        ]);
+        expect(contentWarningLines(t, '')).to.deep.equal([]);
     });
 });

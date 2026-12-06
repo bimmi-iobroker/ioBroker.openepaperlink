@@ -323,6 +323,7 @@ export class UiApi {
                 expectedAt: num(s('content.expectedAt')),
                 lastError: text(s('content.lastError')),
                 layoutMissing,
+                contentWarning: text(s('content.warning')),
                 pending: num(s('status.pending')) ?? 0,
                 previewUrl: card.previewUrl,
                 previewKind: card.previewKind,

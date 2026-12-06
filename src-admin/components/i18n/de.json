@@ -721,5 +721,7 @@
     "Sent as image (JPEG %s, about %s s at the AP)": "Gesendet als Bild (JPEG %s, etwa %s s am AP)",
     "Sent as JSON (%s, about %s s at the AP)": "Gesendet als JSON (%s, etwa %s s am AP)",
     "Shown at %s": "Angezeigt um %s",
-    "Error: %s": "Fehler: %s"
+    "Error: %s": "Fehler: %s",
+    "States that do not exist: %s": "Datenpunkte, die es nicht gibt: %s",
+    "States without a value yet: %s": "Datenpunkte noch ohne Wert: %s"
 }

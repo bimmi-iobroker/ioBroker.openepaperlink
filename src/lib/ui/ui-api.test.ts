@@ -211,3 +211,37 @@ describe('UI API: AP views (UA-12)', () => {
         expect(answer.aps[0]).to.include({ noCheckin: true, watchedTags: 3 });
     });
 });
+
+describe('UI API: tag views (UA-08)', () => {
+    it('gives content.warning of a tag to the dialog', async () => {
+        const ns = 'openepaperlink.0';
+        const host = {
+            namespace: ns,
+            config: {},
+            clients: new Map(),
+            registry: {
+                tags: () => [{ mac: MAC }],
+                get: () => ({
+                    mac: MAC,
+                    alias: '',
+                    isApDisplay: false,
+                    entries: new Map(),
+                    settings: { contentMode: 0 },
+                    measurement: { hwType: 0 },
+                }),
+            },
+            getStatesAsync: (pattern: string) =>
+                Promise.resolve(
+                    pattern === 'tags.*'
+                        ? { [`${ns}.tags.${MAC}.content.warning`]: { val: 'noValue: test.0.empty' } }
+                        : {},
+                ),
+            getDevicesAsync: () => Promise.resolve([]),
+            getForeignObjectsAsync: () => Promise.resolve({}),
+            readDirAsync: () => Promise.resolve([]),
+            contentModeNames: () => ({}),
+        } as unknown as UiHost;
+        const answer = (await new UiApi(host).handle('getTags', {})) as unknown as { tags: object[] };
+        expect(answer.tags[0]).to.include({ contentWarning: 'noValue: test.0.empty' });
+    });
+});

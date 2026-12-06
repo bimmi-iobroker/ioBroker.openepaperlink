@@ -1674,6 +1674,13 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(warnings('test.0.empty')).to.have.length(1);
             });
 
+            it('gives the warning in the answer of a probe of the assigned layout', async () => {
+                h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(LAYOUT));
+                const answer = await h.content.sendAssigned(TAG);
+                expect(answer.ok, answer.error).to.equal(true);
+                expect(answer.warning).to.equal('missing: test.0.gone; noValue: test.0.empty');
+            });
+
             it('lists a state of a layout with time values once', async () => {
                 const timed: Layout = { ...STAMPED, elements: [...STAMPED.elements, value('test.0.gone', 120)] };
                 expect((await h.content.render(TAG, { layout: timed })).ok).to.equal(true);

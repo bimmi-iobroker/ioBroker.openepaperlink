@@ -27,6 +27,7 @@ function makeTag(overrides: Partial<TagView>): TagView {
         expectedAt: null,
         lastError: '',
         layoutMissing: null,
+        contentWarning: '',
         pending: 0,
         adapterContent: true,
         previewUrl: null,
