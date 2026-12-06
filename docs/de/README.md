@@ -179,21 +179,31 @@ Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts 
   Stunde). Eine Antwort ohne Funkmodul-Version (Funkmodul startet noch oder wird geflasht) überschreibt die bekannte
   nicht; `info.radioRead` zeigt das letzte gültige Lesen.
 - **Keine Meldung:** Ein Etikett ist an einem Access Point überfällig, wenn dessen Uhr nach dem erwarteten Check-in plus
-  Puffer steht (automatisch `maxsleep` + 5 min, mindestens 10 min). Sind alle Etiketten überfällig, die sich in den
-  letzten 24 h an dem Access Point gemeldet haben, wird `health.noCheckin` true, mit einer Warnung; die nächste Meldung
-  nimmt das zurück. Etiketten, die zu einem anderen Access Point gewandert sind, zählen hier mit ihrer letzten Meldung
+  Puffer steht (automatisch `maxsleep` + 5 min, mindestens 10 min). Erwartet ist das `nextcheckin`, das der Access Point
+  mit der Meldung genannt hat; spätere Verschiebungen der Firmware ohne Meldung (nach einem Neustart des Access Points,
+  im Leerlauf) zählen nicht. Sind alle beobachteten Etiketten überfällig, wird `health.noCheckin` true, mit einer Warnung;
+  nur eine neuere Meldung nimmt das zurück, ein Neustart des Access Points wiederholt sie nicht. Beobachtet sind die
+  Etiketten, die sich in den letzten 24 h an dem Access Point gemeldet haben, und die, die seit ihrer letzten Meldung dort
+  still sind. Etiketten, die zu einem anderen Access Point gewandert sind, zählen hier 24 h mit ihrer letzten Meldung
   weiter, so fällt ein totes Funkmodul auf. Einstellung "Warnen, wenn sich an einem AP kein Etikett meldet": 0
   automatisch, Zahl in Minuten, -1 aus.
+- **Ein einzelnes stilles Etikett:** Meldet sich ein Etikett 60 min nach seinem erwarteten Check-in nicht (oder nach
+  seinem üblichen Abstand, wenn der länger ist, höchstens 24 h), während sich andere Etiketten seines Access Points weiter
+  melden, wird `tags.<MAC>.status.noCheckin` true, mit einer Warnung, einmal je Etikett bis zur nächsten Meldung. Nach der
+  Installation dieser Version meldet der Adapter jedes schon stille Etikett einmal.
 - **Neustarts und Abstürze:** Einen Neustart erkennt der Adapter an der Startzeit des Access Points (Uhr des Adapters
-  minus Laufzeit), auch über einen stummen Verbindungsabbruch und einen Neustart des Adapters hinweg. Den Grund liefern
+  minus Laufzeit, geprüft gegen die Uhr des Access Points, sobald dieser die Zeit hat), auch über einen stummen
+  Verbindungsabbruch und einen Neustart des Adapters hinweg; eine verzögerte Verbindung ist kein Neustart. Den Grund liefern
   `/sysinfo` und das Log des Access Points (`/log.txt`, höchstens zweimal je Stunde gelesen). Ein Absturz (Panic,
   Watchdog, Brownout) setzt `health.crashed`, `lastCrash`, `lastCrashText` und `crashCount` mit einer Warnung; nächtliche
   Neustarts, Neustarts auf Wunsch und Updates stehen nur im Log. Abstürze aus der Zeit, bevor der Adapter den Access
   Point kannte, meldet er nicht. Ist das Funkmodul länger als 10 min nicht online, wird `health.radioDown` true. Im
   Abfrage-Modus fällt nur eine neue Absturz-Marke auf.
-- **Benachrichtigungen:** Keine Meldung, Absturz und Funkmodul nicht online gehen zusätzlich an das Benachrichtigungssystem
-  von ioBroker (Scope `openepaperlink`, Kategorien `apNoCheckin`, `apCrash`, `apRadioDown`), eine je Ereignis; der
-  Adapter `notification-manager` kann sie weiterleiten, etwa an Telegram.
+- **Benachrichtigungen:** Keine Meldung, Absturz, Funkmodul nicht online und ein einzelnes stilles Etikett gehen
+  zusätzlich an das Benachrichtigungssystem von ioBroker (Scope `openepaperlink`, Kategorien `apNoCheckin`, `apCrash`,
+  `apRadioDown`, `tagNoCheckin`), eine je Ereignis; der Adapter `notification-manager` kann sie weiterleiten, etwa an
+  Telegram. Hinweis: `notification-manager` entfernt eine Meldung nach dem Weiterleiten aus dem Admin, und `telegram`
+  stellt sie nur Nutzern mit eingeschalteten Systemmeldungen zu; sonst geht sie ohne Fehler verloren.
 - **Firmware-Hinweise (Schalter "Hinweis auf neue Firmware", Vorgabe aus):** Einmal am Tag fragt der Adapter GitHub ohne
   Zugangsdaten nach der neuesten Release (ohne Entwürfe und Vorabversionen) des im Access Point eingestellten Repositorys
   und nach der Liste der Etikett-Firmware, zusammen drei Anfragen; GitHub sieht dabei die Adresse des Hosts. Ergebnisse

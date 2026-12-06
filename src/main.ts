@@ -30,6 +30,7 @@ import {
     type TagType,
 } from './lib/ap/types';
 import { packageRoot } from './lib/content/render-input';
+import { LatestQueue } from './lib/latest-queue';
 import { VisImportApi } from './lib/import/vis-api';
 import {
     combineGuards,
@@ -168,6 +169,13 @@ class Openepaperlink extends utils.Adapter {
     private readonly apWriteTimers = new Map<string, ioBroker.Timeout | undefined>();
     private readonly apItems = new Map<string, ApItem[]>();
     private readonly apEnv = new Map<string, string>();
+    private readonly sysQueue = new LatestQueue<{ sys: SysStatus; receivedAt: number }>(
+        (apKey, item) => this.onSys(apKey, item.sys, item.receivedAt),
+        error => {
+            this.log.error(`AP status failed: ${(error as Error).message}`);
+            errors.report('handler', error);
+        },
+    );
     private devSettings: Readonly<Record<string, string | undefined>> = {};
     private contentModes: Record<string, string> = {};
     private tickTimer: ioBroker.Interval | undefined;
@@ -296,6 +304,7 @@ class Openepaperlink extends utils.Adapter {
             }
         }
         this.health = this.createHealth();
+        await this.restoreTagSilence();
         this.firmware.subscribe(event => {
             this.pixelVlw.forget(event.apKey);
             if (event.kind === 'read') {
@@ -399,6 +408,18 @@ class Openepaperlink extends utils.Adapter {
                 devSettings.OEPL_DEV_SENTRY_PROBE || 'default',
             );
         }, DEV_TEST_DELAY_MS);
+    }
+
+    private async restoreTagSilence(): Promise<void> {
+        const silent = await this.getStatesAsync('tags.*.status.noCheckin');
+        for (const [id, state] of Object.entries(silent ?? {})) {
+            if (state?.val !== true) {
+                continue;
+            }
+            const base = id.slice(0, -'.noCheckin'.length);
+            const lastSeen = (await this.getForeignStateAsync(`${base}.lastSeen`))?.val;
+            this.health.restoreTagSilence(id.split('.')[3], typeof lastSeen === 'number' ? lastSeen : undefined);
+        }
     }
 
     private createHealth(): HealthService {
@@ -591,7 +612,7 @@ class Openepaperlink extends utils.Adapter {
         this.clients.set(ap.key, client);
         client.on('fullSync', tags => this.safe('full sync', this.onFullSync(ap.key, tags)));
         client.on('tag', tag => this.safe('tag update', this.onTag(ap.key, tag)));
-        client.on('sys', sys => this.safe('AP status', this.onSys(ap.key, sys)));
+        client.on('sys', sys => void this.sysQueue.push(ap.key, { sys, receivedAt: Date.now() }));
         client.on('apConfig', config => this.safe('AP settings', this.onApConfig(ap.key, config)));
         client.on('online', online => {
             this.safe('AP online', this.onOnline(ap.key, online));
@@ -1091,7 +1112,7 @@ class Openepaperlink extends utils.Adapter {
         }
     }
 
-    private async onSys(apKey: string, sys: SysStatus): Promise<void> {
+    private async onSys(apKey: string, sys: SysStatus, receivedAt: number): Promise<void> {
         const base = `aps.${apKey}.info`;
         const map: [string, unknown][] = [
             ['heap', sys.heap],
@@ -1109,7 +1130,7 @@ class Openepaperlink extends utils.Adapter {
                 await this.setStateChangedAsync(`${base}.${id}`, value, true);
             }
         }
-        const now = Date.now();
+        const now = receivedAt;
         await this.setState(`${base}.lastSeen`, now, true);
         const client = this.clients.get(apKey);
         if (typeof sys.apstate === 'number') {

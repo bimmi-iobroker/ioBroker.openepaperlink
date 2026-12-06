@@ -6,13 +6,15 @@ import {
     isRestart,
     parseApLog,
     RESTART_TOLERANCE_MS,
+    VALID_AP_TIME_SEC,
     type LogBoot,
 } from './ap-health';
 import type { ApFirmware } from './firmware';
+import { silentTags, type ApView } from './tag-silence';
 import type { SysStatus, TagRecord } from './types';
 
 /** Categories of the ioBroker notifications of the adapter (`io-package.json`, scope `openepaperlink`). */
-export type HealthCategory = 'apNoCheckin' | 'apCrash' | 'apRadioDown';
+export type HealthCategory = 'apNoCheckin' | 'apCrash' | 'apRadioDown' | 'tagNoCheckin';
 
 /** Uptime from which a restart is evaluated: the start line and the crash flag exist only after the time sync. */
 /** Seconds `uptime` may go back without counting as a restart (rounding between two status messages). */
@@ -67,6 +69,8 @@ interface ApState {
     storedCrash?: number;
     crashCount: number;
     noCheckin: boolean;
+    /** Newest local check-in when the silence warning started (AP time in s); only a newer one ends it. */
+    incidentMark?: number;
     radioDown: boolean;
     radioOffSince?: number;
     silentSince?: number;
@@ -80,7 +84,19 @@ interface ApState {
     unloggedCrashes: number;
     synced: boolean;
     apClock?: { currtime: number; at: number };
+    /** Newest valid AP time handled; an older status message is passed over. */
+    lastApTime?: number;
+    /** Start of the AP from its own clock (`currtime - uptime`, s). */
+    apBootSec?: number;
+    /** After a restart: the next valid AP time sets `apBootSec` without comparing. */
+    apBootOpen: boolean;
     announcedAt?: number;
+}
+
+interface TagIncident {
+    /** Newest check-in at any AP when the incident started (AP time in s). */
+    mark: number;
+    since?: number;
 }
 
 function num(value: ioBroker.StateValue | undefined): number | undefined {
@@ -106,6 +122,7 @@ function minutesText(ms: number): string {
 export class HealthService {
     public readonly tracker = new CheckinTracker();
     private readonly aps = new Map<string, ApState>();
+    private readonly tagIncidents = new Map<string, TagIncident>();
 
     public constructor(private readonly host: HealthHost) {}
 
@@ -116,6 +133,8 @@ export class HealthService {
      */
     public async attach(apKey: string): Promise<void> {
         const get = (id: string): Promise<ioBroker.StateValue | undefined> => this.host.getState(`aps.${apKey}.${id}`);
+        const noCheckin = (await get('health.noCheckin')) === true;
+        const lastCheckin = num(await get('health.lastCheckin'));
         const state: ApState = {
             loaded: true,
             online: false,
@@ -124,7 +143,8 @@ export class HealthService {
             logMark: String((await get('health.logMark')) ?? ''),
             storedCrash: num(await get('health.lastCrash')),
             crashCount: num(await get('health.crashCount')) ?? 0,
-            noCheckin: (await get('health.noCheckin')) === true,
+            noCheckin,
+            incidentMark: noCheckin && lastCheckin !== undefined ? lastCheckin / 1000 : undefined,
             radioDown: (await get('health.radioDown')) === true,
             version: String((await get('info.firmware')) ?? '') || undefined,
             sha: String((await get('info.sha')) ?? '') || undefined,
@@ -132,6 +152,7 @@ export class HealthService {
             logReads: [],
             unloggedCrashes: 0,
             synced: false,
+            apBootOpen: false,
         };
         this.aps.set(apKey, state);
         await this.set(apKey, 'health.crashCount', state.crashCount);
@@ -160,7 +181,10 @@ export class HealthService {
     }
 
     /**
-     * Status message of an AP (every 5 s over the WebSocket).
+     * Status message of an AP (every 5 s over the WebSocket), handled in the order of receipt per AP. After the time
+     * sync, a jump of the start counts only when it shows in the clock of the AP (`currtime - uptime`) and in the
+     * clock of the adapter, so neither a delay of the connection nor a step of the AP clock is a restart; a message
+     * with an older AP time than one already handled is passed over.
      *
      * @param apKey - AP key
      * @param sys - status
@@ -171,6 +195,14 @@ export class HealthService {
         if (!state) {
             return;
         }
+        const apTime = typeof sys.currtime === 'number' && sys.currtime >= VALID_AP_TIME_SEC ? sys.currtime : undefined;
+        if (apTime !== undefined && state.lastApTime !== undefined && apTime < state.lastApTime) {
+            this.host.log.debug(`AP ${apKey}: status message older than the last one passed over`);
+            return;
+        }
+        if (apTime !== undefined) {
+            state.lastApTime = apTime;
+        }
         if (typeof sys.currtime === 'number') {
             state.apClock = { currtime: sys.currtime, at: receivedAt };
         }
@@ -178,7 +210,28 @@ export class HealthService {
             state.sawUptime = true;
             const uptimeBack = state.lastUptime !== undefined && sys.uptime + UPTIME_JITTER_SEC < state.lastUptime;
             state.lastUptime = sys.uptime;
-            this.noteBoot(apKey, state, bootTimeOf(receivedAt, sys.uptime), receivedAt, uptimeBack);
+            const bootTime = bootTimeOf(receivedAt, sys.uptime);
+            const apBoot = apTime !== undefined ? apTime - sys.uptime : undefined;
+            let restart = false;
+            if (state.bootTime !== undefined) {
+                if (uptimeBack) {
+                    restart = true;
+                } else if (apBoot !== undefined && state.apBootSec !== undefined) {
+                    restart =
+                        (apBoot - state.apBootSec) * 1000 > RESTART_TOLERANCE_MS && isRestart(state.bootTime, bootTime);
+                } else if (apBoot === undefined || !state.apBootOpen) {
+                    restart = isRestart(state.bootTime, bootTime);
+                }
+            }
+            if (restart) {
+                state.apBootSec = undefined;
+                state.apBootOpen = true;
+            }
+            if (apBoot !== undefined && state.apBootSec === undefined) {
+                state.apBootSec = apBoot;
+                state.apBootOpen = false;
+            }
+            this.noteBoot(apKey, state, bootTime, receivedAt, restart);
             const pending = state.pending;
             if (pending && state.firmware && state.firmware.readAt >= pending.bootTime + EVALUATE_AFTER_MS) {
                 await this.evaluate(apKey, state, pending, state.firmware);
@@ -225,6 +278,7 @@ export class HealthService {
     public async onTag(apKey: string, record: TagRecord, now: number): Promise<void> {
         this.tracker.note(apKey, record);
         await this.evaluateCheckins(apKey, now);
+        await this.evaluateTags(now);
     }
 
     /**
@@ -299,22 +353,37 @@ export class HealthService {
             await this.checkRadio(apKey, state, now);
             await this.evaluateCheckins(apKey, now);
         }
+        await this.evaluateTags(now);
     }
 
     /**
-     * Forgets a tag deleted at the APs.
+     * Forgets a tag deleted at the APs, with its silence incident.
      *
      * @param mac - tag MAC
      */
     public forgetTag(mac: string): void {
         this.tracker.forget(mac);
+        const key = mac.toUpperCase();
+        if (this.tagIncidents.delete(key)) {
+            this.host.log.info(`Tag ${key}: deleted, check-in warning cleared`);
+        }
     }
 
-    private noteBoot(apKey: string, state: ApState, bootTime: number, now: number, uptimeBack = false): void {
+    /**
+     * Restores the silence incident of a tag from an earlier run (`status.noCheckin` true), so it is not reported again.
+     *
+     * @param mac - tag MAC
+     * @param lastSeenMs - `status.lastSeen` of the tag, `undefined` without one
+     */
+    public restoreTagSilence(mac: string, lastSeenMs: number | undefined): void {
+        this.tagIncidents.set(mac.toUpperCase(), { mark: lastSeenMs !== undefined ? lastSeenMs / 1000 : 0 });
+    }
+
+    private noteBoot(apKey: string, state: ApState, bootTime: number, now: number, restart: boolean): void {
         if (state.bootTime === undefined) {
             state.bootTime = bootTime;
             state.pending = this.pendingFor(state, bootTime, now, state.logMark === '');
-        } else if (uptimeBack || isRestart(state.bootTime, bootTime)) {
+        } else if (restart) {
             const earlier = state.pending;
             state.bootTime = bootTime;
             state.pending = this.pendingFor(state, bootTime, now, false);
@@ -494,6 +563,22 @@ export class HealthService {
         }
     }
 
+    private apNowOf(state: ApState, now: number): number | undefined {
+        let apNow: number;
+        if (state.apClock) {
+            apNow = state.apClock.currtime + (now - state.apClock.at) / 1000;
+        } else if (!state.sawUptime) {
+            apNow = now / 1000;
+        } else {
+            return undefined;
+        }
+        return apNow < VALID_AP_TIME_SEC ? undefined : apNow;
+    }
+
+    private apBootSecOf(state: ApState): number | undefined {
+        return state.apBootSec ?? (state.bootTime !== undefined ? state.bootTime / 1000 : undefined);
+    }
+
     private async evaluateCheckins(apKey: string, now: number): Promise<void> {
         const state = this.aps.get(apKey);
         if (!state?.online || !state.synced) {
@@ -503,23 +588,17 @@ export class HealthService {
         if (buffer === undefined) {
             if (state.noCheckin) {
                 state.noCheckin = false;
+                state.incidentMark = undefined;
                 await this.set(apKey, 'health.noCheckin', false);
                 this.host.log.info(`AP ${apKey}: check-in watch switched off`);
             }
             return;
         }
-        let apNow: number;
-        if (state.apClock) {
-            apNow = state.apClock.currtime + (now - state.apClock.at) / 1000;
-        } else if (!state.sawUptime) {
-            apNow = now / 1000;
-        } else {
+        const apNow = this.apNowOf(state, now);
+        if (apNow === undefined) {
             return;
         }
-        if (apNow < 1_000_000_000) {
-            return;
-        }
-        const result = this.tracker.evaluate(apKey, apNow, buffer);
+        const result = this.tracker.evaluate(apKey, apNow, buffer, this.apBootSecOf(state));
         await this.set(apKey, 'health.watchedTags', result.watched);
         await this.set(
             apKey,
@@ -527,24 +606,80 @@ export class HealthService {
             result.lastCheckin !== undefined ? result.lastCheckin * 1000 : null,
         );
         const justStarted = state.bootTime !== undefined && now - state.bootTime < buffer * 1000;
-        if (result.silent && !state.noCheckin && !justStarted) {
-            state.noCheckin = true;
-            state.silentSince = now;
-            await this.set(apKey, 'health.noCheckin', true);
-            const last = result.lastCheckin !== undefined ? timeText(result.lastCheckin * 1000) : '?';
-            const message = `AP ${apKey}: none of ${result.watched} tags checked in, last at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
+        if (!state.noCheckin) {
+            if (result.silent && !justStarted) {
+                state.noCheckin = true;
+                state.incidentMark = result.lastCheckin;
+                state.silentSince = now;
+                await this.set(apKey, 'health.noCheckin', true);
+                const last = result.lastCheckin !== undefined ? timeText(result.lastCheckin * 1000) : '?';
+                const message = `AP ${apKey}: none of ${result.watched} tags checked in, last at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
+                this.host.log.warn(message);
+                this.host.notify('apNoCheckin', message);
+            }
+            return;
+        }
+        const mark = state.incidentMark;
+        const checkedIn =
+            mark === undefined ? !result.silent : result.lastCheckin !== undefined && result.lastCheckin > mark;
+        if (result.watched > 0 && !checkedIn) {
+            return;
+        }
+        state.noCheckin = false;
+        state.incidentMark = undefined;
+        await this.set(apKey, 'health.noCheckin', false);
+        const since = state.silentSince !== undefined ? ` after ${minutesText(now - state.silentSince)}` : '';
+        this.host.log.info(
+            result.watched === 0
+                ? `AP ${apKey}: no tags left at the AP, check-in warning cleared`
+                : `AP ${apKey}: tags check in again${since}`,
+        );
+        state.silentSince = undefined;
+    }
+
+    /**
+     * Silence of single tags (3.14.7): at most one warning per tag and incident; a newer check-in at any AP ends it.
+     *
+     * @param now - time in ms
+     */
+    private async evaluateTags(now: number): Promise<void> {
+        if (checkinBufferSec(undefined, this.host.watchSetting()) === undefined) {
+            for (const mac of [...this.tagIncidents.keys()]) {
+                this.tagIncidents.delete(mac);
+                await this.host.setState(`tags.${mac}.status.noCheckin`, false);
+                this.host.log.info(`Tag ${mac}: check-in watch switched off`);
+            }
+            return;
+        }
+        for (const [mac, incident] of [...this.tagIncidents]) {
+            const last = this.tracker.lastSeenOf(mac);
+            if (last === undefined || last <= incident.mark) {
+                continue;
+            }
+            this.tagIncidents.delete(mac);
+            await this.host.setState(`tags.${mac}.status.noCheckin`, false);
+            const since = incident.since !== undefined ? ` after ${minutesText(now - incident.since)}` : '';
+            this.host.log.info(`Tag ${mac}: checks in again${since}`);
+        }
+        const views = new Map<string, ApView>();
+        for (const [apKey, state] of this.aps) {
+            views.set(apKey, {
+                online: state.online,
+                synced: state.synced,
+                nowSec: state.online ? this.apNowOf(state, now) : undefined,
+                bootSec: this.apBootSecOf(state),
+                silent: state.noCheckin,
+            });
+        }
+        for (const found of silentTags(this.tracker.checkins(), views)) {
+            if (this.tagIncidents.has(found.mac)) {
+                continue;
+            }
+            this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now });
+            await this.host.setState(`tags.${found.mac}.status.noCheckin`, true);
+            const message = `Tag ${found.mac}: no check-in since ${timeText(found.lastCheckin * 1000)}, expected at ${timeText(found.expected * 1000)}`;
             this.host.log.warn(message);
-            this.host.notify('apNoCheckin', message);
-        } else if (!result.silent && state.noCheckin) {
-            state.noCheckin = false;
-            await this.set(apKey, 'health.noCheckin', false);
-            const since = state.silentSince !== undefined ? ` after ${minutesText(now - state.silentSince)}` : '';
-            this.host.log.info(
-                result.watched === 0
-                    ? `AP ${apKey}: no tags left at the AP, check-in warning cleared`
-                    : `AP ${apKey}: tags check in again${since}`,
-            );
-            state.silentSince = undefined;
+            this.host.notify('tagNoCheckin', message);
         }
     }
 

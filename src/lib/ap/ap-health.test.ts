@@ -100,10 +100,12 @@ describe('AP health: check-in watch', () => {
         expect(tracker.evaluate('ap2', T0 + 1501, buffer).silent).to.equal(false);
     });
 
-    it('drops a tag 24 h after its last local check-in and then has nothing to watch', () => {
+    it('keeps a silent tag after 24 h, but drops one that checks in only at the other AP since 24 h', () => {
         const tracker = new CheckinTracker();
         const buffer = checkinBufferSec(10, 0)!;
         tracker.note('ap1', tag('0000AA0000000101', T0, T0 + 600));
+        expect(tracker.evaluate('ap1', T0 + 86_401, buffer)).to.include({ silent: true, watched: 1 });
+        tracker.note('ap2', tag('0000AA0000000101', T0 + 1200, T0 + 1260));
         expect(tracker.evaluate('ap1', T0 + 86_400 - 1, buffer)).to.include({ silent: true, watched: 1 });
         expect(tracker.evaluate('ap1', T0 + 86_401, buffer)).to.include({ silent: false, watched: 0 });
     });

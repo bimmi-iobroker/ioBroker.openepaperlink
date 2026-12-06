@@ -169,19 +169,29 @@ tags or access points. Do not put personal values into prompts.
   version (radio still starting or being flashed) does not overwrite the known one; `info.radioRead` shows the last valid
   read.
 - **No check-in:** a tag is overdue at an access point when the clock of the access point is past its expected check-in
-  plus a buffer (by default `maxsleep` + 5 min, at least 10 min). When all tags that checked in at an access point within
-  24 h are overdue, `health.noCheckin` turns true with one warning; the next check-in clears it. Tags that moved to
-  another access point still count with their last check-in here, so a dead radio is noticed. Setting "Warn when no tag
-  checks in": 0 automatic, a number of minutes, -1 off.
-- **Restarts and crashes:** a restart is detected from the start time of the access point (adapter clock minus uptime),
-  also across a silent connection loss and an adapter restart. The reason comes from `/sysinfo` and the log of the access
+  plus a buffer (by default `maxsleep` + 5 min, at least 10 min). The expected check-in is the `nextcheckin` the access
+  point reported with the check-in; later moves by the firmware without a check-in (after a restart of the access point,
+  when idle) do not count. When all watched tags of an access point are overdue, `health.noCheckin` turns true with one
+  warning; only a newer check-in clears it, a restart of the access point does not repeat it. Watched are the tags that
+  checked in at the access point within 24 h and the tags that stayed silent since their last check-in there. Tags that
+  moved to another access point still count with their last check-in here for 24 h, so a dead radio is noticed. Setting
+  "Warn when no tag checks in": 0 automatic, a number of minutes, -1 off.
+- **A single silent tag:** when one tag has not checked in for 60 min after its expected check-in (or for its usual gap,
+  if longer, at most 24 h) while other tags of its access point still check in, `tags.<MAC>.status.noCheckin` turns true
+  with one warning, once per tag until it checks in again. After installing this version, every tag that is already
+  silent is reported once.
+- **Restarts and crashes:** a restart is detected from the start time of the access point (adapter clock minus uptime,
+  checked against the clock of the access point once it has the time), also across a silent connection loss and an
+  adapter restart; a delayed connection is no restart. The reason comes from `/sysinfo` and the log of the access
   point (`/log.txt`, read at most twice an hour). A crash (panic, watchdog, brownout) sets `health.crashed`,
   `lastCrash`, `lastCrashText` and `crashCount` with one warning; nightly restarts, restarts on request and updates are
   only logged. Crashes logged before the adapter knew the access point are not reported. A radio that is not online for
   more than 10 min sets `health.radioDown`. In polling mode only a new crash flag is noticed.
-- **Notifications:** no check-in, crash and radio offline also go to the ioBroker notification system (scope
-  `openepaperlink`, categories `apNoCheckin`, `apCrash`, `apRadioDown`), one per event; the adapter
-  `notification-manager` can pass them on, for example to Telegram.
+- **Notifications:** no check-in, crash, radio offline and a single silent tag also go to the ioBroker notification
+  system (scope `openepaperlink`, categories `apNoCheckin`, `apCrash`, `apRadioDown`, `tagNoCheckin`), one per event; the
+  adapter `notification-manager` can pass them on, for example to Telegram. Note: `notification-manager` removes a
+  notification from the admin once it is passed on, and `telegram` delivers it only to users with "system messages"
+  switched on; otherwise it is lost without an error.
 - **Firmware hints (switch "Hint on new firmware", off by default):** once a day the adapter asks GitHub, without
   credentials, for the newest release (no drafts, no pre-releases) of the repository set in the access point and for the
   tag firmware list, three requests in all; GitHub sees the address of the host. Results are in `aps.<key>.update.*` and
@@ -259,8 +269,12 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (bimmi) fix: object names in all eleven admin languages; read-only AP settings get the roles `indicator`/`value`; states without a value are left empty instead of `null` (values `null` of earlier versions are removed at start)
-- (bimmi) change: `common.nogit`, the package is installed from npm only
+- (bimmi) fixed: a delayed status message of an access point no longer counts as a restart (the reason of the real restart is kept)
+- (bimmi) fixed: an access point whose tags all fall silent stays watched after 24 h and keeps its warning
+- (bimmi) fixed: the silence warning of an access point is not repeated when the access point moves the expected check-in after a restart
+- (bimmi) new: warning and notification `tagNoCheckin` for a single tag that stays silent while other tags check in
+- (bimmi) fixed: object names in all eleven admin languages; read-only AP settings get the roles `indicator`/`value`; states without a value are left empty instead of `null` (values `null` of earlier versions are removed at start)
+- (bimmi) changed: `common.nogit`, the package is installed from npm only
 
 ### 0.3.0 (2026-12-06)
 - (bimmi) new: AI picture (optional, off by default, needs your own API key): layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`
