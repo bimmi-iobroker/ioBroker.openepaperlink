@@ -1,4 +1,6 @@
-export type Translated = { en: string; de: string };
+import { NAME_TRANSLATIONS, type ExtraLanguages } from './name-translations';
+
+export type Translated = { en: string; de: string } & Partial<ExtraLanguages>;
 
 export interface StateDef {
     id: string;
@@ -12,7 +14,7 @@ export interface StateDef {
     def?: ioBroker.StateValue;
 }
 
-const t = (en: string, de: string): Translated => ({ en, de });
+const t = (en: string, de: string): Translated => ({ en, de, ...NAME_TRANSLATIONS[en] });
 
 export const AP_SETTING_STATES: Record<string, Record<string, string>> = {
     maxsleep: { 0: 'shortest (40 s)', 5: '5 min', 10: '10 min', 30: '30 min', 60: '60 min' },
@@ -78,6 +80,16 @@ export const AP_SETTINGS: ApSettingDef[] = [
     { key: 'repo', kind: 'text', writable: false, name: t('Update repository', 'Update-Repository') },
     { key: 'env', kind: 'text', writable: false, name: t('Update environment', 'Update-Umgebung') },
 ];
+
+function settingRole(setting: ApSettingDef): string {
+    if (setting.kind === 'text') {
+        return 'text';
+    }
+    if (setting.kind === 'switch') {
+        return setting.writable ? 'switch' : 'indicator';
+    }
+    return setting.writable ? 'level' : 'value';
+}
 
 function healthStateDefs(): StateDef[] {
     return [
@@ -277,7 +289,7 @@ export function apStateDefs(): StateDef[] {
             id: `settings.${setting.key}`,
             name: setting.name,
             type: setting.kind === 'switch' ? 'boolean' : setting.kind === 'text' ? 'string' : 'number',
-            role: setting.kind === 'switch' ? 'switch' : setting.kind === 'text' ? 'text' : 'level',
+            role: settingRole(setting),
             write: setting.writable,
             states: AP_SETTING_STATES[setting.key],
         });

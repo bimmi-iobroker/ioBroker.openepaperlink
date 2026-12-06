@@ -211,6 +211,7 @@ class Openepaperlink extends utils.Adapter {
             'ai.lastError',
             'ai.blockedUntil',
         ]);
+        await this.clearNullStates();
         const listState = await this.getStateAsync('settings.sendAllowlist');
         this.sendAllowlist = parseSendAllowlist(listState?.val ?? '[]');
         this.guard = combineGuards(
@@ -243,7 +244,7 @@ class Openepaperlink extends utils.Adapter {
             writeFileAsync: (adapter, path, data) => this.writeFileAsync(adapter, path, data),
             delFileAsync: (adapter, path) => this.delFileAsync(adapter, path),
             getStateAsync: id => this.getStateAsync(id),
-            setState: (id, value, ack) => this.setState(id, value, ack),
+            setState: (id, value, ack) => this.writeOwnState(id, value, ack),
             notify: message => this.notify('aiImage', message),
         });
         await this.ai.start();
@@ -404,9 +405,7 @@ class Openepaperlink extends utils.Adapter {
         return new HealthService({
             log: this.log,
             getState: async id => (await this.getStateAsync(id))?.val,
-            setState: async (id, value) => {
-                await this.setStateChangedAsync(id, value, true);
-            },
+            setState: (id, value) => this.writeOwnState(id, value, true, true),
             notify: (category, message) => this.notify(category, message),
             readLog: async (apKey, file) => {
                 const client = this.clients.get(apKey);
@@ -442,9 +441,7 @@ class Openepaperlink extends utils.Adapter {
             {
                 log: this.log,
                 getState: async id => (await this.getStateAsync(id))?.val,
-                setState: async (id, value) => {
-                    await this.setStateChangedAsync(id, value, true);
-                },
+                setState: (id, value) => this.writeOwnState(id, value, true, true),
                 aps: () => this.hintAps(),
                 tags: () => this.hintTags(),
                 hintedTags: async () => {
@@ -542,7 +539,7 @@ class Openepaperlink extends utils.Adapter {
             config: this.config,
             getStateAsync: id => this.getStateAsync(id),
             getStatesAsync: pattern => this.getStatesAsync(pattern),
-            setState: (id, value, ack) => this.setState(id, value, ack),
+            setState: (id, value, ack) => this.writeOwnState(id, value, ack),
             getForeignStateAsync: id => this.getForeignStateAsync(id),
             subscribeForeignStatesAsync: id => this.subscribeForeignStatesAsync(id),
             unsubscribeForeignStatesAsync: id => this.unsubscribeForeignStatesAsync(id),
@@ -704,7 +701,7 @@ class Openepaperlink extends utils.Adapter {
             this.apEnv.set(key, String(info.env ?? ''));
             if (firmware.radioVersion !== undefined && !firmware.radioPending) {
                 await this.setStateChangedAsync(`aps.${key}.info.radioVersion`, firmware.radioVersion, true);
-                await this.setStateChangedAsync(`aps.${key}.info.radioRead`, firmware.radioReadAt ?? null, true);
+                await this.writeOwnState(`aps.${key}.info.radioRead`, firmware.radioReadAt ?? null, true, true);
             }
             if (info.alias) {
                 await this.extendObjectAsync(`aps.${key}`, { common: { name: String(info.alias) } });
@@ -987,7 +984,7 @@ class Openepaperlink extends utils.Adapter {
         }
         values['status.suggestedDrawingAp'] = await this.radioPathHint(merged);
         for (const [id, val] of Object.entries(values)) {
-            await this.setStateChangedAsync(`${base}.${id}`, val, true);
+            await this.writeOwnState(`${base}.${id}`, val, true, true);
         }
         await this.extendObjectAsync(base, { common: { name: merged.alias || merged.mac } });
         await this.updateTagType(merged);
@@ -1191,6 +1188,34 @@ class Openepaperlink extends utils.Adapter {
         await this.content.onPreview(mac, result);
     }
 
+    /**
+     * Writes a state of this instance; `null` removes the value instead, because the object types (number, boolean)
+     * do not allow `null` as a value.
+     *
+     * @param id - id relative to the namespace
+     * @param value - new value, `null` for "no value"
+     * @param ack - acknowledge flag
+     * @param onlyChanged - write only when the value changed
+     */
+    private async writeOwnState(
+        id: string,
+        value: ioBroker.StateValue,
+        ack: boolean,
+        onlyChanged = false,
+    ): Promise<void> {
+        if (value === null) {
+            if (await this.getStateAsync(id)) {
+                await this.delStateAsync(id);
+            }
+            return;
+        }
+        if (onlyChanged) {
+            await this.setStateChangedAsync(id, value, ack);
+        } else {
+            await this.setState(id, value, ack);
+        }
+    }
+
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
         this.scheduler?.onStateChange(id, state);
         if (!state || !id.startsWith(`${this.namespace}.`)) {
@@ -1246,8 +1271,26 @@ class Openepaperlink extends utils.Adapter {
                 }
             }
         }
+        for (const definition of definitions) {
+            const name = definition.common?.name;
+            const id = definition._id === '' ? String(this.namespace) : `${this.namespace}.${definition._id}`;
+            const existing = name ? await this.getForeignObjectAsync(id) : null;
+            if (existing && JSON.stringify(existing.common?.name) !== JSON.stringify(name)) {
+                await this.extendForeignObjectAsync(id, { common: { name } });
+            }
+        }
         if ((await this.getStateAsync('settings.sendAllowlist')) === null) {
             await this.setState('settings.sendAllowlist', '[]', true);
+        }
+    }
+
+    /** Removes `null` values written by versions up to 0.3.0 (the object types do not allow `null`). */
+    private async clearNullStates(): Promise<void> {
+        const states = await this.getStatesAsync('*');
+        for (const [id, state] of Object.entries(states ?? {})) {
+            if (state && state.val === null) {
+                await this.delForeignStateAsync(id);
+            }
         }
     }
 

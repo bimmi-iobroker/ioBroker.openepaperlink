@@ -76,6 +76,7 @@ export interface ContentHost {
     clients: Map<string, ApClient>;
     registry: TagRegistry;
     setState(id: string, value: ioBroker.StateValue, ack: boolean): unknown;
+    delStateAsync?(id: string): Promise<void>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     getForeignStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     readFileAsync(adapter: string, path: string): Promise<{ file: string | Buffer; mimeType?: string }>;
@@ -282,6 +283,14 @@ export class ContentService {
         this.symbols = options.symbols ?? loadSymbolCatalog;
         this.onDefer = options.deferTrigger;
         this.ai = options.ai;
+    }
+
+    private async putState(id: string, value: ioBroker.StateValue): Promise<void> {
+        if (value === null && this.host.delStateAsync) {
+            await this.host.delStateAsync(id);
+            return;
+        }
+        await this.host.setState(id, value, true);
     }
 
     /**
@@ -643,19 +652,19 @@ export class ContentService {
         content.awaitingPreview = false;
         const raster = content.lastPrepared?.raster;
         if (content.lastPrepared?.path !== 'image' || !raster) {
-            await this.host.setState(`tags.${mac}.preview.pixelMatch`, null, true);
+            await this.putState(`tags.${mac}.preview.pixelMatch`, null);
             return;
         }
         if (content.pendingBeforeSend !== 0) {
             this.host.log.info(
                 `Tag ${mac}: pixel match not evaluated, the drawing AP held ${content.pendingBeforeSend ?? '?'} older entries before the send`,
             );
-            await this.host.setState(`tags.${mac}.preview.pixelMatch`, null, true);
+            await this.putState(`tags.${mac}.preview.pixelMatch`, null);
             return;
         }
         if (!preview.image) {
             this.host.log.info(`Tag ${mac}: pixel match not evaluated: ${preview.error ?? 'no AP preview'}`);
-            await this.host.setState(`tags.${mac}.preview.pixelMatch`, null, true);
+            await this.putState(`tags.${mac}.preview.pixelMatch`, null);
             return;
         }
         const own = { width: raster.width, height: raster.height, rgb: rasterToRgb(raster) };
@@ -1269,7 +1278,7 @@ export class ContentService {
             await this.host.setState(`tags.${mac}.content.lastShown`, this.now(), true);
         }
         await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
-        await this.host.setState(`tags.${mac}.content.expectedAt`, content.expectedAt ?? null, true);
+        await this.putState(`tags.${mac}.content.expectedAt`, content.expectedAt ?? null);
         await this.host.setState(
             `tags.${mac}.content.lastError`,
             record ? '' : `sent, but AP ${target} could not be read back`,

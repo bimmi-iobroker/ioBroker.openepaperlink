@@ -314,7 +314,16 @@
             "common": {
                 "name": {
                     "en": "Files of the instance (AI pictures)",
-                    "de": "Dateien der Instanz (KI-Bilder)"
+                    "de": "Dateien der Instanz (KI-Bilder)",
+                    "ru": "Файлы экземпляра (ИИ-изображения)",
+                    "pt": "Arquivos da instância (imagens de IA)",
+                    "nl": "Bestanden van de instantie (AI-afbeeldingen)",
+                    "fr": "Fichiers de l'instance (images IA)",
+                    "it": "File dell'istanza (immagini IA)",
+                    "es": "Archivos de la instancia (imágenes de IA)",
+                    "pl": "Pliki instancji (obrazy AI)",
+                    "uk": "Файли екземпляра (ШІ-зображення)",
+                    "zh-cn": "实例文件（AI 图片）"
                 },
                 "type": "meta.user"
             },
@@ -326,7 +335,16 @@
             "common": {
                 "name": {
                     "en": "Information",
-                    "de": "Information"
+                    "de": "Information",
+                    "ru": "Информация",
+                    "pt": "Informação",
+                    "nl": "Informatie",
+                    "fr": "Informations",
+                    "it": "Informazioni",
+                    "es": "Información",
+                    "pl": "Informacje",
+                    "uk": "Інформація",
+                    "zh-cn": "信息"
                 }
             },
             "native": {}
@@ -338,7 +356,16 @@
                 "role": "indicator.connected",
                 "name": {
                     "en": "All access points reachable",
-                    "de": "Alle Access Points erreichbar"
+                    "de": "Alle Access Points erreichbar",
+                    "ru": "Все точки доступа доступны",
+                    "pt": "Todos os pontos de acesso acessíveis",
+                    "nl": "Alle access points bereikbaar",
+                    "fr": "Tous les points d'accès joignables",
+                    "it": "Tutti gli access point raggiungibili",
+                    "es": "Todos los puntos de acceso accesibles",
+                    "pl": "Wszystkie punkty dostępowe osiągalne",
+                    "uk": "Усі точки доступу доступні",
+                    "zh-cn": "所有接入点均可访问"
                 },
                 "type": "boolean",
                 "read": true,
@@ -353,7 +380,16 @@
             "common": {
                 "name": {
                     "en": "Access points",
-                    "de": "Access Points"
+                    "de": "Access Points",
+                    "ru": "Точки доступа",
+                    "pt": "Pontos de acesso",
+                    "nl": "Access points",
+                    "fr": "Points d'accès",
+                    "it": "Access point",
+                    "es": "Puntos de acceso",
+                    "pl": "Punkty dostępowe",
+                    "uk": "Точки доступу",
+                    "zh-cn": "接入点"
                 }
             },
             "native": {}
@@ -364,7 +400,16 @@
             "common": {
                 "name": {
                     "en": "Tags",
-                    "de": "Etiketten"
+                    "de": "Etiketten",
+                    "ru": "Метки",
+                    "pt": "Etiquetas",
+                    "nl": "Labels",
+                    "fr": "Étiquettes",
+                    "it": "Etichette",
+                    "es": "Etiquetas",
+                    "pl": "Etykiety",
+                    "uk": "Мітки",
+                    "zh-cn": "标签"
                 }
             },
             "native": {}
@@ -375,7 +420,16 @@
             "common": {
                 "name": {
                     "en": "Layouts and templates",
-                    "de": "Layouts und Vorlagen"
+                    "de": "Layouts und Vorlagen",
+                    "ru": "Макеты и шаблоны",
+                    "pt": "Layouts e modelos",
+                    "nl": "Lay-outs en sjablonen",
+                    "fr": "Mises en page et modèles",
+                    "it": "Layout e modelli",
+                    "es": "Diseños y plantillas",
+                    "pl": "Układy i szablony",
+                    "uk": "Макети та шаблони",
+                    "zh-cn": "布局和模板"
                 },
                 "type": "meta.user"
             },
@@ -387,7 +441,16 @@
             "common": {
                 "name": {
                     "en": "Preview images",
-                    "de": "Vorschaubilder"
+                    "de": "Vorschaubilder",
+                    "ru": "Изображения предпросмотра",
+                    "pt": "Imagens de pré-visualização",
+                    "nl": "Voorbeeldafbeeldingen",
+                    "fr": "Images d'aperçu",
+                    "it": "Immagini di anteprima",
+                    "es": "Imágenes de vista previa",
+                    "pl": "Obrazy podglądu",
+                    "uk": "Зображення попереднього перегляду",
+                    "zh-cn": "预览图片"
                 },
                 "type": "meta.folder"
             },
@@ -399,7 +462,16 @@
             "common": {
                 "name": {
                     "en": "Images of layouts",
-                    "de": "Bilder der Layouts"
+                    "de": "Bilder der Layouts",
+                    "ru": "Изображения макетов",
+                    "pt": "Imagens dos layouts",
+                    "nl": "Afbeeldingen van lay-outs",
+                    "fr": "Images des mises en page",
+                    "it": "Immagini dei layout",
+                    "es": "Imágenes de los diseños",
+                    "pl": "Obrazy układów",
+                    "uk": "Зображення макетів",
+                    "zh-cn": "布局图片"
                 },
                 "type": "meta.user"
             },
@@ -411,7 +483,16 @@
             "common": {
                 "name": {
                     "en": "Instance settings",
-                    "de": "Instanz-Einstellungen"
+                    "de": "Instanz-Einstellungen",
+                    "ru": "Настройки экземпляра",
+                    "pt": "Definições da instância",
+                    "nl": "Instellingen van de instantie",
+                    "fr": "Paramètres de l'instance",
+                    "it": "Impostazioni dell'istanza",
+                    "es": "Ajustes de la instancia",
+                    "pl": "Ustawienia instancji",
+                    "uk": "Налаштування екземпляра",
+                    "zh-cn": "实例设置"
                 }
             },
             "native": {}
@@ -422,7 +503,16 @@
             "common": {
                 "name": {
                     "en": "Send guard: tags that may be written (JSON list of MACs)",
-                    "de": "Sendesperre: Etiketten, die beschrieben werden dürfen (JSON-Liste der MACs)"
+                    "de": "Sendesperre: Etiketten, die beschrieben werden dürfen (JSON-Liste der MACs)",
+                    "ru": "Защита отправки: метки, в которые разрешена запись (JSON-список MAC)",
+                    "pt": "Proteção de envio: etiquetas que podem ser escritas (lista JSON de MACs)",
+                    "nl": "Verzendbeveiliging: labels die beschreven mogen worden (JSON-lijst van MACs)",
+                    "fr": "Protection d'envoi : étiquettes pouvant être écrites (liste JSON de MAC)",
+                    "it": "Protezione invio: etichette scrivibili (elenco JSON di MAC)",
+                    "es": "Protección de envío: etiquetas que se pueden escribir (lista JSON de MAC)",
+                    "pl": "Blokada wysyłania: etykiety, które można zapisywać (lista JSON adresów MAC)",
+                    "uk": "Захист надсилання: мітки, у які дозволено запис (JSON-список MAC)",
+                    "zh-cn": "发送保护：允许写入的标签（MAC 的 JSON 列表）"
                 },
                 "type": "string",
                 "role": "json",
@@ -438,7 +528,16 @@
             "common": {
                 "name": {
                     "en": "AI picture",
-                    "de": "KI-Bild"
+                    "de": "KI-Bild",
+                    "ru": "ИИ-изображение",
+                    "pt": "Imagem de IA",
+                    "nl": "AI-afbeelding",
+                    "fr": "Image IA",
+                    "it": "Immagine IA",
+                    "es": "Imagen de IA",
+                    "pl": "Obraz AI",
+                    "uk": "ШІ-зображення",
+                    "zh-cn": "AI 图片"
                 }
             },
             "native": {}
@@ -449,7 +548,16 @@
             "common": {
                 "name": {
                     "en": "Requests to the image AI service today",
-                    "de": "Anfragen an den Bild-KI-Dienst heute"
+                    "de": "Anfragen an den Bild-KI-Dienst heute",
+                    "ru": "Запросы к сервису ИИ-изображений сегодня",
+                    "pt": "Pedidos ao serviço de IA de imagens hoje",
+                    "nl": "Verzoeken aan de beeld-AI-dienst vandaag",
+                    "fr": "Requêtes au service d'IA d'images aujourd'hui",
+                    "it": "Richieste al servizio IA per immagini oggi",
+                    "es": "Solicitudes al servicio de IA de imágenes hoy",
+                    "pl": "Zapytania do usługi AI obrazów dzisiaj",
+                    "uk": "Запити до сервісу ШІ-зображень сьогодні",
+                    "zh-cn": "今日对图像 AI 服务的请求"
                 },
                 "type": "number",
                 "role": "value",
@@ -465,7 +573,16 @@
             "common": {
                 "name": {
                     "en": "Estimated cost of today's AI pictures",
-                    "de": "Geschätzte Kosten der KI-Bilder heute"
+                    "de": "Geschätzte Kosten der KI-Bilder heute",
+                    "ru": "Оценочная стоимость ИИ-изображений за сегодня",
+                    "pt": "Custo estimado das imagens de IA de hoje",
+                    "nl": "Geschatte kosten van de AI-afbeeldingen van vandaag",
+                    "fr": "Coût estimé des images IA d'aujourd'hui",
+                    "it": "Costo stimato delle immagini IA di oggi",
+                    "es": "Coste estimado de las imágenes de IA de hoy",
+                    "pl": "Szacowany koszt dzisiejszych obrazów AI",
+                    "uk": "Орієнтовна вартість ШІ-зображень за сьогодні",
+                    "zh-cn": "今日 AI 图片的预估费用"
                 },
                 "type": "number",
                 "role": "value",
@@ -482,7 +599,16 @@
             "common": {
                 "name": {
                     "en": "Time of the last new AI picture",
-                    "de": "Zeitpunkt des letzten neuen KI-Bildes"
+                    "de": "Zeitpunkt des letzten neuen KI-Bildes",
+                    "ru": "Время последнего нового ИИ-изображения",
+                    "pt": "Hora da última nova imagem de IA",
+                    "nl": "Tijdstip van de laatste nieuwe AI-afbeelding",
+                    "fr": "Heure de la dernière nouvelle image IA",
+                    "it": "Ora dell'ultima nuova immagine IA",
+                    "es": "Hora de la última imagen de IA nueva",
+                    "pl": "Czas ostatniego nowego obrazu AI",
+                    "uk": "Час останнього нового ШІ-зображення",
+                    "zh-cn": "最近一次新 AI 图片的时间"
                 },
                 "type": "number",
                 "role": "date",
@@ -498,7 +624,16 @@
             "common": {
                 "name": {
                     "en": "Last error of the image AI service",
-                    "de": "Letzter Fehler des Bild-KI-Dienstes"
+                    "de": "Letzter Fehler des Bild-KI-Dienstes",
+                    "ru": "Последняя ошибка сервиса ИИ-изображений",
+                    "pt": "Último erro do serviço de IA de imagens",
+                    "nl": "Laatste fout van de beeld-AI-dienst",
+                    "fr": "Dernière erreur du service d'IA d'images",
+                    "it": "Ultimo errore del servizio IA per immagini",
+                    "es": "Último error del servicio de IA de imágenes",
+                    "pl": "Ostatni błąd usługi AI obrazów",
+                    "uk": "Остання помилка сервісу ШІ-зображень",
+                    "zh-cn": "图像 AI 服务的最后错误"
                 },
                 "type": "string",
                 "role": "text",
@@ -514,7 +649,16 @@
             "common": {
                 "name": {
                     "en": "Requests paused until (0: not paused, -1: until restart)",
-                    "de": "Anfragen pausiert bis (0: nicht pausiert, -1: bis Neustart)"
+                    "de": "Anfragen pausiert bis (0: nicht pausiert, -1: bis Neustart)",
+                    "ru": "Запросы приостановлены до (0: не приостановлены, -1: до перезапуска)",
+                    "pt": "Pedidos pausados até (0: não pausado, -1: até reiniciar)",
+                    "nl": "Verzoeken gepauzeerd tot (0: niet gepauzeerd, -1: tot herstart)",
+                    "fr": "Requêtes suspendues jusqu'à (0 : non suspendues, -1 : jusqu'au redémarrage)",
+                    "it": "Richieste sospese fino a (0: non sospese, -1: fino al riavvio)",
+                    "es": "Solicitudes en pausa hasta (0: sin pausa, -1: hasta reiniciar)",
+                    "pl": "Zapytania wstrzymane do (0: niewstrzymane, -1: do restartu)",
+                    "uk": "Запити призупинено до (0: не призупинено, -1: до перезапуску)",
+                    "zh-cn": "请求暂停至（0：未暂停，-1：直到重启）"
                 },
                 "type": "number",
                 "role": "date",
