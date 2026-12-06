@@ -290,6 +290,8 @@ export class UiApi {
                     : '') as ContentStateName,
                 apUrl: text(s('preview.apUrl')),
                 ownUrl: text(s('preview.url')),
+                apTs: s('preview.apUrl')?.ts,
+                ownTs: s('preview.url')?.ts,
             });
             const parsedTrigger = parseTrigger(s('content.trigger')?.val);
             const trigger = parsedTrigger.ok ? parsedTrigger.trigger : undefined;
