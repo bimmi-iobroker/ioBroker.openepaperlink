@@ -258,8 +258,8 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
-- (bimmi) new: AI picture: layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`
+### 0.3.0 (2026-12-06)
+- (bimmi) new: AI picture (optional, off by default, needs your own API key): layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`
 - (bimmi) new: AI picture with OpenAI as provider, experimental and not tested
 - (bimmi) new: library template "AI weather picture with temperature"
 - (bimmi) new: switch "Dithering" for image elements
@@ -285,17 +285,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) pixel fonts can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after
   confirmation; a layout goes as JSON when every access point of the tag has the files and firmware 3.01 or later,
   otherwise as image. After an update with a new file version, such layouts go as image until the new files are uploaded
-
-### 0.1.6 (2026-12-03)
-- (bimmi) monitoring of the access points: versions are read again after a restart, when the radio comes online again
-  and once an hour; an answer without radio version no longer overwrites the known one (`info.radioRead`)
-- (bimmi) warning and `health.noCheckin` when no tag checks in at an access point (setting "Warn when no tag checks in")
-- (bimmi) restarts and crashes per access point from the start time, `/sysinfo` and the log of the access point
-  (`health.*`), radio offline for more than 10 min (`health.radioDown`)
-- (bimmi) ioBroker notifications for no check-in, crash and radio offline (scope `openepaperlink`)
-- (bimmi) optional hint on new access point and tag firmware from GitHub (switch "Hint on new firmware", off by default,
-  `update.*`); the adapter never installs firmware
-- (bimmi) access point cards show no check-in, crash, radio offline and firmware hints
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
