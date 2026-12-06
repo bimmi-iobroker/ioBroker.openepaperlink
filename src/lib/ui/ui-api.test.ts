@@ -184,3 +184,30 @@ describe('UI API: library, export/import and chart data', () => {
         expect((await api.handle('getChartData', { layout: '{"schema":1,"elements":[]}' }))?.ok).to.equal(true);
     });
 });
+
+describe('UI API: AP views (UA-12)', () => {
+    it('gives the number of watched tags of an AP to the card', async () => {
+        const ns = 'openepaperlink.0';
+        const host = {
+            namespace: ns,
+            config: {},
+            clients: new Map([['ap1', { key: 'ap1', address: '127.0.0.1', isOnline: true }]]),
+            registry: { tags: () => [], get: () => undefined },
+            getStatesAsync: (pattern: string) =>
+                Promise.resolve(
+                    pattern === 'aps.*'
+                        ? {
+                              [`${ns}.aps.ap1.health.noCheckin`]: { val: true },
+                              [`${ns}.aps.ap1.health.watchedTags`]: { val: 3 },
+                          }
+                        : {},
+                ),
+            getDevicesAsync: () => Promise.resolve([]),
+            getForeignObjectsAsync: () => Promise.resolve({}),
+            readDirAsync: () => Promise.resolve([]),
+            contentModeNames: () => ({}),
+        } as unknown as UiHost;
+        const answer = (await new UiApi(host).handle('getTags', {})) as unknown as { aps: object[] };
+        expect(answer.aps[0]).to.include({ noCheckin: true, watchedTags: 3 });
+    });
+});

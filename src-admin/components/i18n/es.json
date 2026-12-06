@@ -662,7 +662,6 @@
     "Firmware of AP %s unknown, text set as from firmware 2.95": "Firmware del AP %s desconocido, texto compuesto como desde el firmware 2.95",
     "AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92": "El AP %s no indica versión de firmware (anterior a 2.85), texto compuesto como hasta el firmware 2.92",
     "The APs of the tag set text differently (firmware), preview as AP %s": "Los AP de la etiqueta componen el texto de forma distinta (firmware), vista previa como el AP %s",
-    "No tag has checked in since %s": "Ninguna etiqueta se ha registrado desde %s",
     "Crash at %s: %s": "Fallo a las %s: %s",
     "Radio module not online": "Módulo de radio no conectado",
     "Firmware %s available (install it at the AP)": "Firmware %s disponible (instálelo en el AP)",
@@ -716,5 +715,6 @@
     "State for the preview (complete state id)": "State for the preview (complete state id)",
     "Value of the placeholder in the preview": "Value of the placeholder in the preview",
     "Layout missing": "Layout missing",
-    "The assigned layout \"%s\" does not exist any more. Please choose another one.": "The assigned layout \"%s\" does not exist any more. Please choose another one."
+    "The assigned layout \"%s\" does not exist any more. Please choose another one.": "The assigned layout \"%s\" does not exist any more. Please choose another one.",
+    "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here.": "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here."
 }

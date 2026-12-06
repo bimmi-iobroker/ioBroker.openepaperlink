@@ -150,7 +150,8 @@ export default function ApList(props: { ctx: UiContext }): React.JSX.Element {
                                             sx={{ mt: 1 }}
                                         >
                                             {ctx.t(
-                                                'No tag has checked in since %s',
+                                                'None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here.',
+                                                ap.watchedTags,
                                                 ap.lastCheckin ? new Date(ap.lastCheckin).toLocaleString() : '?',
                                             )}
                                         </Alert>

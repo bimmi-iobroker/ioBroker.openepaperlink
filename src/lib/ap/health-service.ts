@@ -611,7 +611,7 @@ export class HealthService {
                 state.silentSince = now;
                 await this.set(apKey, 'health.noCheckin', true);
                 const last = result.lastCheckin !== undefined ? timeText(result.lastCheckin * 1000) : '?';
-                const message = `AP ${apKey}: none of ${result.watched} tags checked in, last at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
+                const message = `AP ${apKey}: none of the ${result.watched} tags watched here checked in again, last check-in at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
                 this.host.log.warn(message);
                 this.host.notify('apNoCheckin', message);
             }

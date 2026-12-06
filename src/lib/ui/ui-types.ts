@@ -73,6 +73,8 @@ export interface ApView {
     /** No watched tag checked in in time (`health.noCheckin`), with the time of the last check-in. */
     noCheckin: boolean;
     lastCheckin: number | null;
+    /** Tags watched at this AP (`health.watchedTags`). */
+    watchedTags: number;
     /** The running start follows a crash (`health.crashed`), with time and text. */
     crashed: boolean;
     lastCrash: number | null;

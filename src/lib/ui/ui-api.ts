@@ -232,6 +232,7 @@ export class UiApi {
                 fonts,
                 noCheckin: states[`${health}.noCheckin`]?.val === true,
                 lastCheckin: num(states[`${health}.lastCheckin`]),
+                watchedTags: num(states[`${health}.watchedTags`]) ?? 0,
                 crashed: states[`${health}.crashed`]?.val === true,
                 lastCrash: num(states[`${health}.lastCrash`]),
                 lastCrashText: text(states[`${health}.lastCrashText`]),

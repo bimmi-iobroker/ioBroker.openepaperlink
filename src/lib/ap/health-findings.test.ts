@@ -159,6 +159,11 @@ describe('AP health service: findings of 05.12.2026', () => {
         const service = await started(host, [tag('0000AA0000000101', lastseen, lastseen + 60)]);
         await service.tick(START + 30 * 60_000);
         expect(host.notes.map(note => note.category)).to.deep.equal(['apNoCheckin']);
+        expect(host.notes[0].message).to.match(
+            new RegExp(
+                `^AP ap1: none of the 1 tags watched here checked in again, last check-in at ${timeText(START)}, limit \\d+ min after the expected check-in$`,
+            ),
+        );
         const boot = START + 5 * HOUR;
         service.onOnline('ap1', false);
         service.onOnline('ap1', true);

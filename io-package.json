@@ -204,17 +204,17 @@
                         "zh-cn": "没有标签签到"
                     },
                     "description": {
-                        "en": "None of the tags that checked in at an access point within 24 h checked in again in time.",
-                        "de": "Keines der Etiketten, die sich in den letzten 24 h an einem Access Point gemeldet haben, hat sich rechtzeitig wieder gemeldet.",
-                        "ru": "Ни одна из меток, выходивших на связь с точкой доступа за последние 24 ч, не вышла на связь снова вовремя.",
-                        "pt": "Nenhuma das etiquetas que comunicaram com um access point nas últimas 24 h voltou a comunicar a tempo.",
-                        "nl": "Geen van de labels die zich de afgelopen 24 uur bij een access point hebben gemeld, heeft zich op tijd opnieuw gemeld.",
-                        "fr": "Aucune des étiquettes qui se sont signalées à un point d'accès au cours des dernières 24 h ne s'est signalée de nouveau à temps.",
-                        "it": "Nessuna delle etichette che si sono collegate a un access point nelle ultime 24 h si è ricollegata in tempo.",
-                        "es": "Ninguna de las etiquetas que se comunicaron con un punto de acceso en las últimas 24 h volvió a comunicarse a tiempo.",
-                        "pl": "Żadna z etykiet, które zgłosiły się do punktu dostępowego w ciągu ostatnich 24 h, nie zgłosiła się ponownie na czas.",
-                        "uk": "Жодна з міток, що виходили на зв'язок з точкою доступу протягом останніх 24 год, не вийшла на зв'язок знову вчасно.",
-                        "zh-cn": "在过去 24 小时内向某个接入点签到过的标签，没有一个按时再次签到。"
+                        "en": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "de": "Kein Etikett, das sich zuletzt an diesem Access Point gemeldet hat, hat sich rechtzeitig wieder gemeldet. Gezählt werden Etiketten mit einer Meldung hier in den letzten 24 Stunden und Etiketten, die seit ihrer letzten Meldung hier still sind; Etiketten, die sich an einem anderen Access Point melden, zählen nicht.",
+                        "ru": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "pt": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "nl": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "fr": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "it": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "es": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "pl": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "uk": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count.",
+                        "zh-cn": "No tag that last checked in at this access point checked in again in time. Counted are tags with a check-in here within the last 24 hours and tags that have been silent since their last check-in here; tags that check in at another access point do not count."
                     },
                     "severity": "alert",
                     "regex": [],
