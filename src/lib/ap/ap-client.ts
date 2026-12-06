@@ -711,7 +711,11 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             this.lastMessageAt = Date.now();
             this.handleMessage(String(event.data));
         };
-        socket.onerror = () => undefined;
+        socket.onerror = () => {
+            if (socket === this.socket && socket.readyState === socket.CONNECTING) {
+                this.handleClose();
+            }
+        };
         socket.onclose = () => this.handleClose();
     }
 
@@ -719,6 +723,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         if (this.socket) {
             this.socket.onclose = null;
             this.socket.onmessage = null;
+            this.socket.onerror = null;
         }
         this.socket = undefined;
         this.runstate = undefined;

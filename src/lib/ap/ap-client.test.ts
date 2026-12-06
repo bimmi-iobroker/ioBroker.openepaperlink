@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import { createHash } from 'node:crypto';
+import * as net from 'node:net';
 import { startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
 import { ApClient, WriteBlockedError, isAllowedApFilePath } from './ap-client';
 import type { RequestAttempt } from './http-queue';
@@ -329,5 +330,31 @@ describe('ApClient against mock AP', () => {
         await waitFor(() => syncs >= 2);
         poller.stop();
         expect(ap1.wsClientCount).to.equal(0);
+    });
+});
+
+describe('ApClient connection attempts (D25)', () => {
+    it('tries again after a failed connection attempt and connects once the AP is up', async () => {
+        const probe = net.createServer();
+        await new Promise<void>(resolve => probe.listen(0, '127.0.0.1', resolve));
+        const port = (probe.address() as net.AddressInfo).port;
+        await new Promise<void>(resolve => probe.close(() => resolve()));
+        const { ap1, ap2 } = await startMockPair(3);
+        const late = new ApClient('ap1', `127.0.0.1:${port}`, { timing: FAST, reconnectMinMs: 20, reconnectMaxMs: 40 });
+        late.start();
+        let running = false;
+        try {
+            await new Promise(resolve => setTimeout(resolve, 150));
+            await ap1.stop();
+            await ap1.start(port);
+            running = true;
+            await waitFor(() => late.isOnline, 3000);
+        } finally {
+            late.stop();
+            if (running) {
+                await ap1.stop();
+            }
+            await ap2.stop();
+        }
     });
 });
