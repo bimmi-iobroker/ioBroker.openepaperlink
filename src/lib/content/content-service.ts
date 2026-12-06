@@ -36,6 +36,7 @@ import {
     withAiPaths,
     paramsFromTestValues,
     testValuesForPreview,
+    ParamError,
 } from '../../../packages/render/src/index';
 import {
     decodeImage,
@@ -326,6 +327,34 @@ export class ContentService {
      */
     public async instantiate(layout: Layout, params: Record<string, unknown>): Promise<Layout> {
         return withAiPaths(resolveTemplate(layout, params, await this.symbols()), this.host.namespace);
+    }
+
+    private async instantiateWithExamples(
+        layout: Layout,
+        params: Record<string, unknown>,
+        values: Record<string, unknown>,
+    ): Promise<Layout> {
+        const stateKeys = new Set((layout.params ?? []).filter(def => def.type === 'state').map(def => def.key));
+        const hasExample = (key: string): boolean => {
+            const example = values[`{{param.${key}}}`];
+            return stateKeys.has(key) && example !== undefined && example !== null && example !== '';
+        };
+        let current = layout;
+        for (;;) {
+            try {
+                return await this.instantiate(current, params);
+            } catch (error) {
+                if (
+                    !(error instanceof ParamError) ||
+                    error.problems.length === 0 ||
+                    !error.problems.every(problem => problem.reason === 'missing' && hasExample(problem.key))
+                ) {
+                    throw error;
+                }
+                const dropped = new Set(error.problems.map(problem => problem.key));
+                current = { ...current, params: (current.params ?? []).filter(def => !dropped.has(def.key)) };
+            }
+        }
     }
 
     /**
@@ -1594,7 +1623,7 @@ export class ContentService {
         const values = testValuesForPreview(input.values ?? {}, input.layout.params);
         const params = paramsFromTestValues(values, input.layout.params);
         const states: Record<string, StateSnapshot | undefined> = {};
-        const layout = await this.instantiate(input.layout, params);
+        const layout = await this.instantiateWithExamples(input.layout, params, values);
         for (const id of collectStateIds(layout)) {
             if (id in values) {
                 states[id] = { val: values[id], ts: 0, lc: 0 };
@@ -2230,7 +2259,7 @@ export class ContentService {
         const raw = await this.loadLayout(input.layout);
         const values = testValuesForPreview(input.values ?? {}, raw.params);
         const params = { ...testParams(raw), ...paramsFromTestValues(values, raw.params) };
-        const layout = await this.instantiate(raw, params);
+        const layout = await this.instantiateWithExamples(raw, params, values);
         const element = flatElements(layout.elements).find(
             (candidate): candidate is ImageElement =>
                 candidate.type === 'image' && candidate.ai !== undefined && candidate.id === input.element,
