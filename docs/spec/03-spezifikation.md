@@ -253,7 +253,10 @@ Bedingungen (`visibleIf`, Farbe nach Schwellwert): Vergleich eines Datenpunkts o
 mit und/oder. Ausgewertet wird **im Adapter vor dem Senden**; JSON kennt keine Bedingungen. Farbe nach Schwellwert gibt es
 an jeder Farbe eines Elements (`colorIf`: Eigenschaft, Bedingung, Farbe; die erste passende Regel gilt), bei `value` und
 `bar` zusätzlich über den eigenen Wert (`thresholds`). Weitere Felder des Layouts (Etappe 4): `preferJson` (siehe Regel
-für kleine Texte), `testValues` (Testwerte der Editor-Vorschau, vom Compiler nicht benutzt), `version` (Zähler beim
+für kleine Texte), `testValues` (Testwerte der Editor-Vorschau, vom Compiler nicht benutzt; Schlüssel sind Datenpunkt-IDs,
+`param.<key>` als Parameterwert und `{{param.<key>}}` als Beispielwert eines Datenpunkt-Parameters. Bei Typ `state` gilt
+`param.<key>` nur als vollständige ID, ein Messwert dort zählt als Beispielwert, und im Modus "Testwerte" gilt der
+Beispielwert auch für den Datenpunkt der Vorgabe), `version` (Zähler beim
 Speichern gegen gleichzeitiges Überschreiben).
 
 Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:

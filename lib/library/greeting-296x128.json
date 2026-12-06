@@ -95,6 +95,6 @@
         }
     ],
     "testValues": {
-        "param.reminder": 1767427200000
+        "{{param.reminder}}": 1767427200000
     }
 }

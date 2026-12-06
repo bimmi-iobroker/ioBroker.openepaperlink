@@ -4,6 +4,7 @@ import type { ioBrokerLikeValue } from '../../../packages/render/src/model';
 import type { UiContext } from '../types';
 import { parseValue, testValueKeys, valueText } from './editor-helpers';
 import type { EditorAction, EditorState } from './logic/editor-state';
+import { testValueHelp } from './logic/params';
 import type { PreviewValue } from './preview';
 import { ValueTextField } from './PropertyFields';
 
@@ -66,10 +67,12 @@ export default function TestValuesPanel(props: TestValuesPanelProps): React.JSX.
                             </Box>
                         );
                     }
+                    const help = testValueHelp(key, state.layout.params);
                     return (
                         <ValueTextField<ioBrokerLikeValue | undefined>
                             key={key}
                             label={key}
+                            helperText={help ? ctx.t(help) : undefined}
                             value={testValues[key]}
                             toText={valueText}
                             parse={parseValue}

@@ -712,5 +712,7 @@
     "AI picture": "AI 图片",
     "No AI picture yet": "尚无 AI 图片",
     "AI weather picture with temperature": "带温度的 AI 天气图片",
-    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "下一次发送到具有这些颜色和相同数值的标签时，将显示此图片，无需新的请求。在此之前，其他标签的预览显示该标签自己的图片。"
+    "The next send to a tag with these colours and the same values shows this picture without a new request. Until then the preview of another tag shows the picture of that tag.": "下一次发送到具有这些颜色和相同数值的标签时，将显示此图片，无需新的请求。在此之前，其他标签的预览显示该标签自己的图片。",
+    "State for the preview (complete state id)": "State for the preview (complete state id)",
+    "Value of the placeholder in the preview": "Value of the placeholder in the preview"
 }

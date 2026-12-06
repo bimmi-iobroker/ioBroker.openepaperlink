@@ -345,6 +345,7 @@ export interface ValueTextFieldProps<T> {
     parse: (text: string) => T;
     onChange: (value: T) => void;
     testId?: string;
+    helperText?: string;
 }
 
 /**
@@ -364,6 +365,7 @@ export function ValueTextField<T>(props: ValueTextFieldProps<T>): React.JSX.Elem
             {...DENSE}
             label={props.label}
             value={text}
+            helperText={props.helperText}
             slotProps={{ htmlInput: { 'data-testid': props.testId } }}
             onChange={event => {
                 setText(event.target.value);

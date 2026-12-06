@@ -245,22 +245,56 @@ export function previewTestValues(
     return testValuesForPreview(testValues, defs, params);
 }
 
+/** Help texts of the test value table (translation keys): state of the preview, value of the placeholder. */
+export const TEST_VALUE_HELP_TEXTS = [
+    'State for the preview (complete state id)',
+    'Value of the placeholder in the preview',
+] as const;
+
 /**
- * Parameters the preview reports as without valid value.
+ * Help text (translation key) of a field of the test value table: `param.<key>` of a `state` parameter takes the state
+ * of the preview, the placeholder `{{param.<key>}}` takes the value shown.
+ *
+ * @param key key of the test value
+ * @param defs parameters of the layout
+ * @returns translation key, `undefined` without help text
+ */
+export function testValueHelp(key: string, defs: readonly ParamDef[] | undefined): string | undefined {
+    const states = new Set((defs ?? []).filter(def => def.type === 'state').map(def => def.key));
+    if (key.startsWith('param.') && states.has(key.slice(6))) {
+        return TEST_VALUE_HELP_TEXTS[0];
+    }
+    const bound = boundParamKey(key);
+    if (bound !== undefined && states.has(bound)) {
+        return TEST_VALUE_HELP_TEXTS[1];
+    }
+    return undefined;
+}
+
+/**
+ * Parameters the preview reports as without valid value. In the mode "test values" a `state` parameter without value
+ * is no problem when its placeholder has a test value (the preview shows it); in the mode "live values" it is.
  *
  * @param problems problems of {@link instantiateForPreview}
- * @param _mode value mode of the editor
- * @param _values test values of the preview (from {@link previewTestValues})
- * @param _defs parameters of the layout
+ * @param mode value mode of the editor
+ * @param values test values of the preview (from {@link previewTestValues})
+ * @param defs parameters of the layout
  * @returns problems to show
  */
 export function previewProblems(
     problems: ParamProblem[],
-    _mode: 'test' | 'live',
-    _values: Record<string, ioBrokerLikeValue>,
-    _defs: readonly ParamDef[] | undefined,
+    mode: 'test' | 'live',
+    values: Record<string, ioBrokerLikeValue>,
+    defs: readonly ParamDef[] | undefined,
 ): ParamProblem[] {
-    return problems;
+    if (mode === 'live') {
+        return problems;
+    }
+    const states = new Set((defs ?? []).filter(def => def.type === 'state').map(def => def.key));
+    return problems.filter(problem => {
+        const value = values[placeholder(problem.key)];
+        return !(states.has(problem.key) && value !== undefined && value !== null && value !== '');
+    });
 }
 
 /**

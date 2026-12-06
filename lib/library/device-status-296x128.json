@@ -132,8 +132,8 @@
         }
     ],
     "testValues": {
-        "param.status": "Spinning",
-        "param.progress": 72,
-        "param.remaining": 14
+        "{{param.status}}": "Spinning",
+        "{{param.progress}}": 72,
+        "{{param.remaining}}": 14
     }
 }

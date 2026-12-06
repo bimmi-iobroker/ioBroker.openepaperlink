@@ -1,4 +1,6 @@
 import { expect } from 'chai';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { describe, it } from 'mocha';
 import type { Layout } from '../../../../packages/render/src/model';
 import {
@@ -10,7 +12,10 @@ import {
     parseParamDefault,
     placeholder,
     previewParams,
+    previewProblems,
+    previewTestValues,
     sanitizeParamKey,
+    testValueHelp,
     suggestParamKey,
 } from './params';
 
@@ -138,5 +143,87 @@ describe('editor parameters', () => {
         expect(result.problems).to.deep.equal([{ key: 'icon', reason: 'symbol' }]);
         expect(result.layout.elements[1]).to.deep.include({ source: { state: 'a.0.t' } });
         expect(result.layout.elements[2]).to.include({ symbol: 'unresolved', code: 0 });
+    });
+});
+
+describe('preview of a copied template with example values (UA-02)', () => {
+    const library = (file: string): Layout =>
+        JSON.parse(
+            fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'lib', 'library', file), 'utf8'),
+        ) as Layout;
+    const saved = (): Layout => ({
+        ...library('field2-384x168.json'),
+        testValues: { 'param.value1': 21.4, 'param.value2': 54 },
+    });
+    const withDefaults = (layout: Layout): Layout => ({
+        ...layout,
+        params: (layout.params ?? []).map(def =>
+            def.key === 'value1'
+                ? { ...def, default: '0_userdata.0.x' }
+                : def.key === 'value2'
+                  ? { ...def, default: '0_userdata.0.y' }
+                  : def,
+        ),
+    });
+    const sourceOf = (elements: Layout['elements'], id: string): unknown => {
+        for (const element of elements) {
+            if (element.type === 'group') {
+                const inner = sourceOf(element.elements, id);
+                if (inner !== undefined) {
+                    return inner;
+                }
+            } else if (element.type === 'value' && element.id === id) {
+                return 'state' in element.source ? element.source.state : undefined;
+            }
+        }
+        return undefined;
+    };
+
+    it('takes no example value as state id', () => {
+        expect(previewParams(saved().testValues, saved().params)).to.not.have.property('value1');
+    });
+
+    it('resolves the default in live mode and reports nothing', () => {
+        const layout = withDefaults(saved());
+        const params = previewParams(layout.testValues, layout.params);
+        const instance = instantiateForPreview(layout, params);
+        expect(sourceOf(instance.layout.elements, 'value1')).to.equal('0_userdata.0.x');
+        const values = previewTestValues(layout.testValues, layout.params, params);
+        expect(previewProblems(instance.problems, 'live', values, layout.params)).to.deep.equal([]);
+    });
+
+    it('shows the example value of the placeholder in test mode and reports nothing', () => {
+        const layout = saved();
+        const params = previewParams(layout.testValues, layout.params);
+        const instance = instantiateForPreview(layout, params);
+        const values = previewTestValues(layout.testValues, layout.params, params);
+        expect(values['{{param.value1}}']).to.equal(21.4);
+        expect(previewProblems(instance.problems, 'test', values, layout.params)).to.deep.equal([]);
+        expect(previewProblems(instance.problems, 'live', values, layout.params).map(p => p.key)).to.deep.equal([
+            'value1',
+            'value2',
+        ]);
+    });
+
+    it('uses the example value for the default state in test mode', () => {
+        const layout = withDefaults(saved());
+        const params = previewParams(layout.testValues, layout.params);
+        const values = previewTestValues(layout.testValues, layout.params, params);
+        expect(values['0_userdata.0.x']).to.equal(21.4);
+        expect(values['0_userdata.0.y']).to.equal(54);
+    });
+});
+
+describe('help texts of the test value table (UA-02)', () => {
+    const defs = [
+        { key: 'value1', type: 'state' as const },
+        { key: 'title', type: 'string' as const },
+    ];
+
+    it('explains state id and value of a state parameter, nothing for other fields', () => {
+        expect(testValueHelp('param.value1', defs)).to.equal('State for the preview (complete state id)');
+        expect(testValueHelp('{{param.value1}}', defs)).to.equal('Value of the placeholder in the preview');
+        expect(testValueHelp('param.title', defs)).to.equal(undefined);
+        expect(testValueHelp('0_userdata.0.x', defs)).to.equal(undefined);
     });
 });

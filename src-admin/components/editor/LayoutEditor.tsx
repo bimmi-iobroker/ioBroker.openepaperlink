@@ -349,19 +349,14 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
             const value = values[id];
             states[id] = value ? { val: value.val, ts: value.ts ?? 0, lc: value.lc ?? 0 } : undefined;
         }
-        const params: Record<string, unknown> = {};
+        const measured: Record<string, unknown> = {};
         for (const def of renderLayout.params ?? []) {
             if (def.default !== undefined) {
-                params[def.key] = def.default;
+                measured[def.key] = def.default;
             }
         }
-        for (const [key, value] of Object.entries(values)) {
-            if (key.startsWith('param.') && value) {
-                params[key.slice(6)] = value.val;
-            }
-        }
-        return { states, params, width: drawnWidth };
-    }, [stateIds, values, renderLayout.params, drawnWidth]);
+        return { states, params: { ...measured, ...params }, width: drawnWidth };
+    }, [stateIds, values, renderLayout.params, params, drawnWidth]);
     useEffect(() => {
         editorDispatch({ type: 'setMeasureValues', values: measureValues });
     }, [measureValues, openId, editorDispatch]);

@@ -153,9 +153,9 @@
         }
     ],
     "testValues": {
-        "param.ecMin": 0.8,
-        "param.ecMax": 1.8,
-        "param.phMin": 5.8,
-        "param.phMax": 6.8
+        "{{param.ecMin}}": 0.8,
+        "{{param.ecMax}}": 1.8,
+        "{{param.phMin}}": 5.8,
+        "{{param.phMax}}": 6.8
     }
 }

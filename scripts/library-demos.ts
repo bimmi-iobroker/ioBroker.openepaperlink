@@ -204,7 +204,7 @@ function waterLevel(s: Scale): DemoBuilt {
                 },
             ),
         ],
-        testValues: { 'param.value': 3.904 },
+        testValues: { '{{param.value}}': 3.904 },
     };
 }
 
@@ -229,7 +229,7 @@ function plantCare(s: Scale): DemoBuilt {
             ...range('ph', 86, 'pH: ', 'phMin', 'phMax', ''),
             symbol(s, 'plant', 252, 40, 'sprout', 64),
         ],
-        testValues: { 'param.ecMin': 0.8, 'param.ecMax': 1.8, 'param.phMin': 5.8, 'param.phMax': 6.8 },
+        testValues: { '{{param.ecMin}}': 0.8, '{{param.ecMax}}': 1.8, '{{param.phMin}}': 5.8, '{{param.phMax}}': 6.8 },
     };
 }
 
@@ -269,7 +269,7 @@ function greeting(s: Scale): DemoBuilt {
                 { align: 'right', prefix: '{{param.reminderText}}' },
             ),
         ],
-        testValues: { 'param.reminder': Date.UTC(2026, 0, 3, 8, 0) },
+        testValues: { '{{param.reminder}}': Date.UTC(2026, 0, 3, 8, 0) },
     };
 }
 
@@ -303,7 +303,7 @@ function quote(s: Scale): DemoBuilt {
                 { align: 'center', maxWidth: s.x(268), wrap: true, fallback: '' },
             ),
         ],
-        testValues: { 'param.text': 'Simplicity is the soul of efficiency.' },
+        testValues: { '{{param.text}}': 'Simplicity is the soul of efficiency.' },
     };
 }
 
@@ -330,7 +330,7 @@ function doorsWindows(s: Scale): DemoBuilt {
     return {
         params,
         elements,
-        testValues: { 'param.open1': false, 'param.open2': true, 'param.open3': false },
+        testValues: { '{{param.open1}}': false, '{{param.open2}}': true, '{{param.open3}}': false },
     };
 }
 
@@ -366,7 +366,7 @@ function deviceStatus(s: Scale): DemoBuilt {
             bar,
             value(s, 'remaining', 148, 96, 'remaining', 18, { decimals: 0, unit: ' min left' }, { align: 'center' }),
         ],
-        testValues: { 'param.status': 'Spinning', 'param.progress': 72, 'param.remaining': 14 },
+        testValues: { '{{param.status}}': 'Spinning', '{{param.progress}}': 72, '{{param.remaining}}': 14 },
     };
 }
 
@@ -384,7 +384,7 @@ function nowPlaying(s: Scale): DemoBuilt {
             text(s, 'track-label', 10, 78, 'Title', 14),
             value(s, 'track', 10, 94, 'track', 22, {}, { maxWidth: s.x(276), ellipsis: true, fallback: '' }),
         ],
-        testValues: { 'param.artist': 'The Example Band', 'param.track': 'Sunday Morning Song' },
+        testValues: { '{{param.artist}}': 'The Example Band', '{{param.track}}': 'Sunday Morning Song' },
     };
 }
 

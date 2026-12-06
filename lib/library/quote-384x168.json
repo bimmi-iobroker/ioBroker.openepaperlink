@@ -58,6 +58,6 @@
         }
     ],
     "testValues": {
-        "param.text": "Simplicity is the soul of efficiency."
+        "{{param.text}}": "Simplicity is the soul of efficiency."
     }
 }

@@ -245,9 +245,9 @@
         }
     ],
     "testValues": {
-        "param.value1": 21.4,
-        "param.value2": 54,
-        "param.value3": 7.8,
-        "param.value4": 81
+        "{{param.value1}}": 21.4,
+        "{{param.value2}}": 54,
+        "{{param.value3}}": 7.8,
+        "{{param.value4}}": 81
     }
 }
