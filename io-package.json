@@ -82,6 +82,7 @@
         "loglevel": "info",
         "tier": 3,
         "mode": "daemon",
+        "nogit": true,
         "type": "hardware",
         "compact": true,
         "connectionType": "local",
