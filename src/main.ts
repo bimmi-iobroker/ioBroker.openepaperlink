@@ -1653,12 +1653,11 @@ class Openepaperlink extends utils.Adapter {
 
     private async runTagCommand(mac: string, command: string, id: string): Promise<void> {
         try {
-            let result: { ok: boolean; error?: string };
             if (command === 'send') {
-                result = await this.content.sendAssigned(mac);
-            } else {
-                result = await this.tagCommand(mac, command);
+                await this.content.sendByCommand(mac);
+                return;
             }
+            const result = await this.tagCommand(mac, command);
             if (!result.ok) {
                 this.log.warn(`Tag ${mac}: command ${command} failed: ${result.error}`);
                 await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);

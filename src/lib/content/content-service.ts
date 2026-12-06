@@ -804,6 +804,22 @@ export class ContentService {
     }
 
     /**
+     * Command `cmd.send` of a tag: sends the assigned layout; a failure is logged as warning and written to
+     * `content.lastError`.
+     *
+     * @param macInput - tag MAC
+     */
+    public async sendByCommand(macInput: string): Promise<RenderAnswer> {
+        const mac = macInput.toUpperCase();
+        const answer = await this.sendAssigned(mac);
+        if (!answer.ok) {
+            this.host.log.warn(`Tag ${mac}: command send failed: ${answer.error}`);
+            await this.host.setState(`tags.${mac}.content.lastError`, String(answer.error), true);
+        }
+        return answer;
+    }
+
+    /**
      * `sendTo('render')`: renders the layout and sends it to the drawing AP, as JSON or, when the traffic light is red,
      * a limit is exceeded or `forceImage` is set, as image.
      *

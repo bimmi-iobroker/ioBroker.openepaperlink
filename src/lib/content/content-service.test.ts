@@ -1494,6 +1494,26 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             }
         });
 
+        describe('command cmd.send', () => {
+            beforeEach(() => {
+                h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(1)));
+            });
+
+            it('sends the assigned layout', async () => {
+                const answer = await h.content.sendByCommand(TAG);
+                expect(answer.ok, answer.error).to.equal(true);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+            });
+
+            it('reports a missing assignment as warning and in content.lastError', async () => {
+                h.states.delete(`tags.${TAG}.content.layout`);
+                const answer = await h.content.sendByCommand(TAG);
+                expect(answer.ok).to.equal(false);
+                expect(h.count('command send failed: no layout assigned')).to.equal(1);
+                expect(String(h.state('content.lastError'))).to.include('no layout assigned');
+            });
+        });
+
         it('stops trigger sends at the daily limit with one warning a day, commands still send', async () => {
             (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
             expect((await h.content.render(TAG, { layout: variant(1), origin: 'trigger' })).ok).to.equal(true);
