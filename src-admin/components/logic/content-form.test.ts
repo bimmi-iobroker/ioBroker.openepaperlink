@@ -255,16 +255,17 @@ describe('content type menu', () => {
         { id: 4, name: 'Weather', desc: '', params: [] },
     ];
 
-    it('lists the content modes of the AP and the layout of the adapter', () => {
+    it('lists the layout of the adapter first, then a heading and the content modes of the AP (UA-13)', () => {
         expect(contentChoices(cards, 4, '')).to.deep.equal([
+            { kind: 'layout' },
+            { kind: 'header' },
             { kind: 'card', value: '0', name: 'Image' },
             { kind: 'card', value: '4', name: 'Weather' },
-            { kind: 'layout' },
         ]);
         expect(LAYOUT_CHOICE).to.equal('layout');
     });
 
     it('keeps a current content mode that is not among the cards', () => {
-        expect(contentChoices(cards, 26, 'Remote')[0]).to.deep.equal({ kind: 'card', value: '26', name: 'Remote' });
+        expect(contentChoices(cards, 26, 'Remote')[2]).to.deep.equal({ kind: 'card', value: '26', name: 'Remote' });
     });
 });

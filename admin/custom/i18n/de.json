@@ -723,5 +723,6 @@
     "Shown at %s": "Angezeigt um %s",
     "Error: %s": "Fehler: %s",
     "States that do not exist: %s": "Datenpunkte, die es nicht gibt: %s",
-    "States without a value yet: %s": "Datenpunkte noch ohne Wert: %s"
+    "States without a value yet: %s": "Datenpunkte noch ohne Wert: %s",
+    "Content of the AP": "Inhalt des AP"
 }

@@ -13,6 +13,7 @@ import {
     FormControlLabel,
     Grid,
     LinearProgress,
+    ListSubheader,
     MenuItem,
     Switch,
     TextField,
@@ -402,6 +403,8 @@ export default function TagSettingsDialog(props: {
                                             >
                                                 {ctx.t('Layout from ioBroker')}
                                             </MenuItem>
+                                        ) : choice.kind === 'header' ? (
+                                            <ListSubheader key="ap-content">{ctx.t('Content of the AP')}</ListSubheader>
                                         ) : (
                                             <MenuItem
                                                 key={choice.value}

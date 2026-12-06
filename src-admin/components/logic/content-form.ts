@@ -311,11 +311,12 @@ export function layoutReadError(t: (key: string, ...args: (string | number)[]) =
 /** Value of the content type "Layout from ioBroker" in the tag dialog. */
 export const LAYOUT_CHOICE = 'layout';
 
-/** Entry of the content type menu: the layout of the adapter or a content mode of the AP. */
-export type ContentChoice = { kind: 'layout' } | { kind: 'card'; value: string; name: string };
+/** Entry of the content type menu: the layout of the adapter, a heading or a content mode of the AP. */
+export type ContentChoice = { kind: 'layout' } | { kind: 'header' } | { kind: 'card'; value: string; name: string };
 
 /**
- * Entries of the content type menu. A current content mode that is not among the cards of the AP stays as extra entry.
+ * Entries of the content type menu: the layout of the adapter first, then the heading "Content of the AP" and the
+ * content modes of the AP. A current content mode that is not among the cards of the AP stays as extra entry.
  *
  * @param cards - content modes of the AP
  * @param base - current content mode at the AP, undefined when unknown
@@ -328,5 +329,5 @@ export function contentChoices(cards: FormCard[], base: number | undefined, base
             ? []
             : [{ kind: 'card', value: String(base), name: baseName || `#${base}` }];
     const modes: ContentChoice[] = cards.map(card => ({ kind: 'card', value: String(card.id), name: card.name }));
-    return [...extra, ...modes, { kind: 'layout' }];
+    return [{ kind: 'layout' }, { kind: 'header' }, ...extra, ...modes];
 }

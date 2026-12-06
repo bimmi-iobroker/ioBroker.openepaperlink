@@ -723,5 +723,6 @@
     "Shown at %s": "Shown at %s",
     "Error: %s": "Error: %s",
     "States that do not exist: %s": "States that do not exist: %s",
-    "States without a value yet: %s": "States without a value yet: %s"
+    "States without a value yet: %s": "States without a value yet: %s",
+    "Content of the AP": "Content of the AP"
 }
