@@ -879,7 +879,8 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
   `maxsleep` 0, Check-ins rund alle 40 s: 10 min). In der Nachtruhe ist `nextcheckin` das Fensterende, also kein Fehlalarm.
   Einstellung `checkinWatchMin`: 0 automatisch, über 0 fester Puffer in min, -1 aus.
 - **Funkstille**, wenn alle beobachteten Etiketten überfällig sind: `health.noCheckin` true, eine Warnung ("AP <key>: none of
-  <n> tags checked in, last at <zeit>, limit <m> min after the expected check-in") und eine Benachrichtigung (3.14.5).
+  the <n> tags watched here checked in again, last check-in at <zeit>, limit <m> min after the expected check-in", Zeit in
+  Ortszeit des Adapter-Hosts wie in 3.14.7) und eine Benachrichtigung (3.14.5).
   **Vorfall:** Bei der Warnung merkt sich der Adapter die neueste lokale Meldung der beobachteten Etiketten. Zurück
   genommen wird nur mit einer neueren lokalen Meldung (Info mit Dauer), mit dem Abschalten (`checkinWatchMin` -1) oder
   wenn kein Etikett mehr beobachtet ist (alle gelöscht, alle seit 24 h nur am anderen AP oder nach einem Adapterstart nur
