@@ -915,6 +915,17 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         uk: 'Нічний перезапуск',
         'zh-cn': '夜间重启',
     },
+    'No check-in long after the expected one': {
+        ru: 'Нет регистрации долгое время после ожидаемой',
+        pt: 'Sem check-in muito depois do esperado',
+        nl: 'Geen check-in lang na de verwachte',
+        fr: 'Pas de check-in longtemps après celui attendu',
+        it: 'Nessun check-in molto dopo quello previsto',
+        es: 'Sin check-in mucho después del esperado',
+        pl: 'Brak zgłoszenia długo po oczekiwanym',
+        uk: 'Немає реєстрації довго після очікуваної',
+        'zh-cn': '预期签到后长时间未签到',
+    },
     'No tag checks in': {
         ru: 'Ни одна метка не выходит на связь',
         pt: 'Nenhuma etiqueta faz check-in',
