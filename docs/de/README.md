@@ -177,7 +177,7 @@ Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts 
 | `tags.<MAC>.status.*` | erreichbar, zuletzt gesehen, nächste Meldung, Batterie, Funk, Temperatur, offen, verbindender und zeichnender AP |
 | `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, LUT, Invertierung, zeichnender AP (wird an den AP geschrieben) |
 | `tags.<MAC>.content.*` | Quelle, Layout, Parameter, Auslöser, Zustand der letzten Sendung, Weg, Größe, Sendungen heute, letzter Fehler |
-| `tags.<MAC>.cmd.*` | senden, aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
+| `tags.<MAC>.cmd.*` | senden (auch ohne Änderung des Inhalts; eine solche Sendung zählt gegen das Tageslimit und entfällt darüber), aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
 | `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Grund für eine fehlende AP-Vorschau, Pixelvergleich |
 | `settings.sendAllowlist` | Etiketten, die bei eingeschalteter Sendesperre beschrieben werden dürfen (JSON-Liste der MACs) |
 | `ai.*` | KI-Anfragen und geschätzte Kosten heute, Zeit des letzten Bildes, letzter Fehler, Sperre des Anbieters (-1 bis zum Neustart) |

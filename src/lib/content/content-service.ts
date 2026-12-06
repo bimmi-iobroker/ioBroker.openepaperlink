@@ -184,12 +184,14 @@ interface TagContent {
     lastNeutral?: string;
     keyLoaded?: boolean;
     limitWarnDay?: string;
+    anywayWarnDay?: string;
+    unchangedLimitDay?: string;
     lastJson?: string;
     lastTarget?: string;
     lastPrepared?: Prepared;
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
-    queued?: { prepared: Prepared; since: number; origin: RenderOrigin; compareNeutral: boolean };
+    queued?: { prepared: Prepared; since: number; origin: RenderOrigin; compareNeutral: boolean; force?: boolean };
     counterLoaded?: boolean;
     completedWhileSending?: boolean;
     sendsToday: number;
@@ -589,7 +591,14 @@ export class ContentService {
         }
         content.queued = undefined;
         if (this.unchanged(content, queued.prepared, queued.compareNeutral)) {
-            return true;
+            if (!queued.force) {
+                return true;
+            }
+            const { limit } = await this.dailyLimit(merged.mac);
+            if (content.sendsToday >= limit) {
+                this.unchangedAtLimit(merged.mac, limit);
+                return true;
+            }
         }
         if (queued.origin === 'trigger') {
             const quietUntil = await this.quietUntil(merged.mac);
@@ -804,14 +813,15 @@ export class ContentService {
     }
 
     /**
-     * Command `cmd.send` of a tag: sends the assigned layout; a failure is logged as warning and written to
+     * Command `cmd.send` of a tag: sends the assigned layout, also when the content did not change; such a send counts
+     * against the daily limit and is skipped above it. A failure is logged as warning and written to
      * `content.lastError`.
      *
      * @param macInput - tag MAC
      */
     public async sendByCommand(macInput: string): Promise<RenderAnswer> {
         const mac = macInput.toUpperCase();
-        const answer = await this.sendAssigned(mac);
+        const answer = await this.sendAssigned(mac, { force: true });
         if (!answer.ok) {
             this.host.log.warn(`Tag ${mac}: command send failed: ${answer.error}`);
             await this.host.setState(`tags.${mac}.content.lastError`, String(answer.error), true);
@@ -874,7 +884,8 @@ export class ContentService {
         }
         await this.writeResultStates(mac, prepared);
         const content = await this.loadedContent(mac);
-        if (!message.force && this.unchanged(content, prepared, compareNeutral)) {
+        const unchanged = this.unchanged(content, prepared, compareNeutral);
+        if (!message.force && unchanged) {
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
         if (message.resend === true) {
@@ -884,11 +895,15 @@ export class ContentService {
             return { ...this.describe(prepared), ok: true, skipped: 'sourceAp' };
         }
         const daily = await this.dailyLimit(mac);
+        if (unchanged && origin === 'command' && content.sendsToday >= daily.limit && !this.blocked(merged)) {
+            return { ...this.describe(prepared), ...this.unchangedAtLimit(mac, daily.limit) };
+        }
         if (this.blocked(merged)) {
             const keepCommand = origin === 'trigger' && content.queued?.origin === 'command';
+            const force = message.force === true || (keepCommand && content.queued?.force === true);
             content.queued = keepCommand
-                ? { prepared, since: this.now(), origin: 'command', compareNeutral: false }
-                : { prepared, since: this.now(), origin, compareNeutral };
+                ? { prepared, since: this.now(), origin: 'command', compareNeutral: false, force }
+                : { prepared, since: this.now(), origin, compareNeutral, force };
             await this.host.setState(`tags.${mac}.content.state`, 'waiting', true);
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
@@ -950,6 +965,19 @@ export class ContentService {
         } catch {
             return;
         }
+    }
+
+    private unchangedAtLimit(mac: string, limit: number): RenderAnswer {
+        const content = this.content(mac);
+        const today = dayKey(new Date(this.now()));
+        const text = `Tag ${mac}: command not sent, content unchanged and daily limit of ${limit} sends reached`;
+        if (content.unchangedLimitDay !== today) {
+            content.unchangedLimitDay = today;
+            this.host.log.info(text);
+        } else {
+            this.host.log.debug(text);
+        }
+        return { ok: true, skipped: 'dailyLimit' };
     }
 
     private async dailyLimitReached(mac: string, limit: number, own = false): Promise<RenderAnswer> {
@@ -1214,7 +1242,14 @@ export class ContentService {
             if (!byCommand) {
                 return this.dailyLimitReached(mac, limit, own);
             }
-            this.host.log.warn(`Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`);
+            const text = `Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`;
+            const today = dayKey(new Date(this.now()));
+            if (content.anywayWarnDay !== today) {
+                content.anywayWarnDay = today;
+                this.host.log.warn(text);
+            } else {
+                this.host.log.debug(text);
+            }
         }
         this.sending.add(mac);
         content.completedWhileSending = false;

@@ -168,7 +168,7 @@ tags or access points. Do not put personal values into prompts.
 | `tags.<MAC>.status.*` | available, last seen, next check-in, battery, signal, temperature, pending, connecting and drawing AP |
 | `tags.<MAC>.settings.*` | alias, content mode, rotation, LUT, inversion, drawing AP (written to the AP) |
 | `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error |
-| `tags.<MAC>.cmd.*` | send, refresh, clear, reboot, scan, deep sleep |
+| `tags.<MAC>.cmd.*` | send (also without a change of the content; such a send counts against the daily limit and is skipped above it), refresh, clear, reboot, scan, deep sleep |
 | `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
 | `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
 | `ai.*` | AI requests and estimated costs today, time of the last picture, last error, block of the provider (-1 until restart) |

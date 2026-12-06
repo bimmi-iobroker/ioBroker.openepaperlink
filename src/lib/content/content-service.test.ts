@@ -92,7 +92,7 @@ class Harness {
     public readonly log = {
         silly: (m: string) => this.logs.push(m),
         debug: (m: string) => this.logs.push(m),
-        info: (m: string) => this.logs.push(m),
+        info: (m: string) => this.logs.push(`INFO ${m}`),
         warn: (m: string) => this.logs.push(`WARN ${m}`),
         error: (m: string) => this.logs.push(`ERROR ${m}`),
         level: 'debug',
@@ -1511,6 +1511,57 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(answer.ok).to.equal(false);
                 expect(h.count('command send failed: no layout assigned')).to.equal(1);
                 expect(String(h.state('content.lastError'))).to.include('no layout assigned');
+            });
+
+            it('sends again without a change of the content (UA-03)', async () => {
+                expect((await h.content.sendByCommand(TAG)).ok).to.equal(true);
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                const again = await h.content.sendByCommand(TAG);
+                expect(again.skipped).to.equal(undefined);
+                expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            });
+
+            it('sends a command given during a transfer after "xfer complete", also without a change (UA-03)', async () => {
+                network.autoTransfer = false;
+                await h.content.sendByCommand(TAG);
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+                const held = await h.content.sendByCommand(TAG);
+                expect(held.queued).to.equal(true);
+                network.autoTransfer = true;
+                network.completeTransfer(ap1, TAG);
+                await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
+            });
+
+            it('counts sends without a change against the daily limit, with one info line a day (UA-03)', async () => {
+                h.avoidMidnight();
+                (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+                await h.content.sendByCommand(TAG);
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                const over = await h.content.sendByCommand(TAG);
+                expect(over.skipped).to.equal('dailyLimit');
+                const again = await h.content.sendByCommand(TAG);
+                expect(again.skipped).to.equal('dailyLimit');
+                expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+                expect(h.logs.filter(line => line.startsWith('INFO') && line.includes('unchanged'))).to.have.length(1);
+            });
+
+            it('sends a changed content above the daily limit with one warning a day (UA-03)', async () => {
+                h.avoidMidnight();
+                (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
+                await h.content.sendByCommand(TAG);
+                for (const n of [2, 3]) {
+                    await waitFor(() => h.state('content.state') === 'shown');
+                    await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                    h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(n)));
+                    expect((await h.content.sendByCommand(TAG)).skipped).to.equal(undefined);
+                }
+                expect(ap1.callsTo('/jsonupload')).to.have.length(3);
+                const warnings = h.logs.filter(
+                    line => line.startsWith('WARN') && line.includes('sending anyway (command)'),
+                );
+                expect(warnings).to.have.length(1);
             });
         });
 
