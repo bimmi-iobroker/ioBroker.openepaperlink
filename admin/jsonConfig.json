@@ -40,6 +40,11 @@
                     "type": "sendTo",
                     "label": "Search access points",
                     "command": "discover",
+                    "jsonData": "{\"aps\": ${JSON.stringify(data.aps || [])}}",
+                    "useNative": true,
+                    "result": {
+                        "found": "%s access points found, %s new in the table. Save to keep them."
+                    },
                     "showProcess": true,
                     "newLine": true,
                     "xs": 12,
@@ -50,7 +55,7 @@
                 },
                 "_discoverHint": {
                     "type": "staticText",
-                    "text": "The search lists access points in the log and as answer; add them to the table yourself.",
+                    "text": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.",
                     "xs": 12,
                     "sm": 12,
                     "md": 12,

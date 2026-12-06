@@ -1,4 +1,6 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
@@ -1784,6 +1786,22 @@ class Openepaperlink extends utils.Adapter {
         await this.setState(id, false, true);
     }
 
+    private async clientIps(): Promise<Set<string>> {
+        const ips = new Set<string>();
+        for (const client of this.clients.values()) {
+            const host = client.address.split(':')[0];
+            ips.add(host);
+            if (!isIP(host)) {
+                try {
+                    ips.add((await lookup(host)).address);
+                } catch {
+                    continue;
+                }
+            }
+        }
+        return ips;
+    }
+
     /** Searches APs by UDP list request and by `apitem` messages of the configured APs. */
     public async discover(): Promise<DiscoveredAp[]> {
         if (this.devMode.mode === 'mock') {
@@ -1860,8 +1878,9 @@ class Openepaperlink extends utils.Adapter {
         switch (command) {
             case 'discover': {
                 const found = await this.discover();
-                const clientIps = new Set([...this.clients.values()].map(c => c.address.split(':')[0]));
-                return { ...discoveryAnswer(found, clientIps, message.aps) };
+                const answer = discoveryAnswer(found, await this.clientIps(), message.aps);
+                this.log.info(`AP search: ${found.map(ap => `${ap.ip} (${ap.alias})`).join(', ') || 'nothing found'}`);
+                return { ...answer };
             }
             case 'getAps':
                 return {

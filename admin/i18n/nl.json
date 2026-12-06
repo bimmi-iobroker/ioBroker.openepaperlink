@@ -3,7 +3,6 @@
     "Address (host or host:port)": "Adres (host of host:port)",
     "Key (a-z, 0-9, _)": "Sleutel (a-z, 0-9, _)",
     "Search access points": "Access points zoeken",
-    "The search lists access points in the log and as answer; add them to the table yourself.": "De zoekactie toont access points in het log en als antwoord; voeg ze zelf toe aan de tabel.",
     "Connection": "Verbinding",
     "Connection type": "Verbindingstype",
     "WebSocket (recommended)": "WebSocket (aanbevolen)",
@@ -48,5 +47,7 @@
     "Low": "Laag",
     "Medium": "Gemiddeld",
     "High": "Hoog",
-    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)"
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
 }

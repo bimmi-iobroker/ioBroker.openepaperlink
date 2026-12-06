@@ -3,7 +3,6 @@
     "Address (host or host:port)": "地址（host 或 host:port）",
     "Key (a-z, 0-9, _)": "键（a-z、0-9、_）",
     "Search access points": "搜索接入点",
-    "The search lists access points in the log and as answer; add them to the table yourself.": "搜索会在日志中和回复中列出接入点；请自行将它们添加到表格中。",
     "Connection": "连接",
     "Connection type": "连接类型",
     "WebSocket (recommended)": "WebSocket（推荐）",
@@ -48,5 +47,7 @@
     "Low": "低",
     "Medium": "中",
     "High": "高",
-    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)"
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
 }

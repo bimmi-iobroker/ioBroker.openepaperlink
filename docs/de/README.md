@@ -72,8 +72,9 @@ Nach der Installation im Reiter "Instanzen" beim Adapter "openepaperlink" das Pl
 
 ## Erste Schritte
 
-1. In den Einstellungen der Instanz im Reiter "Access Points" auf "Access Points suchen" drücken oder die Adresse jedes Access Points
-   (Host oder Host:Port) mit einem kurzen Schlüssel wie `kueche` eintragen.
+1. In den Einstellungen der Instanz im Reiter "Access Points" auf "Access Points suchen" drücken (die Suche trägt gefundene
+   Access Points in die Tabelle ein, die Instanz muss laufen) oder die Adresse jedes Access Points (Host oder Host:Port)
+   mit einem kurzen Schlüssel wie `ap1` eintragen.
 2. Nach dem Speichern verbindet sich die Instanz und legt `aps.<schlüssel>.*` und `tags.<MAC>.*` an. Die Etiketten
    erscheinen im Reiter "Etiketten".
 3. Unter "Layouts" mit einer Vorlage aus der Bibliothek oder einem leeren Layout beginnen, Elemente platzieren und an

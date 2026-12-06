@@ -3,7 +3,6 @@
     "Address (host or host:port)": "Dirección (host o host:puerto)",
     "Key (a-z, 0-9, _)": "Clave (a-z, 0-9, _)",
     "Search access points": "Buscar puntos de acceso",
-    "The search lists access points in the log and as answer; add them to the table yourself.": "La búsqueda muestra los puntos de acceso en el registro y como respuesta; añádalos usted mismo a la tabla.",
     "Connection": "Conexión",
     "Connection type": "Tipo de conexión",
     "WebSocket (recommended)": "WebSocket (recomendado)",
@@ -48,5 +47,7 @@
     "Low": "Baja",
     "Medium": "Media",
     "High": "Alta",
-    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)"
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
 }

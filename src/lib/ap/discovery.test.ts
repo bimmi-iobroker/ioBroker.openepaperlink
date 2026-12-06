@@ -100,7 +100,36 @@ describe('answer of the AP search', () => {
     it('lists the found APs and marks those of a running client', () => {
         const answer = discoveryAnswer(found, new Set(['127.0.0.11']), []);
         expect(answer.aps.map(ap => ap.configured)).to.deep.equal([true, false]);
-        expect(answer.result).to.equal('127.0.0.11 AP One, 127.0.0.12 AP Two');
-        expect(discoveryAnswer([], new Set(), []).result).to.equal('-');
+        expect(discoveryAnswer([], new Set(), []).args).to.deep.equal([0, 0]);
+    });
+});
+
+describe('AP search fills the table of the settings (UA-14)', () => {
+    const found = [
+        { ip: '127.0.0.11', alias: 'AP One', source: 'udp' as const },
+        { ip: '127.0.0.12', alias: 'AP Two', source: 'udp' as const },
+        { ip: '127.0.0.13', alias: 'ap one', source: 'udp' as const },
+    ];
+
+    it('adds the new APs with valid unique keys and keeps the rows of the table', () => {
+        const rows = [{ host: '127.0.0.11', key: 'lab' }];
+        const answer = discoveryAnswer(found, new Set(), rows);
+        expect(answer.native?.aps).to.deep.equal([
+            { host: '127.0.0.11', key: 'lab' },
+            { host: '127.0.0.12', key: 'ap_two' },
+            { host: '127.0.0.13', key: 'ap_one' },
+        ]);
+        expect(answer.result).to.equal('found');
+        expect(answer.args).to.deep.equal([3, 2]);
+    });
+
+    it('adds no row for an AP whose IP a running client of a host name or host:port has', () => {
+        const rows = [
+            { host: 'aphost', key: 'one' },
+            { host: '127.0.0.12:80', key: 'two' },
+        ];
+        const answer = discoveryAnswer(found.slice(0, 2), new Set(['127.0.0.11']), rows);
+        expect(answer.native?.aps).to.deep.equal(rows);
+        expect(answer.args).to.deep.equal([2, 0]);
     });
 });

@@ -3,7 +3,6 @@
     "Address (host or host:port)": "Адрес (хост или хост:порт)",
     "Key (a-z, 0-9, _)": "Ключ (a-z, 0-9, _)",
     "Search access points": "Искать точки доступа",
-    "The search lists access points in the log and as answer; add them to the table yourself.": "Поиск выводит точки доступа в журнал и в ответ; добавьте их в таблицу сами.",
     "Connection": "Соединение",
     "Connection type": "Тип соединения",
     "WebSocket (recommended)": "WebSocket (рекомендуется)",
@@ -48,5 +47,7 @@
     "Low": "Низкое",
     "Medium": "Среднее",
     "High": "Высокое",
-    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)"
+    "Only a-z, 0-9 and _ (e.g. ap1)": "Only a-z, 0-9 and _ (e.g. ap1)",
+    "%s access points found, %s new in the table. Save to keep them.": "%s access points found, %s new in the table. Save to keep them.",
+    "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running.": "The search adds the access points it finds to the table; save afterwards. The button works only while the instance is running."
 }

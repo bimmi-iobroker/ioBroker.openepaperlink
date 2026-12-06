@@ -70,8 +70,9 @@ After the installation open the tab "Instances", press the plus sign on the adap
 
 ## Getting started
 
-1. In the settings of the instance, in the tab "Access points" press "Search access points", or enter the address of each access
-   point (host or host:port) with a short key such as `kitchen`.
+1. In the settings of the instance, in the tab "Access points" press "Search access points" (it adds the access points it
+   finds to the table, the instance must be running), or enter the address of each access point (host or host:port) with
+   a short key such as `ap1`.
 2. After saving, the instance connects and creates `aps.<key>.*` and `tags.<MAC>.*`. Tags appear in the tab "Tags".
 3. Open "Layouts", start from the library or an empty layout, place the elements and bind them to states.
 4. In the tab "Tags" open the tag, choose the first entry "Layout from ioBroker" as "Content type", set the layout and
