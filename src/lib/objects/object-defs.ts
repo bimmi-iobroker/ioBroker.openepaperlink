@@ -325,6 +325,13 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
         },
         { id: 'status.available', name: t('Reachable', 'Erreichbar'), type: 'boolean', role: 'indicator.reachable' },
         { id: 'status.lastSeen', name: t('Last check-in', 'Letzter Check-in'), type: 'number', role: 'date' },
+        {
+            id: 'status.noCheckin',
+            name: t('No check-in long after the expected one', 'Lange nach dem erwarteten Check-in keine Meldung'),
+            type: 'boolean',
+            role: 'indicator.alarm',
+            def: false,
+        },
         { id: 'status.nextCheckin', name: t('Next check-in', 'Nächster Check-in'), type: 'number', role: 'date' },
         { id: 'status.nextUpdate', name: t('Next update', 'Nächstes Update'), type: 'number', role: 'date' },
         { id: 'status.battery', name: t('Battery', 'Batterie'), type: 'number', role: 'value.battery', unit: '%' },

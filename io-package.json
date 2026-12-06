@@ -272,6 +272,38 @@
                     "limit": 10
                 },
                 {
+                    "category": "tagNoCheckin",
+                    "name": {
+                        "en": "A tag does not check in",
+                        "de": "Ein Etikett meldet sich nicht",
+                        "ru": "Метка не выходит на связь",
+                        "pt": "Uma etiqueta não comunica",
+                        "nl": "Een label meldt zich niet",
+                        "fr": "Une étiquette ne se signale pas",
+                        "it": "Un'etichetta non si collega",
+                        "es": "Una etiqueta no se comunica",
+                        "pl": "Etykieta się nie zgłasza",
+                        "uk": "Мітка не виходить на зв'язок",
+                        "zh-cn": "标签未签到"
+                    },
+                    "description": {
+                        "en": "A single tag has not checked in for at least 60 minutes after its expected check-in, while other tags of its access point still check in.",
+                        "de": "Ein einzelnes Etikett hat sich mindestens 60 Minuten nach seinem erwarteten Check-in nicht gemeldet, während sich andere Etiketten seines Access Points weiter melden.",
+                        "ru": "Одна метка не вышла на связь как минимум через 60 минут после ожидаемого времени, хотя другие метки её точки доступа продолжают выходить на связь.",
+                        "pt": "Uma etiqueta não comunicou pelo menos 60 minutos após a comunicação esperada, enquanto outras etiquetas do seu access point continuam a comunicar.",
+                        "nl": "Een afzonderlijk label heeft zich minstens 60 minuten na de verwachte check-in niet gemeld, terwijl andere labels van zijn access point zich nog melden.",
+                        "fr": "Une étiquette ne s'est pas signalée pendant au moins 60 minutes après le signalement attendu, alors que d'autres étiquettes de son point d'accès se signalent encore.",
+                        "it": "Una singola etichetta non si è collegata per almeno 60 minuti dopo il collegamento previsto, mentre altre etichette del suo access point si collegano ancora.",
+                        "es": "Una etiqueta no se ha comunicado durante al menos 60 minutos después de la comunicación esperada, mientras otras etiquetas de su punto de acceso siguen comunicándose.",
+                        "pl": "Pojedyncza etykieta nie zgłosiła się przez co najmniej 60 minut po oczekiwanym zgłoszeniu, podczas gdy inne etykiety jej punktu dostępowego nadal się zgłaszają.",
+                        "uk": "Окрема мітка не виходила на зв'язок щонайменше 60 хвилин після очікуваного часу, тоді як інші мітки її точки доступу й далі виходять на зв'язок.",
+                        "zh-cn": "某个标签在预期签到时间后至少 60 分钟仍未签到，而其接入点的其他标签仍在签到。"
+                    },
+                    "severity": "notify",
+                    "regex": [],
+                    "limit": 10
+                },
+                {
                     "category": "aiImage",
                     "name": {
                         "en": "AI picture needs attention",

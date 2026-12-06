@@ -4,7 +4,7 @@ import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { TagRecord } from '../src/lib/ap/types';
+import { NEVER_TIMESTAMP, type TagRecord } from '../src/lib/ap/types';
 import type { MockAp } from './mock-ap/mock-ap';
 
 /** States, mock APs and adapter control of the monitoring suite. */
@@ -97,6 +97,9 @@ export function removeDevSettings(): void {
     fs.rmSync(path.join(instanceDataDir(), 'dev-settings.json'), { force: true });
 }
 
+const TAG_A = '0000AA000000000B';
+const TAG_B = '0000AA000000000D';
+
 /** Old AP log of the first run: a crash and a start before the adapter knew the AP. */
 export const OLD_LOG = [
     '2026-01-01 03:56:00 Nightly reboot',
@@ -111,7 +114,8 @@ export const OLD_LOG = [
 
 /**
  * Sets the mock APs up for the monitoring suite: firmware 3.01 with radio 37, uptime in the status messages, the old
- * log at AP 1, `maxsleep` 10 like the case of 2 December.
+ * log at AP 1, `maxsleep` 10 like the case of 2 December. The other tags of the fixture sleep deeply: their check-ins
+ * are months old, and a silent tag stays watched, so only the two tags of the suite count.
  *
  * @param ap1 - first mock AP
  * @param ap2 - second mock AP
@@ -129,6 +133,11 @@ export function prepareHealthAps(ap1: MockAp, ap2: MockAp): void {
         ap.apConfig.maxsleep = 10;
         ap.apConfig.repo = 'OpenEPaperLink/OpenEPaperLink';
         ap.apConfig.stopsleep = 0;
+        for (const [mac, tag] of ap.tags) {
+            if (mac !== TAG_A && mac !== TAG_B) {
+                tag.nextcheckin = NEVER_TIMESTAMP;
+            }
+        }
     }
     ap1.files.set('/log.txt', Buffer.from(OLD_LOG));
     ap1.startSysTimer(2000);
@@ -163,9 +172,7 @@ function local(ap: MockAp, mac: string, lastseen: number, nextcheckin: number, e
     ap.emitTag(mac);
 }
 
-const TAG_A = '0000AA000000000B';
 let incidentStart = 0;
-const TAG_B = '0000AA000000000D';
 
 /**
  * Defines the tests of the monitoring suite; they build on each other and run in this order.

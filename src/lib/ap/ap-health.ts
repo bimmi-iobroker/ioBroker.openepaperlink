@@ -1,6 +1,6 @@
 import { CONTENT_MODE_DELETED, HW_TYPE_AP_DISPLAY, NEVER_TIMESTAMP, type TagRecord } from './types';
 
-/** A tag is watched at an AP while its last local check-in there is at most this old (s). */
+/** A tag is watched at an AP while its last local check-in there is at most this old, or while it is silent (s). */
 export const WATCH_WINDOW_SEC = 24 * 3600;
 /** Smallest buffer after the expected check-in (s). */
 export const MIN_BUFFER_SEC = 600;
@@ -30,24 +30,77 @@ export function checkinBufferSec(maxSleepMin: number | undefined, settingMin: nu
 export interface CheckinResult {
     /** All watched tags are overdue. */
     silent: boolean;
-    /** Tags with a local check-in at this AP within the last 24 h. */
+    /** Tags watched at this AP (`CheckinTracker.evaluate`). */
     watched: number;
     /** Newest local check-in of a watched tag (AP time in s), `undefined` without one. */
     lastCheckin?: number;
 }
 
-interface LocalCheckin {
+/** A check-in of a tag as reported by an AP (AP time in s). */
+export interface Checkin {
     lastseen: number;
+    /** `nextcheckin` as it was when this `lastseen` was seen first; later moves of the firmware do not count. */
     nextcheckin: number;
 }
 
+/** All check-ins known of one tag. */
+export interface TagCheckins {
+    mac: string;
+    /** Last local check-in per AP (kept when the AP reports the tag as external later). */
+    local: ReadonlyMap<string, Checkin>;
+    /** Latest record per AP, local or external. */
+    latest: ReadonlyMap<string, Checkin>;
+}
+
+/** A first sight of a check-in whose `nextcheckin` lies this long after the AP start can be a move of the firmware (s). */
+export const UNTRUSTED_WINDOW_SEC = 15 * 60;
+/** AP times below this are before the time sync. */
+export const VALID_AP_TIME_SEC = 1_000_000_000;
+
 /**
- * Local check-ins of the tags per AP. A tag counts for the AP where its record is local (`isexternal` false); when it
+ * Expected time of the next check-in. The firmware moves an overdue `nextcheckin` to its start + 60 s and, when idle,
+ * to now + the idle time, without a check-in; a first sight with `lastseen` before the AP start and `nextcheckin`
+ * within 15 min after it is not trusted, `lastseen` counts then.
+ *
+ * @param checkin - check-in with `nextcheckin` of its first sight
+ * @param apBootSec - start of the AP (AP time in s), `undefined` when unknown
+ * @returns the expected time (AP time in s) and whether `nextcheckin` was trusted
+ */
+export function expectedCheckin(checkin: Checkin, apBootSec?: number): { expected: number; trusted: boolean } {
+    const next = checkin.nextcheckin;
+    const known = next > 3600 && next < NEVER_TIMESTAMP;
+    if (!known) {
+        return { expected: checkin.lastseen, trusted: false };
+    }
+    const moved =
+        apBootSec !== undefined &&
+        checkin.lastseen < apBootSec &&
+        next >= apBootSec &&
+        next <= apBootSec + UNTRUSTED_WINDOW_SEC;
+    if (moved) {
+        return { expected: checkin.lastseen, trusted: false };
+    }
+    return { expected: Math.max(next, checkin.lastseen), trusted: true };
+}
+
+interface TagEntry {
+    local: Map<string, Checkin>;
+    latest: Map<string, Checkin>;
+}
+
+function sameOrNew(previous: Checkin | undefined, record: TagRecord): Checkin {
+    return previous && previous.lastseen === record.lastseen
+        ? previous
+        : { lastseen: record.lastseen, nextcheckin: record.nextcheckin };
+}
+
+/**
+ * Check-ins of the tags per AP. A tag counts for the AP where its record is local (`isexternal` false); when it
  * moves to another AP, its last local check-in stays, so an AP whose radio stopped is noticed even though its tags
- * check in elsewhere.
+ * check in elsewhere. The expected check-in is the `nextcheckin` of the first sight of each `lastseen`.
  */
 export class CheckinTracker {
-    private readonly perAp = new Map<string, Map<string, LocalCheckin>>();
+    private readonly tags = new Map<string, TagEntry>();
 
     /**
      * Notes a tag record as reported by an AP.
@@ -56,24 +109,31 @@ export class CheckinTracker {
      * @param record - tag record of that AP
      */
     public note(apKey: string, record: TagRecord): void {
-        const tags = this.perAp.get(apKey) ?? new Map<string, LocalCheckin>();
-        this.perAp.set(apKey, tags);
         const mac = record.mac.toUpperCase();
         const excluded =
             record.hwType === HW_TYPE_AP_DISPLAY ||
             record.contentMode === CONTENT_MODE_DELETED ||
             record.nextcheckin === NEVER_TIMESTAMP;
+        let entry = this.tags.get(mac);
         if (excluded) {
-            tags.delete(mac);
-            return;
-        }
-        if (record.isexternal) {
+            entry?.local.delete(apKey);
+            entry?.latest.delete(apKey);
+            if (entry && entry.local.size === 0 && entry.latest.size === 0) {
+                this.tags.delete(mac);
+            }
             return;
         }
         if (!(record.lastseen > 0)) {
             return;
         }
-        tags.set(mac, { lastseen: record.lastseen, nextcheckin: record.nextcheckin });
+        if (!entry) {
+            entry = { local: new Map(), latest: new Map() };
+            this.tags.set(mac, entry);
+        }
+        entry.latest.set(apKey, sameOrNew(entry.latest.get(apKey), record));
+        if (!record.isexternal) {
+            entry.local.set(apKey, sameOrNew(entry.local.get(apKey), record));
+        }
     }
 
     /**
@@ -82,31 +142,49 @@ export class CheckinTracker {
      * @param mac - tag MAC
      */
     public forget(mac: string): void {
-        for (const tags of this.perAp.values()) {
-            tags.delete(mac.toUpperCase());
-        }
+        this.tags.delete(mac.toUpperCase());
+    }
+
+    /** All known check-ins per tag. */
+    public checkins(): TagCheckins[] {
+        return [...this.tags].map(([mac, entry]) => ({ mac, local: entry.local, latest: entry.latest }));
     }
 
     /**
-     * Evaluates the check-ins of one AP.
+     * Newest check-in of a tag at any AP (AP time in s).
+     *
+     * @param mac - tag MAC
+     */
+    public lastSeenOf(mac: string): number | undefined {
+        const entry = this.tags.get(mac.toUpperCase());
+        return entry ? newestOf(entry) : undefined;
+    }
+
+    /**
+     * Evaluates the check-ins of one AP. Watched are the tags with a local check-in at this AP within the last 24 h and
+     * the tags whose newest check-in at all is the local one here (silent since then, they stay watched).
      *
      * @param apKey - AP key
      * @param apNowSec - current time of the AP in seconds
      * @param bufferSec - buffer after the expected check-in (`checkinBufferSec`)
+     * @param apBootSec - start of the AP (AP time in s), `undefined` when unknown
      */
-    public evaluate(apKey: string, apNowSec: number, bufferSec: number): CheckinResult {
+    public evaluate(apKey: string, apNowSec: number, bufferSec: number, apBootSec?: number): CheckinResult {
         let watched = 0;
         let overdue = 0;
         let lastCheckin: number | undefined;
-        for (const entry of this.perAp.get(apKey)?.values() ?? []) {
-            if (apNowSec - entry.lastseen > WATCH_WINDOW_SEC) {
+        for (const entry of this.tags.values()) {
+            const local = entry.local.get(apKey);
+            if (!local) {
+                continue;
+            }
+            const recent = apNowSec - local.lastseen <= WATCH_WINDOW_SEC;
+            if (!recent && newestOf(entry) > local.lastseen) {
                 continue;
             }
             watched++;
-            lastCheckin = lastCheckin === undefined ? entry.lastseen : Math.max(lastCheckin, entry.lastseen);
-            const known = entry.nextcheckin > 3600 && entry.nextcheckin < NEVER_TIMESTAMP;
-            const due = known ? Math.max(entry.nextcheckin, entry.lastseen) : entry.lastseen;
-            if (apNowSec > due + bufferSec) {
+            lastCheckin = lastCheckin === undefined ? local.lastseen : Math.max(lastCheckin, local.lastseen);
+            if (apNowSec > expectedCheckin(local, apBootSec).expected + bufferSec) {
                 overdue++;
             }
         }
@@ -114,8 +192,16 @@ export class CheckinTracker {
     }
 }
 
+function newestOf(entry: TagEntry): number {
+    let newest = 0;
+    for (const checkin of [...entry.local.values(), ...entry.latest.values()]) {
+        newest = Math.max(newest, checkin.lastseen);
+    }
+    return newest;
+}
+
 /**
- * Boot time of an AP: time of receipt minus its uptime (the clock of the adapter; the AP clock is 1970 before NTP).
+ * Boot time of an AP in the clock of the adapter: time of receipt minus its uptime.
  *
  * @param receivedAtMs - time the status message arrived, in ms
  * @param uptimeSec - uptime of the AP in seconds

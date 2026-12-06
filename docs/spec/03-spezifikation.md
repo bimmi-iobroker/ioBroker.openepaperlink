@@ -180,6 +180,7 @@ openepaperlink.0
     info.firmwareLatest, info.firmwareUpdate   value / indicator   angebotene Etikett-Firmware (3.14.4)
     status.available                 indicator.reachable   Check-in überfällig = false
     status.lastSeen, status.nextCheckin, status.nextUpdate   date
+    status.noCheckin                 indicator.alarm   lange nach dem erwarteten Check-in keine Meldung (3.14.7)
     status.battery                   value.battery (%)      aus Spannung, Kennlinie je Batterietyp
     status.batteryVoltage            value.voltage (V)
     status.lowBat                    indicator.lowbat       unter Schwelle (Vorgabe 2,4 V wie AP-Oberfläche)
@@ -829,11 +830,14 @@ Optional: Taste blättert die Seiten (3.13). Inhaltsart 26 des AP wird nicht ben
 
 ## 3.14 Überwachung
 
-Je Etikett `status.lowBat`, `status.available` (Check-in mehr als `nextcheckin` + Frist überfällig), je AP `info.online`.
-Sammelwerte `info.connection` und Zähler. Optional Telegram über eine wählbare `telegram`-Instanz bei Wechsel nach
-offline/schwach (mit Ruhe gegen Flattern). Kompatibel mit `device-watcher` nach Eintrag dort.
+Je Etikett `status.lowBat`, `status.available` (Check-in mehr als `nextcheckin` + Frist `offlineGraceMin` überfällig,
+Vorgabe 10 min; folgt jedem `nextcheckin`, auch wenn die Firmware es ohne Meldung verschiebt; schneller Anzeige-State ohne
+Log und ohne Benachrichtigung, für die Meldung je Etikett siehe 3.14.7), je AP `info.online`. Sammelwerte
+`info.connection` und Zähler. Weiterleiten der Benachrichtigungen übernimmt `notification-manager` (3.14.5). Kompatibel
+mit `device-watcher` nach Eintrag dort.
 
-Ab 0.1.6 überwacht der Adapter zusätzlich jeden AP (3.14.1 bis 3.14.5). Er liest dafür nur: `/sysinfo`, die
+Ab 0.1.6 überwacht der Adapter zusätzlich jeden AP (3.14.1 bis 3.14.5), ab der Korrektur vom 06.12.2026 auch die Stille
+einzelner Etiketten (3.14.7). Er liest dafür nur: `/sysinfo`, die
 `sys`-Meldungen der WebSocket-Verbindung und das AP-Log. Er schreibt nichts an die APs und ruft `get_ap_config` nicht
 zusätzlich auf (dieser Abruf löst am AP einen UDP-Abgleich aus).
 
@@ -847,22 +851,35 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
 
 ### 3.14.2 Funkstille je AP
 
-- **Beobachtet** sind die Etiketten, die sich in den letzten 24 h an diesem AP lokal gemeldet haben (`isexternal` false).
-  Gemessen wird die letzte lokale Meldung (`lastseen`). Wandert ein Etikett zu einem anderen AP, zählt es am ersten weiter
-  mit seiner letzten lokalen Meldung; so warnt ein AP mit totem Funkmodul, auch wenn seine Etiketten zum anderen AP
-  wandern. Ausgenommen: Anzeige des AP, Tiefschlaf (`nextcheckin` 3216153600), gelöschte Einträge.
-- **Überfällig** ist ein Etikett, wenn die Uhr des AP (`currtime`) später ist als `nextcheckin` + Puffer. Puffer
+- **Beobachtet** sind die Etiketten, die sich in den letzten 24 h an diesem AP lokal gemeldet haben (`isexternal` false),
+  und die Etiketten, deren letzte lokale Meldung an diesem AP war und die sich seitdem an keinem AP gemeldet haben (das
+  größte `lastseen` aller Datensätze ist das lokale hier). Ein stilles Etikett fällt also nicht nach 24 h heraus; eines,
+  das sich seit 24 h nur am anderen AP meldet, schon. Gemessen wird die letzte lokale Meldung (`lastseen`). Wandert ein
+  Etikett zu einem anderen AP, zählt es am ersten weiter mit seiner letzten lokalen Meldung; so warnt ein AP mit totem
+  Funkmodul, auch wenn seine Etiketten zum anderen AP wandern. Nach einem Adapterstart kennt der Adapter nur die
+  Datensätze, die die APs dann melden; ein Etikett, das an einem AP nur noch extern ist, zählt dort nicht. Ausgenommen:
+  Anzeige des AP, Tiefschlaf (`nextcheckin` 3216153600), gelöschte Einträge.
+- **Erwartete Meldung:** `nextcheckin` des lokalen Datensatzes, wie er beim ersten Sehen dieses `lastseen` war. Spätere
+  Änderungen ohne neue Meldung zählen nicht: Die Firmware setzt beim Start jedes überfällige `nextcheckin` auf Start + 60 s
+  und im Leerlauf auf jetzt + Leerlauf (bis `maxsleep` min). **Nicht vertrauenswürdig** ist ein erstes Sehen, bei dem
+  `lastseen` vor dem Start des AP liegt und `nextcheckin` zwischen Start und Start + 15 min (größter Leerlauf bei
+  `maxsleep` 10 plus 60 s und Reserve); dann gilt `lastseen` als Erwartung. Ohne bekanntes `nextcheckin` ebenso.
+- **Überfällig** ist ein Etikett, wenn die Uhr des AP (`currtime`) später ist als die erwartete Meldung + Puffer. Puffer
   automatisch wie die Ausfallregel der Firmware: `maxsleep`·60 + 300 s, mindestens 600 s (`maxsleep` 10: 15 min;
   `maxsleep` 0, Check-ins rund alle 40 s: 10 min). In der Nachtruhe ist `nextcheckin` das Fensterende, also kein Fehlalarm.
   Einstellung `checkinWatchMin`: 0 automatisch, über 0 fester Puffer in min, -1 aus.
 - **Funkstille**, wenn alle beobachteten Etiketten überfällig sind: `health.noCheckin` true, eine Warnung ("AP <key>: none of
   <n> tags checked in, last at <zeit>, limit <m> min after the expected check-in") und eine Benachrichtigung (3.14.5).
-  Die nächste lokale Meldung nimmt den Zustand zurück (Info mit Dauer); fällt das letzte beobachtete Etikett nach 24 h
-  heraus, ebenso (Info "no tags left at the AP").
+  **Vorfall:** Bei der Warnung merkt sich der Adapter die neueste lokale Meldung der beobachteten Etiketten. Zurück
+  genommen wird nur mit einer neueren lokalen Meldung (Info mit Dauer), mit dem Abschalten (`checkinWatchMin` -1) oder
+  wenn kein Etikett mehr beobachtet ist (alle gelöscht, alle seit 24 h nur am anderen AP oder nach einem Adapterstart nur
+  noch extern; Info "no tags left at the AP"). Ein Neustart des AP beendet den Vorfall nicht und meldet ihn nicht neu;
+  beim Adapterstart mit `health.noCheckin` true gilt `health.lastCheckin` als Marke.
 - Geprüft bei jeder Statusmeldung (alle 5 s), bei jeder Meldung eines Etiketts und je Minute, nur solange der AP online
   ist (ein AP offline behält den Zustand). Im ersten Pufferfenster nach dem Start des AP entsteht keine neue Warnung.
-- Grenzen: Check-ins über BLE zählen mit (`get_db` zeigt den Weg nicht). Ein einzelnes Etikett mit langer Stille löst die
-  Warnung aus; der Text nennt die Zahl der beobachteten Etiketten.
+- Grenzen: Check-ins über BLE zählen mit (`get_db` zeigt den Weg nicht). Ist an einem AP nur ein Etikett beobachtet,
+  löst seine Stille die Warnung aus; der Text nennt die Zahl der beobachteten Etiketten. Ein AP offline meldet nichts
+  (nur `info.online`).
 - Beispiel (Vorfall vom 02.12.2026, nachgestellt im Test): zwei Etiketten, `maxsleep` 10, Abstände 600 s und 554 s,
   letzte Meldung t0 mit `nextcheckin` t0 + 600 s: Warnung nach t0 + 25 min, Rücknahme mit der nächsten Meldung.
 - Bewertet wird erst nach der ersten vollständigen Etikettenliste des AP: beim Adapterstart wird eine bestehende Warnung
@@ -870,10 +887,18 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
 
 ### 3.14.3 Neustart und Absturz
 
-- **Erkennen:** Startzeit des AP = Uhr des Adapters beim Empfang einer `sys`-Meldung minus `uptime`, verglichen mit
-  `health.bootTime`; ein Sprung über 60 s ist ein Neustart. Das erkennt Neustarts mit und ohne Verbindungsabbruch (auch
+- **Erkennen:** Die `sys`-Meldungen eines AP werden nacheinander verarbeitet, in der Reihenfolge des Eingangs; wartet
+  schon eine, ersetzt die neue sie (höchstens eine wartende je AP, `uptime` ist monoton). Die Empfangszeit ist der
+  Zeitpunkt des Eingangs. Startzeit des AP = Uhr des Adapters beim Empfang minus `uptime`, verglichen mit
+  `health.bootTime`. Ein Neustart ist ein Rückgang von `uptime` über 5 s oder ein Sprung der Startzeit über 60 s. Nach dem
+  NTP-Abgleich (`currtime` ab 10⁹) zählt ein Sprung nur, wenn er auch in der Startzeit aus der Uhr des AP
+  (`currtime - uptime`) über 60 s liegt: Ein Stau der Verbindung mit anschließendem Schub alter Meldungen ändert diese
+  Startzeit nicht, ein Stellen der AP-Uhr ändert die Startzeit des Adapters nicht. Eine Meldung mit älterer gültiger
+  `currtime` als die zuletzt verarbeitete wird ganz übergangen. Nach jedem erkannten Neustart setzt die erste Meldung nach
+  dem NTP-Abgleich die Startzeit aus der Uhr des AP neu, ohne Vergleich (ein Neustart zählt einmal); beim Adapterstart
+  wird die erste Meldung mit `health.bootTime` verglichen. Das erkennt Neustarts mit und ohne Verbindungsabbruch (auch
   den stummen Abbruch nach einer Panic) und über einen Neustart des Adapters hinweg; ein Wiederverbinden ohne Neustart
-  ergibt keinen. Nicht die Uhr des AP (`currtime` ist vor dem NTP-Abgleich 1970).
+  ergibt keinen. `health.bootTime` bleibt in der Uhr des Adapters.
 - **Auswerten** ab `uptime` 45 s (Startzeile, Core-Dump und `crashed` entstehen erst nach dem NTP-Abgleich, bis 30 s).
   Quellen: `/sysinfo` (`resetreason`, `crashed`, Wechsel von `buildversion` oder `sha`), AP-Log über
   `GET /edit?edit=/log.txt` (Startzeile `Reboot. Reason: …`, die Zeile davor, `Crash in task …`), `logold.txt` nur, wenn
@@ -921,12 +946,15 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
 
 - Definition in `io-package.json` unter `notifications` (Notification System des js-controller ab 5.0, `README.md`
   Abschnitt "Notification System"): Scope `openepaperlink`, Kategorien `apNoCheckin` (Funkstille), `apCrash` (Absturz),
-  `apRadioDown` (Funkmodul länger als 10 min nicht online), je Schwere `alert`, `regex` leer, `limit` 10.
+  `apRadioDown` (Funkmodul länger als 10 min nicht online), je Schwere `alert`, und `tagNoCheckin` (Stille eines
+  einzelnen Etiketts, 3.14.7, Schwere `notify`); `regex` leer, `limit` 10.
 - Je Ereignis eine Meldung (`registerNotification`) beim Übergang in den Fehlerzustand, an derselben Stelle wie die
   Warnung im Log; keine bei Rücknahme, nächtlichem Neustart, Neustart auf Wunsch, Update und beim ersten Lauf. Ohne
   Notification System (alter js-controller) nur States und Log.
 - Weiterleiten etwa an Telegram übernimmt der Adapter `notification-manager` (Messenger mit
-  `common.supportedMessages.notifications`); der Adapter selbst sendet keine Nachrichten.
+  `common.supportedMessages.notifications`); der Adapter selbst sendet keine Nachrichten. `notification-manager` löscht
+  eine Meldung nach dem Weiterleiten aus dem Admin. `telegram` stellt sie nur Nutzern mit eingeschalteten
+  Systemmeldungen zu und meldet sonst trotzdem Erfolg; die Meldung geht dann ohne Fehler verloren.
 
 ### 3.14.6 Fehlerberichte an die Entwickler (Sentry, ab 0.1.9)
 
@@ -1117,6 +1145,32 @@ ebenfalls unverändert. Der Prozessor wird einmal je Sentry-Modul angelegt und f
 "IP- und MAC-Adressen aus Fehlermeldung und Nachricht entfernen" und "`server_name` entfernen" (DOC
 `security-legal-pii/scrubbing/server-side-scrubbing`, `.../advanced-datascrubbing`). Der Schlüssel lässt sich in Sentry
 jederzeit abschalten, dann nimmt Sentry nichts mehr an.
+
+### 3.14.7 Stille je Etikett (ab der Korrektur vom 06.12.2026)
+
+- **Heimat-AP** eines Etiketts ist der AP mit dem neuesten lokalen Datensatz, ohne lokalen der mit dem neuesten externen.
+  Gerechnet wird mit dessen Datensatz und Uhr. Meldet sich das Etikett an einem anderen AP neuer, ist es nicht still (es
+  ist gewandert).
+- **Erwartung** wie in 3.14.2 (erstes Sehen, Regel "nicht vertrauenswürdig"). **Abstand** = Erwartung minus letzte
+  Meldung, unbekannt, wenn die Erwartung nicht vertrauenswürdig ist.
+- **Still**, wenn die Uhr des Heimat-AP später ist als Erwartung + Frist. **Frist** = der größere Wert aus 60 min und dem
+  Abstand, höchstens 24 h. Grund für 60 min: In einer Messung vom 06.12.2026 (60 min, 11 aktive Etiketten) lag der
+  größte Abstand bei 100 s, am 30.11.2026 mit `maxsleep` 10 bei 687 s; 60 min sind mehr als das Fünffache. Etiketten mit
+  langer Schlafzeit bekommen ihren eigenen Abstand als Frist und lösen so keinen Fehlalarm aus. Der Deckel von 24 h hält
+  ein Etikett mit einer Erwartung in ferner Zukunft nicht unbegrenzt unbemerkt.
+- **Gemeldet nur, wenn** (a) jeder AP online mit seinem ersten vollständigen Abgleich oder offline ist und der Heimat-AP
+  online und abgeglichen ist, (b) der Heimat-AP keine laufende Funkstille-Warnung hat (3.14.2) und (c) ein anderes Etikett
+  sich am Heimat-AP lokal nach Erwartung + Frist gemeldet hat. Damit gibt es bei einem AP offline oder ganz still keine
+  Einzelmeldungen; ein AP mit nur einem Etikett meldet über 3.14.2.
+- **Ausgenommen** wie in 3.14.2: Anzeige des AP, Tiefschlaf, gelöschte Einträge, Einträge ohne gültiges `lastseen`. Mit
+  `checkinWatchMin` -1 aus; ein Puffer über 0 ändert die Frist je Etikett nicht.
+- **Folgen:** `tags.<MAC>.status.noCheckin` true, eine Warnung ("Tag <MAC>: no check-in since <zeit>, expected at
+  <zeit>", Zeiten in UTC) und eine Benachrichtigung `tagNoCheckin` (3.14.5). **Höchstens eine je Etikett und Vorfall.**
+  Ende mit einer neueren Meldung an irgendeinem AP (Info mit Dauer, keine Benachrichtigung), beim Abschalten der
+  Überwachung (State false, Info) und beim Löschen des Etiketts (Info). Ein Neustart des AP oder des Adapters beendet den
+  Vorfall nicht; beim Adapterstart mit `status.noCheckin` true gilt `status.lastSeen` als Marke.
+- Geprüft bei jeder Meldung eines Etiketts und je Minute.
+- Nach der Installation einer Version mit dieser Regel meldet der Adapter jedes schon stille Etikett einmal.
 
 ## 3.15 Skript-Schnittstelle
 
