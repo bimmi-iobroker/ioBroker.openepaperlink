@@ -300,3 +300,40 @@ export function instantiate(layout: Layout, params: Record<string, unknown>, opt
     }
     return result as unknown as Layout;
 }
+
+/**
+ * Parameter values from the editor test values of a layout (`param.<key>` entries); empty values are left out, so the
+ * default applies.
+ *
+ * @param testValues - test values of the layout
+ * @param _defs - parameters of the layout
+ * @returns values by parameter key
+ */
+export function paramsFromTestValues(
+    testValues: Record<string, unknown> | undefined,
+    _defs: readonly ParamDef[] | undefined,
+): Record<string, unknown> {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(testValues ?? {})) {
+        if (key.startsWith('param.') && value !== undefined && value !== null && value !== '') {
+            result[key.slice(6)] = value;
+        }
+    }
+    return result;
+}
+
+/**
+ * Test values used for the preview of a layout.
+ *
+ * @param testValues - test values of the layout
+ * @param _defs - parameters of the layout
+ * @param _params - parameter values of the preview
+ * @returns test values by state id or key
+ */
+export function testValuesForPreview<T>(
+    testValues: Record<string, T> | undefined,
+    _defs: readonly ParamDef[] | undefined,
+    _params?: Record<string, unknown>,
+): Record<string, T> {
+    return { ...(testValues ?? {}) };
+}

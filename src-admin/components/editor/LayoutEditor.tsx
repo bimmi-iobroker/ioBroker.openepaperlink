@@ -63,7 +63,7 @@ import { importNoteText, visibleNotes } from './logic/messages';
 import { canRedo, canUndo } from './logic/history';
 import { keyToAction } from './logic/keyboard';
 import { DEFAULT_COLOR_NAMES, newLayout, validateLayout, type LayoutIssue } from './logic/layout-io';
-import { instantiateForPreview, previewParams } from './logic/params';
+import { instantiateForPreview, previewParams, previewProblems, previewTestValues } from './logic/params';
 import type { TileKind } from './logic/tiles';
 import { rasterToRgba, type PreviewValue } from './preview';
 import PropertiesPanel from './PropertiesPanel';
@@ -282,18 +282,30 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         [tag?.mac, sizeW, sizeH],
     );
 
+    const params = useMemo(
+        () => previewParams(state.layout.testValues, state.layout.params),
+        [state.layout.testValues, state.layout.params],
+    );
     const instance = useMemo(
-        () => instantiateForPreview(state.layout, previewParams(state.layout.testValues), symbols),
-        [state.layout, symbols],
+        () => instantiateForPreview(state.layout, params, symbols),
+        [state.layout, params, symbols],
     );
     const aiAdapter = inst;
     const renderLayout = useMemo(() => withAiPaths(instance.layout, aiAdapter), [instance.layout, aiAdapter]);
     const stateIds = useMemo(() => collectStateIds(renderLayout).filter(id => id !== ''), [renderLayout]);
     const liveValues = useLiveValues(ctx, stateIds, state.valueMode === 'live');
     const testValues = state.layout.testValues;
+    const shownTestValues = useMemo(
+        () => previewTestValues(testValues, state.layout.params, params),
+        [testValues, state.layout.params, params],
+    );
+    const problems = useMemo(
+        () => previewProblems(instance.problems, state.valueMode, shownTestValues, state.layout.params),
+        [instance.problems, state.valueMode, shownTestValues, state.layout.params],
+    );
     const values = useMemo(() => {
         const result: Record<string, PreviewValue | undefined> = {};
-        for (const [key, value] of Object.entries(testValues ?? {})) {
+        for (const [key, value] of Object.entries(state.valueMode === 'test' ? shownTestValues : (testValues ?? {}))) {
             if (state.valueMode === 'test' || key.startsWith('param.')) {
                 result[key] = { val: value };
             }
@@ -304,7 +316,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
             }
         }
         return result;
-    }, [testValues, state.valueMode, stateIds, liveValues]);
+    }, [testValues, shownTestValues, state.valueMode, stateIds, liveValues]);
     const plainValues = useMemo(() => {
         const result: Record<string, PreviewValue['val']> = {};
         for (const [key, value] of Object.entries(values)) {
@@ -908,14 +920,14 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                             </Box>
                         </Alert>
                     ) : null}
-                    {openId && instance.problems.length ? (
+                    {openId && problems.length ? (
                         <Alert
                             severity="info"
                             data-testid="editor-param-problems"
                         >
                             {ctx.t(
                                 'Preview without a valid value for: %s. Enter test values or defaults.',
-                                instance.problems.map(problem => problem.key).join(', '),
+                                problems.map(problem => problem.key).join(', '),
                             )}
                         </Alert>
                     ) : null}

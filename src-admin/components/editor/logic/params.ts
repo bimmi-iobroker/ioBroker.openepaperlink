@@ -4,7 +4,9 @@ import {
     isStateId,
     ParamError,
     PARAM_COLOR_NAMES,
+    paramsFromTestValues,
     placeholderKeys,
+    testValuesForPreview,
     type ParamProblem,
 } from '../../../../packages/render/src/params';
 
@@ -217,18 +219,48 @@ export interface PreviewInstance {
  * applies.
  *
  * @param testValues test values of the layout
+ * @param defs parameters of the layout
  * @returns values by parameter key
  */
 export function previewParams(
     testValues: Record<string, ioBrokerLikeValue | undefined> | undefined,
+    defs?: readonly ParamDef[],
 ): Record<string, unknown> {
-    const result: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(testValues ?? {})) {
-        if (key.startsWith('param.') && value !== undefined && value !== null && value !== '') {
-            result[key.slice(6)] = value;
-        }
-    }
-    return result;
+    return paramsFromTestValues(testValues, defs);
+}
+
+/**
+ * Test values shown by the preview in the mode "test values".
+ *
+ * @param testValues test values of the layout
+ * @param defs parameters of the layout
+ * @param params parameter values of the preview (from {@link previewParams})
+ * @returns values by state id or key
+ */
+export function previewTestValues(
+    testValues: Record<string, ioBrokerLikeValue> | undefined,
+    defs: readonly ParamDef[] | undefined,
+    params: Record<string, unknown>,
+): Record<string, ioBrokerLikeValue> {
+    return testValuesForPreview(testValues, defs, params);
+}
+
+/**
+ * Parameters the preview reports as without valid value.
+ *
+ * @param problems problems of {@link instantiateForPreview}
+ * @param _mode value mode of the editor
+ * @param _values test values of the preview (from {@link previewTestValues})
+ * @param _defs parameters of the layout
+ * @returns problems to show
+ */
+export function previewProblems(
+    problems: ParamProblem[],
+    _mode: 'test' | 'live',
+    _values: Record<string, ioBrokerLikeValue>,
+    _defs: readonly ParamDef[] | undefined,
+): ParamProblem[] {
+    return problems;
 }
 
 /**

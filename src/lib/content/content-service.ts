@@ -34,6 +34,8 @@ import {
     aiStateIds,
     resolveElements,
     withAiPaths,
+    paramsFromTestValues,
+    testValuesForPreview,
 } from '../../../packages/render/src/index';
 import {
     decodeImage,
@@ -1464,14 +1466,9 @@ export class ContentService {
         forceImage?: boolean;
     }): Promise<PreviewResult> {
         const { merged, target, type, width, height } = await this.targetOf(input);
-        const values = input.values ?? {};
-        const params: Record<string, unknown> = {};
+        const values = testValuesForPreview(input.values ?? {}, input.layout.params);
+        const params = paramsFromTestValues(values, input.layout.params);
         const states: Record<string, StateSnapshot | undefined> = {};
-        for (const [key, value] of Object.entries(values)) {
-            if (key.startsWith('param.')) {
-                params[key.slice(6)] = value;
-            }
-        }
         const layout = await this.instantiate(input.layout, params);
         for (const id of collectStateIds(layout)) {
             if (id in values) {
@@ -2106,13 +2103,8 @@ export class ContentService {
         states: Record<string, StateSnapshot | undefined>;
     }> {
         const raw = await this.loadLayout(input.layout);
-        const values = input.values ?? {};
-        const params: Record<string, unknown> = { ...testParams(raw) };
-        for (const [key, value] of Object.entries(values)) {
-            if (key.startsWith('param.')) {
-                params[key.slice(6)] = value;
-            }
-        }
+        const values = testValuesForPreview(input.values ?? {}, raw.params);
+        const params = { ...testParams(raw), ...paramsFromTestValues(values, raw.params) };
         const layout = await this.instantiate(raw, params);
         const element = flatElements(layout.elements).find(
             (candidate): candidate is ImageElement =>
