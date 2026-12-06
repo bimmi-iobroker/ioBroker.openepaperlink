@@ -264,16 +264,48 @@ export function visibleNotes(notes: readonly string[] | undefined, hidden: reado
     return (notes ?? []).filter(note => !set.has(note));
 }
 
+function redText(t: Translate, compile: CompileResult): string {
+    const red = compile.reports.filter(report => report.level === 'red').map(report => report.id || report.type);
+    if (red.length > 1) {
+        return t('Image (sent as image): "%s" and %s more cannot be drawn as JSON', red[0], red.length - 1);
+    }
+    if (red.length === 1) {
+        return t('Image (sent as image): "%s" cannot be drawn as JSON', red[0]);
+    }
+    return t('Image: an element cannot be drawn as JSON (red)');
+}
+
+function limitsText(t: Translate, compile: CompileResult, limits: CompileLimits, lang: string): string {
+    const number = (value: number, digits: number): string =>
+        new Intl.NumberFormat(lang, { maximumFractionDigits: digits }).format(value);
+    const above = (what: string, limit: string): string =>
+        t('Image (sent as image): %s above the AP limit (%s)', what, limit);
+    if (compile.renderEstimate > limits.maxRenderSeconds) {
+        return above(
+            t('render time about %s s', number(compile.renderEstimate, 1)),
+            `${number(limits.maxRenderSeconds, 1)} s`,
+        );
+    }
+    if (compile.bytes > limits.maxBytes) {
+        return above(t('JSON %s', formatBytes(compile.bytes, lang)), formatBytes(limits.maxBytes, lang));
+    }
+    if (compile.elements > limits.maxElements) {
+        return above(t('%s elements', number(compile.elements, 0)), number(limits.maxElements, 0));
+    }
+    return t('Image: a limit of the AP is exceeded');
+}
+
 /**
- * Text of the way a layout goes, with its reason.
+ * Text of the way a layout goes, with its reason: on the image way because of red elements their names, because of a
+ * limit the value and the limit.
  *
  * @param t translate function of the UI
  * @param compile compile result
- * @param _limits limits of the adapter
- * @param _lang UI language
+ * @param limits limits of the adapter
+ * @param lang UI language
  * @returns translated text
  */
-export function pathText(t: Translate, compile: CompileResult, _limits: CompileLimits, _lang: string): string {
+export function pathText(t: Translate, compile: CompileResult, limits: CompileLimits, lang: string): string {
     switch (compile.pathReason) {
         case 'json':
             return t('JSON');
@@ -282,9 +314,9 @@ export function pathText(t: Translate, compile: CompileResult, _limits: CompileL
         case 'sharp':
             return t('Image (sharpness): small text looks sharper as image');
         case 'red':
-            return t('Image: an element cannot be drawn as JSON (red)');
+            return redText(t, compile);
         case 'limits':
-            return t('Image: a limit of the AP is exceeded');
+            return limitsText(t, compile, limits, lang);
         case 'forced':
             return t('Image: forced');
     }
@@ -309,5 +341,8 @@ export function jpegText(
     if (jpeg.bytes !== undefined) {
         return t('about %s', formatBytes(jpeg.bytes, lang));
     }
-    return jpeg.loading ? '...' : '?';
+    if (jpeg.loading) {
+        return '...';
+    }
+    return jpeg.error ? t('cannot be calculated: %s', jpeg.error) : '?';
 }

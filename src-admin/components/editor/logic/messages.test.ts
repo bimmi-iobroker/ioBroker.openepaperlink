@@ -118,6 +118,43 @@ describe('way and JPEG of the size display', () => {
         );
     });
 
+    it('names the red elements and that the layout goes as image (UA-16)', () => {
+        const red = (id: string, type = 'value'): CompileResult['reports'][number] => ({
+            id,
+            type,
+            level: 'red',
+            reasons: [],
+        });
+        const image = { path: 'image' as const, pathReason: 'red' as const, level: 'red' as const };
+        expect(pathText(t, compile({ ...image, reports: [red('value1')] }), DEFAULT_LIMITS, 'en')).to.equal(
+            'T:Image (sent as image): "value1" cannot be drawn as JSON',
+        );
+        expect(
+            pathText(
+                t,
+                compile({ ...image, reports: [red('value1'), red('', 'chart'), red('x3')] }),
+                DEFAULT_LIMITS,
+                'en',
+            ),
+        ).to.equal('T:Image (sent as image): "value1" and 2 more cannot be drawn as JSON');
+        expect(pathText(t, compile({ ...image, reports: [red('', 'chart')] }), DEFAULT_LIMITS, 'en')).to.equal(
+            'T:Image (sent as image): "chart" cannot be drawn as JSON',
+        );
+    });
+
+    it('names the exceeded limit with value and limit (UA-16)', () => {
+        const over = compile({ path: 'image', pathReason: 'limits', renderEstimate: 105.5 });
+        expect(pathText(t, over, { ...DEFAULT_LIMITS, maxRenderSeconds: 4.8 }, 'en')).to.equal(
+            'T:Image (sent as image): T:render time about 105.5 s above the AP limit (4.8 s)',
+        );
+    });
+
+    it('gives the reason when the JPEG size cannot be calculated (UA-16)', () => {
+        expect(jpegText(t, 'en', { loading: false, error: 'parameters not usable' })).to.equal(
+            'T:cannot be calculated: parameters not usable',
+        );
+    });
+
     it('shows the JPEG size, a running calculation or a question mark', () => {
         expect(jpegText(t, 'en', { bytes: 2048, loading: false })).to.match(/^T:about /);
         expect(jpegText(t, 'en', { loading: true })).to.equal('...');

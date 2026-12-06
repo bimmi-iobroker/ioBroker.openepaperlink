@@ -193,7 +193,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     const [pendingOpen, setPendingOpen] = useState<string | null>(null);
     const [askSend, setAskSend] = useState(false);
     const [childDialog, setChildDialog] = useState(false);
-    const [jpeg, setJpeg] = useState<{ bytes?: number; loading: boolean }>({ loading: false });
+    const [jpeg, setJpeg] = useState<{ bytes?: number; loading: boolean; error?: string }>({ loading: false });
     const [centerCross, setCenterCross] = useState<boolean>(() => readPref(CENTER_CROSS_KEY, true));
     const [hiddenNotes, setHiddenNotes] = useState<{ key: string; notes: string[] }>({ key: '', notes: [] });
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -416,7 +416,11 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                     forceImage: false,
                 });
                 if (!cancelled) {
-                    setJpeg({ bytes: answer.ok ? answer.jpegBytes : undefined, loading: false });
+                    setJpeg(
+                        answer.ok
+                            ? { bytes: answer.jpegBytes, loading: false }
+                            : { loading: false, error: answer.error ?? ctxRef.current.t('Unknown error') },
+                    );
                 }
             })();
         }, JPEG_DELAY_MS);
@@ -1017,6 +1021,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             compile={compile}
                                             jpegBytes={jpeg.bytes}
                                             jpegLoading={jpeg.loading}
+                                            jpegError={jpeg.error}
                                             limits={setup?.limits}
                                             pixelMissing={setup?.pixelJson?.missing}
                                             onUploaded={() => setSetupReload(value => value + 1)}

@@ -726,5 +726,11 @@
     "States without a value yet: %s": "Datenpunkte noch ohne Wert: %s",
     "Content of the AP": "Inhalt des AP",
     "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.": "Ohne Ziel-Etikett nicht prüfbar; die Ampel zeigt es nach Wahl des Ziels.",
-    "On the APs of the target": "Auf den APs des Ziels"
+    "On the APs of the target": "Auf den APs des Ziels",
+    "Image (sent as image): \"%s\" cannot be drawn as JSON": "Bild (wird als Bild gesendet): \"%s\" geht nicht als JSON",
+    "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON": "Bild (wird als Bild gesendet): \"%s\" und %s weitere gehen nicht als JSON",
+    "Image (sent as image): %s above the AP limit (%s)": "Bild (wird als Bild gesendet): %s über der Grenze des AP (%s)",
+    "render time about %s s": "Renderzeit etwa %s s",
+    "JSON %s": "JSON %s",
+    "cannot be calculated: %s": "nicht berechenbar: %s"
 }

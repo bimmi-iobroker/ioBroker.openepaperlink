@@ -17,6 +17,8 @@ export interface SizePanelProps {
     /** JPEG size of the image way from the adapter (`renderPreview`), undefined while unknown. */
     jpegBytes: number | undefined;
     jpegLoading: boolean;
+    /** Error of `renderPreview` when the JPEG size cannot be calculated. */
+    jpegError?: string;
     /** Limits of the adapter (from the render setup). */
     limits?: Partial<CompileLimits>;
     /** Pixel font files of the layout that are missing, with the APs they are missing on (from the render setup). */
@@ -93,7 +95,11 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                     </Row>
                     {compile.path === 'image' ? (
                         <Row label={ctx.t('JPEG')}>
-                            {jpegText(ctx.t, ctx.lang, { bytes: props.jpegBytes, loading: props.jpegLoading })}
+                            {jpegText(ctx.t, ctx.lang, {
+                                bytes: props.jpegBytes,
+                                loading: props.jpegLoading,
+                                error: props.jpegError,
+                            })}
                         </Row>
                     ) : null}
                     {compile.reasons.length || compile.notes?.length ? (

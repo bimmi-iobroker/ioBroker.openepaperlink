@@ -726,5 +726,11 @@
     "States without a value yet: %s": "States without a value yet: %s",
     "Content of the AP": "Content of the AP",
     "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.": "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.",
-    "On the APs of the target": "On the APs of the target"
+    "On the APs of the target": "On the APs of the target",
+    "Image (sent as image): \"%s\" cannot be drawn as JSON": "Image (sent as image): \"%s\" cannot be drawn as JSON",
+    "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON": "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON",
+    "Image (sent as image): %s above the AP limit (%s)": "Image (sent as image): %s above the AP limit (%s)",
+    "render time about %s s": "render time about %s s",
+    "JSON %s": "JSON %s",
+    "cannot be calculated: %s": "cannot be calculated: %s"
 }
