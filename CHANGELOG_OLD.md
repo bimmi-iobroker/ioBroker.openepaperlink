@@ -1,4 +1,8 @@
 # Older changes
+## 0.1.8 (2026-12-03)
+- (bimmi) firmware hints: overlapping comparisons (two firmware reads close together) run one after the other, so an
+  older comparison can no longer leave `update.firmwareAvailable` true after the access point was updated
+
 ## 0.1.7 (2026-12-03)
 - (bimmi) pixel fonts can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after
   confirmation; a layout goes as JSON when every access point of the tag has the files and firmware 3.01 or later,

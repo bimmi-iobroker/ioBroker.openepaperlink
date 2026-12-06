@@ -283,7 +283,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.3.2 (2026-12-06)
 - (bimmi) change: `cmd.send` sends also when the content did not change and the tag redraws it; such a send counts against the daily limit of the tag and is skipped above it (one info per tag and day)
 - (bimmi) new: state `content.warning` and a warning in the log when a layout uses a state without object or without value, or when the assigned layout no longer exists; the tag dialog, the tag card and the filter "Error" show it
 - (bimmi) new: "Search access points" adds the access points it finds to the table of the settings (save to keep them)
@@ -326,10 +326,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 ### 0.1.9 (2026-12-04)
 - (bimmi) error reporting through the Sentry plugin of ioBroker: crashes and unexpected program errors, scrubbed of
   personal data, at most 3 reports per hour per instance; see [Error reporting](#error-reporting-sentry)
-
-### 0.1.8 (2026-12-03)
-- (bimmi) firmware hints: overlapping comparisons (two firmware reads close together) run one after the other, so an
-  older comparison can no longer leave `update.firmwareAvailable` true after the access point was updated
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
