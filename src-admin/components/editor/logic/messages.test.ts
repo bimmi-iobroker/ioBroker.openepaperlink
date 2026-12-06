@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { CENTER_CROSS_KEY, hiddenNotesKey, readPref, writePref, type PrefStorage } from './device-prefs';
-import { importNoteText, MESSAGE_KEYS, reasonText, visibleNotes } from './messages';
+import { DEFAULT_LIMITS, type CompileResult } from '../../../../packages/render/src/index';
+import { importNoteText, jpegText, MESSAGE_KEYS, pathText, reasonText, visibleNotes } from './messages';
 
 const t = (key: string, ...args: (string | number)[]): string => {
     let index = 0;
@@ -88,5 +89,37 @@ describe('editor messages', () => {
         };
         expect(readPref('x', 1, failing)).to.equal(1);
         writePref('x', 2, failing);
+    });
+});
+
+describe('way and JPEG of the size display', () => {
+    const t = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
+    const compile = (overrides: Partial<CompileResult>): CompileResult => ({
+        ok: true,
+        path: 'json',
+        pathReason: 'json',
+        json: '',
+        elements: 1,
+        bytes: 10,
+        renderEstimate: 1,
+        level: 'green',
+        reports: [],
+        reasons: [],
+        draw: [],
+        trendValues: {},
+        ...overrides,
+    });
+
+    it('names the way', () => {
+        expect(pathText(t, compile({}), DEFAULT_LIMITS, 'en')).to.equal('T:JSON');
+        expect(pathText(t, compile({ pathReason: 'forced', path: 'image' }), DEFAULT_LIMITS, 'en')).to.equal(
+            'T:Image: forced',
+        );
+    });
+
+    it('shows the JPEG size, a running calculation or a question mark', () => {
+        expect(jpegText(t, 'en', { bytes: 2048, loading: false })).to.match(/^T:about /);
+        expect(jpegText(t, 'en', { loading: true })).to.equal('...');
     });
 });

@@ -1,3 +1,5 @@
+import type { CompileLimits, CompileResult } from '../../../../packages/render/src/index';
+import { formatBytes } from '../../logic/format';
 /** A message pattern of the renderer or importer and the translation key with `%s` for each captured part. */
 interface MessagePattern {
     pattern: RegExp;
@@ -260,4 +262,52 @@ export function importNoteText(t: Translate, note: string): string {
 export function visibleNotes(notes: readonly string[] | undefined, hidden: readonly string[]): string[] {
     const set = new Set(hidden);
     return (notes ?? []).filter(note => !set.has(note));
+}
+
+/**
+ * Text of the way a layout goes, with its reason.
+ *
+ * @param t translate function of the UI
+ * @param compile compile result
+ * @param _limits limits of the adapter
+ * @param _lang UI language
+ * @returns translated text
+ */
+export function pathText(t: Translate, compile: CompileResult, _limits: CompileLimits, _lang: string): string {
+    switch (compile.pathReason) {
+        case 'json':
+            return t('JSON');
+        case 'pixel':
+            return t('Image (pixel font): text in whole pixels');
+        case 'sharp':
+            return t('Image (sharpness): small text looks sharper as image');
+        case 'red':
+            return t('Image: an element cannot be drawn as JSON (red)');
+        case 'limits':
+            return t('Image: a limit of the AP is exceeded');
+        case 'forced':
+            return t('Image: forced');
+    }
+}
+
+/**
+ * JPEG size of the image way in the size display.
+ *
+ * @param t translate function of the UI
+ * @param lang UI language
+ * @param jpeg size from `renderPreview`, loading state and the error of the answer
+ * @param jpeg.bytes JPEG size in bytes, undefined while unknown
+ * @param jpeg.loading the size is being calculated
+ * @param jpeg.error error of `renderPreview`
+ * @returns the text
+ */
+export function jpegText(
+    t: Translate,
+    lang: string,
+    jpeg: { bytes?: number; loading: boolean; error?: string },
+): string {
+    if (jpeg.bytes !== undefined) {
+        return t('about %s', formatBytes(jpeg.bytes, lang));
+    }
+    return jpeg.loading ? '...' : '?';
 }
