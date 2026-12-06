@@ -41,6 +41,7 @@ class FakeHost implements HealthHost {
     public watchSetting = (): number => this.setting;
     public poll = false;
     public pollMode = (): boolean => this.poll;
+    public tagName = (): string => '';
 }
 
 function firmware(readAt: number, extra: Partial<ApFirmware> = {}): ApFirmware {

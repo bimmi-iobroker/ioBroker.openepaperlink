@@ -54,7 +54,16 @@ describe('Silence of single tags', () => {
         tracker.note('ap1', tag(OTHER, deadline + 1, deadline + 41));
         expect(macs(tracker, { ap1: ap(deadline) })).to.deep.equal([]);
         const found = silentTags(tracker.checkins(), new Map([['ap1', ap(deadline + 1)]]));
-        expect(found).to.deep.equal([{ mac: SILENT, apKey: 'ap1', lastCheckin: T0, expected: T0 + 40 }]);
+        expect(found).to.deep.equal([{ mac: SILENT, apKey: 'ap1', lastCheckin: T0, expected: T0 + 40, trusted: true }]);
+    });
+
+    it('marks an expected check-in without a known nextcheckin as not trusted (UA-11)', () => {
+        const tracker = new CheckinTracker();
+        tracker.note('ap1', tag(SILENT, T0, 0));
+        const deadline = T0 + TAG_GRACE_SEC;
+        tracker.note('ap1', tag(OTHER, deadline + 1, deadline + 41));
+        const found = silentTags(tracker.checkins(), new Map([['ap1', ap(deadline + 1)]]));
+        expect(found).to.deep.equal([{ mac: SILENT, apKey: 'ap1', lastCheckin: T0, expected: T0, trusted: false }]);
     });
 
     it('gives a tag with a long sleep its own gap as grace, at most 24 h', () => {

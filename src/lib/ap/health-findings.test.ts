@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import type { ApFirmware } from './firmware';
 import { HealthService, type HealthCategory, type HealthHost } from './health-service';
+import { timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 const START = Date.UTC(2026, 0, 1, 12, 0, 0);
@@ -47,6 +48,8 @@ class FakeHost implements HealthHost {
     public maxSleepMin = (): number | undefined => 0;
     public watchSetting = (): number => this.setting;
     public pollMode = (): boolean => false;
+    public names = new Map<string, string>();
+    public tagName = (mac: string): string => this.names.get(mac) ?? '';
 }
 
 function firmware(readAt: number): ApFirmware {
@@ -301,11 +304,10 @@ describe('AP health service: silence of single tags', () => {
         return service;
     }
 
-    it('reports once per incident with the times in UTC, ends it with a check-in and reports a new one', async () => {
+    it('reports once per incident with both times, ends it with a check-in and reports a new one', async () => {
         const host = new FakeHost();
         const service = await silentScene(host);
-        const text =
-            'Tag 0000AA0000000101: no check-in since 2026-01-01 12:00:00 UTC, expected at 2026-01-01 12:01:00 UTC';
+        const text = `Tag ${SILENT}: no check-in since ${timeText(START)}, expected at ${timeText(START + 60_000)}`;
         expect(host.notes).to.deep.equal([{ category: 'tagNoCheckin', message: text }]);
         expect(host.warnings).to.include(text);
         expect(host.states.get(`tags.${SILENT}.status.noCheckin`)).to.equal(true);
@@ -322,6 +324,13 @@ describe('AP health service: silence of single tags', () => {
             await service.onTag('ap1', tag(OTHER, sec, sec + 60), now);
         });
         expect(host.notes.map(note => note.category)).to.deep.equal(['tagNoCheckin', 'tagNoCheckin']);
+    });
+
+    it('names the alias of the silent tag (UA-11)', async () => {
+        const host = new FakeHost();
+        host.names.set(SILENT, 'Desk sign');
+        await silentScene(host);
+        expect(host.notes.map(note => note.message.split(':')[0])).to.deep.equal([`Tag "Desk sign" (${SILENT})`]);
     });
 
     it('an adapter start with an open incident reports no second time', async () => {

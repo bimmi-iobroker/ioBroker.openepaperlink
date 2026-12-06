@@ -28,6 +28,8 @@ export interface SilentTag {
     lastCheckin: number;
     /** Expected check-in (AP time in s). */
     expected: number;
+    /** The expected check-in comes from a trusted `nextcheckin` of the AP. */
+    trusted: boolean;
 }
 
 function newest(checkins: ReadonlyMap<string, Checkin>): [string, Checkin] | undefined {
@@ -88,7 +90,7 @@ export function silentTags(tags: Iterable<TagCheckins>, aps: ReadonlyMap<string,
             other => other.mac !== tag.mac && (other.local.get(apKey)?.lastseen ?? 0) > deadline,
         );
         if (othersCheckIn) {
-            found.push({ mac: tag.mac, apKey, lastCheckin: checkin.lastseen, expected });
+            found.push({ mac: tag.mac, apKey, lastCheckin: checkin.lastseen, expected, trusted });
         }
     }
     return found;

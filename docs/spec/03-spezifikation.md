@@ -1174,8 +1174,10 @@ jederzeit abschalten, dann nimmt Sentry nichts mehr an.
   Einzelmeldungen; ein AP mit nur einem Etikett meldet über 3.14.2.
 - **Ausgenommen** wie in 3.14.2: Anzeige des AP, Tiefschlaf, gelöschte Einträge, Einträge ohne gültiges `lastseen`. Mit
   `checkinWatchMin` -1 aus; ein Puffer über 0 ändert die Frist je Etikett nicht.
-- **Folgen:** `tags.<MAC>.status.noCheckin` true, eine Warnung ("Tag <MAC>: no check-in since <zeit>, expected at
-  <zeit>", Zeiten in UTC) und eine Benachrichtigung `tagNoCheckin` (3.14.5). **Höchstens eine je Etikett und Vorfall.**
+- **Folgen:** `tags.<MAC>.status.noCheckin` true, eine Warnung ("Tag "<alias>" (<MAC>): no check-in since <zeit>, expected at
+  <zeit>", ohne Alias nur die MAC; "expected at" nur bei vertrauenswürdiger Erwartung mindestens 1 min nach der letzten
+  Meldung; alle Zeiten der Überwachung in Ortszeit des Adapter-Hosts wie im ioBroker-Log, `2026-12-04 15:39:19`) und eine
+  Benachrichtigung `tagNoCheckin` (3.14.5). **Höchstens eine je Etikett und Vorfall.**
   Ende mit einer neueren Meldung an irgendeinem AP (Info mit Dauer, keine Benachrichtigung), beim Abschalten der
   Überwachung (State false, Info) und beim Löschen des Etiketts (Info). Ein Neustart des AP oder des Adapters beendet den
   Vorfall nicht; beim Adapterstart mit `status.noCheckin` true gilt `status.lastSeen` als Marke.

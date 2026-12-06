@@ -11,7 +11,7 @@ import {
 } from './ap-health';
 import type { ApFirmware } from './firmware';
 import { silentTags, type ApView } from './tag-silence';
-import { tagSilenceText, timeText } from './health-texts';
+import { tagLabel, tagSilenceText, timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 /** Categories of the ioBroker notifications of the adapter (`io-package.json`, scope `openepaperlink`). */
@@ -51,6 +51,8 @@ export interface HealthHost {
     watchSetting: () => number;
     /** Connection mode is polling (no status messages, no uptime). */
     pollMode: () => boolean;
+    /** Alias of a tag, empty without one. */
+    tagName: (mac: string) => string;
 }
 
 interface PendingRestart {
@@ -655,7 +657,7 @@ export class HealthService {
             this.tagIncidents.delete(mac);
             await this.setTagSilence(mac, false);
             const since = incident.since !== undefined ? ` after ${minutesText(now - incident.since)}` : '';
-            this.host.log.info(`Tag ${mac}: checks in again${since}`);
+            this.host.log.info(`Tag ${tagLabel(mac, this.host.tagName(mac))}: checks in again${since}`);
         }
         const views = new Map<string, ApView>();
         for (const [apKey, state] of this.aps) {
@@ -673,7 +675,7 @@ export class HealthService {
             }
             this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now });
             await this.setTagSilence(found.mac, true);
-            const message = tagSilenceText(found, '');
+            const message = tagSilenceText(found, this.host.tagName(found.mac));
             this.host.log.warn(message);
             this.host.notify('tagNoCheckin', message);
         }

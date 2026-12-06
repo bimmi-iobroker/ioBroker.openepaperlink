@@ -460,6 +460,7 @@ class Openepaperlink extends utils.Adapter {
                 return Number.isFinite(value) ? value : undefined;
             },
             pollMode: () => this.config.connectionMode === 'poll',
+            tagName: mac => this.registry.get(mac)?.alias ?? '',
             watchSetting: () => {
                 const value = Number(this.config.checkinWatchMin);
                 return Number.isFinite(value) ? value : 0;
