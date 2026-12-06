@@ -171,6 +171,14 @@ class Harness {
         return this.getStateAsync(id);
     }
 
+    public readonly objects = new Set<string>();
+
+    public getForeignObjectAsync(id: string): Promise<ioBroker.Object | null> {
+        return Promise.resolve(
+            this.objects.has(id) || this.states.has(id) ? ({ _id: id, type: 'state' } as ioBroker.Object) : null,
+        );
+    }
+
     public readFileAsync(_adapter: string, file: string): Promise<{ file: string | Buffer }> {
         const data = this.files.get(file);
         return data ? Promise.resolve({ file: data }) : Promise.reject(new Error('not found'));
@@ -1562,6 +1570,84 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                     line => line.startsWith('WARN') && line.includes('sending anyway (command)'),
                 );
                 expect(warnings).to.have.length(1);
+            });
+        });
+
+        describe('states without object or value (UA-08)', () => {
+            const value = (id: string, y: number): Layout['elements'][number] => ({
+                type: 'value',
+                x: 10,
+                y,
+                font: 'Signika-SB.ttf',
+                size: 20,
+                source: { state: id },
+                fallback: '--',
+            });
+            const LAYOUT: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [value('test.0.level', 20), value('test.0.gone', 60), value('test.0.empty', 100)],
+            };
+            const warnings = (id: string): string[] =>
+                h.logs.filter(line => line.startsWith('WARN') && line.includes(` ${id} `));
+            let sends = 0;
+            const sendAgain = async (): Promise<void> => {
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                sends++;
+                const moved: Layout = {
+                    ...LAYOUT,
+                    elements: [
+                        ...LAYOUT.elements,
+                        { type: 'box', x: 300 + sends * 5, y: 130, w: 4, h: 4, fill: 'black' },
+                    ],
+                };
+                const answer = await h.content.render(TAG, { layout: moved });
+                expect(answer.skipped, answer.error).to.equal(undefined);
+            };
+
+            beforeEach(() => {
+                h.objects.add('test.0.empty');
+            });
+
+            it('names them in content.warning and warns once per state and run', async () => {
+                expect((await h.content.render(TAG, { layout: LAYOUT })).ok).to.equal(true);
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone; noValue: test.0.empty');
+                expect(warnings('test.0.gone')).to.have.length(1);
+                expect(warnings('test.0.gone')[0]).to.include('does not exist');
+                expect(warnings('test.0.empty')).to.have.length(1);
+                expect(warnings('test.0.empty')[0]).to.include('has no value yet');
+                await sendAgain();
+                expect(warnings('test.0.gone')).to.have.length(1);
+                h.states.set('test.0.empty', 5);
+                await sendAgain();
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone');
+                expect(h.logs.filter(line => line.startsWith('INFO') && line.includes('test.0.empty'))).to.have.length(
+                    1,
+                );
+                h.states.set('test.0.empty', null);
+                await sendAgain();
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone; noValue: test.0.empty');
+                expect(warnings('test.0.empty')).to.have.length(1);
+            });
+
+            it('lists a state of a layout with time values once', async () => {
+                const timed: Layout = { ...STAMPED, elements: [...STAMPED.elements, value('test.0.gone', 120)] };
+                expect((await h.content.render(TAG, { layout: timed })).ok).to.equal(true);
+                expect(h.state('content.warning')).to.equal('missing: test.0.gone');
+                expect(warnings('test.0.gone')).to.have.length(1);
+            });
+
+            it('clears the warning when all states have values and stays quiet for the content source AP', async () => {
+                h.states.set('test.0.gone', 1);
+                h.states.set('test.0.empty', 2);
+                expect((await h.content.render(TAG, { layout: LAYOUT })).ok).to.equal(true);
+                expect(h.state('content.warning')).to.equal('');
+                h.states.set(`tags.${TAG}.content.source`, 'ap');
+                h.states.delete('test.0.gone');
+                await sendAgain();
+                expect(h.state('content.warning')).to.equal('');
+                expect(warnings('test.0.gone')).to.have.length(0);
             });
         });
 

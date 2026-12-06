@@ -307,6 +307,7 @@ class Openepaperlink extends utils.Adapter {
         }
         this.health = this.createHealth();
         await this.restoreTagSilence();
+        await this.ensureNewTagStates();
         this.firmware.subscribe(event => {
             this.pixelVlw.forget(event.apKey);
             if (event.kind === 'read') {
@@ -1078,6 +1079,26 @@ class Openepaperlink extends utils.Adapter {
         await this.setStateChangedAsync(`${base}.info.online`, false, true);
         this.createdAps.add(ap.key);
         this.apItems.set(ap.key, []);
+    }
+
+    /**
+     * States added in a later version (`content.warning`) for every existing tag device, also for tags no AP knows
+     * any more, before any of them is written.
+     */
+    private async ensureNewTagStates(): Promise<void> {
+        const defs = tagStateDefs([...this.clients.keys()], this.contentModes).filter(
+            def => def.id === 'content.warning',
+        );
+        const view = await this.getObjectViewAsync('system', 'device', {
+            startkey: `${this.namespace}.tags.`,
+            endkey: `${this.namespace}.tags.\u9999`,
+        });
+        for (const row of view?.rows ?? []) {
+            const mac = row.id.slice(this.namespace.length + 1).split('.')[1];
+            if (mac) {
+                await this.createStates(`tags.${mac}`, defs);
+            }
+        }
     }
 
     private async ensureTagObjects(merged: MergedTag): Promise<void> {

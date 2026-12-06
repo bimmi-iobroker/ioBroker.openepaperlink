@@ -490,6 +490,13 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
         },
         { id: 'content.lastError', name: t('Last error', 'Letzter Fehler'), type: 'string', role: 'text' },
         {
+            id: 'content.warning',
+            name: t('Content warning', 'Hinweis zum Inhalt'),
+            type: 'string',
+            role: 'text',
+            def: '',
+        },
+        {
             id: 'cmd.send',
             name: t('Render and send now', 'Jetzt rendern und senden'),
             type: 'boolean',

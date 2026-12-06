@@ -206,6 +206,10 @@ openepaperlink.0
     content.sendsToday, content.lastSent, content.lastShown   value / date
     content.expectedAt               date   erwartete Anzeige = nächster Check-in (`nextcheckin`) bei ausstehender Sendung
     content.lastError                text
+    content.warning                  text     Hinweise ohne gescheiterte Sendung (Quelle "layout"), Teile mit "; ":
+                                              "layoutMissing: <id>", "missing: <id>, ..." (Datenpunkt ohne Objekt),
+                                              "noValue: <id>, ..." (ohne Wert); leer ohne Hinweis. Warnung im Log
+                                              je Etikett und Datenpunkt einmal je Adapterlauf
     cmd.send                         button   jetzt rendern und senden, auch ohne Änderung des Inhalts; ohne Änderung
                                               zählt die Sendung gegen das Tageslimit und entfällt darüber (Info einmal
                                               je Tag); mit Änderung sendet der Befehl auch über dem Limit (Warnung einmal

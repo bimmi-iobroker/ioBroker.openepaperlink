@@ -68,6 +68,7 @@ import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
 import { dailyLimitOf, inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
 import { loadSymbolCatalog } from '../ui/editor-api';
 import { isLayoutId } from '../ui/layout-api';
+import { contentWarningText, stateWarningText, type StateIssues, type WarningParts } from './content-warning';
 import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
 import { errors } from '../report/reporter';
 
@@ -81,6 +82,8 @@ export interface ContentHost {
     delStateAsync?(id: string): Promise<void>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     getForeignStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
+    /** Object of a state; without it a state without value counts as "no value", never as "missing". */
+    getForeignObjectAsync?(id: string): Promise<ioBroker.Object | null | undefined>;
     readFileAsync(adapter: string, path: string): Promise<{ file: string | Buffer; mimeType?: string }>;
     writeFileAsync(adapter: string, path: string, data: Buffer | string): Promise<void>;
     tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined>;
@@ -179,6 +182,8 @@ interface Prepared {
     result: CompileResult;
     /** Text engine the content was rendered for. */
     engine?: TextEngine;
+    /** States of the layout without object or value at this render. */
+    stateIssues?: StateIssues;
 }
 
 interface TagContent {
@@ -188,6 +193,8 @@ interface TagContent {
     limitWarnDay?: string;
     anywayWarnDay?: string;
     unchangedLimitDay?: string;
+    warningParts?: WarningParts;
+    warningWritten?: string;
     lastJson?: string;
     lastTarget?: string;
     lastPrepared?: Prepared;
@@ -244,6 +251,8 @@ export interface RenderAnswer {
     expectedAt?: number;
     /** with `skipped: 'apSleep'`: end of the AP sleep time in ms */
     until?: number;
+    /** states of the layout without object or value, as in `content.warning` */
+    warning?: string;
 }
 
 /**
@@ -269,6 +278,8 @@ export class ContentService {
     private readonly history?: HistorySource;
     private readonly symbols: () => Promise<SymbolCatalog>;
     private readonly historyWarned = new Set<string>();
+    /** States warned about per tag in this run (`open` while the issue lasts, then `resolved`). */
+    private readonly stateWarned = new Map<string, Map<string, 'open' | 'resolved'>>();
     private readonly onDefer?: (mac: string, at: number, why: string) => void;
     private readonly ai?: AiImages;
 
@@ -878,13 +889,17 @@ export class ContentService {
             }
             prepared = await this.prepare(merged, layout, params, forceImage, history, mayGenerate);
             prepared.neutralKey = hasTimeValues(layout)
-                ? hashKey((await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history)).key)
+                ? hashKey(
+                      (await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history, false, false))
+                          .key,
+                  )
                 : hashKey(prepared.key);
         } catch (error) {
             errors.report('render', error);
             return this.fail(mac, `rendering failed: ${(error as Error).message}`);
         }
         await this.writeResultStates(mac, prepared);
+        await this.noteStateIssues(merged, prepared.stateIssues);
         const content = await this.loadedContent(mac);
         const unchanged = this.unchanged(content, prepared, compareNeutral);
         if (!message.force && unchanged) {
@@ -1007,6 +1022,7 @@ export class ContentService {
             level: prepared.result.level,
             reasons: prepared.result.reasons,
             reports: prepared.result.reports,
+            ...(stateWarningText(prepared.stateIssues) ? { warning: stateWarningText(prepared.stateIssues) } : {}),
         };
     }
 
@@ -1410,6 +1426,7 @@ export class ContentService {
         forceImage: boolean,
         history: HistoryData,
         mayGenerate = false,
+        collectIssues = true,
     ): Promise<Prepared> {
         const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
         const type = await this.host.tagType(merged.measurement.hwType, target);
@@ -1419,9 +1436,14 @@ export class ContentService {
             throw new Error(`size of tag type ${merged.measurement.hwType} unknown`);
         }
         const states: Record<string, StateSnapshot | undefined> = {};
+        const issues: StateIssues = { missing: [], noValue: [] };
         for (const id of collectStateIds(layout)) {
             const state = await this.host.getForeignStateAsync(id);
             states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
+            if (collectIssues && (state?.val === null || state?.val === undefined)) {
+                const known = state ? true : await this.host.getForeignObjectAsync?.(id);
+                (known === null ? issues.missing : issues.noValue).push(id);
+            }
         }
         const output = await this.renderFor({
             layout,
@@ -1440,7 +1462,52 @@ export class ContentService {
             ai: { states, mayGenerate },
             aiScope: merged.mac,
         });
-        return output.prepared;
+        return collectIssues ? { ...output.prepared, stateIssues: issues } : output.prepared;
+    }
+
+    /**
+     * States of the layout without object or value (only with content source "layout"): part of `content.warning`, a
+     * warning per tag and state once per run, an info once when a warned state has a value again.
+     *
+     * @param merged - tag
+     * @param issues - states without object or value at this render
+     */
+    private async noteStateIssues(merged: MergedTag, issues: StateIssues | undefined): Promise<void> {
+        const mac = merged.mac;
+        const layoutSource = (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val === 'layout';
+        const current = layoutSource && issues ? issues : { missing: [], noValue: [] };
+        const label = merged.alias ? `${merged.alias} (${mac})` : mac;
+        const warned = this.stateWarned.get(mac) ?? new Map<string, 'open' | 'resolved'>();
+        this.stateWarned.set(mac, warned);
+        const now = new Set([...current.missing, ...current.noValue]);
+        for (const [id, text] of [
+            ...current.missing.map(id => [id, 'does not exist'] as const),
+            ...current.noValue.map(id => [id, 'has no value yet'] as const),
+        ]) {
+            if (!warned.has(id)) {
+                this.host.log.warn(`Tag ${label}: state ${id} ${text}`);
+            }
+            if (warned.get(id) !== 'resolved') {
+                warned.set(id, 'open');
+            }
+        }
+        for (const [id, mark] of warned) {
+            if (mark === 'open' && !now.has(id)) {
+                warned.set(id, 'resolved');
+                this.host.log.info(`Tag ${label}: state ${id} now has a value`);
+            }
+        }
+        await this.setWarningPart(mac, 'states', stateWarningText(current));
+    }
+
+    private async setWarningPart(mac: string, part: keyof WarningParts, text: string): Promise<void> {
+        const content = this.content(mac);
+        content.warningParts = { ...content.warningParts, [part]: text };
+        const value = contentWarningText(content.warningParts);
+        if (content.warningWritten !== value) {
+            content.warningWritten = value;
+            await this.host.setState(`tags.${mac}.content.warning`, value, true);
+        }
     }
 
     /**
