@@ -74,8 +74,9 @@ After the installation open the tab "Instances", press the plus sign on the adap
    point (host or host:port) with a short key such as `kitchen`.
 2. After saving, the instance connects and creates `aps.<key>.*` and `tags.<MAC>.*`. Tags appear in the tab "Tags".
 3. Open "Layouts", start from the library or an empty layout, place the elements and bind them to states.
-4. In "Tags" assign the layout to a tag and choose the trigger. "Send probe" sends once and shows the way (JSON or
-   image), the size and the estimated render time.
+4. In "Tags" assign the layout to a tag and choose the trigger. "Send probe" sends when the content has changed and
+   shows the way (JSON or image), the size and the estimated render time, then follows the tag until it shows the
+   content (at most 10 minutes).
 
 Every new tag starts with content source "AP" and trigger "command", so nothing is sent until you assign a layout.
 

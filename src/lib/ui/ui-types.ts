@@ -212,6 +212,8 @@ export interface SendProbeAnswer extends UiAnswer {
     path?: 'json' | 'image';
     bytes?: number;
     jpegBytes?: number;
+    /** estimated render time at the AP in s */
+    renderEstimate?: number;
     expectedAt?: number | null;
 }
 

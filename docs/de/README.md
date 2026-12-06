@@ -78,8 +78,9 @@ Nach der Installation im Reiter "Instanzen" beim Adapter "openepaperlink" das Pl
    erscheinen im Reiter "Etiketten".
 3. Unter "Layouts" mit einer Vorlage aus der Bibliothek oder einem leeren Layout beginnen, Elemente platzieren und an
    Datenpunkte binden.
-4. Unter "Etiketten" das Layout einem Etikett zuweisen und den Auslöser wählen. "Probe senden" sendet einmal und zeigt
-   den Weg (JSON oder Bild), die Größe und die geschätzte Zeichenzeit.
+4. Unter "Etiketten" das Layout einem Etikett zuweisen und den Auslöser wählen. "Probe senden" sendet, wenn sich der Inhalt
+   geändert hat, und zeigt den Weg (JSON oder Bild), die Größe und die geschätzte Zeichenzeit; danach verfolgt der
+   Dialog das Etikett, bis es den Inhalt zeigt (höchstens 10 Minuten).
 
 Jedes neue Etikett beginnt mit der Inhaltsquelle "AP" und dem Auslöser "Befehl"; gesendet wird also erst, wenn du ein
 Layout zuweist.

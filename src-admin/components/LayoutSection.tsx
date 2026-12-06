@@ -14,7 +14,14 @@ import {
 } from '@mui/material';
 import SendIcon from '@mui/icons-material/Send';
 import SaveIcon from '@mui/icons-material/Save';
-import type { ApView, LayoutFile, SendProbeAnswer, SetAssignmentAnswer, TagView } from '../../src/lib/ui/ui-types';
+import type {
+    ApView,
+    GetTagAnswer,
+    LayoutFile,
+    SendProbeAnswer,
+    SetAssignmentAnswer,
+    TagView,
+} from '../../src/lib/ui/ui-types';
 import { request } from './api';
 import { useLatest } from './hooks';
 import type { FeedbackMessage } from './Feedback';
@@ -31,7 +38,7 @@ import {
     type ParamValues,
 } from './logic/param-form';
 import { formToTrigger, triggerToForm, type TriggerForm } from './logic/trigger-form';
-import { probeSummary } from './logic/probe-status';
+import { PROBE_FOLLOW_MS, PROBE_POLL_MS, probeProgress, probeSummary, type ProbeLine } from './logic/probe-status';
 import ParamsForm from './ParamsForm';
 import TriggerFields from './TriggerFields';
 import type { UiContext } from './types';
@@ -170,6 +177,33 @@ export default function LayoutSection(props: {
     const [busy, setBusy] = useState(false);
     const [blocked, setBlocked] = useState(false);
     const [probe, setProbe] = useState<FeedbackMessage | null>(null);
+    const [progress, setProgress] = useState<ProbeLine | null>(null);
+    const [follow, setFollow] = useState<{ shownBefore: number | null; startedAt: number } | null>(null);
+    const followCtx = useLatest(ctx);
+
+    useEffect(() => {
+        if (!follow) {
+            return;
+        }
+        let stopped = false;
+        const poll = async (): Promise<void> => {
+            const current = followCtx.current;
+            const answer = await request<GetTagAnswer>(current, 'getTag', { mac: props.mac });
+            if (stopped || !answer.ok) {
+                return;
+            }
+            const line = probeProgress(current.t, answer.tag, follow.shownBefore, Date.now(), current.lang);
+            setProgress(line);
+            if (line.done || Date.now() - follow.startedAt >= PROBE_FOLLOW_MS) {
+                setFollow(null);
+            }
+        };
+        const timer = setInterval(() => void poll(), PROBE_POLL_MS);
+        return () => {
+            stopped = true;
+            clearInterval(timer);
+        };
+    }, [follow, props.mac, followCtx]);
 
     const info = useLayoutInfo(ctx, props.mac, layout);
     const storedTrigger = useStoredTrigger(ctx, props.mac, props.assignment.trigger);
@@ -269,10 +303,24 @@ export default function LayoutSection(props: {
 
     const sendProbe = async (): Promise<void> => {
         setBusy(true);
+        setFollow(null);
+        setProgress(null);
         setProbe({ severity: 'info', text: ctx.t('Sending probe...') });
+        const before = await request<GetTagAnswer>(ctx, 'getTag', { mac: props.mac });
+        const shownBefore = before.ok ? before.tag.lastShown : null;
         const answer = await request<SendProbeAnswer>(ctx, 'sendProbe', { mac: props.mac });
         setBusy(false);
         setProbe(probeSummary(ctx.t, answer, Date.now(), ctx.lang));
+        if (answer.ok && !answer.skipped) {
+            const waiting = {
+                contentState: 'waiting',
+                lastShown: null,
+                lastError: '',
+                expectedAt: answer.expectedAt ?? null,
+            };
+            setProgress(probeProgress(ctx.t, waiting, shownBefore, Date.now(), ctx.lang));
+            setFollow({ shownBefore, startedAt: Date.now() });
+        }
     };
 
     const known = props.layouts.some(l => l.id === layout);
@@ -474,6 +522,15 @@ export default function LayoutSection(props: {
                     sx={{ mt: 2 }}
                 >
                     {probe.text}
+                </Alert>
+            ) : null}
+            {progress ? (
+                <Alert
+                    severity={progress.severity}
+                    sx={{ mt: 1 }}
+                    data-testid="tag-probe-progress"
+                >
+                    {progress.text}
                 </Alert>
             ) : null}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>

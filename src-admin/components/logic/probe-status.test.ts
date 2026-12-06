@@ -1,5 +1,6 @@
 import { expect } from 'chai';
-import { probeSummary } from './probe-status';
+import { formatBytes } from './format';
+import { probeProgress, probeSummary } from './probe-status';
 
 const t = (key: string, ...args: (string | number)[]): string =>
     args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
@@ -20,11 +21,52 @@ describe('probe status', () => {
             text: 'T:Not sent: unchanged',
         });
     });
+});
 
-    it('waits for the next check-in, with the expected time when known', () => {
-        expect(probeSummary(t, { ok: true }, NOW, 'en').text).to.equal('T:Waiting for the next check-in');
-        expect(probeSummary(t, { ok: true, expectedAt: NOW + 44_000 }, NOW, 'en').text).to.match(
-            /^T:Waiting for the next check-in, expected in 44 sec\. \(/,
+describe('probe status with way, size and time (UA-05)', () => {
+    it('names the way, the size and the estimated render time of a sent probe', () => {
+        expect(probeSummary(t, { ok: true, path: 'json', bytes: 307, renderEstimate: 0.42 }, NOW, 'en')).to.deep.equal({
+            severity: 'info',
+            text: `T:Sent as JSON (${formatBytes(307, 'en')}, about 0.4 s at the AP)`,
+        });
+        expect(
+            probeSummary(t, { ok: true, path: 'image', bytes: 900, jpegBytes: 12_300, renderEstimate: 2.08 }, NOW, 'de')
+                .text,
+        ).to.equal(`T:Sent as image (JPEG ${formatBytes(12_300, 'de')}, about 2,1 s at the AP)`);
+    });
+
+    it('says that a queued probe goes out after the running transfer', () => {
+        expect(probeSummary(t, { ok: true, queued: true }, NOW, 'en').text).to.equal(
+            'T:Queued, goes out after the running transfer',
         );
+    });
+});
+
+describe('probe progress (UA-05)', () => {
+    const SENT = NOW - 60_000;
+
+    it('waits with the expected time, then reports shown after the send or the error', () => {
+        const waiting = { contentState: 'waiting', lastShown: SENT, lastError: '', expectedAt: NOW + 44_000 };
+        expect(probeProgress(t, waiting, SENT, NOW, 'en')).to.include({ severity: 'info', done: false });
+        expect(probeProgress(t, waiting, SENT, NOW, 'en').text).to.match(
+            /^T:Waiting for the next check-in, expected in 44 sec\./,
+        );
+        expect(probeProgress(t, { ...waiting, expectedAt: null }, SENT, NOW, 'en').text).to.equal(
+            'T:Waiting for the next check-in',
+        );
+        expect(probeProgress(t, { ...waiting, contentState: 'shown' }, SENT, NOW, 'en').done).to.equal(false);
+        const shown = probeProgress(t, { ...waiting, contentState: 'shown', lastShown: NOW }, SENT, NOW, 'en');
+        expect(shown).to.include({ severity: 'success', done: true });
+        expect(shown.text).to.match(/^T:Shown at /);
+        expect(probeProgress(t, { ...waiting, contentState: 'shown', lastShown: NOW }, null, NOW, 'en').done).to.equal(
+            true,
+        );
+        expect(
+            probeProgress(t, { ...waiting, contentState: 'error', lastError: 'upload failed' }, SENT, NOW, 'en'),
+        ).to.deep.equal({
+            severity: 'error',
+            text: 'T:Error: upload failed',
+            done: true,
+        });
     });
 });

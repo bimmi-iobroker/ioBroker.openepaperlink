@@ -716,5 +716,10 @@
     "Value of the placeholder in the preview": "Value of the placeholder in the preview",
     "Layout missing": "Layout missing",
     "The assigned layout \"%s\" does not exist any more. Please choose another one.": "The assigned layout \"%s\" does not exist any more. Please choose another one.",
-    "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here.": "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here."
+    "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here.": "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here.",
+    "Queued, goes out after the running transfer": "Queued, goes out after the running transfer",
+    "Sent as image (JPEG %s, about %s s at the AP)": "Sent as image (JPEG %s, about %s s at the AP)",
+    "Sent as JSON (%s, about %s s at the AP)": "Sent as JSON (%s, about %s s at the AP)",
+    "Shown at %s": "Shown at %s",
+    "Error: %s": "Error: %s"
 }

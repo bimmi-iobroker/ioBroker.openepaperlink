@@ -716,5 +716,10 @@
     "Value of the placeholder in the preview": "Wert des Platzhalters in der Vorschau",
     "Layout missing": "Layout fehlt",
     "The assigned layout \"%s\" does not exist any more. Please choose another one.": "Das zugewiesene Layout \"%s\" gibt es nicht mehr. Bitte ein anderes wählen.",
-    "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here.": "Keines der %s hier beobachteten Etiketten hat sich seit %s gemeldet. Etiketten, die sich an einem anderen AP melden, zählen hier nicht."
+    "None of the %s tags watched here has checked in since %s. Tags that check in at another AP do not count here.": "Keines der %s hier beobachteten Etiketten hat sich seit %s gemeldet. Etiketten, die sich an einem anderen AP melden, zählen hier nicht.",
+    "Queued, goes out after the running transfer": "Eingereiht, geht nach der laufenden Übertragung hinaus",
+    "Sent as image (JPEG %s, about %s s at the AP)": "Gesendet als Bild (JPEG %s, etwa %s s am AP)",
+    "Sent as JSON (%s, about %s s at the AP)": "Gesendet als JSON (%s, etwa %s s am AP)",
+    "Shown at %s": "Angezeigt um %s",
+    "Error: %s": "Fehler: %s"
 }
