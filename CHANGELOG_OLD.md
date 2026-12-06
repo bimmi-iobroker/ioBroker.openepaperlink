@@ -1,4 +1,9 @@
 # Older changes
+## 0.1.7 (2026-12-03)
+- (bimmi) pixel fonts can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after
+  confirmation; a layout goes as JSON when every access point of the tag has the files and firmware 3.01 or later,
+  otherwise as image. After an update with a new file version, such layouts go as image until the new files are uploaded
+
 ## 0.1.6 (2026-12-03)
 - (bimmi) monitoring of the access points: versions are read again after a restart, when the radio comes online again
   and once an hour; an answer without radio version no longer overwrites the known one (`info.radioRead`)

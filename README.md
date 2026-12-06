@@ -270,7 +270,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.3.1 (2026-12-06)
 - (bimmi) new: warning and notification `tagNoCheckin` for a single tag that stays silent while other tags of its access point check in; after the update every tag that is already silent is reported once
 - (bimmi) fix: a delayed status message of an access point no longer counts as a restart (the reason of the real restart is kept)
 - (bimmi) fix: an access point whose tags all fall silent stays watched after 24 h and keeps its warning
@@ -301,11 +301,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 ### 0.1.8 (2026-12-03)
 - (bimmi) firmware hints: overlapping comparisons (two firmware reads close together) run one after the other, so an
   older comparison can no longer leave `update.firmwareAvailable` true after the access point was updated
-
-### 0.1.7 (2026-12-03)
-- (bimmi) pixel fonts can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after
-  confirmation; a layout goes as JSON when every access point of the tag has the files and firmware 3.01 or later,
-  otherwise as image. After an update with a new file version, such layouts go as image until the new files are uploaded
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
