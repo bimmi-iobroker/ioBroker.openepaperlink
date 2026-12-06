@@ -11,6 +11,7 @@ import {
 } from './ap-health';
 import type { ApFirmware } from './firmware';
 import { silentTags, type ApView } from './tag-silence';
+import { tagSilenceText, timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 /** Categories of the ioBroker notifications of the adapter (`io-package.json`, scope `openepaperlink`). */
@@ -103,13 +104,6 @@ interface TagIncident {
 
 function num(value: ioBroker.StateValue | undefined): number | undefined {
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function timeText(ms: number): string {
-    return new Date(ms)
-        .toISOString()
-        .replace('T', ' ')
-        .replace(/\.\d+Z$/, ' UTC');
 }
 
 function minutesText(ms: number): string {
@@ -679,7 +673,7 @@ export class HealthService {
             }
             this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now });
             await this.setTagSilence(found.mac, true);
-            const message = `Tag ${found.mac}: no check-in since ${timeText(found.lastCheckin * 1000)}, expected at ${timeText(found.expected * 1000)}`;
+            const message = tagSilenceText(found, '');
             this.host.log.warn(message);
             this.host.notify('tagNoCheckin', message);
         }
