@@ -58,13 +58,21 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 
 ## Installation
 
-Der Adapter ist im Beta-Repository (`latest`) von ioBroker. Im Admin in den Systemeinstellungen (Reiter
-"Repositories") das Repository "Beta (latest)" wählen, dann unter "Adapter" nach "openepaperlink" suchen und
-installieren.
+Bis zur Aufnahme des Adapters ins ioBroker-Repository wird er aus npm installiert. Im Admin unter "Adapter" das Symbol "Installieren aus eigener URL" drücken, den Reiter "Von npm" wählen, `iobroker.openepaperlink` eintragen und "Installieren" drücken. Auf der Kommandozeile:
+
+```
+iob url iobroker.openepaperlink
+```
+
+Nach der Aufnahme steht der Adapter ganz normal im Beta-Repository (`latest`).
+
+## Instanz anlegen
+
+Nach der Installation im Reiter "Instanzen" beim Adapter "openepaperlink" das Pluszeichen ("Instanz hinzufügen") drücken und die Einstellungen der neuen Instanz öffnen.
 
 ## Erste Schritte
 
-1. Instanz anlegen. Im Reiter "Access Points" auf "Access Points suchen" drücken oder die Adresse jedes Access Points
+1. In den Einstellungen der Instanz im Reiter "Access Points" auf "Access Points suchen" drücken oder die Adresse jedes Access Points
    (Host oder Host:Port) mit einem kurzen Schlüssel wie `kueche` eintragen.
 2. Nach dem Speichern verbindet sich die Instanz und legt `aps.<schlüssel>.*` und `tags.<MAC>.*` an. Die Etiketten
    erscheinen im Reiter "Etiketten".

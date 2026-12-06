@@ -56,12 +56,21 @@ values to ioBroker states, and the adapter sends the content when the states cha
 
 ## Installation
 
-The adapter is in the beta repository (`latest`) of ioBroker. In the admin choose the repository "Beta (latest)" in the
-system settings (tab "Repositories"), then open "Adapters", search for "openepaperlink" and install it.
+Until the adapter is accepted into the ioBroker repository, install it from npm. In the admin open "Adapters", press the icon "Install from custom URL", choose the tab "From npm", enter `iobroker.openepaperlink` and press "Install". On the command line run:
+
+```
+iob url iobroker.openepaperlink
+```
+
+Once the adapter is accepted, it appears in the beta repository (`latest`) like any other adapter.
+
+## Create an instance
+
+After the installation open the tab "Instances", press the plus sign on the adapter "openepaperlink" ("Add instance") and open the settings of the new instance.
 
 ## Getting started
 
-1. Create an instance. In the tab "Access points" press "Search access points", or enter the address of each access
+1. In the settings of the instance, in the tab "Access points" press "Search access points", or enter the address of each access
    point (host or host:port) with a short key such as `kitchen`.
 2. After saving, the instance connects and creates `aps.<key>.*` and `tags.<MAC>.*`. Tags appear in the tab "Tags".
 3. Open "Layouts", start from the library or an empty layout, place the elements and bind them to states.
