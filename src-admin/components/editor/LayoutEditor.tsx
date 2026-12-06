@@ -656,7 +656,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     };
 
     const onAllAps = fontsInfo?.onAllAps ?? [];
-    const fontChoices = useMemo(() => fontChoicesFor(fontsInfo, []), [fontsInfo]);
+    const targetApKeys = useMemo(() => (tag ? (tag.drawingAp ? [tag.drawingAp] : tag.knownAt) : []), [tag]);
+    const fontChoices = useMemo(() => fontChoicesFor(fontsInfo, targetApKeys), [fontsInfo, targetApKeys]);
     const textFont = defaultFont(onAllAps);
 
     const addElement = (type: AddableType): void => {

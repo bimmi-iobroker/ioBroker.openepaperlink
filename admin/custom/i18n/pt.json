@@ -724,5 +724,7 @@
     "Error: %s": "Error: %s",
     "States that do not exist: %s": "States that do not exist: %s",
     "States without a value yet: %s": "States without a value yet: %s",
-    "Content of the AP": "Content of the AP"
+    "Content of the AP": "Content of the AP",
+    "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.": "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.",
+    "On the APs of the target": "On the APs of the target"
 }
