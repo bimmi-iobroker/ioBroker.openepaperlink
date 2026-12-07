@@ -39,16 +39,21 @@ function record(overrides: Partial<TagRecord>): TagRecord {
     };
 }
 
-function setup(answers: (Buffer | Error)[]): {
+function setup(
+    answers: (Buffer | Error)[],
+    overrides: Partial<TagRecord> = {},
+): {
     service: PreviewService;
     states: Map<string, ioBroker.StateValue>;
     warnings: string[];
+    debugs: string[];
     decoded: { error?: string; ok: boolean }[];
 } {
     const registry = new TagRegistry(['ap1']);
-    registry.replaceAll('ap1', [record({})]);
+    registry.replaceAll('ap1', [record(overrides)]);
     const states = new Map<string, ioBroker.StateValue>();
     const warnings: string[] = [];
+    const debugs: string[] = [];
     const decoded: { error?: string; ok: boolean }[] = [];
     const client = {
         getPreviewRaw: (): Promise<Buffer> => {
@@ -60,7 +65,7 @@ function setup(answers: (Buffer | Error)[]): {
         namespace: 'openepaperlink.0',
         log: {
             warn: (text: string) => warnings.push(text),
-            debug: () => undefined,
+            debug: (text: string) => debugs.push(text),
             info: () => undefined,
             error: () => undefined,
             silly: () => undefined,
@@ -77,7 +82,7 @@ function setup(answers: (Buffer | Error)[]): {
             return Promise.resolve();
         },
     };
-    return { service: new PreviewService(host), states, warnings, decoded };
+    return { service: new PreviewService(host), states, warnings, debugs, decoded };
 }
 
 const G5_WHITE = Buffer.from([6, 16, 0, 8, 0, 1, 0x28, 0x87, 0xff, 0xe0, 0x00]);
@@ -113,6 +118,26 @@ describe('Preview service', () => {
         await service.update(TAG);
         await service.update(TAG);
         expect(warnings).to.have.length(2);
+    });
+
+    it('names the alias in the warning of a tag with a drawing AP', async () => {
+        const { service, warnings } = setup([new Error('HTTP 404')]);
+        await service.update(TAG);
+        expect(warnings).to.deep.equal([`Tag "Test" (${TAG}): AP preview not readable (ap1: HTTP 404)`]);
+    });
+
+    it('logs only on debug when a tag without drawing AP has no preview at any AP (HTTP 404)', async () => {
+        const { service, states, warnings, debugs } = setup([new Error('HTTP 404')], { contentMode: 0 });
+        await service.update(TAG);
+        expect(warnings).to.deep.equal([]);
+        expect(debugs.some(line => line.includes('AP preview not readable (ap1: HTTP 404)'))).to.equal(true);
+        expect(states.get(`tags.${TAG}.preview.apError`)).to.equal('not readable (ap1: HTTP 404)');
+    });
+
+    it('still warns for a tag without drawing AP when the AP fails otherwise', async () => {
+        const { service, warnings } = setup([new Error('timeout')], { contentMode: 0 });
+        await service.update(TAG);
+        expect(warnings).to.have.length(1);
     });
 
     it('reads all tags one after the other', async () => {

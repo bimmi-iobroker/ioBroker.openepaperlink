@@ -4,6 +4,7 @@ import type { TagRegistry } from '../tags/tag-registry';
 import { encodePng } from '../../../packages/render/src/node/png';
 import { decodePreview, type DecodedImage } from './raw-decoder';
 import { errors } from '../report/reporter';
+import { tagLabel } from '../ap/health-texts';
 
 export interface PreviewHost {
     namespace: string;
@@ -106,16 +107,30 @@ export class PreviewService {
             await this.host.onPreviewDecoded?.(mac, { image });
             return url;
         }
+        const expected =
+            !merged.drawingAp && unreadable.length > 0 && unreadable.every(line => line.endsWith(': HTTP 404'));
         return this.fail(
             mac,
             unreadable.length > 0 ? `not readable (${unreadable.join('; ')})` : 'no AP knows the tag',
+            expected,
         );
     }
 
-    private async fail(mac: string, reason: string): Promise<undefined> {
-        if (this.reported.get(mac) !== reason) {
+    /**
+     * Stores the reason of a failed preview. A tag without drawing AP has no picture at the AP, so HTTP 404 from every AP
+     * is expected and only logged on debug.
+     *
+     * @param mac - tag MAC
+     * @param reason - reason for `preview.apError`
+     * @param expected - true when the failure is expected
+     */
+    private async fail(mac: string, reason: string, expected = false): Promise<undefined> {
+        const line = `Tag ${tagLabel(mac, this.host.registry.get(mac)?.alias ?? '')}: AP preview ${reason}`;
+        if (expected) {
+            this.host.log.debug(line);
+        } else if (this.reported.get(mac) !== reason) {
             this.reported.set(mac, reason);
-            this.host.log.warn(`Tag ${mac}: AP preview ${reason}`);
+            this.host.log.warn(line);
         }
         await this.host.setState(`tags.${mac}.preview.apUrl`, '', true);
         await this.host.setState(`tags.${mac}.preview.apError`, reason, true);
