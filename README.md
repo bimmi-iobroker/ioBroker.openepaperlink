@@ -100,7 +100,8 @@ For small texts the editor offers pixel fonts (Barlow SemiBold Pixel, Barlow Reg
 16 px): bitmap fonts made from Barlow, drawn in whole pixels without lost strokes. From firmware 3.01 a layout with a
 pixel font can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after confirmation
 (size panel of the editor or "Fonts and space" of the access point). Without these files on every access point of the
-tag the layout is sent as image.
+tag the layout is sent as image. Choose them per text and value under "Pixel fonts", the size from the list of the
+available sizes.
 
 ## AI picture
 
@@ -270,6 +271,11 @@ sendTo('openepaperlink.0', 'aiGenerate', { layout: 'weather', element: 'picture'
   per tag and day (can be switched off).
 - **Drawing access point:** when a layout is assigned, the access point the tag is connected to is suggested, so no
   notification between access points is needed.
+- **Preview on the tag tiles:** the tile shows the preview of the access point (also G5 compressed). Without it, the tile
+  shows the preview of the adapter with the mark "Adapter preview", but only while that layout is the content of the
+  tag. The tile and `preview.apError` name the reason for a missing AP preview. "Shown" appears only for content the
+  adapter sent; when the tag is set to another content mode at the access point (for example after pairing it again),
+  the tile says "AP content".
 
 ## Third-party fonts and symbols
 

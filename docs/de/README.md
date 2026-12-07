@@ -297,8 +297,11 @@ Der Adapter bringt Schriften mit, die auf Wunsch auf die Access Points geladen w
 - Material Design Icons (Auszug): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, Namen MIT (`fonts/weathericons/`)
 
-Fremder Code: Der Textsatz für Firmware ab 2.95 ist aus TinyTTF übertragen (MIT), die Oberfläche bündelt React, MUI,
-Emotion, clsx, opentype.js und die Module-Federation-Laufzeit (alle MIT). Alle Vermerke stehen in
+## Code von Dritten
+
+Der Textsatz für Access Points mit Firmware ab 2.95 (`packages/render/src/tinyttf.ts`) ist aus TinyTTF übertragen,
+MIT-Lizenz; der Vermerk steht in `THIRD-PARTY-NOTICES.md` und in den gebauten Dateien. Die Oberfläche bündelt React, MUI,
+Emotion, clsx, opentype.js und die Module-Federation-Laufzeit (alle MIT-Lizenz), mit ihren Copyright-Vermerken in
 `THIRD-PARTY-NOTICES.md`. Aus der OpenEPaperLink-Firmware ist kein Code übernommen.
 
 Änderungen und Lizenz stehen in der [englischen README](../../README.md#changelog).
