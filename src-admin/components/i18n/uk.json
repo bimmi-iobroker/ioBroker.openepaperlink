@@ -185,7 +185,6 @@
     "Fixed value": "Фіксоване значення",
     "Flash LED": "Блимнути LED",
     "Flash LED long": "Довго блимнути LED",
-    "Follows in a later version": "Буде в пізнішій версії",
     "Follows in stage 5": "Буде на етапі 5",
     "Font": "Шрифт",
     "Fonts": "Шрифти",
@@ -320,7 +319,6 @@
     "Other": "Інше",
     "POSIX time zone": "Часовий пояс POSIX",
     "Pacific Time": "Тихоокеанський час",
-    "Pages": "Сторінки",
     "Parameter": "Параметр",
     "Parameters": "Параметри",
     "Parameters (JSON)": "Параметри (JSON)",
@@ -727,9 +725,9 @@
     "Content of the AP": "Вміст AP",
     "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.": "Без цільової мітки перевірити неможливо; світлофор покаже це після вибору цілі.",
     "On the APs of the target": "На AP цілі",
-    "Image (sent as image): \"%s\" cannot be drawn as JSON": "Зображення (надсилається як зображення): \"%s\" не можна намалювати як JSON",
-    "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON": "Зображення (надсилається як зображення): \"%s\" та ще %s не можна намалювати як JSON",
-    "Image (sent as image): %s above the AP limit (%s)": "Зображення (надсилається як зображення): %s вище за ліміт AP (%s)",
+    "Image transfer: \"%s\" cannot be drawn as JSON": "Image transfer: \"%s\" cannot be drawn as JSON",
+    "Image transfer: \"%s\" and %s more cannot be drawn as JSON": "Image transfer: \"%s\" and %s more cannot be drawn as JSON",
+    "Image transfer: %s above the AP limit (%s)": "Image transfer: %s above the AP limit (%s)",
     "render time about %s s": "час рендерингу близько %s с",
     "JSON %s": "JSON %s",
     "cannot be calculated: %s": "неможливо розрахувати: %s",
@@ -754,5 +752,6 @@
     "US band, not allowed in Europe": "US band, not allowed in Europe",
     "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first.",
     "needs an AI service with costs": "needs an AI service with costs",
-    "%s views imported. No template: no two views have the same structure.": "%s views imported. No template: no two views have the same structure."
+    "%s views imported. No template: no two views have the same structure.": "%s views imported. No template: no two views have the same structure.",
+    "Save tag settings": "Save tag settings"
 }

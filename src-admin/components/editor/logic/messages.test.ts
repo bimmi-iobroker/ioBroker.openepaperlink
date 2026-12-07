@@ -135,7 +135,7 @@ describe('way and JPEG of the size display', () => {
         });
         const image = { path: 'image' as const, pathReason: 'red' as const, level: 'red' as const };
         expect(pathText(t, compile({ ...image, reports: [red('value1')] }), DEFAULT_LIMITS, 'en')).to.equal(
-            'T:Image (sent as image): "value1" cannot be drawn as JSON',
+            'T:Image transfer: "value1" cannot be drawn as JSON',
         );
         expect(
             pathText(
@@ -144,16 +144,16 @@ describe('way and JPEG of the size display', () => {
                 DEFAULT_LIMITS,
                 'en',
             ),
-        ).to.equal('T:Image (sent as image): "value1" and 2 more cannot be drawn as JSON');
+        ).to.equal('T:Image transfer: "value1" and 2 more cannot be drawn as JSON');
         expect(pathText(t, compile({ ...image, reports: [red('', 'chart')] }), DEFAULT_LIMITS, 'en')).to.equal(
-            'T:Image (sent as image): "chart" cannot be drawn as JSON',
+            'T:Image transfer: "chart" cannot be drawn as JSON',
         );
     });
 
     it('names the exceeded limit with value and limit (UA-16)', () => {
         const over = compile({ path: 'image', pathReason: 'limits', renderEstimate: 105.5 });
         expect(pathText(t, over, { ...DEFAULT_LIMITS, maxRenderSeconds: 4.8 }, 'en')).to.equal(
-            'T:Image (sent as image): T:render time about 105.5 s above the AP limit (4.8 s)',
+            'T:Image transfer: T:render time about 105.5 s above the AP limit (4.8 s)',
         );
     });
 

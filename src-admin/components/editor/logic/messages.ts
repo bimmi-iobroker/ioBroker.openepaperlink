@@ -297,10 +297,10 @@ export function visibleNotes(notes: readonly string[] | undefined, hidden: reado
 function redText(t: Translate, compile: CompileResult): string {
     const red = compile.reports.filter(report => report.level === 'red').map(report => report.id || report.type);
     if (red.length > 1) {
-        return t('Image (sent as image): "%s" and %s more cannot be drawn as JSON', red[0], red.length - 1);
+        return t('Image transfer: "%s" and %s more cannot be drawn as JSON', red[0], red.length - 1);
     }
     if (red.length === 1) {
-        return t('Image (sent as image): "%s" cannot be drawn as JSON', red[0]);
+        return t('Image transfer: "%s" cannot be drawn as JSON', red[0]);
     }
     return t('Image: an element cannot be drawn as JSON (red)');
 }
@@ -308,8 +308,7 @@ function redText(t: Translate, compile: CompileResult): string {
 function limitsText(t: Translate, compile: CompileResult, limits: CompileLimits, lang: string): string {
     const number = (value: number, digits: number): string =>
         new Intl.NumberFormat(lang, { maximumFractionDigits: digits }).format(value);
-    const above = (what: string, limit: string): string =>
-        t('Image (sent as image): %s above the AP limit (%s)', what, limit);
+    const above = (what: string, limit: string): string => t('Image transfer: %s above the AP limit (%s)', what, limit);
     if (compile.renderEstimate > limits.maxRenderSeconds) {
         return above(
             t('render time about %s s', number(compile.renderEstimate, 1)),

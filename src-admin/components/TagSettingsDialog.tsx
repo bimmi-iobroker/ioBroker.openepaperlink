@@ -564,7 +564,7 @@ export default function TagSettingsDialog(props: {
                     onClick={() => void save()}
                     sx={{ minHeight: 44 }}
                 >
-                    {ctx.t('Save')}
+                    {ctx.t('Save tag settings')}
                 </Button>
             </DialogActions>
             <ConfirmDialog

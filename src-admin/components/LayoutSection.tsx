@@ -370,15 +370,6 @@ export default function LayoutSection(props: {
                         ))}
                     </TextField>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                        fullWidth
-                        disabled
-                        sx={FIELD_SX}
-                        label={ctx.t('Pages')}
-                        value={ctx.t('Follows in a later version')}
-                    />
-                </Grid>
                 <Grid size={12}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                         <Typography variant="subtitle2">{ctx.t('Parameters')}</Typography>

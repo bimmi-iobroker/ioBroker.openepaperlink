@@ -185,7 +185,6 @@
     "Fixed value": "Fixed value",
     "Flash LED": "Flash LED",
     "Flash LED long": "Flash LED long",
-    "Follows in a later version": "Follows in a later version",
     "Follows in stage 5": "Follows in stage 5",
     "Font": "Font",
     "Fonts": "Fonts",
@@ -320,7 +319,6 @@
     "Other": "Other",
     "POSIX time zone": "POSIX time zone",
     "Pacific Time": "Pacific Time",
-    "Pages": "Pages",
     "Parameter": "Parameter",
     "Parameters": "Parameters",
     "Parameters (JSON)": "Parameters (JSON)",
@@ -727,9 +725,9 @@
     "Content of the AP": "Content of the AP",
     "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.": "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.",
     "On the APs of the target": "On the APs of the target",
-    "Image (sent as image): \"%s\" cannot be drawn as JSON": "Image (sent as image): \"%s\" cannot be drawn as JSON",
-    "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON": "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON",
-    "Image (sent as image): %s above the AP limit (%s)": "Image (sent as image): %s above the AP limit (%s)",
+    "Image transfer: \"%s\" cannot be drawn as JSON": "Image transfer: \"%s\" cannot be drawn as JSON",
+    "Image transfer: \"%s\" and %s more cannot be drawn as JSON": "Image transfer: \"%s\" and %s more cannot be drawn as JSON",
+    "Image transfer: %s above the AP limit (%s)": "Image transfer: %s above the AP limit (%s)",
     "render time about %s s": "render time about %s s",
     "JSON %s": "JSON %s",
     "cannot be calculated: %s": "cannot be calculated: %s",
@@ -754,5 +752,6 @@
     "US band, not allowed in Europe": "US band, not allowed in Europe",
     "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first.",
     "needs an AI service with costs": "needs an AI service with costs",
-    "%s views imported. No template: no two views have the same structure.": "%s views imported. No template: no two views have the same structure."
+    "%s views imported. No template: no two views have the same structure.": "%s views imported. No template: no two views have the same structure.",
+    "Save tag settings": "Save tag settings"
 }

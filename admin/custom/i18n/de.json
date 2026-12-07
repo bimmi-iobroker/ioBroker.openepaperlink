@@ -185,7 +185,6 @@
     "Fixed value": "Fester Wert",
     "Flash LED": "LED blinken",
     "Flash LED long": "LED lang blinken",
-    "Follows in a later version": "Folgt in einer späteren Version",
     "Follows in stage 5": "Folgt in Etappe 5",
     "Font": "Schrift",
     "Fonts": "Schriften",
@@ -320,7 +319,6 @@
     "Other": "Andere",
     "POSIX time zone": "POSIX-Zeitzone",
     "Pacific Time": "Pacific Time",
-    "Pages": "Seiten",
     "Parameter": "Parameter",
     "Parameters": "Parameter",
     "Parameters (JSON)": "Parameter (JSON)",
@@ -727,9 +725,9 @@
     "Content of the AP": "Inhalt des AP",
     "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.": "Ohne Ziel-Etikett nicht prüfbar; die Ampel zeigt es nach Wahl des Ziels.",
     "On the APs of the target": "Auf den APs des Ziels",
-    "Image (sent as image): \"%s\" cannot be drawn as JSON": "Bild (wird als Bild gesendet): \"%s\" geht nicht als JSON",
-    "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON": "Bild (wird als Bild gesendet): \"%s\" und %s weitere gehen nicht als JSON",
-    "Image (sent as image): %s above the AP limit (%s)": "Bild (wird als Bild gesendet): %s über der Grenze des AP (%s)",
+    "Image transfer: \"%s\" cannot be drawn as JSON": "Bildweg: \"%s\" geht nicht als JSON",
+    "Image transfer: \"%s\" and %s more cannot be drawn as JSON": "Bildweg: \"%s\" und %s weitere gehen nicht als JSON",
+    "Image transfer: %s above the AP limit (%s)": "Bildweg: %s über der Grenze des AP (%s)",
     "render time about %s s": "Renderzeit etwa %s s",
     "JSON %s": "JSON %s",
     "cannot be calculated: %s": "nicht berechenbar: %s",
@@ -754,5 +752,6 @@
     "US band, not allowed in Europe": "US-Band, in Europa nicht erlaubt",
     "Changes the radio; the tags reconnect. Saving asks first.": "Ändert den Funk, die Etiketten verbinden sich neu. Vor dem Speichern kommt eine Rückfrage.",
     "needs an AI service with costs": "braucht einen kostenpflichtigen KI-Dienst",
-    "%s views imported. No template: no two views have the same structure.": "%s Ansichten importiert. Keine Vorlage: Keine zwei Ansichten haben denselben Aufbau."
+    "%s views imported. No template: no two views have the same structure.": "%s Ansichten importiert. Keine Vorlage: Keine zwei Ansichten haben denselben Aufbau.",
+    "Save tag settings": "Etikett-Einstellungen speichern"
 }

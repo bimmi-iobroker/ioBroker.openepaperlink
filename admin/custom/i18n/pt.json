@@ -185,7 +185,6 @@
     "Fixed value": "Valor fixo",
     "Flash LED": "Piscar LED",
     "Flash LED long": "Piscar LED longo",
-    "Follows in a later version": "Em uma versão futura",
     "Follows in stage 5": "Na fase 5",
     "Font": "Fonte",
     "Fonts": "Fontes",
@@ -320,7 +319,6 @@
     "Other": "Outro",
     "POSIX time zone": "Fuso horário POSIX",
     "Pacific Time": "Hora do Pacífico (EUA)",
-    "Pages": "Páginas",
     "Parameter": "Parâmetro",
     "Parameters": "Parâmetros",
     "Parameters (JSON)": "Parâmetros (JSON)",
@@ -727,9 +725,9 @@
     "Content of the AP": "Conteúdo do AP",
     "Without a target tag this cannot be checked; the traffic light shows it once a target is chosen.": "Sem etiqueta de destino não é possível verificar; o semáforo mostra-o depois de escolher um destino.",
     "On the APs of the target": "Nos AP do destino",
-    "Image (sent as image): \"%s\" cannot be drawn as JSON": "Imagem (enviada como imagem): \"%s\" não pode ser desenhado como JSON",
-    "Image (sent as image): \"%s\" and %s more cannot be drawn as JSON": "Imagem (enviada como imagem): \"%s\" e mais %s não podem ser desenhados como JSON",
-    "Image (sent as image): %s above the AP limit (%s)": "Imagem (enviada como imagem): %s acima do limite do AP (%s)",
+    "Image transfer: \"%s\" cannot be drawn as JSON": "Image transfer: \"%s\" cannot be drawn as JSON",
+    "Image transfer: \"%s\" and %s more cannot be drawn as JSON": "Image transfer: \"%s\" and %s more cannot be drawn as JSON",
+    "Image transfer: %s above the AP limit (%s)": "Image transfer: %s above the AP limit (%s)",
     "render time about %s s": "tempo de renderização de cerca de %s s",
     "JSON %s": "JSON %s",
     "cannot be calculated: %s": "não é possível calcular: %s",
@@ -754,5 +752,6 @@
     "US band, not allowed in Europe": "US band, not allowed in Europe",
     "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first.",
     "needs an AI service with costs": "needs an AI service with costs",
-    "%s views imported. No template: no two views have the same structure.": "%s views imported. No template: no two views have the same structure."
+    "%s views imported. No template: no two views have the same structure.": "%s views imported. No template: no two views have the same structure.",
+    "Save tag settings": "Save tag settings"
 }
