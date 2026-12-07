@@ -146,7 +146,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         closeLibrary();
         props.onMessage({
             severity: 'success',
-            text: ctx.t('Template copied as "%s" (font %s)', answer.id, answer.font ?? '?'),
+            text: ctx.t('Template copied as "%s". Texts use the font %s.', answer.id, answer.font ?? '?'),
         });
         await props.onAdded(answer.id);
     };

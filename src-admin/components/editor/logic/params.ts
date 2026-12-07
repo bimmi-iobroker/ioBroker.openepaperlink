@@ -335,13 +335,21 @@ export function instantiateForPreview(
     return { layout: current, problems };
 }
 
+const COLOR_LABELS: Record<string, string> = {
+    white: 'White',
+    black: 'Black',
+    red: 'Red',
+    yellow: 'Yellow',
+};
+
 /**
  * Name of a palette colour in the UI language; the value in the layout stays English.
  *
- * @param _t translate function of the UI
+ * @param t translate function of the UI
  * @param name colour name of the layout (`black`)
  * @returns the label
  */
-export function colorLabel(_t: (key: string) => string, name: string): string {
-    return name;
+export function colorLabel(t: (key: string) => string, name: string): string {
+    const label = COLOR_LABELS[name.toLowerCase()];
+    return label ? t(label) : name;
 }

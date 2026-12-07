@@ -422,7 +422,7 @@
     "Tags": "Etiketten",
     "Tags that no AP has seen for %s days are marked as offline. They are only removed here, on request.": "Etiketten, die %s Tage kein AP gesehen hat, werden als offline markiert. Entfernt werden sie nur hier auf Wunsch.",
     "Target tag": "Ziel-Etikett",
-    "Template copied as \"%s\" (font %s)": "Vorlage kopiert als \"%s\" (Schrift %s)",
+    "Template copied as \"%s\". Texts use the font %s.": "Vorlage kopiert als \"%s\". Texte nutzen die Schrift %s.",
     "Template from the library": "Vorlage aus der Bibliothek",
     "Test values": "Testwerte",
     "Text": "Text",
@@ -743,5 +743,10 @@
     "Too many requests": "Zu viele Anfragen",
     "Prompt refused by the service": "Prompt vom Dienst abgelehnt",
     "Request refused by the service": "Anfrage vom Dienst abgelehnt",
-    "No preview yet (%s x %s)": "Noch kein Vorschaubild (%s x %s)"
+    "No preview yet (%s x %s)": "Noch kein Vorschaubild (%s x %s)",
+    "Black": "Schwarz",
+    "White": "Weiß",
+    "Red": "Rot",
+    "Yellow": "Gelb",
+    "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "Die Zuweisung des Etiketts bleibt; die nächste Sendung des zugewiesenen Layouts (Auslöser, Probe oder cmd.send) zeigt es wieder."
 }

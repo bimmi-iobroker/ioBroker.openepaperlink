@@ -17,6 +17,7 @@ import {
     sanitizeParamKey,
     testValueHelp,
     suggestParamKey,
+    colorLabel,
 } from './params';
 
 const template = (): Layout => ({
@@ -225,5 +226,15 @@ describe('help texts of the test value table (UA-02)', () => {
         expect(testValueHelp('{{param.value1}}', defs)).to.equal('Value of the placeholder in the preview');
         expect(testValueHelp('param.title', defs)).to.equal(undefined);
         expect(testValueHelp('0_userdata.0.x', defs)).to.equal(undefined);
+    });
+});
+
+describe('colour names in the UI language (UA-32)', () => {
+    const t = (key: string): string => `T:${key}`;
+
+    it('translates the palette colours and keeps unknown names', () => {
+        expect(colorLabel(t, 'black')).to.equal('T:Black');
+        expect(colorLabel(t, 'yellow')).to.equal('T:Yellow');
+        expect(colorLabel(t, '#123456')).to.equal('#123456');
     });
 });

@@ -686,6 +686,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
 
     const fullscreen = state.view === 'fullscreen';
     const hasLayout = openId !== null;
+    const sendBlocked = sendBlockedReason(ctx.t, { dirty: state.dirty, hasTag: !!tag });
     const symbolFontsMissing = SYMBOL_FONTS.filter(font => !onAllAps.includes(font));
     const previewMessage = preview.setupError || preview.renderError;
 
@@ -870,7 +871,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                 </MenuItem>
                             ))}
                         </TextField>
-                        <Tooltip title={sendBlockedReason(ctx.t, { dirty: state.dirty, hasTag: !!tag })}>
+                        <Tooltip title={sendBlocked}>
                             <span>
                                 <Button
                                     size="small"
@@ -884,6 +885,15 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                 </Button>
                             </span>
                         </Tooltip>
+                        {hasLayout && !busy && sendBlocked ? (
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                data-testid="editor-send-locked"
+                            >
+                                {sendBlocked}
+                            </Typography>
+                        ) : null}
                         <Box sx={{ flexGrow: 1 }} />
                         <Button
                             size="small"
@@ -1188,6 +1198,11 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                             'The stored layout "%s" is rendered and sent to %s now. This uses one of the sends of the day.',
                             openId ?? '',
                             tag ? tag.alias || tag.mac : '',
+                        )}
+                    </Typography>
+                    <Typography sx={{ mt: 1 }}>
+                        {ctx.t(
+                            'The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.',
                         )}
                     </Typography>
                     {tag?.linkAp && tag.drawingAp && tag.linkAp !== tag.drawingAp ? (
