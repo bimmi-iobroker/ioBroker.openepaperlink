@@ -298,7 +298,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.4.1 (2026-12-07)
 - (bimmi) fix: plainer texts in the settings, the tag dialog, the tag card, the editor and the access point dialog; numbers in the format of the admin language
 - (bimmi) fix: the tag card and "Send probe" say why nothing was sent and use the daily limit of the tag; the AP card names the entries of the AP database
 - (bimmi) fix: "Generate picture now" is locked while the AI service is blocked and says why
@@ -343,12 +343,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) change: images on tags with yellow are drawn with yellow where the picture is yellow (before: black or white)
 - (bimmi) fix: pictures of a VIS import (copied below `openepaperlink.0.images`) were refused when drawing; layouts imported before show them now
 - (bimmi) change: the repository moved to the GitHub organisation bimmi-iobroker; links in the package updated
-
-### 0.2.0 (2026-12-04)
-- (bimmi) third-party notices for the libraries bundled in the admin interface and for the font table
-- (bimmi) notifications of the adapter translated into all eleven languages
-- (bimmi) real contact address of the author in the package metadata, README and license
-- (bimmi) documentation: installation from the ioBroker repository, German documentation linked, older changelog entries moved to CHANGELOG_OLD.md
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

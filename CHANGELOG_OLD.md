@@ -1,4 +1,10 @@
 # Older changes
+## 0.2.0 (2026-12-04)
+- (bimmi) third-party notices for the libraries bundled in the admin interface and for the font table
+- (bimmi) notifications of the adapter translated into all eleven languages
+- (bimmi) real contact address of the author in the package metadata, README and license
+- (bimmi) documentation: installation from the ioBroker repository, German documentation linked, older changelog entries moved to CHANGELOG_OLD.md
+
 ## 0.1.9 (2026-12-04)
 - (bimmi) error reporting through the Sentry plugin of ioBroker: crashes and unexpected program errors, scrubbed of
   personal data, at most 3 reports per hour per instance; see [Error reporting](#error-reporting-sentry)
