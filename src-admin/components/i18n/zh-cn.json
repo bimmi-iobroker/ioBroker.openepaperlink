@@ -165,7 +165,7 @@
     "Enter a complete state ID": "请输入完整的数据点 ID",
     "Enter a number": "请输入数字",
     "Enter a number from %s to %s": "请输入 %s 到 %s 之间的数字",
-    "Enter an interval or a cron expression": "请输入间隔或 Cron 表达式",
+    "Enter the interval in minutes": "Enter the interval in minutes",
     "Error": "错误",
     "Español": "Español",
     "Every n minutes": "每 n 分钟",
@@ -748,5 +748,6 @@
     "White": "White",
     "Red": "Red",
     "Yellow": "Yellow",
-    "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again."
+    "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.",
+    "Enter a cron expression": "Enter a cron expression"
 }

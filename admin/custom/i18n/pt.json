@@ -165,7 +165,7 @@
     "Enter a complete state ID": "Insira um ID de ponto de dados completo",
     "Enter a number": "Insira um número",
     "Enter a number from %s to %s": "Insira um número de %s a %s",
-    "Enter an interval or a cron expression": "Insira um intervalo ou uma expressão cron",
+    "Enter the interval in minutes": "Enter the interval in minutes",
     "Error": "Erro",
     "Español": "Español",
     "Every n minutes": "A cada n minutos",
@@ -748,5 +748,6 @@
     "White": "White",
     "Red": "Red",
     "Yellow": "Yellow",
-    "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again."
+    "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.",
+    "Enter a cron expression": "Enter a cron expression"
 }
