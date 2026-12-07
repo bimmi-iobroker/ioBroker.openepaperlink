@@ -655,7 +655,10 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         } else {
             setMessage({
                 severity: 'success',
-                text: ctx.t('Sent to the tag (way: %s)', answer.path ?? '?'),
+                text: ctx.t(
+                    'Sent to the tag (as %s)',
+                    answer.path === 'json' ? 'JSON' : answer.path === 'image' ? ctx.t('Image') : (answer.path ?? '?'),
+                ),
             });
         }
     };

@@ -73,12 +73,12 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                     reasons={compile?.reasons ?? []}
                     testId="editor-traffic-layout"
                 />
-                <Typography variant="subtitle2">{ctx.t('Size and way')}</Typography>
+                <Typography variant="subtitle2">{ctx.t('Size and transfer')}</Typography>
             </Box>
             {compile ? (
                 <>
                     <Row
-                        label={ctx.t('Way')}
+                        label={ctx.t('Transfer')}
                         testId="editor-path"
                     >
                         {pathText(ctx.t, compile, limits, ctx.lang)}
@@ -126,7 +126,7 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                                 variant="caption"
                                 color="text.secondary"
                             >
-                                {ctx.t('Pixel font files for the JSON way missing:')}
+                                {ctx.t('Pixel font files for sending as JSON missing:')}
                             </Typography>
                             {missing.map(([file, aps]) => (
                                 <Box

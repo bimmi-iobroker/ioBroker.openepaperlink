@@ -35,7 +35,7 @@ describe('editor messages', () => {
             '[The APs of the tag set text differently (firmware), preview as AP ap2]',
         );
         expect(reasonText(t, 'pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)')).to.equal(
-            '[Pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)]',
+            '[Pixel font: sent as JSON (BarlowPx1-SB-16.vlw.gz)]',
         );
         expect(reasonText(t, 'pixel font: drawn as image, BarlowPx1-R-24.vlw.gz missing on AP ap2')).to.equal(
             '[Pixel font: drawn as image, BarlowPx1-R-24.vlw.gz is missing on AP ap2]',
@@ -185,7 +185,7 @@ describe('numbers in the UI language (UA-19)', () => {
 
     it('leaves names with digits as they are', () => {
         expect(reasonText(tr, 'pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)', 'de')).to.equal(
-            'Pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)',
+            'Pixel font: sent as JSON (BarlowPx1-SB-16.vlw.gz)',
         );
     });
 });

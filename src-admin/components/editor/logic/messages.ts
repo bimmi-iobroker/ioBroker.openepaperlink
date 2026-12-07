@@ -22,7 +22,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     {
         pattern: /^element type (.+) is not supported in the JSON way$/,
-        key: 'Element type %s is not supported in the JSON way',
+        key: 'Element type %s cannot be sent as JSON',
     },
     { pattern: /^font (.+) is missing on at least one AP$/, key: 'Font %s is missing on at least one AP' },
     {
@@ -32,7 +32,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     { pattern: /^small text: sharper as image$/, key: 'Small text: sharper as image' },
     { pattern: /^pixel font: drawn as image$/, key: 'Pixel font: drawn as image' },
-    { pattern: /^pixel font: JSON way \((\S+)\)$/, key: 'Pixel font: JSON way (%s)' },
+    { pattern: /^pixel font: JSON way \((\S+)\)$/, key: 'Pixel font: sent as JSON (%s)' },
     {
         pattern: /^pixel font: drawn as image, (\S+) missing on AP (.+)$/,
         key: 'Pixel font: drawn as image, %s is missing on AP %s',
@@ -47,7 +47,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     {
         pattern: /^pixel font: drawn as image, JSON way only up to (\d+) px$/,
-        key: 'Pixel font: drawn as image, JSON way only up to %s px',
+        key: 'Pixel font: drawn as image, as JSON only up to %s px',
     },
     {
         pattern: /^pixel font: drawn as image, pixel fonts of the layout need more than (\S+) MB on the AP$/,
@@ -59,7 +59,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     {
         pattern: /^pixel font: drawn as image, another pixel font text cannot go the JSON way$/,
-        key: 'Pixel font: drawn as image, another pixel font text cannot go the JSON way',
+        key: 'Pixel font: drawn as image, another pixel font text cannot be sent as JSON',
     },
     { pattern: /^pixel font: drawn as image, (.+)$/, key: 'Pixel font: drawn as image (%s)' },
     {
@@ -120,7 +120,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
         key: 'Trend from the history has no id, no history value can be assigned',
     },
     { pattern: /^bar needs max greater than min$/, key: 'Bar needs a maximum greater than the minimum' },
-    { pattern: /^image needs the image way$/, key: 'Image needs the image way' },
+    { pattern: /^image needs the image way$/, key: 'An image element is sent as image' },
     { pattern: /^image (.+) is missing$/, key: 'Image %s is missing' },
     { pattern: /^text shortened to fit$/, key: 'Text shortened to fit' },
     {

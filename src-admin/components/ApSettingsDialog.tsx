@@ -647,7 +647,7 @@ function ApFontsSection(props: { ctx: UiContext; ap: ApView }): React.JSX.Elemen
                         variant="body2"
                         sx={{ mt: 1 }}
                     >
-                        {ctx.t('Pixel font files for the JSON way:')}
+                        {ctx.t('Pixel font files for sending as JSON:')}
                     </Typography>
                     {pixelFiles.map(file => (
                         <Box

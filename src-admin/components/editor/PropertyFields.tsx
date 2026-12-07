@@ -582,7 +582,7 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
             helperText={
                 needsUpload
                     ? ctx.t(
-                          'Upload needed: the element is red and the layout goes the image way. Upload the font in the AP settings (Fonts and space).',
+                          'Upload needed: the element is red and the layout is sent as image. Upload the font in the AP settings (Fonts and space).',
                       )
                     : missing
                       ? ctx.t(
@@ -590,7 +590,7 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                         )
                       : pixel.includes(value)
                         ? ctx.t(
-                              'Pixel font: whole pixels. JSON way when its files are on all APs, otherwise the layout goes the image way.',
+                              'Pixel font: whole pixels. Sent as JSON when its files are on all APs, otherwise the layout is sent as image.',
                           )
                         : undefined
             }

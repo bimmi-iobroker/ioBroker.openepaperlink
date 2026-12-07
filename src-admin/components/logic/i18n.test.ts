@@ -134,10 +134,10 @@ describe('glossary of the translations (UA-17)', () => {
     const probeKeys = (dict: Record<string, string>): string[] =>
         Object.keys(dict).filter(key => /\bprobe\b/i.test(key));
 
-    it('keeps "Way" and "Path" apart in ru, uk and pl', () => {
+    it('keeps "Transfer" and "Path" apart in ru, uk and pl', () => {
         for (const lang of ['ru', 'uk', 'pl']) {
             const dict = readJson(`${lang}.json`);
-            expect(dict.Way, lang).to.not.equal(dict.Path);
+            expect(dict.Transfer, lang).to.not.equal(dict.Path);
         }
     });
 
