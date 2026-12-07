@@ -121,7 +121,7 @@ alle Etiketten zusammen, getrennt vom Batterieschutz).
 
 **Prompt:** Im Editor legt "KI-Bild" in der Elementleiste das Element über das ganze Etikett. Ein Datenpunkt als Quelle
 liefert den Wert `{{value}}`; Regeln wählen den Prompt: Es gilt die erste Regel mit einem Wort, das im Wert vorkommt
-(Wörter mit `|` getrennt, Vergleich in Kleinbuchstaben), eine Regel ohne Wörter passt immer. Die Vorlage "Wetterbild"
+(Wörter mit `|` getrennt, Vergleich in Kleinbuchstaben), eine Regel ohne Wörter passt immer. Die Vorlage "KI-Wetterbild mit Temperatur"
 bringt acht Regeln für Wettertexte auf Englisch und Deutsch. Platzhalter: `{{value}}`, `{{state:<id>}}`,
 `{{param.<key>}}`, `{{colors}}` und `{{colorsRgb}}` (die Farben des Etiketts). Der Adapter hängt einen festen Hinweis für
 flache Flächen ohne Grautöne an. Der Editor zeigt den fertigen Prompt und einen Knopf "Bild jetzt erzeugen" (mit

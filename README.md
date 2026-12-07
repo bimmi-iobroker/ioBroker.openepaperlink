@@ -115,7 +115,7 @@ quality and the daily limit of requests (default 6, for all tags together, separ
 
 **Prompt:** in the editor, "AI picture" in the building box places the element over the whole label. A source data point
 gives the value `{{value}}`; rules choose the prompt: the first rule with a word contained in the value wins (words
-separated by `|`, compared in lower case), a rule without words always matches. The template "Weather picture" brings
+separated by `|`, compared in lower case), a rule without words always matches. The template "AI weather picture with temperature" brings
 eight rules for weather texts in English and German. Placeholders: `{{value}}`, `{{state:<id>}}`, `{{param.<key>}}`,
 `{{colors}}` and `{{colorsRgb}}` (the colours of the tag). The adapter adds a fixed note for flat areas without grey
 tones. The editor shows the finished prompt and a button "Generate picture now" (with a cost estimate before the request).
