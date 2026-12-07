@@ -526,7 +526,9 @@ damit sich die Frage später noch stellen lässt.
   "Wartet" bleibt sichtbar.
 - **Klick öffnet die Etikett-Einstellungen wie im AP** (01, 1.3): Alias, Inhaltsart mit den Parametern aus
   `content_cards.json` des AP, Rotate, LUT, Invert, Befehle; zusätzlich Inhaltsart **"Layout aus ioBroker"** mit Layout oder
-  Vorlage, Parametern, Seiten, Auslöser, Ruhezeit, "Probe senden", Zuständigkeit (zeichnender AP).
+  Vorlage, Parametern, Auslöser, Ruhezeit, "Probe senden", Zuständigkeit (zeichnender AP). Ein Feld "Seiten" kommt erst mit
+  der Funktion aus 3.13 dazu. Der Fußknopf heißt "Etikett-Einstellungen speichern" (Werte an den AP), "Zuweisung speichern"
+  gilt der Zuweisung im Adapter.
 - **AP-Einstellungen** je AP wie im AP-Reiter "Konfiguration" (01, 1.4): Der Dialog zeigt und prüft alle Felder als
   Ganzes, gesendet werden nur die geänderten Schlüssel (3.2), dazu immer das Paar `sleeptime1/2`. Grund: Ein mitgesendeter
   Kanal löst je nach Wert einen Kanalwechsel oder eine Suche aus (01, 1.4). Funk- und Erkennungsfelder nur mit eigener
