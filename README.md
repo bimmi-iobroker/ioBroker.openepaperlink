@@ -283,7 +283,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.4.0 (2026-12-07)
 - (bimmi) change: `cmd.send` now sends also when the content did not change; such a send counts against the daily limit of the tag
 - (bimmi) new: state `content.warning` for layouts with states without object or value, and "Search access points" adds the access points it finds to the table
 - (bimmi) note: the code is the same as in 0.3.2; 0.4.0 is the right version number for its changed and new functions (semantic versioning)
@@ -327,10 +327,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) notifications of the adapter translated into all eleven languages
 - (bimmi) real contact address of the author in the package metadata, README and license
 - (bimmi) documentation: installation from the ioBroker repository, German documentation linked, older changelog entries moved to CHANGELOG_OLD.md
-
-### 0.1.9 (2026-12-04)
-- (bimmi) error reporting through the Sentry plugin of ioBroker: crashes and unexpected program errors, scrubbed of
-  personal data, at most 3 reports per hour per instance; see [Error reporting](#error-reporting-sentry)
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

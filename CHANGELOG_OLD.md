@@ -1,4 +1,8 @@
 # Older changes
+## 0.1.9 (2026-12-04)
+- (bimmi) error reporting through the Sentry plugin of ioBroker: crashes and unexpected program errors, scrubbed of
+  personal data, at most 3 reports per hour per instance; see [Error reporting](#error-reporting-sentry)
+
 ## 0.1.8 (2026-12-03)
 - (bimmi) firmware hints: overlapping comparisons (two firmware reads close together) run one after the other, so an
   older comparison can no longer leave `update.firmwareAvailable` true after the access point was updated
