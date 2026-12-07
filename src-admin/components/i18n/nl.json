@@ -406,7 +406,7 @@
     "Source": "Bron",
     "Stale entries at the access points": "Verouderde items bij de access points",
     "State": "Datapunt",
-    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:": "Datapunt-ID's en afbeeldingspaden staan niet in het bestand. Ze zijn parameters zonder standaardwaarde geworden; wie het bestand importeert, vult ze per label in. Uw waarden:",
+    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:": "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:",
     "State of series %s": "Datapunt van reeks %s",
     "Status": "Status",
     "Steps": "Trappen",

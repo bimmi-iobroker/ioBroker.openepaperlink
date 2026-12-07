@@ -406,7 +406,7 @@
     "Source": "Источник",
     "Stale entries at the access points": "Устаревшие записи на точках доступа",
     "State": "Состояние",
-    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:": "ID точек данных и пути изображений не входят в файл. Они стали параметрами без значения по умолчанию; тот, кто импортирует файл, задаёт их для каждой метки. Ваши значения:",
+    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:": "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:",
     "State of series %s": "Точка данных ряда %s",
     "Status": "Статус",
     "Steps": "Ступени",

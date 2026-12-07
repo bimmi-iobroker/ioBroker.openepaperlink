@@ -156,7 +156,7 @@ einem Prompt mit `{{value}}`) gibt es keinen Prompt und keine Anfrage. Sonst ble
   Element als `ai/<layout>-<element>.png`. Ältere Adapter-Versionen zeigen dieses letzte Bild als normales Bild.
 
 **Datenschutz:** An den Anbieter gehen der fertige Prompt (der Regeltext mit den eingesetzten Werten der Datenpunkte),
-Modell, Größe, Ihr API-Schlüssel und, wie bei jeder Web-Anfrage, die Adresse Ihres ioBroker-Hosts. Keine Bilder, keine
+Modell, Größe, dein API-Schlüssel und, wie bei jeder Web-Anfrage, die Adresse deines ioBroker-Hosts. Keine Bilder, keine
 Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts einsetzen.
 
 - OpenAI: API-Daten werden nicht zum Training verwendet; sie werden bis zu 30 Tage zur Missbrauchskontrolle aufbewahrt;

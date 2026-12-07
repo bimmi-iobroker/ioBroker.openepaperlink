@@ -406,7 +406,7 @@
     "Source": "Źródło",
     "Stale entries at the access points": "Nieaktualne wpisy w punktach dostępowych",
     "State": "Stan",
-    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:": "ID punktów danych i ścieżki obrazów nie są w pliku. Stały się parametrami bez wartości domyślnej; osoba importująca plik przypisuje je dla każdej etykiety. Twoje wartości:",
+    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:": "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:",
     "State of series %s": "Punkt danych serii %s",
     "Status": "Status",
     "Steps": "Schodki",

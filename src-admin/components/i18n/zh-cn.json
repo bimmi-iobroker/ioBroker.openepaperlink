@@ -406,7 +406,7 @@
     "Source": "来源",
     "Stale entries at the access points": "接入点上的过期条目",
     "State": "状况",
-    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:": "数据点 ID 和图像路径不在文件中。它们已成为无默认值的参数；导入文件的人按价签分配。您的值：",
+    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:": "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:",
     "State of series %s": "序列 %s 的数据点",
     "Status": "状态",
     "Steps": "阶梯",

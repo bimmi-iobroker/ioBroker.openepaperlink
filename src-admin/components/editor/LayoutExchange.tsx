@@ -348,7 +348,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                         <>
                             <Alert severity="info">
                                 {ctx.t(
-                                    'State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:',
+                                    'State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:',
                                 )}
                             </Alert>
                             <Box

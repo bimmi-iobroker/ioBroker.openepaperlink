@@ -406,7 +406,7 @@
     "Source": "Джерело",
     "Stale entries at the access points": "Застарілі записи на точках доступу",
     "State": "Стан",
-    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:": "ID точок даних і шляхи зображень не входять до файлу. Вони стали параметрами без значення за замовчуванням; той, хто імпортує файл, задає їх для кожної мітки. Ваші значення:",
+    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:": "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:",
     "State of series %s": "Точка даних ряду %s",
     "Status": "Статус",
     "Steps": "Сходинки",

@@ -406,7 +406,7 @@
     "Source": "Source",
     "Stale entries at the access points": "Stale entries at the access points",
     "State": "State",
-    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:": "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:",
+    "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:": "State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:",
     "State of series %s": "State of series %s",
     "Status": "Status",
     "Steps": "Steps",
