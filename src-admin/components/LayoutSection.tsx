@@ -546,7 +546,7 @@ export default function LayoutSection(props: {
                     sx={{ mt: 1 }}
                     data-testid="tag-content-warning"
                 >
-                    {contentWarningLines(ctx.t, warning).map(line => (
+                    {contentWarningLines(ctx.t, warning, { layoutShown: !!info?.error }).map(line => (
                         <div key={line}>{line}</div>
                     ))}
                 </Alert>

@@ -112,9 +112,11 @@ export function probeProgress(
  *
  * @param t - translation function
  * @param warning - value of `content.warning`
+ * @param _options - what the dialog shows elsewhere
+ * @param _options.layoutShown - the dialog already says that the assigned layout cannot be read
  * @returns one line per part, none without warning
  */
-export function contentWarningLines(t: Translate, warning: string): string[] {
+export function contentWarningLines(t: Translate, warning: string, _options: { layoutShown?: boolean } = {}): string[] {
     return warning
         .split('; ')
         .filter(part => part !== '')
