@@ -16,6 +16,21 @@ export interface StateDef {
 
 const t = (en: string, de: string): Translated => ({ en, de, ...NAME_TRANSLATIONS[en] });
 
+/** Wake-up reasons of the tag firmware (`wakeupReason` of the AP, firmware 3.01). */
+export const WAKEUP_REASONS: Record<string, string> = {
+    0: 'timer',
+    2: 'GPIO',
+    3: 'NFC',
+    4: 'button 1',
+    5: 'button 2',
+    6: 'button 3',
+    15: 'radio',
+    224: 'firmware update failed',
+    252: 'first start',
+    253: 'channel scan',
+    254: 'watchdog restart',
+};
+
 export const AP_SETTING_STATES: Record<string, Record<string, string>> = {
     maxsleep: { 0: '40 s (shortest)', 5: '5 min', 10: '10 min', 30: '30 min', 60: '60 min' },
     lock: { 0: 'off', 1: 'locked', 2: 'learning' },
@@ -374,9 +389,20 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
         },
         { id: 'status.pending', name: t('Pending jobs', 'Ausstehende Aufträge'), type: 'number', role: 'value' },
         { id: 'status.updateCount', name: t('Transfers', 'Übertragungen'), type: 'number', role: 'value' },
-        { id: 'status.wakeupReason', name: t('Wake-up reason', 'Weckgrund'), type: 'number', role: 'value' },
+        {
+            id: 'status.wakeupReason',
+            name: t('Wake-up reason', 'Weckgrund'),
+            type: 'number',
+            role: 'value',
+            states: WAKEUP_REASONS,
+        },
         { id: 'status.linkAp', name: t('Linked AP', 'Verbindender AP'), type: 'string', role: 'text' },
-        { id: 'status.drawingAp', name: t('Drawing AP', 'Zeichnender AP'), type: 'string', role: 'text' },
+        {
+            id: 'status.drawingAp',
+            name: t('Drawing AP (reported)', 'Zeichnender AP (gemeldet)'),
+            type: 'string',
+            role: 'text',
+        },
         { id: 'settings.alias', name: t('Name', 'Name'), type: 'string', role: 'text', write: true },
         {
             id: 'settings.contentMode',
@@ -418,7 +444,7 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
         },
         {
             id: 'settings.drawingAp',
-            name: t('Drawing AP', 'Zeichnender AP'),
+            name: t('Drawing AP (setting)', 'Zeichnender AP (Einstellung)'),
             type: 'string',
             role: 'text',
             write: true,

@@ -53,3 +53,20 @@ describe('roles of the AP settings', () => {
         expect(wrong).to.deep.equal([]);
     });
 });
+
+describe('meaning of tag states (UA-30)', () => {
+    const defs = tagStateDefs(['ap1'], {});
+    const byId = (id: string): (typeof defs)[number] | undefined => defs.find(def => def.id === id);
+
+    it('names the wake-up reasons', () => {
+        const states = byId('status.wakeupReason')?.states ?? {};
+        expect(states[0]).to.equal('timer');
+        expect(states[254]).to.equal('watchdog restart');
+        expect(Object.keys(states)).to.have.length(11);
+    });
+
+    it('tells the reported drawing AP from the setting', () => {
+        expect(byId('status.drawingAp')?.name.en).to.not.equal(byId('settings.drawingAp')?.name.en);
+        expect(byId('status.drawingAp')?.name.de).to.not.equal(byId('settings.drawingAp')?.name.de);
+    });
+});
