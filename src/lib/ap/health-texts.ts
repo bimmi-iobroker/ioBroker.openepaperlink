@@ -27,23 +27,37 @@ export function minutesText(ms: number): string {
 }
 
 /**
- * Warning and notification text of an AP whose watched tags all stay silent.
+ * Short time for monitoring lines: `15:39` on the day of `nowMs`, otherwise `2026-12-03 23:05` (local time).
+ *
+ * @param ms - time in ms since epoch
+ * @param nowMs - current time
+ */
+export function shortTimeText(ms: number, nowMs: number): string {
+    const d = new Date(ms);
+    const now = new Date(nowMs);
+    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const sameDay =
+        d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    return sameDay ? time : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}`;
+}
+
+/**
+ * Warning and notification text of an AP whose watched tags all stay silent (`AP "kitchen": no tag checked in since
+ * 15:39 (10 watched)`).
  *
  * @param apKey - key of the AP in the instance settings
  * @param watched - number of tags watched at the AP
  * @param lastCheckinMs - last check-in of a watched tag, undefined when unknown
- * @param limitMs - limit after the expected check-in
- * @param _nowMs - current time
+ * @param nowMs - current time
  */
 export function apSilenceText(
     apKey: string,
     watched: number,
     lastCheckinMs: number | undefined,
-    limitMs: number,
-    _nowMs: number,
+    nowMs: number,
 ): string {
-    const last = lastCheckinMs !== undefined ? timeText(lastCheckinMs) : '?';
-    return `AP ${apKey}: none of the ${watched} tags watched here checked in again, last check-in at ${last}, limit ${minutesText(limitMs)} after the expected check-in`;
+    const last = lastCheckinMs !== undefined ? shortTimeText(lastCheckinMs, nowMs) : '?';
+    return `AP "${apKey}": no tag checked in since ${last} (${watched} watched)`;
 }
 
 /**
@@ -62,12 +76,12 @@ export function tagLabel(mac: string, alias: string): string {
  *
  * @param found - the silent tag
  * @param alias - alias of the tag, empty without one
- * @param _nowMs - current time
+ * @param nowMs - current time
  */
-export function tagSilenceText(found: SilentTag, alias: string, _nowMs = Date.now()): string {
+export function tagSilenceText(found: SilentTag, alias: string, nowMs = Date.now()): string {
     const expected =
         found.trusted && found.expected - found.lastCheckin >= MIN_EXPECTED_GAP_SEC
-            ? `, expected at ${timeText(found.expected * 1000)}`
+            ? `, expected ${shortTimeText(found.expected * 1000, nowMs)}`
             : '';
-    return `Tag ${tagLabel(found.mac, alias)}: no check-in since ${timeText(found.lastCheckin * 1000)}${expected}`;
+    return `Tag ${tagLabel(found.mac, alias)}: no check-in since ${shortTimeText(found.lastCheckin * 1000, nowMs)}${expected}`;
 }

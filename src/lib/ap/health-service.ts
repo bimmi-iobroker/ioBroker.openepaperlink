@@ -610,7 +610,6 @@ export class HealthService {
                     apKey,
                     result.watched,
                     result.lastCheckin !== undefined ? result.lastCheckin * 1000 : undefined,
-                    buffer * 1000,
                     now,
                 );
                 this.host.log.warn(message);

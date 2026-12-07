@@ -878,9 +878,8 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
   automatisch wie die Ausfallregel der Firmware: `maxsleep`·60 + 300 s, mindestens 600 s (`maxsleep` 10: 15 min;
   `maxsleep` 0, Check-ins rund alle 40 s: 10 min). In der Nachtruhe ist `nextcheckin` das Fensterende, also kein Fehlalarm.
   Einstellung `checkinWatchMin`: 0 automatisch, über 0 fester Puffer in min, -1 aus.
-- **Funkstille**, wenn alle beobachteten Etiketten überfällig sind: `health.noCheckin` true, eine Warnung ("AP <key>: none of
-  the <n> tags watched here checked in again, last check-in at <zeit>, limit <m> min after the expected check-in", Zeit in
-  Ortszeit des Adapter-Hosts wie in 3.14.7) und eine Benachrichtigung (3.14.5).
+- **Funkstille**, wenn alle beobachteten Etiketten überfällig sind: `health.noCheckin` true, eine Warnung ("AP "<key>": no tag
+  checked in since <zeit> (<n> watched)", Zeit in Ortszeit des Adapter-Hosts, am selben Tag nur `HH:MM`, wie in 3.14.7) und eine Benachrichtigung (3.14.5).
   **Vorfall:** Bei der Warnung merkt sich der Adapter die neueste lokale Meldung der beobachteten Etiketten. Zurück
   genommen wird nur mit einer neueren lokalen Meldung (Info mit Dauer), mit dem Abschalten (`checkinWatchMin` -1) oder
   wenn kein Etikett mehr beobachtet ist (alle gelöscht, alle seit 24 h nur am anderen AP oder nach einem Adapterstart nur
@@ -1175,9 +1174,10 @@ jederzeit abschalten, dann nimmt Sentry nichts mehr an.
   Einzelmeldungen; ein AP mit nur einem Etikett meldet über 3.14.2.
 - **Ausgenommen** wie in 3.14.2: Anzeige des AP, Tiefschlaf, gelöschte Einträge, Einträge ohne gültiges `lastseen`. Mit
   `checkinWatchMin` -1 aus; ein Puffer über 0 ändert die Frist je Etikett nicht.
-- **Folgen:** `tags.<MAC>.status.noCheckin` true, eine Warnung ("Tag "<alias>" (<MAC>): no check-in since <zeit>, expected at
-  <zeit>", ohne Alias nur die MAC; "expected at" nur bei vertrauenswürdiger Erwartung mindestens 1 min nach der letzten
-  Meldung; alle Zeiten der Überwachung in Ortszeit des Adapter-Hosts wie im ioBroker-Log, `2026-12-04 15:39:19`) und eine
+- **Folgen:** `tags.<MAC>.status.noCheckin` true, eine Warnung ("Tag "<alias>" (<MAC>): no check-in since <zeit>, expected
+  <zeit>", ohne Alias nur die MAC; "expected" nur bei vertrauenswürdiger Erwartung mindestens 1 min nach der letzten
+  Meldung; Zeiten der Überwachungsmeldungen in Ortszeit des Adapter-Hosts, am selben Tag nur `15:39`, sonst
+  `2026-12-03 23:05`) und eine
   Benachrichtigung `tagNoCheckin` (3.14.5). **Höchstens eine je Etikett und Vorfall.**
   Ende mit einer neueren Meldung an irgendeinem AP (Info mit Dauer, keine Benachrichtigung), beim Abschalten der
   Überwachung (State false, Info) und beim Löschen des Etiketts (Info). Ein Neustart des AP oder des Adapters beendet den
