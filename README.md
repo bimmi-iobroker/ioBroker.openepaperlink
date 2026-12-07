@@ -24,7 +24,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 
 - One or more access points, found by UDP search or entered by hand; connection by WebSocket or polling.
 - Every tag and access point as objects: battery, signal, last check-in, pending transfers, settings of both directions
-  (alias, content mode, rotation, LUT, inversion, AP settings with read back).
+  (alias, content mode, rotation, refresh mode, inversion, AP settings with read back).
 - Layout editor in the instance settings: texts, values with format and unit, dates, boxes, lines, circles, polygons,
   images, symbols (Material Design Icons, Weather Icons), charts from history data, visibility rules, preview with live
   values.
@@ -170,12 +170,15 @@ tags or access points. Do not put personal values into prompts.
 | `aps.<key>.update.*` | newest firmware release, newer firmware and radio firmware available, release page, last check |
 | `tags.<MAC>.info.*` | type, size, colours, LED, button, NFC, firmware, offered tag firmware |
 | `tags.<MAC>.status.*` | available, last seen, next check-in, battery, signal, temperature, pending, connecting and drawing AP |
-| `tags.<MAC>.settings.*` | alias, content mode, rotation, LUT, inversion, drawing AP (written to the AP) |
+| `tags.<MAC>.settings.*` | alias, content mode, rotation, refresh mode, inversion, drawing AP (written to the AP) |
 | `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error, warning (state without object or value, missing layout) |
 | `tags.<MAC>.cmd.*` | send (also without a change of the content; such a send counts against the daily limit and is skipped above it), refresh, clear, reboot, scan, deep sleep |
 | `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
 | `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
 | `ai.*` | AI requests and estimated costs today, time of the last picture, last error, block of the provider (-1 until restart) |
+
+The admin shows "(null)" for a state without a value, for example `preview.pixelMatch` when the layout went as JSON or
+`info.firmwareLatest` without a firmware check.
 
 ## Monitoring
 

@@ -24,7 +24,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 - Ein oder mehrere Access Points, gefunden per UDP-Suche oder von Hand eingetragen; Verbindung per WebSocket oder
   Abfrage im Takt.
 - Jedes Etikett und jeder Access Point als Objekte: Batterie, Funk, letzte Meldung, offene Übertragungen, Einstellungen
-  in beide Richtungen (Alias, Inhaltsmodus, Drehung, LUT, Invertierung, AP-Einstellungen mit Rücklesen).
+  in beide Richtungen (Alias, Inhaltsmodus, Drehung, Aktualisierungsart, Invertierung, AP-Einstellungen mit Rücklesen).
 - Layout-Editor in den Instanzeinstellungen: Texte, Werte mit Format und Einheit, Datum, Rechtecke, Linien, Kreise,
   Vielecke, Bilder, Symbole (Material Design Icons, Weather Icons), Kurven aus dem Verlauf, Sichtbarkeitsregeln, Vorschau
   mit Live-Werten.
@@ -178,12 +178,15 @@ Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts 
 | `aps.<schlüssel>.update.*` | neueste Firmware-Release, neuere Firmware und Funkmodul-Firmware verfügbar, Seite der Release, letzte Prüfung |
 | `tags.<MAC>.info.*` | Typ, Größe, Farben, LED, Taste, NFC, Firmware, angebotene Etikett-Firmware |
 | `tags.<MAC>.status.*` | erreichbar, zuletzt gesehen, nächste Meldung, Batterie, Funk, Temperatur, offen, verbindender und zeichnender AP |
-| `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, LUT, Invertierung, zeichnender AP (wird an den AP geschrieben) |
+| `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, Aktualisierungsart, Invertierung, zeichnender AP (wird an den AP geschrieben) |
 | `tags.<MAC>.content.*` | Quelle, Layout, Parameter, Auslöser, Zustand der letzten Sendung, Weg, Größe, Sendungen heute, letzter Fehler, Hinweis (Datenpunkt ohne Objekt oder Wert, fehlendes Layout) |
 | `tags.<MAC>.cmd.*` | senden (auch ohne Änderung des Inhalts; eine solche Sendung zählt gegen das Tageslimit und entfällt darüber), aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
 | `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Grund für eine fehlende AP-Vorschau, Pixelvergleich |
 | `settings.sendAllowlist` | Etiketten, die bei eingeschalteter Sendesperre beschrieben werden dürfen (JSON-Liste der MACs) |
 | `ai.*` | KI-Anfragen und geschätzte Kosten heute, Zeit des letzten Bildes, letzter Fehler, Sperre des Anbieters (-1 bis zum Neustart) |
+
+Der Admin zeigt "(null)" für einen Datenpunkt ohne Wert, zum Beispiel `preview.pixelMatch`, wenn das Layout als JSON ging, oder
+`info.firmwareLatest` ohne Firmware-Prüfung.
 
 ## Überwachung
 

@@ -476,7 +476,7 @@ export default function TagSettingsDialog(props: {
                                     select
                                     fullWidth
                                     sx={FIELD_SX}
-                                    label={ctx.t('LUT')}
+                                    label={ctx.t('Refresh mode')}
                                     value={form.lut}
                                     onChange={e => update({ lut: Number(e.target.value) })}
                                 >
