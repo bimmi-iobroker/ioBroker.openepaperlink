@@ -266,6 +266,20 @@ export function importNoteText(t: Translate, note: string, lang = 'en'): string 
 }
 
 /**
+ * Message after a VIS import.
+ *
+ * @param t translate function of the UI
+ * @param result counts of the import
+ * @param result.views imported views
+ * @param result.templates templates made from views of the same structure
+ * @param result.grouped the switch "Combine views of the same structure into templates" was on
+ * @returns the message
+ */
+export function importResultText(t: Translate, result: { views: number; templates: number; grouped: boolean }): string {
+    return t('%s views imported, %s templates', result.views, result.templates);
+}
+
+/**
  * Import notes not yet hidden by the user.
  *
  * @param notes notes of the layout
