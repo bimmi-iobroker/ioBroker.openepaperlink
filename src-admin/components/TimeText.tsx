@@ -1,6 +1,6 @@
 import type React from 'react';
 import { Tooltip } from '@mui/material';
-import { formatAbsolute, formatRelative } from './logic/format';
+import { formatAbsolute, formatPast, formatRelative } from './logic/format';
 import type { UiContext } from './types';
 
 /**
@@ -11,6 +11,7 @@ import type { UiContext } from './types';
  * @param props.ts time in ms since epoch
  * @param props.now current time
  * @param props.empty text when no time is known
+ * @param props.past
  * @returns the time text
  */
 export default function TimeText(props: {
@@ -18,13 +19,14 @@ export default function TimeText(props: {
     ts: number | null | undefined;
     now: number;
     empty?: string;
+    past?: boolean;
 }): React.JSX.Element {
     if (props.ts === null || props.ts === undefined) {
         return <span>{props.empty ?? props.ctx.t('never')}</span>;
     }
     return (
         <Tooltip title={formatAbsolute(props.ts, props.ctx.lang)}>
-            <span>{formatRelative(props.ts, props.now, props.ctx.lang)}</span>
+            <span>{(props.past ? formatPast : formatRelative)(props.ts, props.now, props.ctx.lang)}</span>
         </Tooltip>
     );
 }

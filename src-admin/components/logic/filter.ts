@@ -219,3 +219,14 @@ export function roomOptions(tags: TagView[], lang: string): RoomOption[] {
     }
     return [...rooms.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => compareText(a.name, b.name));
 }
+
+/**
+ * Second line of the tag card: room, and the MAC when the first line shows the alias.
+ *
+ * @param tag tag
+ * @param room room name or the text for "no room"
+ * @returns the line
+ */
+export function tagSubtitle(tag: TagView, room: string): string {
+    return `${room} | ${tag.mac}`;
+}

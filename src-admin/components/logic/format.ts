@@ -48,6 +48,19 @@ export function formatRelative(ts: number | null | undefined, now: number, lang:
 }
 
 /**
+ * Relative time of a moment in the past ("Last seen"); a moment a little in the future (clock difference to the AP)
+ * reads as now.
+ *
+ * @param ts time in ms since epoch
+ * @param now current time in ms since epoch
+ * @param lang UI language
+ * @returns the relative time or an empty string
+ */
+export function formatPast(ts: number | null | undefined, now: number, lang: string): string {
+    return formatRelative(ts, now, lang);
+}
+
+/**
  * Formats date and time.
  *
  * @param ts time in ms since epoch

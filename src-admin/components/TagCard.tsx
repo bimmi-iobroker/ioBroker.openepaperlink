@@ -3,7 +3,7 @@ import { sendsTodayText } from './logic/tag-card';
 import { Box, Card, CardActionArea, CardContent, Chip, Stack, Tooltip, Typography } from '@mui/material';
 import type { ApView, TagView } from '../../src/lib/ui/ui-types';
 import { batteryInfo } from './logic/battery';
-import { STATUS_LABELS, roomName, tagStatus, type TagStatus } from './logic/filter';
+import { STATUS_LABELS, roomName, tagStatus, tagSubtitle, type TagStatus } from './logic/filter';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
 import { failedAtOtherAp, lastErrorText, radioPathChanged } from './logic/drawing-ap';
@@ -167,7 +167,7 @@ export default function TagCard(props: {
                         component="div"
                         noWrap
                     >
-                        {room || ctx.t('No room')} | {tag.mac}
+                        {tagSubtitle(tag, room || ctx.t('No room'))}
                     </Typography>
                     <Stack
                         spacing={0.25}
@@ -184,6 +184,7 @@ export default function TagCard(props: {
                                 ctx={ctx}
                                 ts={tag.lastSeen}
                                 now={props.now}
+                                past
                             />
                         </Line>
                         <Line label={ctx.t('Linked AP')}>{apName(aps, tag.linkAp) || ctx.t('None')}</Line>
