@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { formatBytes } from './format';
-import { contentWarningLines, probeProgress, probeSummary } from './probe-status';
+import { contentWarningLines, probeLock, probeProgress, probeSummary } from './probe-status';
 
 const t = (key: string, ...args: (string | number)[]): string =>
     args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
@@ -86,5 +86,32 @@ describe('content warning in the tag dialog (UA-08)', () => {
             'other',
         ]);
         expect(contentWarningLines(t, '')).to.deep.equal([]);
+    });
+});
+
+describe('lock of "Send probe" with a reason (D28)', () => {
+    it('says that unsaved changes must be saved first', () => {
+        expect(probeLock(t, { busy: false, dirty: true, savedLayout: 'a' })).to.deep.equal({
+            locked: true,
+            reason: 'T:Save the assignment first; the probe sends the saved assignment.',
+        });
+    });
+
+    it('says that a layout must be assigned and saved first', () => {
+        expect(probeLock(t, { busy: false, dirty: false, savedLayout: '' })).to.deep.equal({
+            locked: true,
+            reason: 'T:Assign and save a layout first.',
+        });
+    });
+
+    it('gives no reason while an action runs and none when the probe can go', () => {
+        expect(probeLock(t, { busy: true, dirty: false, savedLayout: 'a' })).to.deep.equal({
+            locked: true,
+            reason: '',
+        });
+        expect(probeLock(t, { busy: false, dirty: false, savedLayout: 'a' })).to.deep.equal({
+            locked: false,
+            reason: '',
+        });
     });
 });

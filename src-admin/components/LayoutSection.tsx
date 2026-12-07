@@ -569,17 +569,29 @@ export default function LayoutSection(props: {
                 >
                     {dirty ? ctx.t('Save assignment *') : ctx.t('Save assignment')}
                 </Button>
-                <Button
-                    variant="outlined"
-                    startIcon={<SendIcon />}
-                    disabled={lock.locked}
-                    data-testid="tag-send-probe"
-                    onClick={() => void sendProbe()}
-                    sx={{ minHeight: 44 }}
-                >
-                    {ctx.t('Send probe')}
-                </Button>
+                <span title={lock.reason}>
+                    <Button
+                        variant="outlined"
+                        startIcon={<SendIcon />}
+                        disabled={lock.locked}
+                        data-testid="tag-send-probe"
+                        onClick={() => void sendProbe()}
+                        sx={{ minHeight: 44 }}
+                    >
+                        {ctx.t('Send probe')}
+                    </Button>
+                </span>
             </Box>
+            {lock.reason ? (
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: 1 }}
+                    data-testid="tag-send-probe-locked"
+                >
+                    {lock.reason}
+                </Typography>
+            ) : null}
         </Box>
     );
 }

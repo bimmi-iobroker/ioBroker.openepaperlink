@@ -733,5 +733,7 @@
     "render time about %s s": "tempo de renderização de cerca de %s s",
     "JSON %s": "JSON %s",
     "cannot be calculated: %s": "não é possível calcular: %s",
-    "Not sent: the tag already shows this content. The data point cmd.send sends it again.": "Not sent: the tag already shows this content. The data point cmd.send sends it again."
+    "Not sent: the tag already shows this content. The data point cmd.send sends it again.": "Not sent: the tag already shows this content. The data point cmd.send sends it again.",
+    "Save the assignment first; the probe sends the saved assignment.": "Save the assignment first; the probe sends the saved assignment.",
+    "Assign and save a layout first.": "Assign and save a layout first."
 }
