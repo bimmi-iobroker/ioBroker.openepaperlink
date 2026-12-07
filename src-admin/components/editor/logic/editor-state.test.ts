@@ -15,6 +15,7 @@ import {
     editorReducer,
     type EditorAction,
     type EditorState,
+    sendBlockedReason,
 } from './editor-state';
 import { findElement } from './tree';
 
@@ -481,5 +482,15 @@ describe('editor state: measuring with preview values and centring', () => {
             { type: 'centerHorizontally', ids: ['joke'] },
         );
         expect((el(state, 'joke') as TextElement).x).to.equal(152);
+    });
+});
+
+describe('reason of the grey "Send to the tag" (UA-32)', () => {
+    const t = (key: string): string => `T:${key}`;
+
+    it('names the missing step and nothing while the button works', () => {
+        expect(sendBlockedReason(t, { dirty: true, hasTag: true })).to.equal('T:Save first');
+        expect(sendBlockedReason(t, { dirty: false, hasTag: false })).to.equal('T:Choose a target tag first');
+        expect(sendBlockedReason(t, { dirty: false, hasTag: true })).to.equal('');
     });
 });

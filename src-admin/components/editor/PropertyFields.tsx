@@ -22,7 +22,7 @@ import { PIXEL_FONTS } from '../../../packages/render/src/pixel-font';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
 import type { FontChoices } from './logic/fonts';
-import { boundParamKey, paramForField, placeholder, type ParamType } from './logic/params';
+import { boundParamKey, colorLabel, paramForField, placeholder, type ParamType } from './logic/params';
 import { insertAtCaret, statePlaceholder } from './logic/text-insert';
 
 const DENSE = { size: 'small' as const, fullWidth: true };
@@ -496,7 +496,7 @@ export function ColorField(props: ColorFieldProps): React.JSX.Element {
                     value={name}
                 >
                     <ColorSwatch color={name} />
-                    {name}
+                    {colorLabel(ctx.t, name)}
                 </MenuItem>
             ))}
             {inPalette ? null : (

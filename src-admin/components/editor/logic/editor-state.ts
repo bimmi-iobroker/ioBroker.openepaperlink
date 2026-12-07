@@ -805,3 +805,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         }
     }
 }
+
+/**
+ * Why "Send to the tag" is grey: not saved or no target tag. Empty while the button works or is busy.
+ *
+ * @param t translate function of the UI
+ * @param input state of the editor
+ * @param input.dirty unsaved changes
+ * @param input.hasTag a target tag is chosen
+ * @returns the reason or an empty string
+ */
+export function sendBlockedReason(t: (key: string) => string, input: { dirty: boolean; hasTag: boolean }): string {
+    return input.dirty ? t('Save first') : !input.hasTag ? t('Choose a target tag first') : '';
+}

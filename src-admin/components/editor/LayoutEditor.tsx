@@ -58,6 +58,7 @@ import {
     type EditorState,
     type MeasureValues,
     type Size,
+    sendBlockedReason,
 } from './logic/editor-state';
 import { CENTER_CROSS_KEY, hiddenNotesKey, readPref, writePref } from './logic/device-prefs';
 import { importNoteText, visibleNotes } from './logic/messages';
@@ -869,9 +870,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                 </MenuItem>
                             ))}
                         </TextField>
-                        <Tooltip
-                            title={state.dirty ? ctx.t('Save first') : !tag ? ctx.t('Choose a target tag first') : ''}
-                        >
+                        <Tooltip title={sendBlockedReason(ctx.t, { dirty: state.dirty, hasTag: !!tag })}>
                             <span>
                                 <Button
                                     size="small"
