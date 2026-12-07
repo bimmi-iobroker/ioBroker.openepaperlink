@@ -27,6 +27,16 @@ class FakeHost implements HealthHost {
         return Promise.resolve();
     };
     public prepareTag = (): Promise<boolean> => Promise.resolve(true);
+    public defaults = new Set<string>();
+    public confirmed: string[] = [];
+    public confirmDefault = (id: string, value: ioBroker.StateValue): Promise<void> => {
+        if (!this.states.has(id) || this.defaults.has(id)) {
+            this.defaults.delete(id);
+            this.states.set(id, value);
+            this.confirmed.push(id);
+        }
+        return Promise.resolve();
+    };
     public notify = (category: HealthCategory, message: string): void => {
         this.notes.push({ category, message });
     };

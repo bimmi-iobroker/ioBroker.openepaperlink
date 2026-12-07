@@ -37,6 +37,11 @@ export interface HealthHost {
     getState: (id: string) => Promise<ioBroker.StateValue | undefined>;
     /** Writes a state of the instance (relative id, acknowledged, only when changed). */
     setState: (id: string, value: ioBroker.StateValue) => Promise<void>;
+    /**
+     * Writes a value acknowledged only when the state has no value of the adapter yet (missing, or the default value
+     * of the js-controller with quality 0x20).
+     */
+    confirmDefault: (id: string, value: ioBroker.StateValue) => Promise<void>;
     /** Creates the objects of a tag before a state of it is written; `false` when the tag has none (nothing is written). */
     prepareTag: (mac: string) => Promise<boolean>;
     /** Sends an ioBroker notification. */

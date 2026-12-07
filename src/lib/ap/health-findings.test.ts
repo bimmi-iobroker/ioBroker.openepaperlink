@@ -39,6 +39,7 @@ class FakeHost implements HealthHost {
         this.prepared.add(mac);
         return Promise.resolve(true);
     };
+    public confirmDefault = (): Promise<void> => Promise.resolve();
     public notify = (category: HealthCategory, message: string): void => {
         this.notes.push({ category, message });
     };
