@@ -526,6 +526,21 @@ describe('AI picture service', () => {
             expect(host.warnings.join(' ')).not.to.contain(GEMINI_KEY);
         });
 
+        it('tells the editor about a block of the provider, not about the block of a single prompt (UA-18)', async () => {
+            const generate = fakeGenerate([new AiServiceError('request', 'bad prompt')]);
+            const { ai } = await service(new FakeHost(), generate);
+            await ai.imageFor(send('Sonnig'));
+            expect(ai.status().blockedUntil).to.equal(-1);
+            expect(ai.status().providerBlockedUntil).to.equal(0);
+        });
+
+        it('gives -1 as block of the provider after a wrong key (UA-18)', async () => {
+            const generate = fakeGenerate([new AiServiceError('key', 'bad key')]);
+            const { ai } = await service(new FakeHost(), generate);
+            await ai.imageFor(send('Sonnig'));
+            expect(ai.status().providerBlockedUntil).to.equal(-1);
+        });
+
         it('blocks after a rate limit for 15 minutes, without a notification', async () => {
             const generate = fakeGenerate([new AiServiceError('rate', 'slow')]);
             const { ai, host } = await service(new FakeHost(), generate);

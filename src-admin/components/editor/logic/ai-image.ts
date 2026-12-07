@@ -124,13 +124,22 @@ export type AiTranslate = (key: string, ...args: (string | number)[]) => string;
 /**
  * Whether "Generate picture now" is locked by a block of the provider or the model.
  *
- * @param _providerBlockedUntil - `providerBlockedUntil` of `aiStatus`: 0 none, -1 until restart, otherwise end in ms
- * @param _now - current time in ms
+ * @param providerBlockedUntil - `providerBlockedUntil` of `aiStatus`: 0 none, -1 until restart, otherwise end in ms
+ * @param now - current time in ms
  * @returns true when locked
  */
-export function aiGenerateLocked(_providerBlockedUntil: number | undefined, _now: number): boolean {
-    return false;
+export function aiGenerateLocked(providerBlockedUntil: number | undefined, now: number): boolean {
+    return providerBlockedUntil === -1 || (providerBlockedUntil ?? 0) > now;
 }
+
+const AI_ERROR_KINDS: Record<string, string> = {
+    key: 'Key not valid',
+    model: 'Model not available',
+    quota: 'Credit or quota used up',
+    rate: 'Too many requests',
+    rejected: 'Prompt refused by the service',
+    request: 'Request refused by the service',
+};
 
 /**
  * Text of the last error of the image AI service for the editor.
@@ -140,5 +149,7 @@ export function aiGenerateLocked(_providerBlockedUntil: number | undefined, _now
  * @returns the line
  */
 export function aiErrorText(t: AiTranslate, lastError: string): string {
-    return t('Last error: %s', lastError);
+    const colon = lastError.indexOf(': ');
+    const label = colon > 0 ? AI_ERROR_KINDS[lastError.slice(0, colon)] : undefined;
+    return t('Last error: %s', label ? `${t(label)}: ${lastError.slice(colon + 2)}` : lastError);
 }

@@ -174,7 +174,7 @@ export default function AiImageFields(props: {
         await loadStatus();
     };
 
-    const blocked = status?.blockedUntil ?? 0;
+    const blocked = status?.providerBlockedUntil ?? status?.blockedUntil ?? 0;
     const locked = aiGenerateLocked(status?.providerBlockedUntil, Date.now());
     const cost = status?.typicalCostUsd !== undefined ? status.typicalCostUsd.toFixed(3) : '?';
 
@@ -301,7 +301,7 @@ export default function AiImageFields(props: {
                         : ''}
                     {status.lastError ? ` ${aiErrorText(ctx.t, status.lastError)}` : ''}
                     {blocked === -1
-                        ? ` ${ctx.t('Blocked until the adapter restarts.')}`
+                        ? ` ${ctx.t('Blocked until the instance restarts: check key and model in the instance settings, tab "AI picture", and save.')}`
                         : blocked > 0
                           ? ` ${ctx.t('Blocked until %s.', new Date(blocked).toLocaleString(ctx.lang))}`
                           : ''}

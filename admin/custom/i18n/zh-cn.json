@@ -698,7 +698,7 @@
     "Provider %s, model %s, requests today %s of %s.": "服务商 %s，模型 %s，今日请求 %s / %s。",
     "Last picture: %s.": "最近图片：%s。",
     "Last error: %s": "最近错误：%s",
-    "Blocked until the adapter restarts.": "已阻止，直到适配器重启。",
+    "Blocked until the instance restarts: check key and model in the instance settings, tab \"AI picture\", and save.": "Blocked until the instance restarts: check key and model in the instance settings, tab \"AI picture\", and save.",
     "Blocked until %s.": "已阻止至 %s。",
     "No key for the provider: enter it in the instance settings, tab \"AI picture\".": "没有该服务商的密钥：请在实例设置的\"AI 图片\"选项卡中填写。",
     "Waiting for the AI service...": "正在等待 AI 服务...",
@@ -736,5 +736,11 @@
     "Not sent: the tag already shows this content. The data point cmd.send sends it again.": "Not sent: the tag already shows this content. The data point cmd.send sends it again.",
     "Save the assignment first; the probe sends the saved assignment.": "Save the assignment first; the probe sends the saved assignment.",
     "Assign and save a layout first.": "Assign and save a layout first.",
-    "Entries in the AP database (all APs, AP displays included)": "Entries in the AP database (all APs, AP displays included)"
+    "Entries in the AP database (all APs, AP displays included)": "Entries in the AP database (all APs, AP displays included)",
+    "Key not valid": "Key not valid",
+    "Model not available": "Model not available",
+    "Credit or quota used up": "Credit or quota used up",
+    "Too many requests": "Too many requests",
+    "Prompt refused by the service": "Prompt refused by the service",
+    "Request refused by the service": "Request refused by the service"
 }

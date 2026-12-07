@@ -698,7 +698,7 @@
     "Provider %s, model %s, requests today %s of %s.": "Anbieter %s, Modell %s, Anfragen heute %s von %s.",
     "Last picture: %s.": "Letztes Bild: %s.",
     "Last error: %s": "Letzter Fehler: %s",
-    "Blocked until the adapter restarts.": "Gesperrt bis zum Neustart des Adapters.",
+    "Blocked until the instance restarts: check key and model in the instance settings, tab \"AI picture\", and save.": "Gesperrt bis zum Neustart der Instanz: Schlüssel und Modell in den Instanzeinstellungen, Reiter \"KI-Bild\", prüfen und speichern.",
     "Blocked until %s.": "Gesperrt bis %s.",
     "No key for the provider: enter it in the instance settings, tab \"AI picture\".": "Kein Schlüssel für den Anbieter: in den Instanzeinstellungen im Reiter \"KI-Bild\" eintragen.",
     "Waiting for the AI service...": "Warte auf den KI-Dienst ...",
@@ -736,5 +736,11 @@
     "Not sent: the tag already shows this content. The data point cmd.send sends it again.": "Nicht gesendet: Das Etikett zeigt diesen Inhalt schon. Der Datenpunkt cmd.send sendet ihn erneut.",
     "Save the assignment first; the probe sends the saved assignment.": "Erst die Zuweisung speichern; die Probe sendet die gespeicherte Zuweisung.",
     "Assign and save a layout first.": "Zuerst ein Layout zuweisen und speichern.",
-    "Entries in the AP database (all APs, AP displays included)": "Einträge in der AP-Datenbank (alle APs, mit AP-Displays)"
+    "Entries in the AP database (all APs, AP displays included)": "Einträge in der AP-Datenbank (alle APs, mit AP-Displays)",
+    "Key not valid": "Schlüssel ungültig",
+    "Model not available": "Modell nicht verfügbar",
+    "Credit or quota used up": "Guthaben oder Kontingent aufgebraucht",
+    "Too many requests": "Zu viele Anfragen",
+    "Prompt refused by the service": "Prompt vom Dienst abgelehnt",
+    "Request refused by the service": "Anfrage vom Dienst abgelehnt"
 }

@@ -698,7 +698,7 @@
     "Provider %s, model %s, requests today %s of %s.": "Aanbieder %s, model %s, verzoeken vandaag %s van %s.",
     "Last picture: %s.": "Laatste afbeelding: %s.",
     "Last error: %s": "Laatste fout: %s",
-    "Blocked until the adapter restarts.": "Geblokkeerd tot de adapter opnieuw start.",
+    "Blocked until the instance restarts: check key and model in the instance settings, tab \"AI picture\", and save.": "Blocked until the instance restarts: check key and model in the instance settings, tab \"AI picture\", and save.",
     "Blocked until %s.": "Geblokkeerd tot %s.",
     "No key for the provider: enter it in the instance settings, tab \"AI picture\".": "Geen sleutel voor de aanbieder: vul die in bij de instantie-instellingen, tabblad \"AI-afbeelding\".",
     "Waiting for the AI service...": "Wachten op de AI-dienst...",
@@ -736,5 +736,11 @@
     "Not sent: the tag already shows this content. The data point cmd.send sends it again.": "Not sent: the tag already shows this content. The data point cmd.send sends it again.",
     "Save the assignment first; the probe sends the saved assignment.": "Save the assignment first; the probe sends the saved assignment.",
     "Assign and save a layout first.": "Assign and save a layout first.",
-    "Entries in the AP database (all APs, AP displays included)": "Entries in the AP database (all APs, AP displays included)"
+    "Entries in the AP database (all APs, AP displays included)": "Entries in the AP database (all APs, AP displays included)",
+    "Key not valid": "Key not valid",
+    "Model not available": "Model not available",
+    "Credit or quota used up": "Credit or quota used up",
+    "Too many requests": "Too many requests",
+    "Prompt refused by the service": "Prompt refused by the service",
+    "Request refused by the service": "Request refused by the service"
 }
