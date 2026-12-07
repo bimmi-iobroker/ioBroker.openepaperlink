@@ -1,7 +1,15 @@
 import { expect } from 'chai';
 import { CENTER_CROSS_KEY, hiddenNotesKey, readPref, writePref, type PrefStorage } from './device-prefs';
 import { DEFAULT_LIMITS, type CompileResult } from '../../../../packages/render/src/index';
-import { importNoteText, jpegText, MESSAGE_KEYS, pathText, reasonText, visibleNotes } from './messages';
+import {
+    importNoteText,
+    importResultText,
+    jpegText,
+    MESSAGE_KEYS,
+    pathText,
+    reasonText,
+    visibleNotes,
+} from './messages';
 
 const t = (key: string, ...args: (string | number)[]): string => {
     let index = 0;
@@ -178,6 +186,26 @@ describe('numbers in the UI language (UA-19)', () => {
     it('leaves names with digits as they are', () => {
         expect(reasonText(tr, 'pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)', 'de')).to.equal(
             'Pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)',
+        );
+    });
+});
+
+describe('message after a VIS import (UA-33)', () => {
+    const tr = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), key);
+
+    it('says why no template came out although the switch was on', () => {
+        expect(importResultText(tr, { views: 2, templates: 0, grouped: true })).to.equal(
+            '2 views imported. No template: no two views have the same structure.',
+        );
+    });
+
+    it('keeps the counts otherwise', () => {
+        expect(importResultText(tr, { views: 3, templates: 1, grouped: true })).to.equal(
+            '3 views imported, 1 templates',
+        );
+        expect(importResultText(tr, { views: 2, templates: 0, grouped: false })).to.equal(
+            '2 views imported, 0 templates',
         );
     });
 });

@@ -276,6 +276,9 @@ export function importNoteText(t: Translate, note: string, lang = 'en'): string 
  * @returns the message
  */
 export function importResultText(t: Translate, result: { views: number; templates: number; grouped: boolean }): string {
+    if (result.grouped && result.templates === 0 && result.views > 1) {
+        return t('%s views imported. No template: no two views have the same structure.', result.views);
+    }
     return t('%s views imported, %s templates', result.views, result.templates);
 }
 

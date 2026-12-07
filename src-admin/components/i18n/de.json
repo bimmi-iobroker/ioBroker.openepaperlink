@@ -753,5 +753,6 @@
     "Same hour = off": "Gleiche Uhrzeit = aus",
     "US band, not allowed in Europe": "US-Band, in Europa nicht erlaubt",
     "Changes the radio; the tags reconnect. Saving asks first.": "Ändert den Funk, die Etiketten verbinden sich neu. Vor dem Speichern kommt eine Rückfrage.",
-    "needs an AI service with costs": "braucht einen kostenpflichtigen KI-Dienst"
+    "needs an AI service with costs": "braucht einen kostenpflichtigen KI-Dienst",
+    "%s views imported. No template: no two views have the same structure.": "%s Ansichten importiert. Keine Vorlage: Keine zwei Ansichten haben denselben Aufbau."
 }

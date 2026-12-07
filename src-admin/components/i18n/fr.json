@@ -753,5 +753,6 @@
     "Same hour = off": "Same hour = off",
     "US band, not allowed in Europe": "US band, not allowed in Europe",
     "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first.",
-    "needs an AI service with costs": "needs an AI service with costs"
+    "needs an AI service with costs": "needs an AI service with costs",
+    "%s views imported. No template: no two views have the same structure.": "%s views imported. No template: no two views have the same structure."
 }

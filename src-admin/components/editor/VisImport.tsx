@@ -19,7 +19,7 @@ import WebIcon from '@mui/icons-material/Web';
 import type { FeedbackMessage } from '../Feedback';
 import type { UiContext } from '../types';
 import { call } from './editor-helpers';
-import { importResultText } from './logic/messages';
+import { importNoteText, importResultText } from './logic/messages';
 
 interface VisProject {
     name: string;
@@ -211,7 +211,7 @@ export default function VisImport(props: VisImportProps): React.JSX.Element {
                                             component="div"
                                             color="text.secondary"
                                         >
-                                            {note}
+                                            {importNoteText(ctx.t, note, ctx.lang)}
                                         </Typography>
                                     ))}
                                 </Box>
