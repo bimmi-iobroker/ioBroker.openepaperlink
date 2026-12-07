@@ -514,7 +514,7 @@ export class AiService {
         const ends = [this.blocks.get(this.provider), this.blocks.get(`${this.provider}/${this.model}`)].filter(
             (until): until is number => until !== undefined && until > now,
         );
-        const until = ends.length > 0 ? Math.min(...ends) : 0;
+        const until = ends.length > 0 ? Math.max(...ends) : 0;
         return until >= FOREVER ? -1 : until;
     }
 
