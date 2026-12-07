@@ -108,18 +108,23 @@ export function probeProgress(
 
 /**
  * Translated lines of `content.warning` (parts `layoutMissing: <id>`, `missing: <ids>`, `noValue: <ids>`); an unknown
- * part stays as it is.
+ * part stays as it is. Without the layout the states of the old layout are left out.
  *
  * @param t - translation function
  * @param warning - value of `content.warning`
- * @param _options - what the dialog shows elsewhere
- * @param _options.layoutShown - the dialog already says that the assigned layout cannot be read
+ * @param options - what the dialog shows elsewhere
+ * @param options.layoutShown - the dialog already says that the assigned layout cannot be read
  * @returns one line per part, none without warning
  */
-export function contentWarningLines(t: Translate, warning: string, _options: { layoutShown?: boolean } = {}): string[] {
-    return warning
-        .split('; ')
-        .filter(part => part !== '')
+export function contentWarningLines(t: Translate, warning: string, options: { layoutShown?: boolean } = {}): string[] {
+    const parts = warning.split('; ').filter(part => part !== '');
+    const layoutMissing = parts.some(part => part.startsWith('layoutMissing: '));
+    return parts
+        .filter(
+            part =>
+                !layoutMissing ||
+                (part.startsWith('layoutMissing: ') ? !options.layoutShown : !/^(missing|noValue): /.test(part)),
+        )
         .map(part => {
             const colon = part.indexOf(': ');
             const kind = colon > 0 ? part.slice(0, colon) : '';

@@ -77,15 +77,32 @@ describe('probe progress (UA-05)', () => {
 
 describe('content warning in the tag dialog (UA-08)', () => {
     it('translates every part and keeps an unknown one', () => {
-        expect(
-            contentWarningLines(t, 'layoutMissing: kitchen; missing: a.0.x, a.0.y; noValue: b.0.z; other'),
-        ).to.deep.equal([
-            'T:The assigned layout "kitchen" does not exist any more. Please choose another one.',
+        expect(contentWarningLines(t, 'missing: a.0.x, a.0.y; noValue: b.0.z; other')).to.deep.equal([
             'T:States that do not exist: a.0.x, a.0.y',
             'T:States without a value yet: b.0.z',
             'other',
         ]);
         expect(contentWarningLines(t, '')).to.deep.equal([]);
+    });
+});
+
+describe('content warning with a missing layout (D27)', () => {
+    const warning = 'layoutMissing: kitchen; missing: a.0.x; noValue: b.0.z';
+
+    it('says nothing when the dialog already names the missing layout', () => {
+        expect(contentWarningLines(t, warning, { layoutShown: true })).to.deep.equal([]);
+    });
+
+    it('names only the missing layout, not the states of the old layout', () => {
+        expect(contentWarningLines(t, warning)).to.deep.equal([
+            'T:The assigned layout "kitchen" does not exist any more. Please choose another one.',
+        ]);
+    });
+
+    it('keeps the states when the layout exists', () => {
+        expect(contentWarningLines(t, 'missing: a.0.x', { layoutShown: true })).to.deep.equal([
+            'T:States that do not exist: a.0.x',
+        ]);
     });
 });
 
