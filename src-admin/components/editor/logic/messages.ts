@@ -4,6 +4,8 @@ import { formatBytes } from '../../logic/format';
 interface MessagePattern {
     pattern: RegExp;
     key: string;
+    /** Captured parts (1-based) that are names or codes and keep their digits as they are. */
+    names?: readonly number[];
 }
 
 const COMPILE_PATTERNS: MessagePattern[] = [
@@ -36,14 +38,17 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     {
         pattern: /^pixel font: drawn as image, (\S+) missing on AP (.+)$/,
         key: 'Pixel font: drawn as image, %s is missing on AP %s',
+        names: [2],
     },
     {
         pattern: /^pixel font: drawn as image, (\S+) differs on AP (.+)$/,
         key: 'Pixel font: drawn as image, %s differs on AP %s',
+        names: [2],
     },
     {
         pattern: /^pixel font: drawn as image, firmware of AP (.+) unknown or below 3\.01$/,
         key: 'Pixel font: drawn as image, firmware of AP %s unknown or below 3.01',
+        names: [1],
     },
     {
         pattern: /^pixel font: drawn as image, JSON way only up to (\d+) px$/,
@@ -82,6 +87,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     {
         pattern: /^symbol code (\S+) is outside the basic plane \(U\+0000 to U\+FFFF\)$/,
         key: 'Symbol code %s is outside the basic plane (U+0000 to U+FFFF)',
+        names: [1],
     },
     {
         pattern: /^symbol font (.+) is missing on an AP, (.+) drawn as shapes$/,
@@ -106,14 +112,17 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     {
         pattern: /^firmware of AP (.+) unknown, text set as from firmware 2\.95$/,
         key: 'Firmware of AP %s unknown, text set as from firmware 2.95',
+        names: [1],
     },
     {
         pattern: /^AP (.+) reports no firmware version \(before 2\.85\), text set as up to firmware 2\.92$/,
         key: 'AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92',
+        names: [1],
     },
     {
         pattern: /^the APs of the tag set text differently \(firmware\), preview as AP (.+)$/,
         key: 'The APs of the tag set text differently (firmware), preview as AP %s',
+        names: [1],
     },
     {
         pattern: /^trend from the history has no id, no history value can be assigned \(no id\)$/,
@@ -149,6 +158,7 @@ const IMPORT_PATTERNS: MessagePattern[] = [
     {
         pattern: /^binding (\S+) with formula "(.*)" shows the plain value$/,
         key: 'Binding %s with formula "%s" shows the plain value',
+        names: [1, 2],
     },
     {
         pattern:
@@ -203,8 +213,8 @@ export const MESSAGE_KEYS: readonly string[] = [...COMPILE_PATTERNS, ...IMPORT_P
 
 type Translate = (key: string, ...args: (string | number)[]) => string;
 
-function numberPart(part: string, lang: string): string {
-    return /^\d+(\.\d+)?$/.test(part)
+function numberPart(part: string, lang: string, name: boolean): string {
+    return !name && /^\d+(\.\d+)?$/.test(part)
         ? new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(Number(part))
         : part;
 }
@@ -215,10 +225,10 @@ function translateWith(
     text: string,
     lang: string,
 ): string | undefined {
-    for (const { pattern, key } of patterns) {
+    for (const { pattern, key, names } of patterns) {
         const match = pattern.exec(text);
         if (match) {
-            return t(key, ...match.slice(1).map(part => numberPart(part, lang)));
+            return t(key, ...match.slice(1).map((part, index) => numberPart(part, lang, !!names?.includes(index + 1))));
         }
     }
     return undefined;
