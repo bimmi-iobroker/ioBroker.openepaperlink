@@ -1,4 +1,5 @@
 import type React from 'react';
+import { sendsTodayText } from './logic/tag-card';
 import { Box, Card, CardActionArea, CardContent, Chip, Stack, Tooltip, Typography } from '@mui/material';
 import type { ApView, TagView } from '../../src/lib/ui/ui-types';
 import { batteryInfo } from './logic/battery';
@@ -135,7 +136,7 @@ export default function TagCard(props: {
     const { ctx, tag, aps } = props;
     const battery = batteryInfo(tag, ctx.lang);
     const room = roomName(tag, ctx.lang);
-    const sends = props.maxSendsPerDay > 0 ? `${tag.sendsToday} / ${props.maxSendsPerDay}` : String(tag.sendsToday);
+    const sends = sendsTodayText(tag.sendsToday, tag.dailyLimit, props.maxSendsPerDay);
     return (
         <Card
             variant="outlined"
