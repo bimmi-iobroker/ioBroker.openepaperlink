@@ -27,6 +27,7 @@ import {
     exportFilename,
     exportFileText,
     libraryLabel,
+    libraryNote,
     readImportFile,
     sortLibrary,
     type LibraryEntry,
@@ -98,7 +99,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                 ? {
                       ...prev,
                       loading: false,
-                      items: answer.ok ? sortLibrary(answer.items ?? [], props.size) : [],
+                      items: answer.ok ? sortLibrary(answer.items ?? [], props.size, key => ctx.t(key)) : [],
                       error: answer.ok ? '' : (answer.error ?? ctx.t('Unknown error')),
                   }
                 : prev,
@@ -293,7 +294,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                                         item.params?.length
                                             ? ` | ${ctx.t('Parameters')}: ${item.params.map(p => p.key).join(', ')}`
                                             : ''
-                                    }`}
+                                    }${libraryNote(item) ? ` | ${ctx.t(libraryNote(item))}` : ''}`}
                                 />
                             </ListItemButton>
                         ))}

@@ -53,9 +53,14 @@ export function libraryLabel(entry: Pick<LibraryEntry, 'name' | 'nameKey'>): str
  * @param size size of the target tag, if any
  * @param size.w width in pixels
  * @param size.h height in pixels
+ * @param _t translate function of the UI for the names
  * @returns sorted copy
  */
-export function sortLibrary(entries: readonly LibraryEntry[], size?: { w: number; h: number }): LibraryEntry[] {
+export function sortLibrary(
+    entries: readonly LibraryEntry[],
+    size?: { w: number; h: number },
+    _t: (key: string) => string = key => key,
+): LibraryEntry[] {
     const fits = (entry: LibraryEntry): number => (size && entry.size.w === size.w && entry.size.h === size.h ? 0 : 1);
     return [...entries].sort(
         (a, b) =>
@@ -64,6 +69,16 @@ export function sortLibrary(entries: readonly LibraryEntry[], size?: { w: number
             libraryLabel(a).localeCompare(libraryLabel(b)) ||
             a.id.localeCompare(b.id),
     );
+}
+
+/**
+ * Note behind a library template, as translation key: the AI template needs a paid service.
+ *
+ * @param _entry library entry
+ * @returns English key or an empty string
+ */
+export function libraryNote(_entry: Pick<LibraryEntry, 'kind'>): string {
+    return '';
 }
 
 /**

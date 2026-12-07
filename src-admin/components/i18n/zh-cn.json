@@ -752,5 +752,6 @@
     "Enter a cron expression": "Enter a cron expression",
     "Same hour = off": "Same hour = off",
     "US band, not allowed in Europe": "US band, not allowed in Europe",
-    "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first."
+    "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first.",
+    "needs an AI service with costs": "needs an AI service with costs"
 }
