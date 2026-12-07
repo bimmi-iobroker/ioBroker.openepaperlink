@@ -133,7 +133,8 @@ export default function ApList(props: { ctx: UiContext }): React.JSX.Element {
                                             {ctx.t('Channel')}: {ap.channel ?? '?'}
                                         </Typography>
                                         <Typography variant="body2">
-                                            {ctx.t('Tags')}: {ap.tagCount}
+                                            {ctx.t('Entries in the AP database (all APs, AP displays included)')}:{' '}
+                                            {ap.tagCount}
                                         </Typography>
                                     </Stack>
                                     {ap.sleepWarning ? (

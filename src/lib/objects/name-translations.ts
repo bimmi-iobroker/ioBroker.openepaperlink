@@ -321,6 +321,17 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         uk: 'Елементи',
         'zh-cn': '元素',
     },
+    'Entries in the AP database (all APs, AP displays included)': {
+        ru: 'Записи в базе данных AP (все AP, включая дисплеи AP)',
+        pt: 'Entradas no banco de dados do AP (todos os APs, incluindo telas do AP)',
+        nl: "Items in de AP-database (alle AP's, inclusief AP-displays)",
+        fr: "Entrées dans la base de données de l'AP (tous les AP, écrans d'AP compris)",
+        it: "Voci nel database dell'AP (tutti gli AP, display degli AP inclusi)",
+        es: 'Entradas en la base de datos del AP (todos los AP, pantallas de AP incluidas)',
+        pl: 'Wpisy w bazie danych AP (wszystkie AP, z wyświetlaczami AP)',
+        uk: 'Записи в базі даних AP (усі AP, разом із дисплеями AP)',
+        'zh-cn': 'AP 数据库中的条目（所有 AP，含 AP 显示屏）',
+    },
     "Estimated cost of today's AI pictures": {
         ru: 'Оценочная стоимость ИИ-изображений за сегодня',
         pt: 'Custo estimado das imagens de IA de hoje',

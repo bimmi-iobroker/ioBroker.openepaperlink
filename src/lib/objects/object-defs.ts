@@ -220,7 +220,15 @@ export function apStateDefs(): StateDef[] {
             role: 'value.rssi',
             unit: 'dBm',
         },
-        { id: 'info.tagCount', name: t('Tags', 'Etiketten'), type: 'number', role: 'value' },
+        {
+            id: 'info.tagCount',
+            name: t(
+                'Entries in the AP database (all APs, AP displays included)',
+                'Einträge in der AP-Datenbank (alle APs, mit AP-Displays)',
+            ),
+            type: 'number',
+            role: 'value',
+        },
         {
             id: 'info.lowBatteryCount',
             name: t('Tags with low battery', 'Etiketten mit schwacher Batterie'),
