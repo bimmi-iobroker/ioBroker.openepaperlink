@@ -582,7 +582,7 @@
     "Element type %s cannot be sent as JSON": "Typ elementu %s nie może być wysłany jako JSON",
     "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Puste = wartość instancji (%s). Wysłano dzisiaj (wszystkie wysyłki): %s. Po osiągnięciu limitu automatyczne wysyłki są zatrzymywane do północy.",
     "Enter a whole number from %s to %s": "Podaj liczbę całkowitą od %s do %s",
-    "Estimated render time %s s, limit %s s": "Szacowany czas rysowania %s s, limit %s s",
+    "Estimated render time %s s, limit %s s": "Szacowany czas renderowania %s s, limit %s s",
     "External image %s not imported": "Zewnętrzny obraz %s nie został zaimportowany",
     "Font %s has %s composite glyphs the AP firmware cannot read; the layout goes as image": "Czcionka %s ma %s glifów złożonych, których firmware AP nie odczyta; układ idzie jako obraz",
     "Font %s is missing on at least one AP": "Brak czcionki %s na co najmniej jednym AP",

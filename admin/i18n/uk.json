@@ -17,7 +17,7 @@
     "Tags": "Мітки",
     "Layout as JSON at most (bytes), above it goes as image": "Макет як JSON не більше (байтів), понад це надсилається як зображення",
     "Layout as JSON at most (elements), above it goes as image": "Макет як JSON не більше (елементів), понад це надсилається як зображення",
-    "Estimated render time on the AP at most (s)": "Оцінений час рендерингу на AP не більше (с)",
+    "Estimated render time on the AP at most (s)": "Оцінений час відмальовування на AP не більше (с)",
     "Re-trigger transfers stuck at the drawing AP (lost notification)": "Повторно запускати передачі, що застрягли на AP малювання (втрачене сповіщення)",
     "At most one re-trigger per check-in and three per tag and day; not for image contents of the AP.": "Не більше одного повторного запуску на вихід на зв'язок і трьох на мітку на день; не для вмісту зображень AP.",
     "Access point settings": "Налаштування точки доступу",
