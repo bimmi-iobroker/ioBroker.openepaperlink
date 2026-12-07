@@ -288,17 +288,6 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         uk: "Ім'я дисплея",
         'zh-cn': '显示屏名称',
     },
-    'Drawing AP': {
-        ru: 'Отрисовывающий AP',
-        pt: 'AP que desenha',
-        nl: 'Tekenende AP',
-        fr: 'AP de rendu',
-        it: 'AP che disegna',
-        es: 'AP que dibuja',
-        pl: 'AP rysujący',
-        uk: 'AP, що малює',
-        'zh-cn': '绘制 AP',
-    },
     'Drawing AP (reported)': {
         ru: 'Отрисовывающий AP (сообщённый)',
         pt: 'AP que desenha (informado)',
