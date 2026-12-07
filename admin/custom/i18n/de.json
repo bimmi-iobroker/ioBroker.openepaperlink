@@ -584,7 +584,7 @@
     "Element type %s is not supported in the JSON way": "Elementart %s ist im JSON-Weg nicht möglich",
     "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Leer = Instanzwert (%s). Heute gesendet (alle Sendungen): %s. An der Grenze stoppen bis Mitternacht die automatischen Sendungen.",
     "Enter a whole number from %s to %s": "Ganze Zahl von %s bis %s eingeben",
-    "Estimated render time %s s, limit %s s": "Geschätzte Zeichenzeit %s s, Grenze %s s",
+    "Estimated render time %s s, limit %s s": "Geschätzte Renderzeit %s s, Grenze %s s",
     "External image %s not imported": "Externes Bild %s nicht importiert",
     "Font %s has %s composite glyphs the AP firmware cannot read; the layout goes as image": "Schrift %s hat %s zusammengesetzte Zeichen, die die AP-Firmware nicht lesen kann; das Layout geht als Bild",
     "Font %s is missing on at least one AP": "Schrift %s fehlt auf mindestens einem AP",

@@ -160,3 +160,24 @@ describe('way and JPEG of the size display', () => {
         expect(jpegText(t, 'en', { loading: true })).to.equal('...');
     });
 });
+
+describe('numbers in the UI language (UA-19)', () => {
+    const tr = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), key);
+
+    it('writes decimal and thousands separators of the UI language', () => {
+        expect(reasonText(tr, 'estimated render time 5.1 s, limit 4.8 s', 'de')).to.equal(
+            'Estimated render time 5,1 s, limit 4,8 s',
+        );
+        expect(reasonText(tr, 'JSON has 3500 bytes, limit 4000', 'de')).to.equal('JSON has 3.500 bytes, limit 4.000');
+        expect(reasonText(tr, 'estimated render time 5.1 s, limit 4.8 s', 'en')).to.equal(
+            'Estimated render time 5.1 s, limit 4.8 s',
+        );
+    });
+
+    it('leaves names with digits as they are', () => {
+        expect(reasonText(tr, 'pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)', 'de')).to.equal(
+            'Pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)',
+        );
+    });
+});

@@ -203,8 +203,10 @@ export const MESSAGE_KEYS: readonly string[] = [...COMPILE_PATTERNS, ...IMPORT_P
 
 type Translate = (key: string, ...args: (string | number)[]) => string;
 
-function numberPart(part: string, _lang: string): string {
-    return part;
+function numberPart(part: string, lang: string): string {
+    return /^\d+(\.\d+)?$/.test(part)
+        ? new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(Number(part))
+        : part;
 }
 
 function translateWith(

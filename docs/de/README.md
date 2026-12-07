@@ -81,7 +81,7 @@ Nach der Installation im Reiter "Instanzen" beim Adapter "openepaperlink" das Pl
    Datenpunkte binden.
 4. Im Reiter "Etiketten" das Etikett öffnen, als "Inhaltsart" den ersten Eintrag "Layout aus ioBroker" wählen, das
    Layout und den Auslöser (z. B. "Nur per Befehl") einstellen und "Zuweisung speichern" drücken. "Probe senden" sendet,
-   wenn sich der Inhalt geändert hat, und zeigt den Weg (JSON oder Bild), die Größe und die geschätzte Zeichenzeit;
+   wenn sich der Inhalt geändert hat, und zeigt den Weg (JSON oder Bild), die Größe und die geschätzte Renderzeit;
    danach verfolgt der Dialog das Etikett, bis es den Inhalt zeigt (höchstens 10 Minuten).
 
 Jedes neue Etikett beginnt mit dem Inhalt des AP und dem Auslöser "Nur per Befehl"; gesendet wird also erst, wenn du

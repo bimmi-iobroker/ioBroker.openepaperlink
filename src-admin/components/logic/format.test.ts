@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { formatAbsolute, formatBytes, formatRelative, resolveText } from './format';
+import { formatAbsolute, formatBytes, formatRelative, formatUsd, resolveText } from './format';
 
 const NOW = Date.UTC(2026, 10, 30, 12, 0, 0);
 
@@ -65,5 +65,12 @@ describe('format', () => {
         it('returns an empty string for unknown sizes', () => {
             expect(formatBytes(null, 'de')).to.equal('');
         });
+    });
+});
+
+describe('cost of AI pictures (UA-19)', () => {
+    it('writes three decimals in the UI language', () => {
+        expect(formatUsd(0.034, 'de')).to.equal('0,034');
+        expect(formatUsd(0.034, 'en')).to.equal('0.034');
     });
 });
