@@ -298,6 +298,13 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) fix: plainer texts in the settings, the tag dialog, the tag card, the editor and the access point dialog; numbers in the format of the admin language
+- (bimmi) fix: the tag card and "Send probe" say why nothing was sent and use the daily limit of the tag; the AP card names the entries of the AP database
+- (bimmi) fix: "Generate picture now" is locked while the AI service is blocked and says why
+- (bimmi) fix: no warning at start for tags without drawing AP; `status.noCheckin` is no longer orange after the start; wake-up reasons with names
+- (bimmi) fix: one word per term in all eleven languages; release notes of 0.3.1 to 0.4.0 in plain words
+
 ### 0.4.0 (2026-12-07)
 - (bimmi) change: `cmd.send` now sends also when the content did not change; such a send counts against the daily limit of the tag
 - (bimmi) new: state `content.warning` for layouts with states without object or value, and "Search access points" adds the access points it finds to the table
