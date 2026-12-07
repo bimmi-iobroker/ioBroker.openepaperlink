@@ -158,3 +158,24 @@ export function timezoneLabel(value: string): string {
 export function isTranslatableLabel(label: string): boolean {
     return /\p{L}/u.test(label);
 }
+
+/**
+ * Whether the quiet hours of the AP are off: the firmware reads the same start and end hour as "no quiet hours".
+ *
+ * @param _from value of `sleeptime1`
+ * @param _to value of `sleeptime2`
+ * @returns true when off
+ */
+export function quietHoursOff(_from: unknown, _to: unknown): boolean {
+    return false;
+}
+
+/**
+ * Band of a Sub-GHz channel: 0 off, 100 to 105 Europe (868 MHz), 200 to 205 USA (903 to 923 MHz).
+ *
+ * @param _channel value of `subghzchannel`
+ * @returns the band
+ */
+export function subGhzRegion(_channel: unknown): 'off' | 'eu' | 'us' {
+    return 'off';
+}

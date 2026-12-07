@@ -31,7 +31,16 @@ import { useFontUpload } from './FontUpload';
 import Feedback, { type FeedbackMessage } from './Feedback';
 import { useIsPhone, useLatest, useNow } from './hooks';
 import { changedApKeys, validateApValues, type ApValues } from './logic/ap-form';
-import { TIMEZONES, apFieldLabel, apOptions, hourLabel, isTranslatableLabel, timezoneLabel } from './logic/ap-labels';
+import {
+    TIMEZONES,
+    apFieldLabel,
+    apOptions,
+    hourLabel,
+    isTranslatableLabel,
+    quietHoursOff,
+    subGhzRegion,
+    timezoneLabel,
+} from './logic/ap-labels';
 import { formatBytes } from './logic/format';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
@@ -191,10 +200,20 @@ export default function ApSettingsDialog(props: {
         }
     };
 
+    const fieldHint = (key: string): string | undefined => {
+        if (key === 'sleeptime2' && quietHoursOff(values.sleeptime1, values.sleeptime2)) {
+            return ctx.t('Same hour = off');
+        }
+        if (key === 'subghzchannel' && subGhzRegion(values.subghzchannel) === 'us') {
+            return ctx.t('US band, not allowed in Europe');
+        }
+        return undefined;
+    };
+
     const renderField = (field: ApFieldSchema): React.JSX.Element => {
         const value = values[field.key];
         const error = errors[field.key];
-        const helperText = error ? ctx.t(error) : undefined;
+        const helperText = error ? ctx.t(error) : fieldHint(field.key);
         const common = {
             fullWidth: true,
             sx: FIELD_SX,

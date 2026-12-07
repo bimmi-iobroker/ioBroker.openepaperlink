@@ -749,5 +749,7 @@
     "Red": "Rot",
     "Yellow": "Gelb",
     "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "Die Zuweisung des Etiketts bleibt; die nächste Sendung des zugewiesenen Layouts (Auslöser, Probe oder cmd.send) zeigt es wieder.",
-    "Enter a cron expression": "Cron-Ausdruck eingeben"
+    "Enter a cron expression": "Cron-Ausdruck eingeben",
+    "Same hour = off": "Gleiche Uhrzeit = aus",
+    "US band, not allowed in Europe": "US-Band, in Europa nicht erlaubt"
 }
