@@ -732,5 +732,6 @@
     "Image (sent as image): %s above the AP limit (%s)": "Зображення (надсилається як зображення): %s вище за ліміт AP (%s)",
     "render time about %s s": "час рендерингу близько %s с",
     "JSON %s": "JSON %s",
-    "cannot be calculated: %s": "неможливо розрахувати: %s"
+    "cannot be calculated: %s": "неможливо розрахувати: %s",
+    "Not sent: the tag already shows this content. The data point cmd.send sends it again.": "Not sent: the tag already shows this content. The data point cmd.send sends it again."
 }

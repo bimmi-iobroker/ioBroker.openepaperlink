@@ -732,5 +732,6 @@
     "Image (sent as image): %s above the AP limit (%s)": "Immagine (inviata come immagine): %s sopra il limite dell'AP (%s)",
     "render time about %s s": "tempo di rendering circa %s s",
     "JSON %s": "JSON %s",
-    "cannot be calculated: %s": "non calcolabile: %s"
+    "cannot be calculated: %s": "non calcolabile: %s",
+    "Not sent: the tag already shows this content. The data point cmd.send sends it again.": "Not sent: the tag already shows this content. The data point cmd.send sends it again."
 }

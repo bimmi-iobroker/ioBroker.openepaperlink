@@ -18,8 +18,12 @@ describe('probe status', () => {
         });
         expect(probeSummary(t, { ok: true, skipped: 'unchanged' }, NOW, 'en')).to.deep.equal({
             severity: 'warning',
-            text: 'T:Not sent: unchanged',
+            text: 'T:Not sent: the tag already shows this content. The data point cmd.send sends it again.',
         });
+    });
+
+    it('keeps an unknown reason as it is (UA-21)', () => {
+        expect(probeSummary(t, { ok: true, skipped: 'apSleep' }, NOW, 'en').text).to.equal('T:Not sent: apSleep');
     });
 });
 

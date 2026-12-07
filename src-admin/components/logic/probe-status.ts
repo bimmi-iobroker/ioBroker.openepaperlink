@@ -26,6 +26,12 @@ export function probeSummary(t: Translate, answer: SendProbeAnswer, now: number,
     if (!answer.ok) {
         return { severity: 'error', text: answer.error ?? t('Unknown error') };
     }
+    if (answer.skipped === 'unchanged') {
+        return {
+            severity: 'warning',
+            text: t('Not sent: the tag already shows this content. The data point cmd.send sends it again.'),
+        };
+    }
     if (answer.skipped) {
         return { severity: 'warning', text: t('Not sent: %s', answer.skipped) };
     }
