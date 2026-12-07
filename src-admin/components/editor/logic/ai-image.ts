@@ -132,6 +132,19 @@ export function aiGenerateLocked(providerBlockedUntil: number | undefined, now: 
     return providerBlockedUntil === -1 || (providerBlockedUntil ?? 0) > now;
 }
 
+/**
+ * Milliseconds until a timed block of the provider ends, with half a second of margin.
+ *
+ * @param providerBlockedUntil end of the block from aiStatus: 0 none, -1 until restart
+ * @param now current time in ms
+ */
+export function aiUnlockDelay(providerBlockedUntil: number | undefined, now: number): number | undefined {
+    if (providerBlockedUntil === undefined || providerBlockedUntil <= now) {
+        return undefined;
+    }
+    return providerBlockedUntil - now + 500;
+}
+
 const AI_ERROR_KINDS: Record<string, string> = {
     key: 'Key not valid',
     model: 'Model not available',

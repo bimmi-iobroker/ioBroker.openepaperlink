@@ -6,6 +6,7 @@ import {
     AI_CUSTOM_RULES,
     aiErrorText,
     aiGenerateLocked,
+    aiUnlockDelay,
     aiPreviewPrompt,
     aiTemplateOf,
     hasNumericAiValue,
@@ -89,6 +90,14 @@ describe('lock and error line of "Generate picture now" (UA-18)', () => {
         expect(aiGenerateLocked(0, NOW)).to.equal(false);
         expect(aiGenerateLocked(NOW - 1, NOW)).to.equal(false);
         expect(aiGenerateLocked(undefined, NOW)).to.equal(false);
+    });
+
+    it('gives the time until a timed block ends, so the editor can read the status again', () => {
+        expect(aiUnlockDelay(NOW + 60_000, NOW)).to.equal(60_500);
+        expect(aiUnlockDelay(-1, NOW)).to.equal(undefined);
+        expect(aiUnlockDelay(0, NOW)).to.equal(undefined);
+        expect(aiUnlockDelay(NOW - 1, NOW)).to.equal(undefined);
+        expect(aiUnlockDelay(undefined, NOW)).to.equal(undefined);
     });
 
     it('names the kind of the error in words and keeps an unknown kind', () => {

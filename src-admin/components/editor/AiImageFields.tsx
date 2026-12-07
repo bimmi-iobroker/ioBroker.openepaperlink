@@ -13,6 +13,7 @@ import {
     AI_CUSTOM_RULES,
     aiErrorText,
     aiGenerateLocked,
+    aiUnlockDelay,
     aiPreviewPrompt,
     aiTemplateOf,
     hasNumericAiValue,
@@ -101,6 +102,15 @@ export default function AiImageFields(props: {
     useEffect(() => {
         void loadStatus();
     }, [loadStatus]);
+
+    useEffect(() => {
+        const delay = aiUnlockDelay(status?.providerBlockedUntil, Date.now());
+        if (delay === undefined) {
+            return undefined;
+        }
+        const timer = setTimeout(() => void loadStatus(), Math.min(delay, 2_147_000_000));
+        return () => clearTimeout(timer);
+    }, [status?.providerBlockedUntil, loadStatus]);
 
     const rendered = props.ai ? (findImage(props.ai.layout, id) ?? element) : element;
     const values = props.ai?.values ?? {};
