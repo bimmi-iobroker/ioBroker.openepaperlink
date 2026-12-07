@@ -649,8 +649,8 @@ export class HealthService {
         const since = state.silentSince !== undefined ? ` after ${minutesText(now - state.silentSince)}` : '';
         this.host.log.info(
             result.watched === 0
-                ? `AP ${apKey}: no tags left at the AP, check-in warning cleared`
-                : `AP ${apKey}: tags check in again${since}`,
+                ? `AP "${apKey}": no tags left at the AP, check-in warning cleared`
+                : `AP "${apKey}": tags check in again${since}`,
         );
         state.silentSince = undefined;
     }
