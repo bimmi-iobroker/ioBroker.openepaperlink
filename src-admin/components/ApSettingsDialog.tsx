@@ -446,7 +446,7 @@ export default function ApSettingsDialog(props: {
                     onClick={() => props.onClose(changed)}
                     sx={{ minHeight: 44 }}
                 >
-                    {ctx.t('Close')}
+                    {ctx.t('Close dialog')}
                 </Button>
                 <Button
                     variant="contained"

@@ -382,7 +382,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                             props.onDialog(false);
                         }}
                     >
-                        {ctx.t('Close')}
+                        {ctx.t('Close dialog')}
                     </Button>
                 </DialogActions>
             </Dialog>
