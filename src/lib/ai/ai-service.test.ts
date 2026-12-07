@@ -541,6 +541,15 @@ describe('AI picture service', () => {
             expect(ai.status().providerBlockedUntil).to.equal(-1);
         });
 
+        it('gives the latest of the provider and the model block, because both stop a request (UA-18)', async () => {
+            const { ai } = await service(new FakeHost(), fakeGenerate([]));
+            const status = ai.status();
+            const blocks = (ai as unknown as { blocks: Map<string, number> }).blocks;
+            blocks.set(status.provider, now + 60_000);
+            blocks.set(`${status.provider}/${status.model}`, Number.MAX_SAFE_INTEGER);
+            expect(ai.status().providerBlockedUntil).to.equal(-1);
+        });
+
         it('blocks after a rate limit for 15 minutes, without a notification', async () => {
             const generate = fakeGenerate([new AiServiceError('rate', 'slow')]);
             const { ai, host } = await service(new FakeHost(), generate);
