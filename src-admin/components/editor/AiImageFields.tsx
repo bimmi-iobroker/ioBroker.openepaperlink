@@ -9,7 +9,14 @@ import type { AiImageOptions, ImageElement, Layout } from '../../../packages/ren
 import ConfirmDialog from '../ConfirmDialog';
 import type { UiContext } from '../types';
 import { call } from './editor-helpers';
-import { AI_CUSTOM_RULES, aiPreviewPrompt, aiTemplateOf, hasNumericAiValue } from './logic/ai-image';
+import {
+    AI_CUSTOM_RULES,
+    aiErrorText,
+    aiGenerateLocked,
+    aiPreviewPrompt,
+    aiTemplateOf,
+    hasNumericAiValue,
+} from './logic/ai-image';
 import type { PreviewValue } from './preview';
 import { BoolProp, SelectProp, StateField, TextProp, type ParamBinding } from './PropertyFields';
 
@@ -32,6 +39,7 @@ interface AiStatusAnswer {
     requestsToday?: number;
     limit?: number;
     blockedUntil?: number;
+    providerBlockedUntil?: number;
     lastError?: string;
     lastImage?: number;
     typicalCostUsd?: number;
@@ -167,6 +175,7 @@ export default function AiImageFields(props: {
     };
 
     const blocked = status?.blockedUntil ?? 0;
+    const locked = aiGenerateLocked(status?.providerBlockedUntil, Date.now());
     const cost = status?.typicalCostUsd !== undefined ? status.typicalCostUsd.toFixed(3) : '?';
 
     return (
@@ -290,7 +299,7 @@ export default function AiImageFields(props: {
                     {status.lastImage
                         ? ` ${ctx.t('Last picture: %s.', new Date(status.lastImage).toLocaleString(ctx.lang))}`
                         : ''}
-                    {status.lastError ? ` ${ctx.t('Last error: %s', status.lastError)}` : ''}
+                    {status.lastError ? ` ${aiErrorText(ctx.t, status.lastError)}` : ''}
                     {blocked === -1
                         ? ` ${ctx.t('Blocked until the adapter restarts.')}`
                         : blocked > 0
@@ -307,7 +316,7 @@ export default function AiImageFields(props: {
                 variant="outlined"
                 size="small"
                 data-testid="editor-ai-generate"
-                disabled={!hasKey || busy || !props.ai || prompt === undefined}
+                disabled={!hasKey || busy || !props.ai || prompt === undefined || locked}
                 onClick={() => void ask()}
                 sx={{ alignSelf: 'flex-start', minHeight: 36 }}
             >

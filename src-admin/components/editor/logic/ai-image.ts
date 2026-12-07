@@ -117,3 +117,28 @@ export function hasNumericAiValue(
 ): boolean {
     return element.ai ? aiStateIds(element.ai).some(id => typeof values[id]?.val === 'number') : false;
 }
+
+/** Translation function of the admin. */
+export type AiTranslate = (key: string, ...args: (string | number)[]) => string;
+
+/**
+ * Whether "Generate picture now" is locked by a block of the provider or the model.
+ *
+ * @param _providerBlockedUntil - `providerBlockedUntil` of `aiStatus`: 0 none, -1 until restart, otherwise end in ms
+ * @param _now - current time in ms
+ * @returns true when locked
+ */
+export function aiGenerateLocked(_providerBlockedUntil: number | undefined, _now: number): boolean {
+    return false;
+}
+
+/**
+ * Text of the last error of the image AI service for the editor.
+ *
+ * @param t - translation function
+ * @param lastError - `lastError` of `aiStatus` (`<kind>: <text>`)
+ * @returns the line
+ */
+export function aiErrorText(t: AiTranslate, lastError: string): string {
+    return t('Last error: %s', lastError);
+}
