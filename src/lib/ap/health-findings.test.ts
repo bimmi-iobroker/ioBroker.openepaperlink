@@ -154,6 +154,19 @@ describe('AP health service: findings of 05.12.2026', () => {
         expect(notes).to.have.length(1);
     });
 
+    it('writes the AP in the all-clear line in the same form as in the silence warning (UA-21)', async () => {
+        const host = new FakeHost();
+        const lastseen = AP_EPOCH;
+        const service = await started(host, [tag('0000021EAABBCCDD', lastseen, lastseen + 60)]);
+        await service.tick(START + 30 * 60_000);
+        expect(host.notes[0].message).to.match(/^AP "ap1": /);
+        const sec = (START + 31 * 60_000) / 1000;
+        await service.onTag('ap1', tag('0000021EAABBCCDD', sec, sec + 60), START + 31 * 60_000);
+        await service.tick(START + 32 * 60_000);
+        expect(host.infos.filter(text => text.includes('check in again'))).to.have.length(1);
+        expect(host.infos.find(text => text.includes('check in again'))).to.match(/^AP "ap1": tags check in again/);
+    });
+
     it('finding 4: the AP restart that moves an overdue nextcheckin does not repeat the silence warning', async () => {
         const host = new FakeHost();
         const lastseen = AP_EPOCH;
