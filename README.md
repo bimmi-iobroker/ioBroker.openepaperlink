@@ -7,7 +7,7 @@
 **This adapter uses Sentry libraries to automatically report exceptions and code errors to the developers.** For more
 details and instructions on disabling error reporting, please refer to the
 [Sentry-Plugin Documentation](https://github.com/ioBroker/plugin-sentry#plugin-sentry)! Use of Sentry reporting starts
-with js-controller 3.0. What this adapter sends and how to switch it off: [Error reporting](#error-reporting-sentry).
+with js-controller 3.0. This adapter needs js-controller 6.0.11 or newer. What this adapter sends and how to switch it off: [Error reporting](#error-reporting-sentry).
 
 ## OpenEPaperLink adapter for ioBroker
 
@@ -182,12 +182,19 @@ The admin shows "(null)" for a state without a value, for example `preview.pixel
 
 ## Monitoring
 
+The adapter watches the access points and tags and warns in the log and in the ioBroker notifications when an access
+point crashes, its radio stays offline, no tag checks in at an access point any more, or a single tag stays silent.
+Nothing needs to be set up; the tab "Monitoring" of the instance settings holds the switches. The details below are for
+scripts and troubleshooting.
+
+**Details:**
+
 - **Versions:** firmware, commit and radio version of every access point are read from `/sysinfo` when it connects, after
   a restart, when the radio comes online again and once an hour (at most six times an hour). An answer without radio
   version (radio still starting or being flashed) does not overwrite the known one; `info.radioRead` shows the last valid
   read.
 - **No check-in:** a tag is overdue at an access point when the clock of the access point is past its expected check-in
-  plus a buffer (by default `maxsleep` + 5 min, at least 10 min). The expected check-in is the `nextcheckin` the access
+  plus a buffer (by default the longest sleep time set at the access point, `maxsleep`, + 5 min, at least 10 min). The expected check-in is the `nextcheckin` the access
   point reported with the check-in; later moves by the firmware without a check-in (after a restart of the access point,
   when idle) do not count. When all watched tags of an access point are overdue, `health.noCheckin` turns true with one
   warning; only a newer check-in clears it, a restart of the access point does not repeat it. Watched are the tags that
@@ -196,8 +203,7 @@ The admin shows "(null)" for a state without a value, for example `preview.pixel
   "Warn when no tag checks in": 0 automatic, a number of minutes, -1 off.
 - **A single silent tag:** when one tag has not checked in for 60 min after its expected check-in (or for its usual gap,
   if longer, at most 24 h) while other tags of its access point still check in, `tags.<MAC>.status.noCheckin` turns true
-  with one warning, once per tag until it checks in again. After installing this version, every tag that is already
-  silent is reported once.
+  with one warning, once per tag until it checks in again.
 - **Restarts and crashes:** a restart is detected from the start time of the access point (adapter clock minus uptime,
   checked against the clock of the access point once it has the time), also across a silent connection loss and an
   adapter restart; a delayed connection is no restart. The reason comes from `/sysinfo` and the log of the access

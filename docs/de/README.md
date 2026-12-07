@@ -5,7 +5,7 @@
 **Dieser Adapter verwendet Sentry-Bibliotheken, um Ausnahmen und Programmfehler automatisch an die Entwickler zu
 melden.** Einzelheiten und das Abschalten der Fehlerberichte beschreibt die
 [Dokumentation des Sentry-Plugins](https://github.com/ioBroker/plugin-sentry#plugin-sentry). Sentry-Berichte gibt es ab
-js-controller 3.0. Was dieser Adapter sendet und wie du es abschaltest: [Fehlerberichte](#fehlerberichte-sentry).
+js-controller 3.0. Dieser Adapter braucht js-controller ab 6.0.11. Was dieser Adapter sendet und wie du es abschaltest: [Fehlerberichte](#fehlerberichte-sentry).
 
 ## OpenEPaperLink-Adapter für ioBroker
 
@@ -190,12 +190,19 @@ Der Admin zeigt "(null)" für einen Datenpunkt ohne Wert, zum Beispiel `preview.
 
 ## Überwachung
 
+Der Adapter beobachtet Access Points und Etiketten und warnt im Log und in den Benachrichtigungen von ioBroker, wenn ein
+Access Point abstürzt, sein Funkmodul offline bleibt, sich an einem Access Point kein Etikett mehr meldet oder ein
+einzelnes Etikett still bleibt. Einrichten musst du nichts; die Schalter stehen im Reiter "Überwachung" der
+Instanzeinstellungen. Die Einzelheiten unten sind für Skripte und die Fehlersuche.
+
+**Einzelheiten:**
+
 - **Versionen:** Firmware, Commit und Funkmodul-Version jedes Access Points liest der Adapter aus `/sysinfo` beim
   Verbinden, nach einem Neustart, wenn das Funkmodul wieder online meldet, und einmal je Stunde (höchstens sechsmal je
   Stunde). Eine Antwort ohne Funkmodul-Version (Funkmodul startet noch oder wird geflasht) überschreibt die bekannte
   nicht; `info.radioRead` zeigt das letzte gültige Lesen.
 - **Keine Meldung:** Ein Etikett ist an einem Access Point überfällig, wenn dessen Uhr nach dem erwarteten Check-in plus
-  Puffer steht (automatisch `maxsleep` + 5 min, mindestens 10 min). Erwartet ist das `nextcheckin`, das der Access Point
+  Puffer steht (automatisch längste Schlafzeit laut Access Point, `maxsleep`, + 5 min, mindestens 10 min). Erwartet ist das `nextcheckin`, das der Access Point
   mit der Meldung genannt hat; spätere Verschiebungen der Firmware ohne Meldung (nach einem Neustart des Access Points,
   im Leerlauf) zählen nicht. Sind alle beobachteten Etiketten überfällig, wird `health.noCheckin` true, mit einer Warnung;
   nur eine neuere Meldung nimmt das zurück, ein Neustart des Access Points wiederholt sie nicht. Beobachtet sind die
@@ -205,8 +212,7 @@ Der Admin zeigt "(null)" für einen Datenpunkt ohne Wert, zum Beispiel `preview.
   automatisch, Zahl in Minuten, -1 aus.
 - **Ein einzelnes stilles Etikett:** Meldet sich ein Etikett 60 min nach seinem erwarteten Check-in nicht (oder nach
   seinem üblichen Abstand, wenn der länger ist, höchstens 24 h), während sich andere Etiketten seines Access Points weiter
-  melden, wird `tags.<MAC>.status.noCheckin` true, mit einer Warnung, einmal je Etikett bis zur nächsten Meldung. Nach der
-  Installation dieser Version meldet der Adapter jedes schon stille Etikett einmal.
+  melden, wird `tags.<MAC>.status.noCheckin` true, mit einer Warnung, einmal je Etikett bis zur nächsten Meldung.
 - **Neustarts und Abstürze:** Einen Neustart erkennt der Adapter an der Startzeit des Access Points (Uhr des Adapters
   minus Laufzeit, geprüft gegen die Uhr des Access Points, sobald dieser die Zeit hat), auch über einen stummen
   Verbindungsabbruch und einen Neustart des Adapters hinweg; eine verzögerte Verbindung ist kein Neustart. Den Grund liefern
