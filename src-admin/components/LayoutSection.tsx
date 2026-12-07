@@ -42,6 +42,7 @@ import {
     PROBE_FOLLOW_MS,
     PROBE_POLL_MS,
     contentWarningLines,
+    probeLock,
     probeProgress,
     probeSummary,
     type ProbeLine,
@@ -337,6 +338,7 @@ export default function LayoutSection(props: {
 
     const known = props.layouts.some(l => l.id === layout);
     const jsonSwitchBlocked = jsonMode && !paramValuesFromJson(fields, paramsText).ok;
+    const lock = probeLock(ctx.t, { busy, dirty, savedLayout: saved.layout ?? '' });
     return (
         <Box data-testid="tag-layout-section">
             <Grid
@@ -570,7 +572,7 @@ export default function LayoutSection(props: {
                 <Button
                     variant="outlined"
                     startIcon={<SendIcon />}
-                    disabled={busy || dirty || !saved.layout}
+                    disabled={lock.locked}
                     data-testid="tag-send-probe"
                     onClick={() => void sendProbe()}
                     sx={{ minHeight: 44 }}

@@ -134,3 +134,25 @@ export function contentWarningLines(t: Translate, warning: string): string[] {
             }
         });
 }
+
+/** Whether "Send probe" is locked and why. */
+export interface ProbeLock {
+    locked: boolean;
+    /** Translated reason, empty when there is none to show. */
+    reason: string;
+}
+
+/**
+ * Lock of "Send probe": the probe sends the saved assignment, so it waits for a running action, a saved layout and
+ * saved changes.
+ *
+ * @param _t - translation function
+ * @param state - `busy` (an action runs), `dirty` (unsaved changes), `savedLayout` (id of the saved layout)
+ * @param state.busy - an action runs
+ * @param state.dirty - the assignment has unsaved changes
+ * @param state.savedLayout - id of the saved layout, empty without one
+ * @returns lock and reason
+ */
+export function probeLock(_t: Translate, state: { busy: boolean; dirty: boolean; savedLayout: string }): ProbeLock {
+    return { locked: state.busy || state.dirty || !state.savedLayout, reason: '' };
+}
