@@ -223,7 +223,10 @@ export default function TriggerFields(props: {
                             ctx.t('Minimum interval (min)'),
                             instanceMin > 0
                                 ? ctx.t('Empty = instance value (%s min); only longer values take effect', instanceMin)
-                                : ctx.t('Empty = maxsleep of the AP (usually %s min)', AP_MAXSLEEP_MIN),
+                                : ctx.t(
+                                      'Empty = the longest sleep time set at the AP (usually %s min)',
+                                      AP_MAXSLEEP_MIN,
+                                  ),
                         )}
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>

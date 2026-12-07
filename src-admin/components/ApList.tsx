@@ -142,7 +142,9 @@ export default function ApList(props: { ctx: UiContext }): React.JSX.Element {
                                             severity="warning"
                                             sx={{ mt: 1 }}
                                         >
-                                            {ctx.t('stopsleep/maxsleep keep the tags awake')}
+                                            {ctx.t(
+                                                'AP settings keep the tags awake (shorter wait during setup or shortest sleep time); this drains the batteries',
+                                            )}
                                         </Alert>
                                     ) : null}
                                     {ap.noCheckin ? (
