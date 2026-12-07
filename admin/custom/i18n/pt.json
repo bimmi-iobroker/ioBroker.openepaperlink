@@ -742,5 +742,6 @@
     "Credit or quota used up": "Credit or quota used up",
     "Too many requests": "Too many requests",
     "Prompt refused by the service": "Prompt refused by the service",
-    "Request refused by the service": "Request refused by the service"
+    "Request refused by the service": "Request refused by the service",
+    "No preview yet (%s x %s)": "No preview yet (%s x %s)"
 }

@@ -57,6 +57,9 @@ export function formatRelative(ts: number | null | undefined, now: number, lang:
  * @returns the relative time or an empty string
  */
 export function formatPast(ts: number | null | undefined, now: number, lang: string): string {
+    if (ts !== null && ts !== undefined && ts > now && ts - now < 60_000) {
+        return formatRelative(now, now, lang);
+    }
     return formatRelative(ts, now, lang);
 }
 

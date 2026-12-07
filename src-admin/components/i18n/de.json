@@ -742,5 +742,6 @@
     "Credit or quota used up": "Guthaben oder Kontingent aufgebraucht",
     "Too many requests": "Zu viele Anfragen",
     "Prompt refused by the service": "Prompt vom Dienst abgelehnt",
-    "Request refused by the service": "Anfrage vom Dienst abgelehnt"
+    "Request refused by the service": "Anfrage vom Dienst abgelehnt",
+    "No preview yet (%s x %s)": "Noch kein Vorschaubild (%s x %s)"
 }

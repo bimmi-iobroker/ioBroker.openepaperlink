@@ -72,7 +72,7 @@ function Preview(props: { ctx: UiContext; tag: TagView }): React.JSX.Element {
                         color="text.secondary"
                         sx={{ textAlign: 'center', px: 1 }}
                     >
-                        {tag.width} x {tag.height}
+                        {ctx.t('No preview yet (%s x %s)', tag.width, tag.height)}
                         {failed ? <br /> : null}
                         {failed ? ctx.t('AP preview not readable') : null}
                     </Typography>

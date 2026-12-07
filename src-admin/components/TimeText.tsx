@@ -10,7 +10,8 @@ import type { UiContext } from './types';
  * @param props.ctx UI context
  * @param props.ts time in ms since epoch
  * @param props.now current time
- * @param props.empty text when no time is known
+ * @param props.empty
+ * @param props.past the time lies in the past (a little in the future reads as now)
  * @param props.past
  * @returns the time text
  */

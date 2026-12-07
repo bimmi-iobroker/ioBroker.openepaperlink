@@ -228,5 +228,5 @@ export function roomOptions(tags: TagView[], lang: string): RoomOption[] {
  * @returns the line
  */
 export function tagSubtitle(tag: TagView, room: string): string {
-    return `${room} | ${tag.mac}`;
+    return tag.alias ? `${room} | ${tag.mac}` : room;
 }
