@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import type { ApFirmware } from './firmware';
 import { HealthService, type HealthCategory, type HealthHost } from './health-service';
-import { timeText } from './health-texts';
+import { shortTimeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 const START = Date.UTC(2026, 0, 1, 12, 0, 0);
@@ -39,6 +39,7 @@ class FakeHost implements HealthHost {
         this.prepared.add(mac);
         return Promise.resolve(true);
     };
+    public confirmDefault = (): Promise<void> => Promise.resolve();
     public notify = (category: HealthCategory, message: string): void => {
         this.notes.push({ category, message });
     };
@@ -153,6 +154,19 @@ describe('AP health service: findings of 05.12.2026', () => {
         expect(notes).to.have.length(1);
     });
 
+    it('writes the AP in the all-clear line in the same form as in the silence warning (UA-21)', async () => {
+        const host = new FakeHost();
+        const lastseen = AP_EPOCH;
+        const service = await started(host, [tag('0000021EAABBCCDD', lastseen, lastseen + 60)]);
+        await service.tick(START + 30 * 60_000);
+        expect(host.notes[0].message).to.match(/^AP "ap1": /);
+        const sec = (START + 31 * 60_000) / 1000;
+        await service.onTag('ap1', tag('0000021EAABBCCDD', sec, sec + 60), START + 31 * 60_000);
+        await service.tick(START + 32 * 60_000);
+        expect(host.infos.filter(text => text.includes('check in again'))).to.have.length(1);
+        expect(host.infos.find(text => text.includes('check in again'))).to.match(/^AP "ap1": tags check in again/);
+    });
+
     it('finding 4: the AP restart that moves an overdue nextcheckin does not repeat the silence warning', async () => {
         const host = new FakeHost();
         const lastseen = AP_EPOCH;
@@ -160,9 +174,7 @@ describe('AP health service: findings of 05.12.2026', () => {
         await service.tick(START + 30 * 60_000);
         expect(host.notes.map(note => note.category)).to.deep.equal(['apNoCheckin']);
         expect(host.notes[0].message).to.match(
-            new RegExp(
-                `^AP ap1: none of the 1 tags watched here checked in again, last check-in at ${timeText(START)}, limit \\d+ min after the expected check-in$`,
-            ),
+            new RegExp(`^AP "ap1": no tag checked in since ${shortTimeText(START, START)} \\(1 watched\\)$`),
         );
         const boot = START + 5 * HOUR;
         service.onOnline('ap1', false);
@@ -312,7 +324,7 @@ describe('AP health service: silence of single tags', () => {
     it('reports once per incident with both times, ends it with a check-in and reports a new one', async () => {
         const host = new FakeHost();
         const service = await silentScene(host);
-        const text = `Tag ${SILENT}: no check-in since ${timeText(START)}, expected at ${timeText(START + 60_000)}`;
+        const text = `Tag ${SILENT}: no check-in since ${shortTimeText(START, START)}, expected ${shortTimeText(START + 60_000, START)}`;
         expect(host.notes).to.deep.equal([{ category: 'tagNoCheckin', message: text }]);
         expect(host.warnings).to.include(text);
         expect(host.states.get(`tags.${SILENT}.status.noCheckin`)).to.equal(true);

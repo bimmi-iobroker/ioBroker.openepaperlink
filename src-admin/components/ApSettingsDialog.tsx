@@ -15,6 +15,7 @@ import {
     LinearProgress,
     MenuItem,
     TextField,
+    Tooltip,
     Typography,
 } from '@mui/material';
 import type {
@@ -31,7 +32,16 @@ import { useFontUpload } from './FontUpload';
 import Feedback, { type FeedbackMessage } from './Feedback';
 import { useIsPhone, useLatest, useNow } from './hooks';
 import { changedApKeys, validateApValues, type ApValues } from './logic/ap-form';
-import { TIMEZONES, apFieldLabel, apOptions, hourLabel, isTranslatableLabel, timezoneLabel } from './logic/ap-labels';
+import {
+    TIMEZONES,
+    apFieldLabel,
+    apOptions,
+    hourLabel,
+    isTranslatableLabel,
+    quietHoursOff,
+    subGhzRegion,
+    timezoneLabel,
+} from './logic/ap-labels';
 import { formatBytes } from './logic/format';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
@@ -191,10 +201,20 @@ export default function ApSettingsDialog(props: {
         }
     };
 
+    const fieldHint = (key: string): string | undefined => {
+        if (key === 'sleeptime2' && quietHoursOff(values.sleeptime1, values.sleeptime2)) {
+            return ctx.t('Same hour = off');
+        }
+        if (key === 'subghzchannel' && subGhzRegion(values.subghzchannel) === 'us') {
+            return ctx.t('US band, not allowed in Europe');
+        }
+        return undefined;
+    };
+
     const renderField = (field: ApFieldSchema): React.JSX.Element => {
         const value = values[field.key];
         const error = errors[field.key];
-        const helperText = error ? ctx.t(error) : undefined;
+        const helperText = error ? ctx.t(error) : fieldHint(field.key);
         const common = {
             fullWidth: true,
             sx: FIELD_SX,
@@ -360,7 +380,7 @@ export default function ApSettingsDialog(props: {
                             severity="info"
                             sx={{ mb: 2 }}
                         >
-                            {ctx.t('Reading at the AP starts an AP search.')}
+                            {ctx.t('Reading the settings also makes the AP look for other APs in the network.')}
                         </Alert>
                         {!writable ? (
                             <Alert
@@ -381,13 +401,17 @@ export default function ApSettingsDialog(props: {
                                 >
                                     {renderField(field)}
                                     {field.radio ? (
-                                        <Chip
-                                            size="small"
-                                            variant="outlined"
-                                            color="warning"
-                                            label={ctx.t('Radio')}
-                                            sx={{ mt: 0.5 }}
-                                        />
+                                        <Tooltip
+                                            title={ctx.t('Changes the radio; the tags reconnect. Saving asks first.')}
+                                        >
+                                            <Chip
+                                                size="small"
+                                                variant="outlined"
+                                                color="warning"
+                                                label={ctx.t('Radio')}
+                                                sx={{ mt: 0.5 }}
+                                            />
+                                        </Tooltip>
                                     ) : null}
                                 </Grid>
                             ))}
@@ -422,7 +446,7 @@ export default function ApSettingsDialog(props: {
                     onClick={() => props.onClose(changed)}
                     sx={{ minHeight: 44 }}
                 >
-                    {ctx.t('Close')}
+                    {ctx.t('Close dialog')}
                 </Button>
                 <Button
                     variant="contained"
@@ -623,7 +647,7 @@ function ApFontsSection(props: { ctx: UiContext; ap: ApView }): React.JSX.Elemen
                         variant="body2"
                         sx={{ mt: 1 }}
                     >
-                        {ctx.t('Pixel font files for the JSON way:')}
+                        {ctx.t('Pixel font files for sending as JSON:')}
                     </Typography>
                     {pixelFiles.map(file => (
                         <Box

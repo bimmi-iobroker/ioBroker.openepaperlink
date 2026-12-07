@@ -37,7 +37,7 @@ export default function PerApTable(props: {
         { key: 'contentMode', label: ctx.t('Content type'), value: s => String(s.contentMode) },
         { key: 'modeConfig', label: ctx.t('Parameters'), value: s => JSON.stringify(s.modeConfig ?? {}) },
         { key: 'rotate', label: ctx.t('Rotation'), value: s => rotationLabel(s.rotate) },
-        { key: 'lut', label: ctx.t('LUT'), value: s => lutLabel(s.lut) },
+        { key: 'lut', label: ctx.t('Refresh mode'), value: s => lutLabel(s.lut) },
         { key: 'invert', label: ctx.t('Invert'), value: s => (s.invert ? ctx.t('yes') : ctx.t('no')) },
     ];
     return (

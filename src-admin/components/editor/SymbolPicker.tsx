@@ -177,7 +177,7 @@ export default function SymbolPicker(props: SymbolPickerProps): React.JSX.Elemen
                     ) : null}
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setOpen(false)}>{ctx.t('Close')}</Button>
+                    <Button onClick={() => setOpen(false)}>{ctx.t('Close dialog')}</Button>
                 </DialogActions>
             </Dialog>
         </Box>

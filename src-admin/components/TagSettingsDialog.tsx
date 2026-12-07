@@ -476,7 +476,7 @@ export default function TagSettingsDialog(props: {
                                     select
                                     fullWidth
                                     sx={FIELD_SX}
-                                    label={ctx.t('LUT')}
+                                    label={ctx.t('Refresh mode')}
                                     value={form.lut}
                                     onChange={e => update({ lut: Number(e.target.value) })}
                                 >
@@ -556,7 +556,7 @@ export default function TagSettingsDialog(props: {
                     onClick={() => props.onClose(changed)}
                     sx={{ minHeight: 44 }}
                 >
-                    {ctx.t('Close')}
+                    {ctx.t('Close dialog')}
                 </Button>
                 <Button
                     variant="contained"
@@ -564,7 +564,7 @@ export default function TagSettingsDialog(props: {
                     onClick={() => void save()}
                     sx={{ minHeight: 44 }}
                 >
-                    {ctx.t('Save')}
+                    {ctx.t('Save tag settings')}
                 </Button>
             </DialogActions>
             <ConfirmDialog

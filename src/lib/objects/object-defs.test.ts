@@ -27,6 +27,17 @@ describe('object names', () => {
         expect(missing).to.deep.equal([]);
     });
 
+    it('use 价签 for a tag in Chinese, not 标签 (R2)', () => {
+        const ioPackage = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../io-package.json'), 'utf8'));
+        const chinese = [
+            ...names.map(([, name]) => (name as Record<string, string>)['zh-cn']),
+            ...(ioPackage.instanceObjects as { common: { name: Record<string, string> } }[]).map(
+                obj => obj.common.name['zh-cn'],
+            ),
+        ];
+        expect(chinese.filter(text => text.includes('标签'))).to.deep.equal([]);
+    });
+
     it('of the instance objects are translated into all eleven languages', () => {
         const ioPackage = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../io-package.json'), 'utf8'));
         const missing = (ioPackage.instanceObjects as { _id: string; common: { name: unknown } }[])
@@ -51,5 +62,22 @@ describe('roles of the AP settings', () => {
             )
             .map(def => def.id);
         expect(wrong).to.deep.equal([]);
+    });
+});
+
+describe('meaning of tag states (UA-30)', () => {
+    const defs = tagStateDefs(['ap1'], {});
+    const byId = (id: string): (typeof defs)[number] | undefined => defs.find(def => def.id === id);
+
+    it('names the wake-up reasons', () => {
+        const states = byId('status.wakeupReason')?.states ?? {};
+        expect(states[0]).to.equal('timer');
+        expect(states[254]).to.equal('watchdog restart');
+        expect(Object.keys(states)).to.have.length(11);
+    });
+
+    it('tells the reported drawing AP from the setting', () => {
+        expect(byId('status.drawingAp')?.name.en).to.not.equal(byId('settings.drawingAp')?.name.en);
+        expect(byId('status.drawingAp')?.name.de).to.not.equal(byId('settings.drawingAp')?.name.de);
     });
 });

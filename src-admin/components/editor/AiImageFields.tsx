@@ -9,7 +9,16 @@ import type { AiImageOptions, ImageElement, Layout } from '../../../packages/ren
 import ConfirmDialog from '../ConfirmDialog';
 import type { UiContext } from '../types';
 import { call } from './editor-helpers';
-import { AI_CUSTOM_RULES, aiPreviewPrompt, aiTemplateOf, hasNumericAiValue } from './logic/ai-image';
+import {
+    AI_CUSTOM_RULES,
+    aiErrorText,
+    aiGenerateLocked,
+    aiUnlockDelay,
+    aiPreviewPrompt,
+    aiTemplateOf,
+    hasNumericAiValue,
+} from './logic/ai-image';
+import { formatUsd } from '../logic/format';
 import type { PreviewValue } from './preview';
 import { BoolProp, SelectProp, StateField, TextProp, type ParamBinding } from './PropertyFields';
 
@@ -32,6 +41,7 @@ interface AiStatusAnswer {
     requestsToday?: number;
     limit?: number;
     blockedUntil?: number;
+    providerBlockedUntil?: number;
     lastError?: string;
     lastImage?: number;
     typicalCostUsd?: number;
@@ -92,6 +102,15 @@ export default function AiImageFields(props: {
     useEffect(() => {
         void loadStatus();
     }, [loadStatus]);
+
+    useEffect(() => {
+        const delay = aiUnlockDelay(status?.providerBlockedUntil, Date.now());
+        if (delay === undefined) {
+            return undefined;
+        }
+        const timer = setTimeout(() => void loadStatus(), Math.min(delay, 2_147_000_000));
+        return () => clearTimeout(timer);
+    }, [status?.providerBlockedUntil, loadStatus]);
 
     const rendered = props.ai ? (findImage(props.ai.layout, id) ?? element) : element;
     const values = props.ai?.values ?? {};
@@ -156,7 +175,7 @@ export default function AiImageFields(props: {
                 severity: 'success',
                 text: ctx.t(
                     'New picture created (about %s USD).',
-                    (answer.costUsd ?? status?.typicalCostUsd ?? 0).toFixed(3),
+                    formatUsd(answer.costUsd ?? status?.typicalCostUsd ?? 0, ctx.lang),
                 ),
             });
         } else {
@@ -166,8 +185,9 @@ export default function AiImageFields(props: {
         await loadStatus();
     };
 
-    const blocked = status?.blockedUntil ?? 0;
-    const cost = status?.typicalCostUsd !== undefined ? status.typicalCostUsd.toFixed(3) : '?';
+    const blocked = status?.providerBlockedUntil ?? status?.blockedUntil ?? 0;
+    const locked = aiGenerateLocked(status?.providerBlockedUntil, Date.now());
+    const cost = status?.typicalCostUsd !== undefined ? formatUsd(status.typicalCostUsd, ctx.lang) : '?';
 
     return (
         <Box
@@ -290,9 +310,9 @@ export default function AiImageFields(props: {
                     {status.lastImage
                         ? ` ${ctx.t('Last picture: %s.', new Date(status.lastImage).toLocaleString(ctx.lang))}`
                         : ''}
-                    {status.lastError ? ` ${ctx.t('Last error: %s', status.lastError)}` : ''}
+                    {status.lastError ? ` ${aiErrorText(ctx.t, status.lastError)}` : ''}
                     {blocked === -1
-                        ? ` ${ctx.t('Blocked until the adapter restarts.')}`
+                        ? ` ${ctx.t('Blocked until the instance restarts: check key and model in the instance settings, tab "AI picture", and save.')}`
                         : blocked > 0
                           ? ` ${ctx.t('Blocked until %s.', new Date(blocked).toLocaleString(ctx.lang))}`
                           : ''}
@@ -307,7 +327,7 @@ export default function AiImageFields(props: {
                 variant="outlined"
                 size="small"
                 data-testid="editor-ai-generate"
-                disabled={!hasKey || busy || !props.ai || prompt === undefined}
+                disabled={!hasKey || busy || !props.ai || prompt === undefined || locked}
                 onClick={() => void ask()}
                 sx={{ alignSelf: 'flex-start', minHeight: 36 }}
             >

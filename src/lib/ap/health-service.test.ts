@@ -27,6 +27,16 @@ class FakeHost implements HealthHost {
         return Promise.resolve();
     };
     public prepareTag = (): Promise<boolean> => Promise.resolve(true);
+    public defaults = new Set<string>();
+    public confirmed: string[] = [];
+    public confirmDefault = (id: string, value: ioBroker.StateValue): Promise<void> => {
+        if (!this.states.has(id) || this.defaults.has(id)) {
+            this.defaults.delete(id);
+            this.states.set(id, value);
+            this.confirmed.push(id);
+        }
+        return Promise.resolve();
+    };
     public notify = (category: HealthCategory, message: string): void => {
         this.notes.push({ category, message });
     };
@@ -372,5 +382,39 @@ describe('AP health service: crash loop', () => {
         await service.onSys('ap1', { uptime: 50, apstate: 1 }, first + 53_000);
         await service.onFirmwareRead('ap1', firmware(first + 53_000, { resetReason: 'Panic', crashed: true }));
         expect(host.states.get('aps.ap1.health.crashCount')).to.equal(2);
+    });
+});
+
+describe('status.noCheckin without the default of the js-controller (UA-30)', () => {
+    const MAC = '0000021EAABBCCDD';
+    const ID = `tags.${MAC}.status.noCheckin`;
+    const fresh = (): TagRecord => tag(MAC, AP_EPOCH - 60, AP_EPOCH + 540);
+
+    it('confirms false after the first full sync when only the default value is there', async () => {
+        const host = new FakeHost();
+        host.states.set(ID, false);
+        host.defaults.add(ID);
+        const service = await startedService(host);
+        await service.onFullSync('ap1', [fresh()], START);
+        expect(host.confirmed).to.deep.equal([ID]);
+        expect(host.states.get(ID)).to.equal(false);
+    });
+
+    it('keeps a reported silence and confirms only once per run', async () => {
+        const host = new FakeHost();
+        host.states.set(ID, true);
+        const service = await startedService(host);
+        service.restoreTagSilence(MAC, (AP_EPOCH - 60) * 1000);
+        await service.onFullSync('ap1', [fresh()], START);
+        expect(host.states.get(ID)).to.equal(true);
+
+        const other = new FakeHost();
+        other.defaults.add(ID);
+        other.states.set(ID, false);
+        const second = await startedService(other);
+        await second.onFullSync('ap1', [fresh()], START);
+        other.defaults.add(ID);
+        await second.onFullSync('ap1', [fresh()], START + 60_000);
+        expect(other.confirmed).to.deep.equal([ID]);
     });
 });

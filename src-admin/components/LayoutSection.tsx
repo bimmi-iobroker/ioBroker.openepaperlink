@@ -42,6 +42,7 @@ import {
     PROBE_FOLLOW_MS,
     PROBE_POLL_MS,
     contentWarningLines,
+    probeLock,
     probeProgress,
     probeSummary,
     type ProbeLine,
@@ -186,6 +187,7 @@ export default function LayoutSection(props: {
     const [probe, setProbe] = useState<FeedbackMessage | null>(null);
     const [progress, setProgress] = useState<ProbeLine | null>(null);
     const [warning, setWarning] = useState(props.tag.contentWarning);
+    const [sendsToday, setSendsToday] = useState(props.tag.sendsToday);
     const [follow, setFollow] = useState<{ shownBefore: number | null; startedAt: number } | null>(null);
     const followCtx = useLatest(ctx);
 
@@ -203,6 +205,7 @@ export default function LayoutSection(props: {
             const line = probeProgress(current.t, answer.tag, follow.shownBefore, Date.now(), current.lang);
             setProgress(line);
             setWarning(answer.tag.contentWarning);
+            setSendsToday(answer.tag.sendsToday);
             if (line.done || Date.now() - follow.startedAt >= PROBE_FOLLOW_MS) {
                 setFollow(null);
             }
@@ -337,6 +340,7 @@ export default function LayoutSection(props: {
 
     const known = props.layouts.some(l => l.id === layout);
     const jsonSwitchBlocked = jsonMode && !paramValuesFromJson(fields, paramsText).ok;
+    const lock = probeLock(ctx.t, { busy, dirty, savedLayout: saved.layout ?? '' });
     return (
         <Box data-testid="tag-layout-section">
             <Grid
@@ -365,15 +369,6 @@ export default function LayoutSection(props: {
                             </MenuItem>
                         ))}
                     </TextField>
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                        fullWidth
-                        disabled
-                        sx={FIELD_SX}
-                        label={ctx.t('Pages')}
-                        value={ctx.t('Follows in a later version')}
-                    />
                 </Grid>
                 <Grid size={12}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
@@ -511,7 +506,7 @@ export default function LayoutSection(props: {
                             ctx={ctx}
                             form={trigger}
                             limits={limits}
-                            sendsToday={props.tag.sendsToday}
+                            sendsToday={sendsToday}
                             onChange={form => {
                                 setTriggerTouched(true);
                                 setTrigger(form);
@@ -542,7 +537,7 @@ export default function LayoutSection(props: {
                     sx={{ mt: 1 }}
                     data-testid="tag-content-warning"
                 >
-                    {contentWarningLines(ctx.t, warning).map(line => (
+                    {contentWarningLines(ctx.t, warning, { layoutShown: !!info?.error }).map(line => (
                         <div key={line}>{line}</div>
                     ))}
                 </Alert>
@@ -567,17 +562,29 @@ export default function LayoutSection(props: {
                 >
                     {dirty ? ctx.t('Save assignment *') : ctx.t('Save assignment')}
                 </Button>
-                <Button
-                    variant="outlined"
-                    startIcon={<SendIcon />}
-                    disabled={busy || dirty || !saved.layout}
-                    data-testid="tag-send-probe"
-                    onClick={() => void sendProbe()}
-                    sx={{ minHeight: 44 }}
-                >
-                    {ctx.t('Send probe')}
-                </Button>
+                <span title={lock.reason}>
+                    <Button
+                        variant="outlined"
+                        startIcon={<SendIcon />}
+                        disabled={lock.locked}
+                        data-testid="tag-send-probe"
+                        onClick={() => void sendProbe()}
+                        sx={{ minHeight: 44 }}
+                    >
+                        {ctx.t('Send probe')}
+                    </Button>
+                </span>
             </Box>
+            {lock.reason ? (
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: 1 }}
+                    data-testid="tag-send-probe-locked"
+                >
+                    {lock.reason}
+                </Typography>
+            ) : null}
         </Box>
     );
 }

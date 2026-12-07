@@ -61,7 +61,8 @@ const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const MSG_RANGE = 'Enter a number from %s to %s';
 const MSG_ABOVE_INSTANCE = 'Only values above the instance value (%s min) take effect';
-const MSG_SCHEDULE = 'Enter an interval or a cron expression';
+const MSG_INTERVAL = 'Enter the interval in minutes';
+const MSG_CRON = 'Enter a cron expression';
 const MSG_TIME = 'Time as HH:MM';
 const MSG_CRON_FIELDS = 'Cron needs 5 fields: minute hour day month weekday';
 const MSG_CRON_FIELD = 'Cron field %s not understood';
@@ -72,7 +73,8 @@ const MSG_WHOLE = 'Enter a whole number from %s to %s';
 export const TRIGGER_FORM_MESSAGES = [
     MSG_RANGE,
     MSG_ABOVE_INSTANCE,
-    MSG_SCHEDULE,
+    MSG_INTERVAL,
+    MSG_CRON,
     MSG_TIME,
     MSG_CRON_FIELDS,
     MSG_CRON_FIELD,
@@ -275,10 +277,10 @@ export function formToTrigger(form: TriggerForm, limits: TriggerLimits = {}): Tr
             if (interval !== undefined) {
                 trigger.intervalMin = interval;
             } else if (!errors.intervalMin) {
-                errors.intervalMin = { key: MSG_SCHEDULE };
+                errors.intervalMin = { key: MSG_INTERVAL };
             }
         } else if (form.cron.trim() === '') {
-            errors.cron = { key: MSG_SCHEDULE };
+            errors.cron = { key: MSG_CRON };
         } else {
             const cron = checkCron(form.cron);
             if (cron.ok) {

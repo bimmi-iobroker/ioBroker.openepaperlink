@@ -92,10 +92,12 @@ describe('trigger form', () => {
         expect(errors({ mode: 'change', debounceSec: 'x' })).to.have.property('debounceSec');
         expect(errors({ mode: 'change', minIntervalMin: '10081' })).to.have.property('minIntervalMin');
         expect(errors({ mode: 'interval', intervalMin: '' })).to.deep.equal({
-            intervalMin: { key: 'Enter an interval or a cron expression' },
+            intervalMin: { key: 'Enter the interval in minutes' },
         });
         expect(errors({ mode: 'interval', intervalMin: '0' })).to.have.nested.property('intervalMin.args');
-        expect(errors({ mode: 'interval', schedule: 'cron', cron: '' })).to.have.property('cron');
+        expect(errors({ mode: 'interval', schedule: 'cron', cron: '' })).to.deep.equal({
+            cron: { key: 'Enter a cron expression' },
+        });
         expect(errors({ mode: 'change', quiet: true, quietFrom: '24:00', quietTo: '6:00' })).to.deep.equal({
             quietFrom: { key: 'Time as HH:MM' },
             quietTo: { key: 'Time as HH:MM' },

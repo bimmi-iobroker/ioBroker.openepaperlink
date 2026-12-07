@@ -1063,7 +1063,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         helperText={
                             props.fonts.onAll.includes(element.font)
                                 ? undefined
-                                : ctx.t('Not on all APs: the layout goes the image way until the font is uploaded.')
+                                : ctx.t('Not on all APs: the layout is sent as image until the font is uploaded.')
                         }
                         onChange={font => update({ font })}
                     />
@@ -1213,7 +1213,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
         case 'image':
             specific = (
                 <>
-                    <Alert severity="info">{ctx.t('Images only go the image way (traffic light red).')}</Alert>
+                    <Alert severity="info">{ctx.t('Image elements are sent only as image (traffic light red).')}</Alert>
                     <Grid2>
                         {num('x', 'X')}
                         {num('y', 'Y')}

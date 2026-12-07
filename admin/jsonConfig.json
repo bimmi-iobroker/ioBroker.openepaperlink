@@ -113,7 +113,7 @@
                 },
                 "ghostDays": {
                     "type": "number",
-                    "label": "Mark tags unknown to all APs after (days)",
+                    "label": "Mark tags no AP knows any more as ghosts after (days)",
                     "min": 1,
                     "max": 365,
                     "xs": 12,
@@ -153,7 +153,7 @@
                 },
                 "_checkinWatchHelp": {
                     "type": "staticText",
-                    "text": "Automatic: maxsleep of the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.",
+                    "text": "Automatic: longest sleep time set at the AP + 5 min, at least 10 min after the expected check-in of each tag. The warning comes when all tags that checked in at an AP within 24 h are overdue.",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
@@ -189,7 +189,7 @@
             "items": {
                 "minInterval": {
                     "type": "number",
-                    "label": "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)",
+                    "label": "Minimum interval between automatic sends (min, 0 = longest sleep time set at the AP)",
                     "min": 0,
                     "max": 1440,
                     "xs": 12,
@@ -200,7 +200,7 @@
                 },
                 "maxSendsPerDay": {
                     "type": "number",
-                    "label": "Automatic sends per tag and day",
+                    "label": "Sends per tag and day (at the limit the automatic sends stop)",
                     "min": 1,
                     "max": 500,
                     "xs": 12,
@@ -211,7 +211,7 @@
                 },
                 "maxJsonBytes": {
                     "type": "number",
-                    "label": "Firmware JSON at most (bytes), above it the layout goes as image",
+                    "label": "Layout as JSON at most (bytes), above it goes as image",
                     "min": 1024,
                     "max": 1048576,
                     "newLine": true,
@@ -223,7 +223,7 @@
                 },
                 "maxJsonElements": {
                     "type": "number",
-                    "label": "Firmware JSON at most (elements)",
+                    "label": "Layout as JSON at most (elements), above it goes as image",
                     "min": 10,
                     "max": 100000,
                     "xs": 12,
@@ -246,7 +246,7 @@
                 },
                 "sharpTextBelowPx": {
                     "type": "number",
-                    "label": "Send TrueType text below this size as sharp image (px, 0 = off)",
+                    "label": "Draw TrueType text below this size in the adapter and send it as image (px, 0 = off)",
                     "help": "With firmware 2.95 or later the measured sizes apply to the shipped fonts (Barlow SemiBold 9 px, Barlow Regular 15 px, Signika 8 px); this value applies to other fonts and to older firmware.",
                     "min": 0,
                     "max": 64,
@@ -288,7 +288,7 @@
                 },
                 "_sendGuardHint": {
                     "type": "staticText",
-                    "text": "For a move or a trial run: while switched on, contents, tag settings and commands go only to tags listed in the state settings.sendAllowlist (JSON list of MACs, empty = none); AP settings, AP restarts and font uploads are blocked.",
+                    "text": "For a move or a trial run: while switched on, contents, tag settings and commands go only to tags listed in the data point settings.sendAllowlist of this instance (list of MACs, empty = none); AP settings, AP restarts and font uploads are blocked.",
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
@@ -303,7 +303,18 @@
             "items": {
                 "_aiHint": {
                     "type": "staticText",
-                    "text": "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider. Details in the README, section \"AI picture\".",
+                    "text": "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_aiReadme": {
+                    "type": "staticLink",
+                    "label": "README: AI picture",
+                    "href": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/README.md#ai-picture",
+                    "button": false,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,

@@ -4,6 +4,8 @@ import { formatBytes } from '../../logic/format';
 interface MessagePattern {
     pattern: RegExp;
     key: string;
+    /** Captured parts (1-based) that are names or codes and keep their digits as they are. */
+    names?: readonly number[];
 }
 
 const COMPILE_PATTERNS: MessagePattern[] = [
@@ -22,7 +24,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     {
         pattern: /^element type (.+) is not supported in the JSON way$/,
-        key: 'Element type %s is not supported in the JSON way',
+        key: 'Element type %s cannot be sent as JSON',
     },
     { pattern: /^font (.+) is missing on at least one AP$/, key: 'Font %s is missing on at least one AP' },
     {
@@ -32,22 +34,25 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     { pattern: /^small text: sharper as image$/, key: 'Small text: sharper as image' },
     { pattern: /^pixel font: drawn as image$/, key: 'Pixel font: drawn as image' },
-    { pattern: /^pixel font: JSON way \((\S+)\)$/, key: 'Pixel font: JSON way (%s)' },
+    { pattern: /^pixel font: JSON way \((\S+)\)$/, key: 'Pixel font: sent as JSON (%s)' },
     {
         pattern: /^pixel font: drawn as image, (\S+) missing on AP (.+)$/,
         key: 'Pixel font: drawn as image, %s is missing on AP %s',
+        names: [2],
     },
     {
         pattern: /^pixel font: drawn as image, (\S+) differs on AP (.+)$/,
         key: 'Pixel font: drawn as image, %s differs on AP %s',
+        names: [2],
     },
     {
         pattern: /^pixel font: drawn as image, firmware of AP (.+) unknown or below 3\.01$/,
         key: 'Pixel font: drawn as image, firmware of AP %s unknown or below 3.01',
+        names: [1],
     },
     {
         pattern: /^pixel font: drawn as image, JSON way only up to (\d+) px$/,
-        key: 'Pixel font: drawn as image, JSON way only up to %s px',
+        key: 'Pixel font: drawn as image, as JSON only up to %s px',
     },
     {
         pattern: /^pixel font: drawn as image, pixel fonts of the layout need more than (\S+) MB on the AP$/,
@@ -59,7 +64,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     },
     {
         pattern: /^pixel font: drawn as image, another pixel font text cannot go the JSON way$/,
-        key: 'Pixel font: drawn as image, another pixel font text cannot go the JSON way',
+        key: 'Pixel font: drawn as image, another pixel font text cannot be sent as JSON',
     },
     { pattern: /^pixel font: drawn as image, (.+)$/, key: 'Pixel font: drawn as image (%s)' },
     {
@@ -82,6 +87,7 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     {
         pattern: /^symbol code (\S+) is outside the basic plane \(U\+0000 to U\+FFFF\)$/,
         key: 'Symbol code %s is outside the basic plane (U+0000 to U+FFFF)',
+        names: [1],
     },
     {
         pattern: /^symbol font (.+) is missing on an AP, (.+) drawn as shapes$/,
@@ -106,21 +112,24 @@ const COMPILE_PATTERNS: MessagePattern[] = [
     {
         pattern: /^firmware of AP (.+) unknown, text set as from firmware 2\.95$/,
         key: 'Firmware of AP %s unknown, text set as from firmware 2.95',
+        names: [1],
     },
     {
         pattern: /^AP (.+) reports no firmware version \(before 2\.85\), text set as up to firmware 2\.92$/,
         key: 'AP %s reports no firmware version (before 2.85), text set as up to firmware 2.92',
+        names: [1],
     },
     {
         pattern: /^the APs of the tag set text differently \(firmware\), preview as AP (.+)$/,
         key: 'The APs of the tag set text differently (firmware), preview as AP %s',
+        names: [1],
     },
     {
         pattern: /^trend from the history has no id, no history value can be assigned \(no id\)$/,
         key: 'Trend from the history has no id, no history value can be assigned',
     },
     { pattern: /^bar needs max greater than min$/, key: 'Bar needs a maximum greater than the minimum' },
-    { pattern: /^image needs the image way$/, key: 'Image needs the image way' },
+    { pattern: /^image needs the image way$/, key: 'An image element is sent as image' },
     { pattern: /^image (.+) is missing$/, key: 'Image %s is missing' },
     { pattern: /^text shortened to fit$/, key: 'Text shortened to fit' },
     {
@@ -149,6 +158,7 @@ const IMPORT_PATTERNS: MessagePattern[] = [
     {
         pattern: /^binding (\S+) with formula "(.*)" shows the plain value$/,
         key: 'Binding %s with formula "%s" shows the plain value',
+        names: [1, 2],
     },
     {
         pattern:
@@ -203,24 +213,35 @@ export const MESSAGE_KEYS: readonly string[] = [...COMPILE_PATTERNS, ...IMPORT_P
 
 type Translate = (key: string, ...args: (string | number)[]) => string;
 
-function translateWith(patterns: readonly MessagePattern[], t: Translate, text: string): string | undefined {
-    for (const { pattern, key } of patterns) {
+function numberPart(part: string, lang: string, name: boolean): string {
+    return !name && /^\d+(\.\d+)?$/.test(part)
+        ? new Intl.NumberFormat(lang, { maximumFractionDigits: 3 }).format(Number(part))
+        : part;
+}
+
+function translateWith(
+    patterns: readonly MessagePattern[],
+    t: Translate,
+    text: string,
+    lang: string,
+): string | undefined {
+    for (const { pattern, key, names } of patterns) {
         const match = pattern.exec(text);
         if (match) {
-            return t(key, ...match.slice(1));
+            return t(key, ...match.slice(1).map((part, index) => numberPart(part, lang, !!names?.includes(index + 1))));
         }
     }
     return undefined;
 }
 
-function translateLabelled(patterns: readonly MessagePattern[], t: Translate, text: string): string {
-    const whole = translateWith(patterns, t, text);
+function translateLabelled(patterns: readonly MessagePattern[], t: Translate, text: string, lang: string): string {
+    const whole = translateWith(patterns, t, text, lang);
     if (whole !== undefined) {
         return whole;
     }
     const split = /^(.+?): (.+)$/.exec(text);
     if (split) {
-        const rest = translateWith(patterns, t, split[2]);
+        const rest = translateWith(patterns, t, split[2], lang);
         if (rest !== undefined) {
             return `${split[1]}: ${rest}`;
         }
@@ -234,10 +255,11 @@ function translateLabelled(patterns: readonly MessagePattern[], t: Translate, te
  *
  * @param t translate function of the UI
  * @param reason English reason of the compiler
+ * @param lang UI language for the numbers
  * @returns translated text
  */
-export function reasonText(t: Translate, reason: string): string {
-    return translateLabelled(COMPILE_PATTERNS, t, reason);
+export function reasonText(t: Translate, reason: string, lang = 'en'): string {
+    return translateLabelled(COMPILE_PATTERNS, t, reason, lang);
 }
 
 /**
@@ -246,10 +268,28 @@ export function reasonText(t: Translate, reason: string): string {
  *
  * @param t translate function of the UI
  * @param note English note stored in the layout
+ * @param lang UI language for the numbers
  * @returns translated text
  */
-export function importNoteText(t: Translate, note: string): string {
-    return translateLabelled(IMPORT_PATTERNS, t, note);
+export function importNoteText(t: Translate, note: string, lang = 'en'): string {
+    return translateLabelled(IMPORT_PATTERNS, t, note, lang);
+}
+
+/**
+ * Message after a VIS import.
+ *
+ * @param t translate function of the UI
+ * @param result counts of the import
+ * @param result.views imported views
+ * @param result.templates templates made from views of the same structure
+ * @param result.grouped the switch "Combine views of the same structure into templates" was on
+ * @returns the message
+ */
+export function importResultText(t: Translate, result: { views: number; templates: number; grouped: boolean }): string {
+    if (result.grouped && result.templates === 0 && result.views > 1) {
+        return t('%s views imported. No template: no two views have the same structure.', result.views);
+    }
+    return t('%s views imported, %s templates', result.views, result.templates);
 }
 
 /**
@@ -267,10 +307,10 @@ export function visibleNotes(notes: readonly string[] | undefined, hidden: reado
 function redText(t: Translate, compile: CompileResult): string {
     const red = compile.reports.filter(report => report.level === 'red').map(report => report.id || report.type);
     if (red.length > 1) {
-        return t('Image (sent as image): "%s" and %s more cannot be drawn as JSON', red[0], red.length - 1);
+        return t('Image transfer: "%s" and %s more cannot be drawn as JSON', red[0], red.length - 1);
     }
     if (red.length === 1) {
-        return t('Image (sent as image): "%s" cannot be drawn as JSON', red[0]);
+        return t('Image transfer: "%s" cannot be drawn as JSON', red[0]);
     }
     return t('Image: an element cannot be drawn as JSON (red)');
 }
@@ -278,8 +318,7 @@ function redText(t: Translate, compile: CompileResult): string {
 function limitsText(t: Translate, compile: CompileResult, limits: CompileLimits, lang: string): string {
     const number = (value: number, digits: number): string =>
         new Intl.NumberFormat(lang, { maximumFractionDigits: digits }).format(value);
-    const above = (what: string, limit: string): string =>
-        t('Image (sent as image): %s above the AP limit (%s)', what, limit);
+    const above = (what: string, limit: string): string => t('Image transfer: %s above the AP limit (%s)', what, limit);
     if (compile.renderEstimate > limits.maxRenderSeconds) {
         return above(
             t('render time about %s s', number(compile.renderEstimate, 1)),

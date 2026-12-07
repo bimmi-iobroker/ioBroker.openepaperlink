@@ -22,7 +22,7 @@ import { PIXEL_FONTS } from '../../../packages/render/src/pixel-font';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
 import type { FontChoices } from './logic/fonts';
-import { boundParamKey, paramForField, placeholder, type ParamType } from './logic/params';
+import { boundParamKey, colorLabel, paramForField, placeholder, type ParamType } from './logic/params';
 import { insertAtCaret, statePlaceholder } from './logic/text-insert';
 
 const DENSE = { size: 'small' as const, fullWidth: true };
@@ -496,7 +496,7 @@ export function ColorField(props: ColorFieldProps): React.JSX.Element {
                     value={name}
                 >
                     <ColorSwatch color={name} />
-                    {name}
+                    {colorLabel(ctx.t, name)}
                 </MenuItem>
             ))}
             {inPalette ? null : (
@@ -582,7 +582,7 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
             helperText={
                 needsUpload
                     ? ctx.t(
-                          'Upload needed: the element is red and the layout goes the image way. Upload the font in the AP settings (Fonts and space).',
+                          'Upload needed: the element is red and the layout is sent as image. Upload the font in the AP settings (Fonts and space).',
                       )
                     : missing
                       ? ctx.t(
@@ -590,7 +590,7 @@ export function FontField(props: FontFieldProps): React.JSX.Element {
                         )
                       : pixel.includes(value)
                         ? ctx.t(
-                              'Pixel font: whole pixels. JSON way when its files are on all APs, otherwise the layout goes the image way.',
+                              'Pixel font: whole pixels. Sent as JSON when its files are on all APs, otherwise the layout is sent as image.',
                           )
                         : undefined
             }

@@ -1,7 +1,15 @@
 import { expect } from 'chai';
 import { CENTER_CROSS_KEY, hiddenNotesKey, readPref, writePref, type PrefStorage } from './device-prefs';
 import { DEFAULT_LIMITS, type CompileResult } from '../../../../packages/render/src/index';
-import { importNoteText, jpegText, MESSAGE_KEYS, pathText, reasonText, visibleNotes } from './messages';
+import {
+    importNoteText,
+    importResultText,
+    jpegText,
+    MESSAGE_KEYS,
+    pathText,
+    reasonText,
+    visibleNotes,
+} from './messages';
 
 const t = (key: string, ...args: (string | number)[]): string => {
     let index = 0;
@@ -27,7 +35,7 @@ describe('editor messages', () => {
             '[The APs of the tag set text differently (firmware), preview as AP ap2]',
         );
         expect(reasonText(t, 'pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)')).to.equal(
-            '[Pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)]',
+            '[Pixel font: sent as JSON (BarlowPx1-SB-16.vlw.gz)]',
         );
         expect(reasonText(t, 'pixel font: drawn as image, BarlowPx1-R-24.vlw.gz missing on AP ap2')).to.equal(
             '[Pixel font: drawn as image, BarlowPx1-R-24.vlw.gz is missing on AP ap2]',
@@ -127,7 +135,7 @@ describe('way and JPEG of the size display', () => {
         });
         const image = { path: 'image' as const, pathReason: 'red' as const, level: 'red' as const };
         expect(pathText(t, compile({ ...image, reports: [red('value1')] }), DEFAULT_LIMITS, 'en')).to.equal(
-            'T:Image (sent as image): "value1" cannot be drawn as JSON',
+            'T:Image transfer: "value1" cannot be drawn as JSON',
         );
         expect(
             pathText(
@@ -136,16 +144,16 @@ describe('way and JPEG of the size display', () => {
                 DEFAULT_LIMITS,
                 'en',
             ),
-        ).to.equal('T:Image (sent as image): "value1" and 2 more cannot be drawn as JSON');
+        ).to.equal('T:Image transfer: "value1" and 2 more cannot be drawn as JSON');
         expect(pathText(t, compile({ ...image, reports: [red('', 'chart')] }), DEFAULT_LIMITS, 'en')).to.equal(
-            'T:Image (sent as image): "chart" cannot be drawn as JSON',
+            'T:Image transfer: "chart" cannot be drawn as JSON',
         );
     });
 
     it('names the exceeded limit with value and limit (UA-16)', () => {
         const over = compile({ path: 'image', pathReason: 'limits', renderEstimate: 105.5 });
         expect(pathText(t, over, { ...DEFAULT_LIMITS, maxRenderSeconds: 4.8 }, 'en')).to.equal(
-            'T:Image (sent as image): T:render time about 105.5 s above the AP limit (4.8 s)',
+            'T:Image transfer: T:render time about 105.5 s above the AP limit (4.8 s)',
         );
     });
 
@@ -158,5 +166,53 @@ describe('way and JPEG of the size display', () => {
     it('shows the JPEG size, a running calculation or a question mark', () => {
         expect(jpegText(t, 'en', { bytes: 2048, loading: false })).to.match(/^T:about /);
         expect(jpegText(t, 'en', { loading: true })).to.equal('...');
+    });
+});
+
+describe('numbers in the UI language (UA-19)', () => {
+    const tr = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), key);
+
+    it('writes decimal and thousands separators of the UI language', () => {
+        expect(reasonText(tr, 'estimated render time 5.1 s, limit 4.8 s', 'de')).to.equal(
+            'Estimated render time 5,1 s, limit 4,8 s',
+        );
+        expect(reasonText(tr, 'JSON has 3500 bytes, limit 4000', 'de')).to.equal('JSON has 3.500 bytes, limit 4.000');
+        expect(reasonText(tr, 'estimated render time 5.1 s, limit 4.8 s', 'en')).to.equal(
+            'Estimated render time 5.1 s, limit 4.8 s',
+        );
+    });
+
+    it('leaves names with digits as they are', () => {
+        expect(reasonText(tr, 'pixel font: JSON way (BarlowPx1-SB-16.vlw.gz)', 'de')).to.equal(
+            'Pixel font: sent as JSON (BarlowPx1-SB-16.vlw.gz)',
+        );
+    });
+
+    it('leaves a symbol code and names of APs as they are, also when they are only digits', () => {
+        expect(reasonText(tr, 'symbol code 20000 is outside the basic plane (U+0000 to U+FFFF)', 'de')).to.equal(
+            'Symbol code 20000 is outside the basic plane (U+0000 to U+FFFF)',
+        );
+        expect(reasonText(tr, 'firmware of AP 1234 unknown, text set as from firmware 2.95', 'de')).to.contain('1234');
+    });
+});
+
+describe('message after a VIS import (UA-33)', () => {
+    const tr = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), key);
+
+    it('says why no template came out although the switch was on', () => {
+        expect(importResultText(tr, { views: 2, templates: 0, grouped: true })).to.equal(
+            '2 views imported. No template: no two views have the same structure.',
+        );
+    });
+
+    it('keeps the counts otherwise', () => {
+        expect(importResultText(tr, { views: 3, templates: 1, grouped: true })).to.equal(
+            '3 views imported, 1 templates',
+        );
+        expect(importResultText(tr, { views: 2, templates: 0, grouped: false })).to.equal(
+            '2 views imported, 0 templates',
+        );
     });
 });

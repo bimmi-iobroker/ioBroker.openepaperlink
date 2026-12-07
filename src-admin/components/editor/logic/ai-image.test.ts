@@ -4,6 +4,9 @@ import { AI_WEATHER_RULES } from '../../../../packages/render/src/ai-prompt';
 import type { ImageElement, Layout } from '../../../../packages/render/src/model';
 import {
     AI_CUSTOM_RULES,
+    aiErrorText,
+    aiGenerateLocked,
+    aiUnlockDelay,
     aiPreviewPrompt,
     aiTemplateOf,
     hasNumericAiValue,
@@ -73,5 +76,34 @@ describe('editor AI picture', () => {
         expect(hasNumericAiValue(element('a'), { 'w.0.text': { val: 21.5 } })).to.equal(true);
         const withState = element('a', { ai: { rules: [{ prompt: 'It is {{state:t.0.temp}} degrees.' }] } });
         expect(hasNumericAiValue(withState, { 't.0.temp': { val: 3 } })).to.equal(true);
+    });
+});
+
+describe('lock and error line of "Generate picture now" (UA-18)', () => {
+    const t = (key: string, ...args: (string | number)[]): string =>
+        args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
+    const NOW = 1_000_000;
+
+    it('locks the button while the provider or the model is blocked', () => {
+        expect(aiGenerateLocked(-1, NOW)).to.equal(true);
+        expect(aiGenerateLocked(NOW + 1000, NOW)).to.equal(true);
+        expect(aiGenerateLocked(0, NOW)).to.equal(false);
+        expect(aiGenerateLocked(NOW - 1, NOW)).to.equal(false);
+        expect(aiGenerateLocked(undefined, NOW)).to.equal(false);
+    });
+
+    it('gives the time until a timed block ends, so the editor can read the status again', () => {
+        expect(aiUnlockDelay(NOW + 60_000, NOW)).to.equal(60_500);
+        expect(aiUnlockDelay(-1, NOW)).to.equal(undefined);
+        expect(aiUnlockDelay(0, NOW)).to.equal(undefined);
+        expect(aiUnlockDelay(NOW - 1, NOW)).to.equal(undefined);
+        expect(aiUnlockDelay(undefined, NOW)).to.equal(undefined);
+    });
+
+    it('names the kind of the error in words and keeps an unknown kind', () => {
+        expect(aiErrorText(t, 'key: Gemini 400 INVALID_ARGUMENT')).to.equal(
+            'T:Last error: T:Key not valid: Gemini 400 INVALID_ARGUMENT',
+        );
+        expect(aiErrorText(t, 'odd: text')).to.equal('T:Last error: odd: text');
     });
 });

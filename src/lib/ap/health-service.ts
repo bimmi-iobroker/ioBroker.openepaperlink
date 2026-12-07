@@ -11,7 +11,7 @@ import {
 } from './ap-health';
 import type { ApFirmware } from './firmware';
 import { silentTags, type ApView } from './tag-silence';
-import { tagLabel, tagSilenceText, timeText } from './health-texts';
+import { apSilenceText, minutesText, tagLabel, tagSilenceText, timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 /** Categories of the ioBroker notifications of the adapter (`io-package.json`, scope `openepaperlink`). */
@@ -37,6 +37,11 @@ export interface HealthHost {
     getState: (id: string) => Promise<ioBroker.StateValue | undefined>;
     /** Writes a state of the instance (relative id, acknowledged, only when changed). */
     setState: (id: string, value: ioBroker.StateValue) => Promise<void>;
+    /**
+     * Writes a value acknowledged only when the state has no value of the adapter yet (missing, or the default value
+     * of the js-controller with quality 0x20).
+     */
+    confirmDefault: (id: string, value: ioBroker.StateValue) => Promise<void>;
     /** Creates the objects of a tag before a state of it is written; `false` when the tag has none (nothing is written). */
     prepareTag: (mac: string) => Promise<boolean>;
     /** Sends an ioBroker notification. */
@@ -108,10 +113,6 @@ function num(value: ioBroker.StateValue | undefined): number | undefined {
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
-function minutesText(ms: number): string {
-    return `${Math.round(ms / 60_000)} min`;
-}
-
 /**
  * Health of the APs: restarts and crashes (boot time, `/sysinfo`, AP log), silence of the tags per AP and a radio that
  * stays offline. Writes the `health.*` states, a warning and one notification per fault, an info line otherwise. Reads
@@ -121,6 +122,7 @@ export class HealthService {
     public readonly tracker = new CheckinTracker();
     private readonly aps = new Map<string, ApState>();
     private readonly tagIncidents = new Map<string, TagIncident>();
+    private readonly silenceConfirmed = new Set<string>();
 
     public constructor(private readonly host: HealthHost) {}
 
@@ -295,6 +297,20 @@ export class HealthService {
             state.synced = true;
         }
         await this.evaluateCheckins(apKey, now);
+        await this.confirmSilenceDefaults(records);
+    }
+
+    private async confirmSilenceDefaults(records: TagRecord[]): Promise<void> {
+        for (const record of records) {
+            const mac = record.mac.toUpperCase();
+            if (this.silenceConfirmed.has(mac) || this.tagIncidents.has(mac)) {
+                continue;
+            }
+            this.silenceConfirmed.add(mac);
+            if (await this.host.prepareTag(mac)) {
+                await this.host.confirmDefault(`tags.${mac}.status.noCheckin`, false);
+            }
+        }
     }
 
     /**
@@ -610,8 +626,12 @@ export class HealthService {
                 state.incidentMark = result.lastCheckin;
                 state.silentSince = now;
                 await this.set(apKey, 'health.noCheckin', true);
-                const last = result.lastCheckin !== undefined ? timeText(result.lastCheckin * 1000) : '?';
-                const message = `AP ${apKey}: none of the ${result.watched} tags watched here checked in again, last check-in at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
+                const message = apSilenceText(
+                    apKey,
+                    result.watched,
+                    result.lastCheckin !== undefined ? result.lastCheckin * 1000 : undefined,
+                    now,
+                );
                 this.host.log.warn(message);
                 this.host.notify('apNoCheckin', message);
             }
@@ -629,8 +649,8 @@ export class HealthService {
         const since = state.silentSince !== undefined ? ` after ${minutesText(now - state.silentSince)}` : '';
         this.host.log.info(
             result.watched === 0
-                ? `AP ${apKey}: no tags left at the AP, check-in warning cleared`
-                : `AP ${apKey}: tags check in again${since}`,
+                ? `AP "${apKey}": no tags left at the AP, check-in warning cleared`
+                : `AP "${apKey}": tags check in again${since}`,
         );
         state.silentSince = undefined;
     }
@@ -675,7 +695,7 @@ export class HealthService {
             }
             this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now });
             await this.setTagSilence(found.mac, true);
-            const message = tagSilenceText(found, this.host.tagName(found.mac));
+            const message = tagSilenceText(found, this.host.tagName(found.mac), now);
             this.host.log.warn(message);
             this.host.notify('tagNoCheckin', message);
         }

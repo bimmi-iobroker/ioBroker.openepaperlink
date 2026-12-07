@@ -1,8 +1,9 @@
 import type React from 'react';
+import { sendsTodayText } from './logic/tag-card';
 import { Box, Card, CardActionArea, CardContent, Chip, Stack, Tooltip, Typography } from '@mui/material';
 import type { ApView, TagView } from '../../src/lib/ui/ui-types';
 import { batteryInfo } from './logic/battery';
-import { STATUS_LABELS, roomName, tagStatus, type TagStatus } from './logic/filter';
+import { STATUS_LABELS, roomName, tagStatus, tagSubtitle, type TagStatus } from './logic/filter';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
 import { failedAtOtherAp, lastErrorText, radioPathChanged } from './logic/drawing-ap';
@@ -71,7 +72,7 @@ function Preview(props: { ctx: UiContext; tag: TagView }): React.JSX.Element {
                         color="text.secondary"
                         sx={{ textAlign: 'center', px: 1 }}
                     >
-                        {tag.width} x {tag.height}
+                        {ctx.t('No preview yet (%s x %s)', tag.width, tag.height)}
                         {failed ? <br /> : null}
                         {failed ? ctx.t('AP preview not readable') : null}
                     </Typography>
@@ -135,7 +136,7 @@ export default function TagCard(props: {
     const { ctx, tag, aps } = props;
     const battery = batteryInfo(tag, ctx.lang);
     const room = roomName(tag, ctx.lang);
-    const sends = props.maxSendsPerDay > 0 ? `${tag.sendsToday} / ${props.maxSendsPerDay}` : String(tag.sendsToday);
+    const sends = sendsTodayText(tag.sendsToday, tag.dailyLimit, props.maxSendsPerDay);
     return (
         <Card
             variant="outlined"
@@ -166,7 +167,7 @@ export default function TagCard(props: {
                         component="div"
                         noWrap
                     >
-                        {room || ctx.t('No room')} | {tag.mac}
+                        {tagSubtitle(tag, room || ctx.t('No room'))}
                     </Typography>
                     <Stack
                         spacing={0.25}
@@ -183,6 +184,7 @@ export default function TagCard(props: {
                                 ctx={ctx}
                                 ts={tag.lastSeen}
                                 now={props.now}
+                                past
                             />
                         </Line>
                         <Line label={ctx.t('Linked AP')}>{apName(aps, tag.linkAp) || ctx.t('None')}</Line>
@@ -229,7 +231,7 @@ export default function TagCard(props: {
                         {tag.triggerMode !== 'command' && tag.sendsToday >= tag.dailyLimit ? (
                             <Tooltip
                                 title={ctx.t(
-                                    'Daily limit of %s automatic sends reached: until midnight the tag only gets sends by command.',
+                                    'Daily limit of %s sends reached: until midnight only probe, editor and commands with new content send.',
                                     tag.dailyLimit,
                                 )}
                             >

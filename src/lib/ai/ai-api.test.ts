@@ -22,6 +22,7 @@ const STATUS: AiStatus = {
     requestsToday: 1,
     limit: 6,
     blockedUntil: 0,
+    providerBlockedUntil: 0,
     lastError: '',
     lastImage: 0,
 };

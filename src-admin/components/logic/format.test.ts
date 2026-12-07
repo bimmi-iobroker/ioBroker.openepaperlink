@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { formatAbsolute, formatBytes, formatRelative, resolveText } from './format';
+import { formatAbsolute, formatBytes, formatPast, formatRelative, formatUsd, resolveText } from './format';
 
 const NOW = Date.UTC(2026, 10, 30, 12, 0, 0);
 
@@ -65,5 +65,20 @@ describe('format', () => {
         it('returns an empty string for unknown sizes', () => {
             expect(formatBytes(null, 'de')).to.equal('');
         });
+    });
+});
+
+describe('cost of AI pictures (UA-19)', () => {
+    it('writes three decimals in the UI language', () => {
+        expect(formatUsd(0.034, 'de')).to.equal('0,034');
+        expect(formatUsd(0.034, 'en')).to.equal('0.034');
+    });
+});
+
+describe('"Last seen" (UA-31)', () => {
+    it('reads a moment up to a minute in the future as now', () => {
+        expect(formatPast(NOW + 1000, NOW, 'en')).to.equal('now');
+        expect(formatPast(NOW + 59_000, NOW, 'de')).to.equal('jetzt');
+        expect(formatPast(NOW - 120_000, NOW, 'en')).to.equal(formatRelative(NOW - 120_000, NOW, 'en'));
     });
 });

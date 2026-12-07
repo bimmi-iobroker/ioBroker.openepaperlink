@@ -5,7 +5,7 @@
 **Dieser Adapter verwendet Sentry-Bibliotheken, um Ausnahmen und Programmfehler automatisch an die Entwickler zu
 melden.** Einzelheiten und das Abschalten der Fehlerberichte beschreibt die
 [Dokumentation des Sentry-Plugins](https://github.com/ioBroker/plugin-sentry#plugin-sentry). Sentry-Berichte gibt es ab
-js-controller 3.0. Was dieser Adapter sendet und wie du es abschaltest: [Fehlerberichte](#fehlerberichte-sentry).
+js-controller 3.0. Dieser Adapter braucht js-controller ab 6.0.11. Was dieser Adapter sendet und wie du es abschaltest: [Fehlerberichte](#fehlerberichte-sentry).
 
 ## OpenEPaperLink-Adapter für ioBroker
 
@@ -24,7 +24,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 - Ein oder mehrere Access Points, gefunden per UDP-Suche oder von Hand eingetragen; Verbindung per WebSocket oder
   Abfrage im Takt.
 - Jedes Etikett und jeder Access Point als Objekte: Batterie, Funk, letzte Meldung, offene Übertragungen, Einstellungen
-  in beide Richtungen (Alias, Inhaltsmodus, Drehung, LUT, Invertierung, AP-Einstellungen mit Rücklesen).
+  in beide Richtungen (Alias, Inhaltsmodus, Drehung, Aktualisierungsart, Invertierung, AP-Einstellungen mit Rücklesen).
 - Layout-Editor in den Instanzeinstellungen: Texte, Werte mit Format und Einheit, Datum, Rechtecke, Linien, Kreise,
   Vielecke, Bilder, Symbole (Material Design Icons, Weather Icons), Kurven aus dem Verlauf, Sichtbarkeitsregeln, Vorschau
   mit Live-Werten.
@@ -81,7 +81,7 @@ Nach der Installation im Reiter "Instanzen" beim Adapter "openepaperlink" das Pl
    Datenpunkte binden.
 4. Im Reiter "Etiketten" das Etikett öffnen, als "Inhaltsart" den ersten Eintrag "Layout aus ioBroker" wählen, das
    Layout und den Auslöser (z. B. "Nur per Befehl") einstellen und "Zuweisung speichern" drücken. "Probe senden" sendet,
-   wenn sich der Inhalt geändert hat, und zeigt den Weg (JSON oder Bild), die Größe und die geschätzte Zeichenzeit;
+   wenn sich der Inhalt geändert hat, und zeigt den Weg (JSON oder Bild), die Größe und die geschätzte Renderzeit;
    danach verfolgt der Dialog das Etikett, bis es den Inhalt zeigt (höchstens 10 Minuten).
 
 Jedes neue Etikett beginnt mit dem Inhalt des AP und dem Auslöser "Nur per Befehl"; gesendet wird also erst, wenn du
@@ -121,7 +121,7 @@ alle Etiketten zusammen, getrennt vom Batterieschutz).
 
 **Prompt:** Im Editor legt "KI-Bild" in der Elementleiste das Element über das ganze Etikett. Ein Datenpunkt als Quelle
 liefert den Wert `{{value}}`; Regeln wählen den Prompt: Es gilt die erste Regel mit einem Wort, das im Wert vorkommt
-(Wörter mit `|` getrennt, Vergleich in Kleinbuchstaben), eine Regel ohne Wörter passt immer. Die Vorlage "Wetterbild"
+(Wörter mit `|` getrennt, Vergleich in Kleinbuchstaben), eine Regel ohne Wörter passt immer. Die Vorlage "KI-Wetterbild mit Temperatur"
 bringt acht Regeln für Wettertexte auf Englisch und Deutsch. Platzhalter: `{{value}}`, `{{state:<id>}}`,
 `{{param.<key>}}`, `{{colors}}` und `{{colorsRgb}}` (die Farben des Etiketts). Der Adapter hängt einen festen Hinweis für
 flache Flächen ohne Grautöne an. Der Editor zeigt den fertigen Prompt und einen Knopf "Bild jetzt erzeugen" (mit
@@ -156,7 +156,7 @@ einem Prompt mit `{{value}}`) gibt es keinen Prompt und keine Anfrage. Sonst ble
   Element als `ai/<layout>-<element>.png`. Ältere Adapter-Versionen zeigen dieses letzte Bild als normales Bild.
 
 **Datenschutz:** An den Anbieter gehen der fertige Prompt (der Regeltext mit den eingesetzten Werten der Datenpunkte),
-Modell, Größe, Ihr API-Schlüssel und, wie bei jeder Web-Anfrage, die Adresse Ihres ioBroker-Hosts. Keine Bilder, keine
+Modell, Größe, dein API-Schlüssel und, wie bei jeder Web-Anfrage, die Adresse deines ioBroker-Hosts. Keine Bilder, keine
 Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts einsetzen.
 
 - OpenAI: API-Daten werden nicht zum Training verwendet; sie werden bis zu 30 Tage zur Missbrauchskontrolle aufbewahrt;
@@ -178,21 +178,31 @@ Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts 
 | `aps.<schlüssel>.update.*` | neueste Firmware-Release, neuere Firmware und Funkmodul-Firmware verfügbar, Seite der Release, letzte Prüfung |
 | `tags.<MAC>.info.*` | Typ, Größe, Farben, LED, Taste, NFC, Firmware, angebotene Etikett-Firmware |
 | `tags.<MAC>.status.*` | erreichbar, zuletzt gesehen, nächste Meldung, Batterie, Funk, Temperatur, offen, verbindender und zeichnender AP |
-| `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, LUT, Invertierung, zeichnender AP (wird an den AP geschrieben) |
+| `tags.<MAC>.settings.*` | Alias, Inhaltsmodus, Drehung, Aktualisierungsart, Invertierung, zeichnender AP (wird an den AP geschrieben) |
 | `tags.<MAC>.content.*` | Quelle, Layout, Parameter, Auslöser, Zustand der letzten Sendung, Weg, Größe, Sendungen heute, letzter Fehler, Hinweis (Datenpunkt ohne Objekt oder Wert, fehlendes Layout) |
 | `tags.<MAC>.cmd.*` | senden (auch ohne Änderung des Inhalts; eine solche Sendung zählt gegen das Tageslimit und entfällt darüber), aktualisieren, leeren, neu starten, suchen, Tiefschlaf |
 | `tags.<MAC>.preview.*` | Vorschaubild des Adapters und des AP, Grund für eine fehlende AP-Vorschau, Pixelvergleich |
 | `settings.sendAllowlist` | Etiketten, die bei eingeschalteter Sendesperre beschrieben werden dürfen (JSON-Liste der MACs) |
 | `ai.*` | KI-Anfragen und geschätzte Kosten heute, Zeit des letzten Bildes, letzter Fehler, Sperre des Anbieters (-1 bis zum Neustart) |
 
+Der Admin zeigt "(null)" für einen Datenpunkt ohne Wert, zum Beispiel `preview.pixelMatch`, wenn das Layout als JSON ging, oder
+`info.firmwareLatest` ohne Firmware-Prüfung.
+
 ## Überwachung
+
+Der Adapter beobachtet Access Points und Etiketten und warnt im Log und in den Benachrichtigungen von ioBroker, wenn ein
+Access Point abstürzt, sein Funkmodul offline bleibt, sich an einem Access Point kein Etikett mehr meldet oder ein
+einzelnes Etikett still bleibt. Einrichten musst du nichts; die Schalter stehen im Reiter "Überwachung" der
+Instanzeinstellungen. Die Einzelheiten unten sind für Skripte und die Fehlersuche.
+
+**Einzelheiten:**
 
 - **Versionen:** Firmware, Commit und Funkmodul-Version jedes Access Points liest der Adapter aus `/sysinfo` beim
   Verbinden, nach einem Neustart, wenn das Funkmodul wieder online meldet, und einmal je Stunde (höchstens sechsmal je
   Stunde). Eine Antwort ohne Funkmodul-Version (Funkmodul startet noch oder wird geflasht) überschreibt die bekannte
   nicht; `info.radioRead` zeigt das letzte gültige Lesen.
 - **Keine Meldung:** Ein Etikett ist an einem Access Point überfällig, wenn dessen Uhr nach dem erwarteten Check-in plus
-  Puffer steht (automatisch `maxsleep` + 5 min, mindestens 10 min). Erwartet ist das `nextcheckin`, das der Access Point
+  Puffer steht (automatisch längste Schlafzeit laut Access Point, `maxsleep`, + 5 min, mindestens 10 min). Erwartet ist das `nextcheckin`, das der Access Point
   mit der Meldung genannt hat; spätere Verschiebungen der Firmware ohne Meldung (nach einem Neustart des Access Points,
   im Leerlauf) zählen nicht. Sind alle beobachteten Etiketten überfällig, wird `health.noCheckin` true, mit einer Warnung;
   nur eine neuere Meldung nimmt das zurück, ein Neustart des Access Points wiederholt sie nicht. Beobachtet sind die
@@ -202,8 +212,7 @@ Adressen von Etiketten oder Access Points. Keine persönlichen Werte in Prompts 
   automatisch, Zahl in Minuten, -1 aus.
 - **Ein einzelnes stilles Etikett:** Meldet sich ein Etikett 60 min nach seinem erwarteten Check-in nicht (oder nach
   seinem üblichen Abstand, wenn der länger ist, höchstens 24 h), während sich andere Etiketten seines Access Points weiter
-  melden, wird `tags.<MAC>.status.noCheckin` true, mit einer Warnung, einmal je Etikett bis zur nächsten Meldung. Nach der
-  Installation dieser Version meldet der Adapter jedes schon stille Etikett einmal.
+  melden, wird `tags.<MAC>.status.noCheckin` true, mit einer Warnung, einmal je Etikett bis zur nächsten Meldung.
 - **Neustarts und Abstürze:** Einen Neustart erkennt der Adapter an der Startzeit des Access Points (Uhr des Adapters
   minus Laufzeit, geprüft gegen die Uhr des Access Points, sobald dieser die Zeit hat), auch über einen stummen
   Verbindungsabbruch und einen Neustart des Adapters hinweg; eine verzögerte Verbindung ist kein Neustart. Den Grund liefern
@@ -288,8 +297,11 @@ Der Adapter bringt Schriften mit, die auf Wunsch auf die Access Points geladen w
 - Material Design Icons (Auszug): Apache License 2.0 (`fonts/mdi/LICENSE`, `fonts/mdi/NOTICE`)
 - Weather Icons: SIL Open Font License 1.1, Namen MIT (`fonts/weathericons/`)
 
-Fremder Code: Der Textsatz für Firmware ab 2.95 ist aus TinyTTF übertragen (MIT), die Oberfläche bündelt React, MUI,
-Emotion, clsx, opentype.js und die Module-Federation-Laufzeit (alle MIT). Alle Vermerke stehen in
+## Code von Dritten
+
+Der Textsatz für Access Points mit Firmware ab 2.95 (`packages/render/src/tinyttf.ts`) ist aus TinyTTF übertragen,
+MIT-Lizenz; der Vermerk steht in `THIRD-PARTY-NOTICES.md` und in den gebauten Dateien. Die Oberfläche bündelt React, MUI,
+Emotion, clsx, opentype.js und die Module-Federation-Laufzeit (alle MIT-Lizenz), mit ihren Copyright-Vermerken in
 `THIRD-PARTY-NOTICES.md`. Aus der OpenEPaperLink-Firmware ist kein Code übernommen.
 
 Änderungen und Lizenz stehen in der [englischen README](../../README.md#changelog).

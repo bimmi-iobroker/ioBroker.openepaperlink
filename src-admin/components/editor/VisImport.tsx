@@ -19,6 +19,7 @@ import WebIcon from '@mui/icons-material/Web';
 import type { FeedbackMessage } from '../Feedback';
 import type { UiContext } from '../types';
 import { call } from './editor-helpers';
+import { importNoteText, importResultText } from './logic/messages';
 
 interface VisProject {
     name: string;
@@ -105,7 +106,11 @@ export default function VisImport(props: VisImportProps): React.JSX.Element {
         close();
         props.onMessage({
             severity: 'success',
-            text: ctx.t('%s views imported, %s templates', answer.views?.length ?? 0, answer.templates?.length ?? 0),
+            text: importResultText(ctx.t, {
+                views: answer.views?.length ?? 0,
+                templates: answer.templates?.length ?? 0,
+                grouped: templates,
+            }),
         });
         const first = answer.templates?.[0]?.id ?? answer.views?.[0]?.id;
         if (first) {
@@ -206,7 +211,7 @@ export default function VisImport(props: VisImportProps): React.JSX.Element {
                                             component="div"
                                             color="text.secondary"
                                         >
-                                            {note}
+                                            {importNoteText(ctx.t, note, ctx.lang)}
                                         </Typography>
                                     ))}
                                 </Box>

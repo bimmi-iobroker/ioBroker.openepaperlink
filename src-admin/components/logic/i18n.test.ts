@@ -134,10 +134,10 @@ describe('glossary of the translations (UA-17)', () => {
     const probeKeys = (dict: Record<string, string>): string[] =>
         Object.keys(dict).filter(key => /\bprobe\b/i.test(key));
 
-    it('keeps "Way" and "Path" apart in ru, uk and pl', () => {
+    it('keeps "Transfer" and "Path" apart in ru, uk and pl', () => {
         for (const lang of ['ru', 'uk', 'pl']) {
             const dict = readJson(`${lang}.json`);
-            expect(dict.Way, lang).to.not.equal(dict.Path);
+            expect(dict.Transfer, lang).to.not.equal(dict.Path);
         }
     });
 
@@ -159,5 +159,52 @@ describe('glossary of the translations (UA-17)', () => {
         const key = Object.keys(readJson('en.json')).find(text => text.startsWith('Time alone triggers'));
         expect(key).to.be.a('string');
         expect(readJson('ru.json')[key ?? '']).to.not.match(/^Срабатывание и /);
+    });
+});
+
+describe('glossary 0.1 of the translations (R1)', () => {
+    const ADMIN = path.join(COMPONENTS, '..', '..', 'admin', 'i18n');
+    const both = (lang: string): Record<string, string> => ({
+        ...readJson(`${lang}.json`),
+        ...(JSON.parse(fs.readFileSync(path.join(ADMIN, `${lang}.json`), 'utf8')) as Record<string, string>),
+    });
+    const values = (lang: string): string => Object.values(both(lang)).join('\n');
+
+    it('says "layout" in es and nl', () => {
+        expect(values('es')).to.not.match(/diseño/i);
+        expect(values('nl')).to.not.match(/lay-out/i);
+    });
+
+    it('says "font" for a typeface in it and "weg" for the transfer in nl', () => {
+        expect(values('it')).to.not.match(/\bcarattere\b/i);
+        expect(values('nl')).to.not.match(/\broute\b/i);
+    });
+
+    it('names the US time zones in Dutch', () => {
+        const nl = both('nl');
+        const zones = Object.keys(nl).filter(key => /Eastern Time|Pacific Time/.test(key));
+        expect(zones).to.not.deep.equal([]);
+        for (const key of zones) {
+            expect(nl[key], key).to.match(/Oostelijke tijd \(VS\)|Pacifische tijd \(VS\)/);
+        }
+    });
+
+    it('writes "авто" in uk', () => {
+        const uk = both('uk');
+        const autos = Object.keys(uk).filter(key => /\bauto\b/i.test(key));
+        for (const key of autos) {
+            expect(uk[key], key).to.not.match(/\bauto\b/i);
+        }
+    });
+
+    it('calls a check-in "signalement" in fr, not "contact"', () => {
+        const fr = both('fr');
+        for (const key of Object.keys(fr).filter(text => /check-in|checked in|checks in/i.test(text))) {
+            expect(fr[key], key).to.not.match(/contact/i);
+        }
+    });
+
+    it('uses Brazilian Portuguese', () => {
+        expect(values('pt')).to.not.match(/\b(ficheiro|ficheiros|ecrã|guardar|registo)\b/i);
     });
 });

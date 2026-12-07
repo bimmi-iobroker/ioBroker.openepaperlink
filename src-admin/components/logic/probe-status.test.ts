@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { formatBytes } from './format';
-import { contentWarningLines, probeProgress, probeSummary } from './probe-status';
+import { contentWarningLines, probeLock, probeProgress, probeSummary } from './probe-status';
 
 const t = (key: string, ...args: (string | number)[]): string =>
     args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
@@ -18,8 +18,12 @@ describe('probe status', () => {
         });
         expect(probeSummary(t, { ok: true, skipped: 'unchanged' }, NOW, 'en')).to.deep.equal({
             severity: 'warning',
-            text: 'T:Not sent: unchanged',
+            text: 'T:Not sent: the tag already shows this content. The data point cmd.send sends it again.',
         });
+    });
+
+    it('keeps an unknown reason as it is (UA-21)', () => {
+        expect(probeSummary(t, { ok: true, skipped: 'apSleep' }, NOW, 'en').text).to.equal('T:Not sent: apSleep');
     });
 });
 
@@ -73,14 +77,58 @@ describe('probe progress (UA-05)', () => {
 
 describe('content warning in the tag dialog (UA-08)', () => {
     it('translates every part and keeps an unknown one', () => {
-        expect(
-            contentWarningLines(t, 'layoutMissing: kitchen; missing: a.0.x, a.0.y; noValue: b.0.z; other'),
-        ).to.deep.equal([
-            'T:The assigned layout "kitchen" does not exist any more. Please choose another one.',
+        expect(contentWarningLines(t, 'missing: a.0.x, a.0.y; noValue: b.0.z; other')).to.deep.equal([
             'T:States that do not exist: a.0.x, a.0.y',
             'T:States without a value yet: b.0.z',
             'other',
         ]);
         expect(contentWarningLines(t, '')).to.deep.equal([]);
+    });
+});
+
+describe('content warning with a missing layout (D27)', () => {
+    const warning = 'layoutMissing: kitchen; missing: a.0.x; noValue: b.0.z';
+
+    it('says nothing when the dialog already names the missing layout', () => {
+        expect(contentWarningLines(t, warning, { layoutShown: true })).to.deep.equal([]);
+    });
+
+    it('names only the missing layout, not the states of the old layout', () => {
+        expect(contentWarningLines(t, warning)).to.deep.equal([
+            'T:The assigned layout "kitchen" does not exist any more. Please choose another one.',
+        ]);
+    });
+
+    it('keeps the states when the layout exists', () => {
+        expect(contentWarningLines(t, 'missing: a.0.x', { layoutShown: true })).to.deep.equal([
+            'T:States that do not exist: a.0.x',
+        ]);
+    });
+});
+
+describe('lock of "Send probe" with a reason (D28)', () => {
+    it('says that unsaved changes must be saved first', () => {
+        expect(probeLock(t, { busy: false, dirty: true, savedLayout: 'a' })).to.deep.equal({
+            locked: true,
+            reason: 'T:Save the assignment first; the probe sends the saved assignment.',
+        });
+    });
+
+    it('says that a layout must be assigned and saved first', () => {
+        expect(probeLock(t, { busy: false, dirty: false, savedLayout: '' })).to.deep.equal({
+            locked: true,
+            reason: 'T:Assign and save a layout first.',
+        });
+    });
+
+    it('gives no reason while an action runs and none when the probe can go', () => {
+        expect(probeLock(t, { busy: true, dirty: false, savedLayout: 'a' })).to.deep.equal({
+            locked: true,
+            reason: '',
+        });
+        expect(probeLock(t, { busy: false, dirty: false, savedLayout: 'a' })).to.deep.equal({
+            locked: false,
+            reason: '',
+        });
     });
 });

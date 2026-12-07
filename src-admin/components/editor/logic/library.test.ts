@@ -8,6 +8,7 @@ import {
     exportFileText,
     LIBRARY_LABELS,
     libraryLabel,
+    libraryNote,
     readImportFile,
     sortLibrary,
     type LibraryEntry,
@@ -73,5 +74,31 @@ describe('editor library and exchange', () => {
             error: 'The file is not an exported layout',
         });
         expect(readImportFile('[]')).to.deep.equal({ ok: false, error: 'The file is not an exported layout' });
+    });
+});
+
+describe('library order and note (UA-22)', () => {
+    const ai: LibraryEntry = { ...entry('ai', 'library_ai_weather', 384, 168), kind: 'aiWeather' };
+    const field2: LibraryEntry = { ...entry('f2', 'library_field2', 384, 168), kind: 'field2' };
+    const date: LibraryEntry = { ...entry('d', 'library_date', 384, 168), kind: 'date' };
+
+    it('puts the AI template at the end of its size', () => {
+        expect(sortLibrary([ai, field2]).map(item => item.id)).to.deep.equal(['f2', 'ai']);
+    });
+
+    it('sorts by the name in the UI language', () => {
+        const de: Record<string, string> = { 'Two fields': 'Zwei Felder', Date: 'Datum' };
+        const t = (key: string): string => de[key] ?? key;
+        expect(sortLibrary([field2, date], undefined, t).map(item => item.id)).to.deep.equal(['d', 'f2']);
+        const reverse: Record<string, string> = { 'Two fields': 'A', Date: 'B' };
+        expect(sortLibrary([date, field2], undefined, key => reverse[key] ?? key).map(item => item.id)).to.deep.equal([
+            'f2',
+            'd',
+        ]);
+    });
+
+    it('names the costs only at the AI template', () => {
+        expect(libraryNote(ai)).to.equal('needs an AI service with costs');
+        expect(libraryNote(field2)).to.equal('');
     });
 });

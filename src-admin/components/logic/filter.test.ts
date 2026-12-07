@@ -1,6 +1,15 @@
 import { expect } from 'chai';
 import type { TagView } from '../../../src/lib/ui/ui-types';
-import { DEFAULT_FILTER, NO_ROOM, filterTags, matchesFilter, roomOptions, sortTags, tagStatus } from './filter';
+import {
+    DEFAULT_FILTER,
+    NO_ROOM,
+    filterTags,
+    matchesFilter,
+    roomOptions,
+    sortTags,
+    tagStatus,
+    tagSubtitle,
+} from './filter';
 
 function makeTag(overrides: Partial<TagView>): TagView {
     return {
@@ -207,5 +216,12 @@ describe('filter with a missing layout (UA-10)', () => {
         expect(tagStatus(tag)).to.include('layoutMissing');
         expect(matchesFilter(tag, { ...DEFAULT_FILTER, state: 'error' }, 'en')).to.equal(true);
         expect(tagStatus(makeTag({}))).to.not.include('layoutMissing');
+    });
+});
+
+describe('second line of the tag card (UA-31)', () => {
+    it('shows the MAC only when the first line shows the alias', () => {
+        expect(tagSubtitle(makeTag({ alias: '', mac: 'AABB' }), 'No room')).to.equal('No room');
+        expect(tagSubtitle(makeTag({ alias: 'Kitchen', mac: 'AABB' }), 'Kitchen room')).to.equal('Kitchen room | AABB');
     });
 });

@@ -27,6 +27,7 @@ import {
     exportFilename,
     exportFileText,
     libraryLabel,
+    libraryNote,
     readImportFile,
     sortLibrary,
     type LibraryEntry,
@@ -98,7 +99,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                 ? {
                       ...prev,
                       loading: false,
-                      items: answer.ok ? sortLibrary(answer.items ?? [], props.size) : [],
+                      items: answer.ok ? sortLibrary(answer.items ?? [], props.size, key => ctx.t(key)) : [],
                       error: answer.ok ? '' : (answer.error ?? ctx.t('Unknown error')),
                   }
                 : prev,
@@ -146,7 +147,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         closeLibrary();
         props.onMessage({
             severity: 'success',
-            text: ctx.t('Template copied as "%s" (font %s)', answer.id, answer.font ?? '?'),
+            text: ctx.t('Template copied as "%s". Texts use the font %s.', answer.id, answer.font ?? '?'),
         });
         await props.onAdded(answer.id);
     };
@@ -293,7 +294,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                                         item.params?.length
                                             ? ` | ${ctx.t('Parameters')}: ${item.params.map(p => p.key).join(', ')}`
                                             : ''
-                                    }`}
+                                    }${libraryNote(item) ? ` | ${ctx.t(libraryNote(item))}` : ''}`}
                                 />
                             </ListItemButton>
                         ))}
@@ -348,7 +349,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                         <>
                             <Alert severity="info">
                                 {ctx.t(
-                                    'State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Your values:',
+                                    'State IDs and image paths are not in the file. They became parameters without default; whoever imports the file assigns them per tag. Values in this layout:',
                                 )}
                             </Alert>
                             <Box
@@ -381,7 +382,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                             props.onDialog(false);
                         }}
                     >
-                        {ctx.t('Close')}
+                        {ctx.t('Close dialog')}
                     </Button>
                 </DialogActions>
             </Dialog>

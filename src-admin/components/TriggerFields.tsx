@@ -223,7 +223,10 @@ export default function TriggerFields(props: {
                             ctx.t('Minimum interval (min)'),
                             instanceMin > 0
                                 ? ctx.t('Empty = instance value (%s min); only longer values take effect', instanceMin)
-                                : ctx.t('Empty = maxsleep of the AP (usually %s min)', AP_MAXSLEEP_MIN),
+                                : ctx.t(
+                                      'Empty = the longest sleep time set at the AP (usually %s min)',
+                                      AP_MAXSLEEP_MIN,
+                                  ),
                         )}
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
@@ -231,7 +234,7 @@ export default function TriggerFields(props: {
                             'maxPerDay',
                             ctx.t('At most per day'),
                             ctx.t(
-                                'Empty = instance value (%s). Sent today: %s. At the limit only commands send until midnight.',
+                                'Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.',
                                 maxPerDay,
                                 props.sendsToday ?? 0,
                             ),
@@ -295,11 +298,11 @@ export default function TriggerFields(props: {
                     >
                         {result.ok && result.trigger.maxPerDay !== undefined
                             ? ctx.t(
-                                  'Daily limit of this tag: at most %s automatic sends, after that only by command until midnight.',
+                                  'Daily limit of this tag: at most %s sends a day. Every send counts, also probe, editor and command; at the limit the automatic sends stop until midnight, and cmd.send without new content.',
                                   result.trigger.maxPerDay,
                               )
                             : ctx.t(
-                                  'Daily limit: at most %s automatic sends per tag (instance setting), after that only by command.',
+                                  'Daily limit: at most %s sends per tag and day (instance setting). Every send counts, also probe, editor and command; at the limit the automatic sends stop, and cmd.send without new content.',
                                   maxPerDay,
                               )}
                     </Alert>

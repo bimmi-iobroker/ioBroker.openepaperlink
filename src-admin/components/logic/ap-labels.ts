@@ -11,7 +11,7 @@ export const AP_FIELD_LABELS: Record<string, string> = {
     led: 'LED brightness',
     tft: 'TFT brightness',
     language: 'Content language',
-    maxsleep: 'Maximum sleep time',
+    maxsleep: 'Longest sleep between check-ins',
     stopsleep: 'Shorter wait during setup',
     preview: 'Preview images',
     nightlyreboot: 'Nightly reboot',
@@ -61,7 +61,7 @@ export const AP_VALUE_LABELS: Record<string, Record<number, string>> = {
         10: 'Dansk',
         11: 'Eesti',
     },
-    maxsleep: { 0: 'shortest (40 s)', 5: '5 min', 10: '10 min', 30: '30 min', 60: '1 h' },
+    maxsleep: { 0: '40 s (shortest)', 5: '5 min', 10: '10 min', 30: '30 min', 60: '1 h' },
     stopsleep: NO_YES,
     preview: NO_YES,
     nightlyreboot: NO_YES,
@@ -157,4 +157,26 @@ export function timezoneLabel(value: string): string {
  */
 export function isTranslatableLabel(label: string): boolean {
     return /\p{L}/u.test(label);
+}
+
+/**
+ * Whether the quiet hours of the AP are off: the firmware reads the same start and end hour as "no quiet hours".
+ *
+ * @param from value of `sleeptime1`
+ * @param to value of `sleeptime2`
+ * @returns true when off
+ */
+export function quietHoursOff(from: unknown, to: unknown): boolean {
+    return from !== undefined && from !== null && from !== '' && Number(from) === Number(to);
+}
+
+/**
+ * Band of a Sub-GHz channel: 0 off, 100 to 105 Europe (868 MHz), 200 to 205 USA (903 to 923 MHz).
+ *
+ * @param channel value of `subghzchannel`
+ * @returns the band
+ */
+export function subGhzRegion(channel: unknown): 'off' | 'eu' | 'us' {
+    const value = Number(channel);
+    return value >= 200 ? 'us' : value >= 100 ? 'eu' : 'off';
 }

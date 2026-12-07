@@ -80,6 +80,8 @@ export interface AiStatus {
     requestsToday: number;
     limit: number;
     blockedUntil: number;
+    /** Block of the provider or the model in use (no block of a single prompt): 0 none, -1 until restart. */
+    providerBlockedUntil: number;
     lastError: string;
     lastImage: number;
     typicalCostUsd?: number;
@@ -233,6 +235,7 @@ export class AiService {
             requestsToday: this.requestsToday,
             limit: this.limit,
             blockedUntil: this.blockedUntil() >= FOREVER ? -1 : this.blockedUntil(),
+            providerBlockedUntil: this.providerBlockedUntil(),
             lastError: this.lastError,
             lastImage: this.lastImage,
             typicalCostUsd: AI_TYPICAL_COST_USD[this.model],
@@ -504,6 +507,15 @@ export class AiService {
         }
         this.warned.set(id, now);
         this.host.log.warn(text);
+    }
+
+    private providerBlockedUntil(): number {
+        const now = this.now();
+        const ends = [this.blocks.get(this.provider), this.blocks.get(`${this.provider}/${this.model}`)].filter(
+            (until): until is number => until !== undefined && until > now,
+        );
+        const until = ends.length > 0 ? Math.max(...ends) : 0;
+        return until >= FOREVER ? -1 : until;
     }
 
     private blockedUntil(): number {

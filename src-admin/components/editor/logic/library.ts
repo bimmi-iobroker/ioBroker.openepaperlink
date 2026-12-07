@@ -47,21 +47,38 @@ export function libraryLabel(entry: Pick<LibraryEntry, 'name' | 'nameKey'>): str
 }
 
 /**
+ * Note behind a library template, as translation key: the AI template needs a paid service.
+ *
+ * @param entry library entry
+ * @returns English key or an empty string
+ */
+export function libraryNote(entry: Pick<LibraryEntry, 'kind'>): string {
+    return entry.kind === 'aiWeather' ? 'needs an AI service with costs' : '';
+}
+
+/**
  * Library entries in display order: templates of the given size first, then by size and name.
  *
  * @param entries entries of `getLibrary`
  * @param size size of the target tag, if any
  * @param size.w width in pixels
  * @param size.h height in pixels
+ * @param t translate function of the UI for the names
  * @returns sorted copy
  */
-export function sortLibrary(entries: readonly LibraryEntry[], size?: { w: number; h: number }): LibraryEntry[] {
+export function sortLibrary(
+    entries: readonly LibraryEntry[],
+    size?: { w: number; h: number },
+    t: (key: string) => string = key => key,
+): LibraryEntry[] {
     const fits = (entry: LibraryEntry): number => (size && entry.size.w === size.w && entry.size.h === size.h ? 0 : 1);
+    const paid = (entry: LibraryEntry): number => (libraryNote(entry) ? 1 : 0);
     return [...entries].sort(
         (a, b) =>
             fits(a) - fits(b) ||
             a.size.w * a.size.h - b.size.w * b.size.h ||
-            libraryLabel(a).localeCompare(libraryLabel(b)) ||
+            paid(a) - paid(b) ||
+            t(libraryLabel(a)).localeCompare(t(libraryLabel(b))) ||
             a.id.localeCompare(b.id),
     );
 }

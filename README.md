@@ -7,7 +7,7 @@
 **This adapter uses Sentry libraries to automatically report exceptions and code errors to the developers.** For more
 details and instructions on disabling error reporting, please refer to the
 [Sentry-Plugin Documentation](https://github.com/ioBroker/plugin-sentry#plugin-sentry)! Use of Sentry reporting starts
-with js-controller 3.0. What this adapter sends and how to switch it off: [Error reporting](#error-reporting-sentry).
+with js-controller 3.0. This adapter needs js-controller 6.0.11 or newer. What this adapter sends and how to switch it off: [Error reporting](#error-reporting-sentry).
 
 ## OpenEPaperLink adapter for ioBroker
 
@@ -24,7 +24,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 
 - One or more access points, found by UDP search or entered by hand; connection by WebSocket or polling.
 - Every tag and access point as objects: battery, signal, last check-in, pending transfers, settings of both directions
-  (alias, content mode, rotation, LUT, inversion, AP settings with read back).
+  (alias, content mode, rotation, refresh mode, inversion, AP settings with read back).
 - Layout editor in the instance settings: texts, values with format and unit, dates, boxes, lines, circles, polygons,
   images, symbols (Material Design Icons, Weather Icons), charts from history data, visibility rules, preview with live
   values.
@@ -100,7 +100,8 @@ For small texts the editor offers pixel fonts (Barlow SemiBold Pixel, Barlow Reg
 16 px): bitmap fonts made from Barlow, drawn in whole pixels without lost strokes. From firmware 3.01 a layout with a
 pixel font can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after confirmation
 (size panel of the editor or "Fonts and space" of the access point). Without these files on every access point of the
-tag the layout is sent as image.
+tag the layout is sent as image. Choose them per text and value under "Pixel fonts", the size from the list of the
+available sizes.
 
 ## AI picture
 
@@ -115,7 +116,7 @@ quality and the daily limit of requests (default 6, for all tags together, separ
 
 **Prompt:** in the editor, "AI picture" in the building box places the element over the whole label. A source data point
 gives the value `{{value}}`; rules choose the prompt: the first rule with a word contained in the value wins (words
-separated by `|`, compared in lower case), a rule without words always matches. The template "Weather picture" brings
+separated by `|`, compared in lower case), a rule without words always matches. The template "AI weather picture with temperature" brings
 eight rules for weather texts in English and German. Placeholders: `{{value}}`, `{{state:<id>}}`, `{{param.<key>}}`,
 `{{colors}}` and `{{colorsRgb}}` (the colours of the tag). The adapter adds a fixed note for flat areas without grey
 tones. The editor shows the finished prompt and a button "Generate picture now" (with a cost estimate before the request).
@@ -170,21 +171,31 @@ tags or access points. Do not put personal values into prompts.
 | `aps.<key>.update.*` | newest firmware release, newer firmware and radio firmware available, release page, last check |
 | `tags.<MAC>.info.*` | type, size, colours, LED, button, NFC, firmware, offered tag firmware |
 | `tags.<MAC>.status.*` | available, last seen, next check-in, battery, signal, temperature, pending, connecting and drawing AP |
-| `tags.<MAC>.settings.*` | alias, content mode, rotation, LUT, inversion, drawing AP (written to the AP) |
+| `tags.<MAC>.settings.*` | alias, content mode, rotation, refresh mode, inversion, drawing AP (written to the AP) |
 | `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error, warning (state without object or value, missing layout) |
 | `tags.<MAC>.cmd.*` | send (also without a change of the content; such a send counts against the daily limit and is skipped above it), refresh, clear, reboot, scan, deep sleep |
 | `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
 | `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
 | `ai.*` | AI requests and estimated costs today, time of the last picture, last error, block of the provider (-1 until restart) |
 
+The admin shows "(null)" for a state without a value, for example `preview.pixelMatch` when the layout went as JSON or
+`info.firmwareLatest` without a firmware check.
+
 ## Monitoring
+
+The adapter watches the access points and tags and warns in the log and in the ioBroker notifications when an access
+point crashes, its radio stays offline, no tag checks in at an access point any more, or a single tag stays silent.
+Nothing needs to be set up; the tab "Monitoring" of the instance settings holds the switches. The details below are for
+scripts and troubleshooting.
+
+**Details:**
 
 - **Versions:** firmware, commit and radio version of every access point are read from `/sysinfo` when it connects, after
   a restart, when the radio comes online again and once an hour (at most six times an hour). An answer without radio
   version (radio still starting or being flashed) does not overwrite the known one; `info.radioRead` shows the last valid
   read.
 - **No check-in:** a tag is overdue at an access point when the clock of the access point is past its expected check-in
-  plus a buffer (by default `maxsleep` + 5 min, at least 10 min). The expected check-in is the `nextcheckin` the access
+  plus a buffer (by default the longest sleep time set at the access point, `maxsleep`, + 5 min, at least 10 min). The expected check-in is the `nextcheckin` the access
   point reported with the check-in; later moves by the firmware without a check-in (after a restart of the access point,
   when idle) do not count. When all watched tags of an access point are overdue, `health.noCheckin` turns true with one
   warning; only a newer check-in clears it, a restart of the access point does not repeat it. Watched are the tags that
@@ -193,8 +204,7 @@ tags or access points. Do not put personal values into prompts.
   "Warn when no tag checks in": 0 automatic, a number of minutes, -1 off.
 - **A single silent tag:** when one tag has not checked in for 60 min after its expected check-in (or for its usual gap,
   if longer, at most 24 h) while other tags of its access point still check in, `tags.<MAC>.status.noCheckin` turns true
-  with one warning, once per tag until it checks in again. After installing this version, every tag that is already
-  silent is reported once.
+  with one warning, once per tag until it checks in again.
 - **Restarts and crashes:** a restart is detected from the start time of the access point (adapter clock minus uptime,
   checked against the clock of the access point once it has the time), also across a silent connection loss and an
   adapter restart; a delayed connection is no restart. The reason comes from `/sysinfo` and the log of the access
@@ -261,6 +271,11 @@ sendTo('openepaperlink.0', 'aiGenerate', { layout: 'weather', element: 'picture'
   per tag and day (can be switched off).
 - **Drawing access point:** when a layout is assigned, the access point the tag is connected to is suggested, so no
   notification between access points is needed.
+- **Preview on the tag tiles:** the tile shows the preview of the access point (also G5 compressed). Without it, the tile
+  shows the preview of the adapter with the mark "Adapter preview", but only while that layout is the content of the
+  tag. The tile and `preview.apError` name the reason for a missing AP preview. "Shown" appears only for content the
+  adapter sent; when the tag is set to another content mode at the access point (for example after pairing it again),
+  the tile says "AP content".
 
 ## Third-party fonts and symbols
 
@@ -283,6 +298,13 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) fix: plainer texts in the settings, the tag dialog, the tag card, the editor and the access point dialog; numbers in the format of the admin language
+- (bimmi) fix: the tag card and "Send probe" say why nothing was sent and use the daily limit of the tag; the AP card names the entries of the AP database
+- (bimmi) fix: "Generate picture now" is locked while the AI service is blocked and says why
+- (bimmi) fix: no warning at start for tags without drawing AP; `status.noCheckin` is no longer orange after the start; wake-up reasons with names
+- (bimmi) fix: one word per term in all eleven languages; release notes of 0.3.1 to 0.4.0 in plain words
+
 ### 0.4.0 (2026-12-07)
 - (bimmi) change: `cmd.send` now sends also when the content did not change; such a send counts against the daily limit of the tag
 - (bimmi) new: state `content.warning` for layouts with states without object or value, and "Search access points" adds the access points it finds to the table

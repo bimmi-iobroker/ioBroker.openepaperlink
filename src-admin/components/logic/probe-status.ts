@@ -26,6 +26,12 @@ export function probeSummary(t: Translate, answer: SendProbeAnswer, now: number,
     if (!answer.ok) {
         return { severity: 'error', text: answer.error ?? t('Unknown error') };
     }
+    if (answer.skipped === 'unchanged') {
+        return {
+            severity: 'warning',
+            text: t('Not sent: the tag already shows this content. The data point cmd.send sends it again.'),
+        };
+    }
     if (answer.skipped) {
         return { severity: 'warning', text: t('Not sent: %s', answer.skipped) };
     }
@@ -102,16 +108,23 @@ export function probeProgress(
 
 /**
  * Translated lines of `content.warning` (parts `layoutMissing: <id>`, `missing: <ids>`, `noValue: <ids>`); an unknown
- * part stays as it is.
+ * part stays as it is. Without the layout the states of the old layout are left out.
  *
  * @param t - translation function
  * @param warning - value of `content.warning`
+ * @param options - what the dialog shows elsewhere
+ * @param options.layoutShown - the dialog already says that the assigned layout cannot be read
  * @returns one line per part, none without warning
  */
-export function contentWarningLines(t: Translate, warning: string): string[] {
-    return warning
-        .split('; ')
-        .filter(part => part !== '')
+export function contentWarningLines(t: Translate, warning: string, options: { layoutShown?: boolean } = {}): string[] {
+    const parts = warning.split('; ').filter(part => part !== '');
+    const layoutMissing = parts.some(part => part.startsWith('layoutMissing: '));
+    return parts
+        .filter(
+            part =>
+                !layoutMissing ||
+                (part.startsWith('layoutMissing: ') ? !options.layoutShown : !/^(missing|noValue): /.test(part)),
+        )
         .map(part => {
             const colon = part.indexOf(': ');
             const kind = colon > 0 ? part.slice(0, colon) : '';
@@ -127,4 +140,35 @@ export function contentWarningLines(t: Translate, warning: string): string[] {
                     return part;
             }
         });
+}
+
+/** Whether "Send probe" is locked and why. */
+export interface ProbeLock {
+    locked: boolean;
+    /** Translated reason, empty when there is none to show. */
+    reason: string;
+}
+
+/**
+ * Lock of "Send probe": the probe sends the saved assignment, so it waits for a running action, a saved layout and
+ * saved changes.
+ *
+ * @param t - translation function
+ * @param state - `busy` (an action runs), `dirty` (unsaved changes), `savedLayout` (id of the saved layout)
+ * @param state.busy - an action runs
+ * @param state.dirty - the assignment has unsaved changes
+ * @param state.savedLayout - id of the saved layout, empty without one
+ * @returns lock and reason
+ */
+export function probeLock(t: Translate, state: { busy: boolean; dirty: boolean; savedLayout: string }): ProbeLock {
+    if (state.busy) {
+        return { locked: true, reason: '' };
+    }
+    if (state.dirty) {
+        return { locked: true, reason: t('Save the assignment first; the probe sends the saved assignment.') };
+    }
+    if (!state.savedLayout) {
+        return { locked: true, reason: t('Assign and save a layout first.') };
+    }
+    return { locked: false, reason: '' };
 }

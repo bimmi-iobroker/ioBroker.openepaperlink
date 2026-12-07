@@ -57,7 +57,7 @@ export function TrafficLight(props: TrafficLightProps): React.JSX.Element {
                 ? theme.palette.error.main
                 : theme.palette.action.disabled;
     const title = props.reasons.length
-        ? props.reasons.map(reason => reasonText(props.ctx.t, reason)).join('; ')
+        ? props.reasons.map(reason => reasonText(props.ctx.t, reason, props.ctx.lang)).join('; ')
         : props.ctx.t('No remarks');
     return (
         <Tooltip title={title}>

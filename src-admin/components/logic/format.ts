@@ -48,6 +48,22 @@ export function formatRelative(ts: number | null | undefined, now: number, lang:
 }
 
 /**
+ * Relative time of a moment in the past ("Last seen"); a moment a little in the future (clock difference to the AP)
+ * reads as now.
+ *
+ * @param ts time in ms since epoch
+ * @param now current time in ms since epoch
+ * @param lang UI language
+ * @returns the relative time or an empty string
+ */
+export function formatPast(ts: number | null | undefined, now: number, lang: string): string {
+    if (ts !== null && ts !== undefined && ts > now && ts - now < 60_000) {
+        return formatRelative(now, now, lang);
+    }
+    return formatRelative(ts, now, lang);
+}
+
+/**
  * Formats date and time.
  *
  * @param ts time in ms since epoch
@@ -81,4 +97,15 @@ export function formatBytes(bytes: number | null | undefined, lang: string): str
         return `${number.format(bytes / 1024)} kB`;
     }
     return `${number.format(bytes / (1024 * 1024))} MB`;
+}
+
+/**
+ * Amount in USD with three decimals for the cost of AI pictures (`0.034`, in German `0,034`).
+ *
+ * @param value - amount in USD
+ * @param lang - UI language
+ * @returns the amount without the unit
+ */
+export function formatUsd(value: number, lang: string): string {
+    return new Intl.NumberFormat(lang, { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value);
 }
