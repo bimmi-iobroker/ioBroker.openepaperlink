@@ -6,4 +6,8 @@ describe('tag card', () => {
         expect(sendsTodayText(3, 48, 48)).to.equal('3 / 48');
         expect(sendsTodayText(3, 0, 0)).to.equal('3');
     });
+
+    it('divides by the own daily limit of the tag, not by the instance value (D30)', () => {
+        expect(sendsTodayText(3, 10, 48)).to.equal('3 / 10');
+    });
 });
