@@ -188,6 +188,13 @@ describe('numbers in the UI language (UA-19)', () => {
             'Pixel font: sent as JSON (BarlowPx1-SB-16.vlw.gz)',
         );
     });
+
+    it('leaves a symbol code and names of APs as they are, also when they are only digits', () => {
+        expect(reasonText(tr, 'symbol code 20000 is outside the basic plane (U+0000 to U+FFFF)', 'de')).to.equal(
+            'Symbol code 20000 is outside the basic plane (U+0000 to U+FFFF)',
+        );
+        expect(reasonText(tr, 'firmware of AP 1234 unknown, text set as from firmware 2.95', 'de')).to.contain('1234');
+    });
 });
 
 describe('message after a VIS import (UA-33)', () => {
