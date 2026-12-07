@@ -27,6 +27,17 @@ describe('object names', () => {
         expect(missing).to.deep.equal([]);
     });
 
+    it('use 价签 for a tag in Chinese, not 标签 (R2)', () => {
+        const ioPackage = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../io-package.json'), 'utf8'));
+        const chinese = [
+            ...names.map(([, name]) => (name as Record<string, string>)['zh-cn']),
+            ...(ioPackage.instanceObjects as { common: { name: Record<string, string> } }[]).map(
+                obj => obj.common.name['zh-cn'],
+            ),
+        ];
+        expect(chinese.filter(text => text.includes('标签'))).to.deep.equal([]);
+    });
+
     it('of the instance objects are translated into all eleven languages', () => {
         const ioPackage = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../io-package.json'), 'utf8'));
         const missing = (ioPackage.instanceObjects as { _id: string; common: { name: unknown } }[])

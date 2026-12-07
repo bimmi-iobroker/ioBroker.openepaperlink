@@ -704,7 +704,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Último check-in local de una etiqueta vigilada',
         pl: 'Ostatnie lokalne zgłoszenie obserwowanej etykiety',
         uk: 'Остання локальна реєстрація відстежуваної мітки',
-        'zh-cn': '受监视标签的最后一次本地签到',
+        'zh-cn': '受监视价签的最后一次本地签到',
     },
     'Last message': {
         ru: 'Последнее сообщение',
@@ -825,7 +825,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Bloquear lista de etiquetas',
         pl: 'Zablokuj listę etykiet',
         uk: 'Заблокувати список міток',
-        'zh-cn': '锁定标签清单',
+        'zh-cn': '锁定价签清单',
     },
     'Low battery': {
         ru: 'Низкий заряд батареи',
@@ -913,7 +913,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Firmware de etiqueta más reciente disponible',
         pl: 'Dostępne nowsze oprogramowanie etykiety',
         uk: 'Доступна новіша прошивка мітки',
-        'zh-cn': '有更新的标签固件',
+        'zh-cn': '有更新的价签固件',
     },
     'Newest firmware': {
         ru: 'Новейшая прошивка',
@@ -979,7 +979,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Ninguna etiqueta se reporta',
         pl: 'Żadna etykieta się nie zgłasza',
         uk: 'Жодна мітка не виходить на зв’язок',
-        'zh-cn': '没有标签签到',
+        'zh-cn': '没有价签签到',
     },
     'No updates from (hour)': {
         ru: 'Без обновлений с (час)',
@@ -1012,7 +1012,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Firmware de etiqueta ofrecido',
         pl: 'Oferowane oprogramowanie etykiety',
         uk: 'Запропонована прошивка мітки',
-        'zh-cn': '提供的标签固件',
+        'zh-cn': '提供的价签固件',
     },
     'Own display': {
         ru: 'Собственный дисплей',
@@ -1177,7 +1177,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Reiniciar etiqueta',
         pl: 'Uruchom ponownie etykietę',
         uk: 'Перезапустити мітку',
-        'zh-cn': '重启标签',
+        'zh-cn': '重启价签',
     },
     'Refresh mode': {
         ru: 'Режим обновления',
@@ -1309,7 +1309,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Protección de envío: etiquetas que se pueden escribir (lista JSON de MAC)',
         pl: 'Blokada wysyłania: etykiety, które można zapisywać (lista JSON adresów MAC)',
         uk: 'Захист надсилання: мітки, у які дозволено запис (JSON-список MAC)',
-        'zh-cn': '发送保护：允许写入的标签（MAC 的 JSON 列表）',
+        'zh-cn': '发送保护：允许写入的价签（MAC 的 JSON 列表）',
     },
     'Sends today': {
         ru: 'Отправки сегодня',
@@ -1430,7 +1430,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Firmware de la etiqueta',
         pl: 'Oprogramowanie etykiety',
         uk: 'Прошивка мітки',
-        'zh-cn': '标签固件',
+        'zh-cn': '价签固件',
     },
     Tags: {
         ru: 'Метки',
@@ -1441,7 +1441,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Etiquetas',
         pl: 'Etykiety',
         uk: 'Мітки',
-        'zh-cn': '标签',
+        'zh-cn': '价签',
     },
     'Tags kept awake (battery)': {
         ru: 'Метки, удерживаемые в активном режиме (батарея)',
@@ -1452,7 +1452,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Etiquetas mantenidas despiertas (batería)',
         pl: 'Etykiety utrzymywane w stanie aktywnym (bateria)',
         uk: 'Мітки, що утримуються активними (батарея)',
-        'zh-cn': '保持唤醒的标签（电池）',
+        'zh-cn': '保持唤醒的价签（电池）',
     },
     'Tags timed out': {
         ru: 'Метки без ответа',
@@ -1463,7 +1463,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Etiquetas sin respuesta',
         pl: 'Etykiety bez odpowiedzi',
         uk: 'Мітки без відповіді',
-        'zh-cn': '超时的标签',
+        'zh-cn': '超时的价签',
     },
     'Tags with low battery': {
         ru: 'Метки с низким зарядом',
@@ -1474,7 +1474,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Etiquetas con batería baja',
         pl: 'Etykiety ze słabą baterią',
         uk: 'Мітки з низьким зарядом',
-        'zh-cn': '电量低的标签',
+        'zh-cn': '电量低的价签',
     },
     Temperature: {
         ru: 'Температура',
@@ -1595,7 +1595,7 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         es: 'Etiquetas vigiladas',
         pl: 'Obserwowane etykiety',
         uk: 'Відстежувані мітки',
-        'zh-cn': '受监视的标签',
+        'zh-cn': '受监视的价签',
     },
     'Why the AP preview is missing': {
         ru: 'Почему отсутствует предпросмотр AP',
