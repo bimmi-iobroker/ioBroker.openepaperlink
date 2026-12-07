@@ -82,3 +82,14 @@ export function formatBytes(bytes: number | null | undefined, lang: string): str
     }
     return `${number.format(bytes / (1024 * 1024))} MB`;
 }
+
+/**
+ * Amount in USD with three decimals for the cost of AI pictures (`0.034`, in German `0,034`).
+ *
+ * @param value - amount in USD
+ * @param _lang - UI language
+ * @returns the amount without the unit
+ */
+export function formatUsd(value: number, _lang: string): string {
+    return value.toFixed(3);
+}

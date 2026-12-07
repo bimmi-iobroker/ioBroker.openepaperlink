@@ -1075,7 +1075,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                                         key={note}
                                                         sx={{ fontSize: 12 }}
                                                     >
-                                                        {importNoteText(ctx.t, note)}
+                                                        {importNoteText(ctx.t, note, ctx.lang)}
                                                     </Box>
                                                 ))}
                                             </Alert>

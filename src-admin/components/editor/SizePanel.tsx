@@ -115,7 +115,7 @@ export default function SizePanel(props: SizePanelProps): React.JSX.Element {
                                     variant="caption"
                                     color="text.secondary"
                                 >
-                                    {reasonText(ctx.t, reason)}
+                                    {reasonText(ctx.t, reason, ctx.lang)}
                                 </Typography>
                             ))}
                         </Box>

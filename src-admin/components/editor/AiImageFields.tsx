@@ -17,6 +17,7 @@ import {
     aiTemplateOf,
     hasNumericAiValue,
 } from './logic/ai-image';
+import { formatUsd } from '../logic/format';
 import type { PreviewValue } from './preview';
 import { BoolProp, SelectProp, StateField, TextProp, type ParamBinding } from './PropertyFields';
 
@@ -164,7 +165,7 @@ export default function AiImageFields(props: {
                 severity: 'success',
                 text: ctx.t(
                     'New picture created (about %s USD).',
-                    (answer.costUsd ?? status?.typicalCostUsd ?? 0).toFixed(3),
+                    formatUsd(answer.costUsd ?? status?.typicalCostUsd ?? 0, ctx.lang),
                 ),
             });
         } else {
@@ -176,7 +177,7 @@ export default function AiImageFields(props: {
 
     const blocked = status?.providerBlockedUntil ?? status?.blockedUntil ?? 0;
     const locked = aiGenerateLocked(status?.providerBlockedUntil, Date.now());
-    const cost = status?.typicalCostUsd !== undefined ? status.typicalCostUsd.toFixed(3) : '?';
+    const cost = status?.typicalCostUsd !== undefined ? formatUsd(status.typicalCostUsd, ctx.lang) : '?';
 
     return (
         <Box

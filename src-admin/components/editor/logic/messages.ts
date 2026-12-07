@@ -203,24 +203,33 @@ export const MESSAGE_KEYS: readonly string[] = [...COMPILE_PATTERNS, ...IMPORT_P
 
 type Translate = (key: string, ...args: (string | number)[]) => string;
 
-function translateWith(patterns: readonly MessagePattern[], t: Translate, text: string): string | undefined {
+function numberPart(part: string, _lang: string): string {
+    return part;
+}
+
+function translateWith(
+    patterns: readonly MessagePattern[],
+    t: Translate,
+    text: string,
+    lang: string,
+): string | undefined {
     for (const { pattern, key } of patterns) {
         const match = pattern.exec(text);
         if (match) {
-            return t(key, ...match.slice(1));
+            return t(key, ...match.slice(1).map(part => numberPart(part, lang)));
         }
     }
     return undefined;
 }
 
-function translateLabelled(patterns: readonly MessagePattern[], t: Translate, text: string): string {
-    const whole = translateWith(patterns, t, text);
+function translateLabelled(patterns: readonly MessagePattern[], t: Translate, text: string, lang: string): string {
+    const whole = translateWith(patterns, t, text, lang);
     if (whole !== undefined) {
         return whole;
     }
     const split = /^(.+?): (.+)$/.exec(text);
     if (split) {
-        const rest = translateWith(patterns, t, split[2]);
+        const rest = translateWith(patterns, t, split[2], lang);
         if (rest !== undefined) {
             return `${split[1]}: ${rest}`;
         }
@@ -234,10 +243,11 @@ function translateLabelled(patterns: readonly MessagePattern[], t: Translate, te
  *
  * @param t translate function of the UI
  * @param reason English reason of the compiler
+ * @param lang UI language for the numbers
  * @returns translated text
  */
-export function reasonText(t: Translate, reason: string): string {
-    return translateLabelled(COMPILE_PATTERNS, t, reason);
+export function reasonText(t: Translate, reason: string, lang = 'en'): string {
+    return translateLabelled(COMPILE_PATTERNS, t, reason, lang);
 }
 
 /**
@@ -246,10 +256,11 @@ export function reasonText(t: Translate, reason: string): string {
  *
  * @param t translate function of the UI
  * @param note English note stored in the layout
+ * @param lang UI language for the numbers
  * @returns translated text
  */
-export function importNoteText(t: Translate, note: string): string {
-    return translateLabelled(IMPORT_PATTERNS, t, note);
+export function importNoteText(t: Translate, note: string, lang = 'en'): string {
+    return translateLabelled(IMPORT_PATTERNS, t, note, lang);
 }
 
 /**
