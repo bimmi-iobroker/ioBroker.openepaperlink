@@ -384,3 +384,37 @@ describe('AP health service: crash loop', () => {
         expect(host.states.get('aps.ap1.health.crashCount')).to.equal(2);
     });
 });
+
+describe('status.noCheckin without the default of the js-controller (UA-30)', () => {
+    const MAC = '0000021EAABBCCDD';
+    const ID = `tags.${MAC}.status.noCheckin`;
+    const fresh = (): TagRecord => tag(MAC, AP_EPOCH - 60, AP_EPOCH + 540);
+
+    it('confirms false after the first full sync when only the default value is there', async () => {
+        const host = new FakeHost();
+        host.states.set(ID, false);
+        host.defaults.add(ID);
+        const service = await startedService(host);
+        await service.onFullSync('ap1', [fresh()], START);
+        expect(host.confirmed).to.deep.equal([ID]);
+        expect(host.states.get(ID)).to.equal(false);
+    });
+
+    it('keeps a reported silence and confirms only once per run', async () => {
+        const host = new FakeHost();
+        host.states.set(ID, true);
+        const service = await startedService(host);
+        service.restoreTagSilence(MAC, (AP_EPOCH - 60) * 1000);
+        await service.onFullSync('ap1', [fresh()], START);
+        expect(host.states.get(ID)).to.equal(true);
+
+        const other = new FakeHost();
+        other.defaults.add(ID);
+        other.states.set(ID, false);
+        const second = await startedService(other);
+        await second.onFullSync('ap1', [fresh()], START);
+        other.defaults.add(ID);
+        await second.onFullSync('ap1', [fresh()], START + 60_000);
+        expect(other.confirmed).to.deep.equal([ID]);
+    });
+});

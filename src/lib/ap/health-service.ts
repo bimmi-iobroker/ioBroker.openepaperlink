@@ -122,6 +122,7 @@ export class HealthService {
     public readonly tracker = new CheckinTracker();
     private readonly aps = new Map<string, ApState>();
     private readonly tagIncidents = new Map<string, TagIncident>();
+    private readonly silenceConfirmed = new Set<string>();
 
     public constructor(private readonly host: HealthHost) {}
 
@@ -296,6 +297,20 @@ export class HealthService {
             state.synced = true;
         }
         await this.evaluateCheckins(apKey, now);
+        await this.confirmSilenceDefaults(records);
+    }
+
+    private async confirmSilenceDefaults(records: TagRecord[]): Promise<void> {
+        for (const record of records) {
+            const mac = record.mac.toUpperCase();
+            if (this.silenceConfirmed.has(mac) || this.tagIncidents.has(mac)) {
+                continue;
+            }
+            this.silenceConfirmed.add(mac);
+            if (await this.host.prepareTag(mac)) {
+                await this.host.confirmDefault(`tags.${mac}.status.noCheckin`, false);
+            }
+        }
     }
 
     /**
