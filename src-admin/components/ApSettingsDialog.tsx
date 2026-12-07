@@ -15,6 +15,7 @@ import {
     LinearProgress,
     MenuItem,
     TextField,
+    Tooltip,
     Typography,
 } from '@mui/material';
 import type {
@@ -379,7 +380,7 @@ export default function ApSettingsDialog(props: {
                             severity="info"
                             sx={{ mb: 2 }}
                         >
-                            {ctx.t('Reading at the AP starts an AP search.')}
+                            {ctx.t('Reading the settings also makes the AP look for other APs in the network.')}
                         </Alert>
                         {!writable ? (
                             <Alert
@@ -400,13 +401,17 @@ export default function ApSettingsDialog(props: {
                                 >
                                     {renderField(field)}
                                     {field.radio ? (
-                                        <Chip
-                                            size="small"
-                                            variant="outlined"
-                                            color="warning"
-                                            label={ctx.t('Radio')}
-                                            sx={{ mt: 0.5 }}
-                                        />
+                                        <Tooltip
+                                            title={ctx.t('Changes the radio; the tags reconnect. Saving asks first.')}
+                                        >
+                                            <Chip
+                                                size="small"
+                                                variant="outlined"
+                                                color="warning"
+                                                label={ctx.t('Radio')}
+                                                sx={{ mt: 0.5 }}
+                                            />
+                                        </Tooltip>
                                     ) : null}
                                 </Grid>
                             ))}

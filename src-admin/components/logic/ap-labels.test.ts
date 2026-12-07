@@ -8,6 +8,8 @@ import {
     apValueLabel,
     hourLabel,
     isTranslatableLabel,
+    quietHoursOff,
+    subGhzRegion,
     timezoneLabel,
 } from './ap-labels';
 
@@ -28,7 +30,7 @@ describe('ap-labels', () => {
         expect(apValueLabel('tft', 64)).to.equal('25 %');
         expect(apValueLabel('language', 2)).to.equal('Deutsch');
         expect(apValueLabel('language', 5)).to.equal('Čeština');
-        expect(apValueLabel('maxsleep', 0)).to.equal('shortest (40 s)');
+        expect(apValueLabel('maxsleep', 0)).to.equal('40 s (shortest)');
         expect(apValueLabel('lock', 2)).to.equal('learning (only booting tags)');
         expect(apValueLabel('wifipower', 78)).to.equal('19.5 dBm');
         expect(apValueLabel('discovery', 1)).to.equal('Broadcast');
@@ -91,5 +93,26 @@ describe('ap-labels', () => {
         ]);
         expect(Object.keys(AP_VALUE_LABELS.language)).to.have.length(12);
         expect(Object.keys(AP_VALUE_LABELS.wifipower)).to.have.length(11);
+    });
+});
+
+describe('hints of the AP settings dialog (UA-25)', () => {
+    it('reads the same start and end hour as quiet hours off', () => {
+        expect(quietHoursOff(0, 0)).to.equal(true);
+        expect(quietHoursOff(22, 22)).to.equal(true);
+        expect(quietHoursOff(22, 6)).to.equal(false);
+        expect(quietHoursOff(undefined, undefined)).to.equal(false);
+    });
+
+    it('knows the band of a Sub-GHz channel', () => {
+        expect(subGhzRegion(0)).to.equal('off');
+        expect(subGhzRegion(102)).to.equal('eu');
+        expect(subGhzRegion(200)).to.equal('us');
+        expect(subGhzRegion('205')).to.equal('us');
+    });
+
+    it('names the shortest sleep time by its value first', () => {
+        expect(apValueLabel('maxsleep', 0)).to.equal('40 s (shortest)');
+        expect(apFieldLabel('maxsleep')).to.equal('Longest sleep between check-ins');
     });
 });

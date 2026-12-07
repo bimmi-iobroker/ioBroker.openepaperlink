@@ -274,7 +274,7 @@
     "Locked": "Bloqueado",
     "London": "Londres",
     "Maximum": "Máximo",
-    "Maximum sleep time": "Tempo máximo de suspensão",
+    "Longest sleep between check-ins": "Longest sleep between check-ins",
     "Maximum width": "Largura máxima",
     "Minimum": "Mínimo",
     "Minimum and maximum": "Mínimo e máximo",
@@ -345,7 +345,7 @@
     "Radius Y": "Raio Y",
     "Read": "Lido",
     "Read again": "Ler novamente",
-    "Reading at the AP starts an AP search.": "Ler no AP inicia uma busca de AP.",
+    "Reading the settings also makes the AP look for other APs in the network.": "Reading the settings also makes the AP look for other APs in the network.",
     "Reboot": "Reiniciar",
     "Reboot access point?": "Reiniciar o ponto de acesso?",
     "Reboot sent": "Reinício enviado",
@@ -532,7 +532,7 @@
     "offline": "offline",
     "on": "ligado",
     "online": "online",
-    "shortest (40 s)": "mais curto (40 s)",
+    "40 s (shortest)": "40 s (shortest)",
     "AP settings keep the tags awake (shorter wait during setup or shortest sleep time); this drains the batteries": "AP settings keep the tags awake (shorter wait during setup or shortest sleep time); this drains the batteries",
     "unknown": "desconhecido",
     "weekday": "dia da semana",
@@ -751,5 +751,6 @@
     "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.",
     "Enter a cron expression": "Enter a cron expression",
     "Same hour = off": "Same hour = off",
-    "US band, not allowed in Europe": "US band, not allowed in Europe"
+    "US band, not allowed in Europe": "US band, not allowed in Europe",
+    "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first."
 }

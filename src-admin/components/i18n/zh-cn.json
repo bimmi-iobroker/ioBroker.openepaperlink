@@ -274,7 +274,7 @@
     "Locked": "已锁定",
     "London": "伦敦",
     "Maximum": "最大值",
-    "Maximum sleep time": "最长睡眠时间",
+    "Longest sleep between check-ins": "Longest sleep between check-ins",
     "Maximum width": "最大宽度",
     "Minimum": "最小值",
     "Minimum and maximum": "最小值和最大值",
@@ -345,7 +345,7 @@
     "Radius Y": "半径 Y",
     "Read": "已读取",
     "Read again": "重新读取",
-    "Reading at the AP starts an AP search.": "在 AP 上读取会启动 AP 搜索。",
+    "Reading the settings also makes the AP look for other APs in the network.": "Reading the settings also makes the AP look for other APs in the network.",
     "Reboot": "重启",
     "Reboot access point?": "重启接入点？",
     "Reboot sent": "已发送重启",
@@ -532,7 +532,7 @@
     "offline": "离线",
     "on": "开",
     "online": "在线",
-    "shortest (40 s)": "最短 (40 s)",
+    "40 s (shortest)": "40 s (shortest)",
     "AP settings keep the tags awake (shorter wait during setup or shortest sleep time); this drains the batteries": "AP settings keep the tags awake (shorter wait during setup or shortest sleep time); this drains the batteries",
     "unknown": "未知",
     "weekday": "星期",
@@ -751,5 +751,6 @@
     "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.",
     "Enter a cron expression": "Enter a cron expression",
     "Same hour = off": "Same hour = off",
-    "US band, not allowed in Europe": "US band, not allowed in Europe"
+    "US band, not allowed in Europe": "US band, not allowed in Europe",
+    "Changes the radio; the tags reconnect. Saving asks first.": "Changes the radio; the tags reconnect. Saving asks first."
 }

@@ -17,7 +17,7 @@ export interface StateDef {
 const t = (en: string, de: string): Translated => ({ en, de, ...NAME_TRANSLATIONS[en] });
 
 export const AP_SETTING_STATES: Record<string, Record<string, string>> = {
-    maxsleep: { 0: 'shortest (40 s)', 5: '5 min', 10: '10 min', 30: '30 min', 60: '60 min' },
+    maxsleep: { 0: '40 s (shortest)', 5: '5 min', 10: '10 min', 30: '30 min', 60: '60 min' },
     lock: { 0: 'off', 1: 'locked', 2: 'learning' },
     language: {
         0: 'EN',

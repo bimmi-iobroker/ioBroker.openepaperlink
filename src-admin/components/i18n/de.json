@@ -274,7 +274,7 @@
     "Locked": "Gesperrt",
     "London": "London",
     "Maximum": "Maximum",
-    "Maximum sleep time": "Längste Schlafzeit",
+    "Longest sleep between check-ins": "Längste Schlafzeit zwischen Check-ins",
     "Maximum width": "Maximale Breite",
     "Minimum": "Minimum",
     "Minimum and maximum": "Minimum und Maximum",
@@ -345,7 +345,7 @@
     "Radius Y": "Radius Y",
     "Read": "Gelesen",
     "Read again": "Neu lesen",
-    "Reading at the AP starts an AP search.": "Das Lesen am AP startet eine AP-Suche.",
+    "Reading the settings also makes the AP look for other APs in the network.": "Beim Lesen sucht der AP auch nach anderen APs im Netz.",
     "Reboot": "Neustart",
     "Reboot access point?": "Access Point neu starten?",
     "Reboot sent": "Neustart gesendet",
@@ -532,7 +532,7 @@
     "offline": "offline",
     "on": "an",
     "online": "online",
-    "shortest (40 s)": "kürzeste (40 s)",
+    "40 s (shortest)": "40 s (kürzeste Stufe)",
     "AP settings keep the tags awake (shorter wait during setup or shortest sleep time); this drains the batteries": "AP-Einstellungen halten die Etiketten wach (kürzere Wartezeit bei der Einrichtung oder kürzeste Schlafzeit); das leert die Batterien",
     "unknown": "unbekannt",
     "weekday": "Wochentag",
@@ -751,5 +751,6 @@
     "The assignment of the tag stays; the next send of the assigned layout (trigger, probe or cmd.send) shows it again.": "Die Zuweisung des Etiketts bleibt; die nächste Sendung des zugewiesenen Layouts (Auslöser, Probe oder cmd.send) zeigt es wieder.",
     "Enter a cron expression": "Cron-Ausdruck eingeben",
     "Same hour = off": "Gleiche Uhrzeit = aus",
-    "US band, not allowed in Europe": "US-Band, in Europa nicht erlaubt"
+    "US band, not allowed in Europe": "US-Band, in Europa nicht erlaubt",
+    "Changes the radio; the tags reconnect. Saving asks first.": "Ändert den Funk, die Etiketten verbinden sich neu. Vor dem Speichern kommt eine Rückfrage."
 }
