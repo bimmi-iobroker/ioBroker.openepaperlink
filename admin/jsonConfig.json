@@ -303,7 +303,18 @@
             "items": {
                 "_aiHint": {
                     "type": "staticText",
-                    "text": "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider. Details in the README, section \"AI picture\".",
+                    "text": "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_aiReadme": {
+                    "type": "staticLink",
+                    "label": "README: AI picture",
+                    "href": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/README.md#ai-picture",
+                    "button": false,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
