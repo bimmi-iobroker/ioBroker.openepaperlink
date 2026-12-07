@@ -200,7 +200,7 @@
                 },
                 "maxSendsPerDay": {
                     "type": "number",
-                    "label": "Automatic sends per tag and day",
+                    "label": "Sends per tag and day (at the limit the automatic sends stop)",
                     "min": 1,
                     "max": 500,
                     "xs": 12,

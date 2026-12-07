@@ -13,7 +13,7 @@
     "Low battery below (V)": "Низький заряд батареї нижче (V)",
     "Protection limits": "Захисні ліміти",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Мінімальний інтервал між автоматичними надсиланнями (хв, 0 = maxsleep AP)",
-    "Automatic sends per tag and day": "Автоматичних надсилань на мітку на день",
+    "Sends per tag and day (at the limit the automatic sends stop)": "Sends per tag and day (at the limit the automatic sends stop)",
     "Tags": "Мітки",
     "Firmware JSON at most (bytes), above it the layout goes as image": "JSON для прошивки не більше (байт), понад це макет надсилається як зображення",
     "Firmware JSON at most (elements)": "JSON для прошивки не більше (елементів)",

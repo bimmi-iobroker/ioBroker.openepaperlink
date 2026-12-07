@@ -13,7 +13,7 @@
     "Low battery below (V)": "电池电压低于 (V) 时为电量低",
     "Protection limits": "保护限制",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "自动发送的最小间隔（min，0 = AP 的 maxsleep）",
-    "Automatic sends per tag and day": "每个价签每天的自动发送次数",
+    "Sends per tag and day (at the limit the automatic sends stop)": "Sends per tag and day (at the limit the automatic sends stop)",
     "Tags": "价签",
     "Firmware JSON at most (bytes), above it the layout goes as image": "固件 JSON 上限（字节），超过则布局以图像发送",
     "Firmware JSON at most (elements)": "固件 JSON 上限（元素数）",

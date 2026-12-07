@@ -187,6 +187,7 @@ export default function LayoutSection(props: {
     const [probe, setProbe] = useState<FeedbackMessage | null>(null);
     const [progress, setProgress] = useState<ProbeLine | null>(null);
     const [warning, setWarning] = useState(props.tag.contentWarning);
+    const [sendsToday, setSendsToday] = useState(props.tag.sendsToday);
     const [follow, setFollow] = useState<{ shownBefore: number | null; startedAt: number } | null>(null);
     const followCtx = useLatest(ctx);
 
@@ -204,6 +205,7 @@ export default function LayoutSection(props: {
             const line = probeProgress(current.t, answer.tag, follow.shownBefore, Date.now(), current.lang);
             setProgress(line);
             setWarning(answer.tag.contentWarning);
+            setSendsToday(answer.tag.sendsToday);
             if (line.done || Date.now() - follow.startedAt >= PROBE_FOLLOW_MS) {
                 setFollow(null);
             }
@@ -513,7 +515,7 @@ export default function LayoutSection(props: {
                             ctx={ctx}
                             form={trigger}
                             limits={limits}
-                            sendsToday={props.tag.sendsToday}
+                            sendsToday={sendsToday}
                             onChange={form => {
                                 setTriggerTouched(true);
                                 setTrigger(form);

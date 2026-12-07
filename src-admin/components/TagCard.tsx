@@ -229,7 +229,7 @@ export default function TagCard(props: {
                         {tag.triggerMode !== 'command' && tag.sendsToday >= tag.dailyLimit ? (
                             <Tooltip
                                 title={ctx.t(
-                                    'Daily limit of %s automatic sends reached: until midnight the tag only gets sends by command.',
+                                    'Daily limit of %s sends reached: until midnight only probe, editor and commands with new content send.',
                                     tag.dailyLimit,
                                 )}
                             >

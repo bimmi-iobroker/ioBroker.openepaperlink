@@ -13,7 +13,7 @@
     "Low battery below (V)": "Batterij bijna leeg onder (V)",
     "Protection limits": "Beschermingslimieten",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Minimaal interval tussen automatische verzendingen (min, 0 = maxsleep van de AP)",
-    "Automatic sends per tag and day": "Automatische verzendingen per label en dag",
+    "Sends per tag and day (at the limit the automatic sends stop)": "Sends per tag and day (at the limit the automatic sends stop)",
     "Tags": "Labels",
     "Firmware JSON at most (bytes), above it the layout goes as image": "Firmware-JSON hoogstens (bytes), daarboven gaat de layout als afbeelding",
     "Firmware JSON at most (elements)": "Firmware-JSON hoogstens (elementen)",

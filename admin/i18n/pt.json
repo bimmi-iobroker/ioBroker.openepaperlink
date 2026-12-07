@@ -13,7 +13,7 @@
     "Low battery below (V)": "Bateria fraca abaixo de (V)",
     "Protection limits": "Limites de proteção",
     "Minimum interval between automatic sends (min, 0 = maxsleep of the AP)": "Intervalo mínimo entre envios automáticos (min, 0 = maxsleep do AP)",
-    "Automatic sends per tag and day": "Envios automáticos por etiqueta e dia",
+    "Sends per tag and day (at the limit the automatic sends stop)": "Sends per tag and day (at the limit the automatic sends stop)",
     "Tags": "Etiquetas",
     "Firmware JSON at most (bytes), above it the layout goes as image": "JSON de firmware no máximo (bytes), acima disso o layout vai como imagem",
     "Firmware JSON at most (elements)": "JSON de firmware no máximo (elementos)",
