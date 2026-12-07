@@ -18,6 +18,35 @@ export function timeText(ms: number): string {
 }
 
 /**
+ * Duration in whole minutes (`5 min`).
+ *
+ * @param ms - duration in ms
+ */
+export function minutesText(ms: number): string {
+    return `${Math.round(ms / 60_000)} min`;
+}
+
+/**
+ * Warning and notification text of an AP whose watched tags all stay silent.
+ *
+ * @param apKey - key of the AP in the instance settings
+ * @param watched - number of tags watched at the AP
+ * @param lastCheckinMs - last check-in of a watched tag, undefined when unknown
+ * @param limitMs - limit after the expected check-in
+ * @param _nowMs - current time
+ */
+export function apSilenceText(
+    apKey: string,
+    watched: number,
+    lastCheckinMs: number | undefined,
+    limitMs: number,
+    _nowMs: number,
+): string {
+    const last = lastCheckinMs !== undefined ? timeText(lastCheckinMs) : '?';
+    return `AP ${apKey}: none of the ${watched} tags watched here checked in again, last check-in at ${last}, limit ${minutesText(limitMs)} after the expected check-in`;
+}
+
+/**
  * Name of a tag in the texts: `"<alias>" (<mac>)`, only the MAC without alias.
  *
  * @param mac - tag MAC
@@ -33,8 +62,9 @@ export function tagLabel(mac: string, alias: string): string {
  *
  * @param found - the silent tag
  * @param alias - alias of the tag, empty without one
+ * @param _nowMs - current time
  */
-export function tagSilenceText(found: SilentTag, alias: string): string {
+export function tagSilenceText(found: SilentTag, alias: string, _nowMs = Date.now()): string {
     const expected =
         found.trusted && found.expected - found.lastCheckin >= MIN_EXPECTED_GAP_SEC
             ? `, expected at ${timeText(found.expected * 1000)}`

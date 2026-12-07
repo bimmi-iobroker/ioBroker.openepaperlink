@@ -11,7 +11,7 @@ import {
 } from './ap-health';
 import type { ApFirmware } from './firmware';
 import { silentTags, type ApView } from './tag-silence';
-import { tagLabel, tagSilenceText, timeText } from './health-texts';
+import { apSilenceText, minutesText, tagLabel, tagSilenceText, timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
 
 /** Categories of the ioBroker notifications of the adapter (`io-package.json`, scope `openepaperlink`). */
@@ -106,10 +106,6 @@ interface TagIncident {
 
 function num(value: ioBroker.StateValue | undefined): number | undefined {
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function minutesText(ms: number): string {
-    return `${Math.round(ms / 60_000)} min`;
 }
 
 /**
@@ -610,8 +606,13 @@ export class HealthService {
                 state.incidentMark = result.lastCheckin;
                 state.silentSince = now;
                 await this.set(apKey, 'health.noCheckin', true);
-                const last = result.lastCheckin !== undefined ? timeText(result.lastCheckin * 1000) : '?';
-                const message = `AP ${apKey}: none of the ${result.watched} tags watched here checked in again, last check-in at ${last}, limit ${minutesText(buffer * 1000)} after the expected check-in`;
+                const message = apSilenceText(
+                    apKey,
+                    result.watched,
+                    result.lastCheckin !== undefined ? result.lastCheckin * 1000 : undefined,
+                    buffer * 1000,
+                    now,
+                );
                 this.host.log.warn(message);
                 this.host.notify('apNoCheckin', message);
             }
@@ -675,7 +676,7 @@ export class HealthService {
             }
             this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now });
             await this.setTagSilence(found.mac, true);
-            const message = tagSilenceText(found, this.host.tagName(found.mac));
+            const message = tagSilenceText(found, this.host.tagName(found.mac), now);
             this.host.log.warn(message);
             this.host.notify('tagNoCheckin', message);
         }
