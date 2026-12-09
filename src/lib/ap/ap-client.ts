@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { HttpStatusError, parseHostPort, type HttpResponse } from './http';
 import { HttpQueue, type QueueTiming, type RequestAttempt, type Transport } from './http-queue';
 import type { WriteGuard } from './write-guard';
+import { normalizeTagMac } from '../tags/mac';
 import { runtimeTimers, type Timers } from '../timers';
 import {
     RUNSTATE_RUN,
@@ -157,6 +158,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     private lastMessageAt = 0;
     private watchdogTimer: unknown;
     private readonly tagTypes = new Map<number, Promise<TagType | undefined>>();
+    private readonly rejectedMacs = new Set<string>();
     private reach: Reachability = { startedAt: 0, everOnline: false, failures: 0, reason: '', warned: false };
     private failureReason: string | undefined;
 
@@ -235,9 +237,9 @@ export class ApClient extends EventEmitter<ApClientEvents> {
         const all: TagRecord[] = [];
         let pos = 0;
         for (;;) {
-            const page = (await this.getJson(`/get_db?pos=${pos}`)) as { tags?: TagRecord[]; continu?: number };
-            const tags = page.tags ?? [];
-            all.push(...tags);
+            const page = (await this.getJson(`/get_db?pos=${pos}`)) as { tags?: unknown; continu?: number };
+            const tags = Array.isArray(page.tags) ? page.tags : [];
+            all.push(...this.validTags(tags));
             const next = page.continu;
             if (tags.length === 0 || next === undefined || next <= pos) {
                 break;
@@ -256,8 +258,31 @@ export class ApClient extends EventEmitter<ApClientEvents> {
      * @param mac - tag MAC
      */
     public async getTag(mac: string): Promise<TagRecord | undefined> {
-        const result = (await this.getJson(`/get_db?mac=${encodeURIComponent(mac)}`)) as { tags?: TagRecord[] };
-        return result.tags?.[0];
+        const result = (await this.getJson(`/get_db?mac=${encodeURIComponent(mac)}`)) as { tags?: unknown };
+        return Array.isArray(result.tags) ? this.validTags(result.tags.slice(0, 1))[0] : undefined;
+    }
+
+    /**
+     * Keeps the records whose MAC is a valid tag MAC (stored in upper case) and warns once per rejected value.
+     *
+     * @param records - tag records as received from the AP
+     */
+    private validTags(records: unknown[]): TagRecord[] {
+        const valid: TagRecord[] = [];
+        for (const record of records) {
+            const raw = (record as { mac?: unknown } | null)?.mac;
+            const mac = normalizeTagMac(raw);
+            if (mac) {
+                valid.push({ ...(record as TagRecord), mac });
+                continue;
+            }
+            const shown = JSON.stringify(raw ?? null).slice(0, 40);
+            if (!this.rejectedMacs.has(shown) && this.rejectedMacs.size < 100) {
+                this.rejectedMacs.add(shown);
+                this.emit('warning', `AP ${this.key}: ignoring tag with unexpected MAC format: ${shown}`);
+            }
+        }
+        return valid;
     }
 
     /** Reads `/sysinfo`. */
@@ -861,7 +886,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
             this.emit('sys', message.sys);
         }
         if (Array.isArray(message.tags)) {
-            for (const tag of message.tags) {
+            for (const tag of this.validTags(message.tags)) {
                 this.emit('tag', tag);
             }
         }

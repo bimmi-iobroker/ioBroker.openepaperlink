@@ -322,6 +322,34 @@ describe('ApClient against mock AP', () => {
         expect(client.runstate).to.equal(2);
     });
 
+    it('ignores tags with an unexpected MAC format and warns once per value', async () => {
+        const template = [...ap1.tags.values()][0];
+        ap1.tags.set('BAD1', { ...template, mac: '0000AA00.000000F' });
+        ap1.tags.set('BAD2', { ...template, mac: '0000aa000000000f' });
+        const warnings: string[] = [];
+        client.on('warning', text => warnings.push(text));
+        const tags = await client.getDbAll();
+        expect(tags.map(tag => tag.mac)).to.include('0000AA000000000F');
+        expect(tags.map(tag => tag.mac)).not.to.include('0000AA00.000000F');
+        expect(tags.every(tag => /^[0-9A-F]{16}$/.test(tag.mac))).to.equal(true);
+
+        const seen: string[] = [];
+        client.on('tag', tag => seen.push(tag.mac));
+        client.start();
+        await waitFor(() => client.isOnline);
+        ap1.send({
+            tags: [
+                { ...template, mac: 'x y' },
+                { ...template, mac: 42 },
+                { ...template, mac: '0000aa000000000f' },
+            ],
+        });
+        await waitFor(() => seen.includes('0000AA000000000F'));
+        expect(seen.every(mac => /^[0-9A-F]{16}$/.test(mac))).to.equal(true);
+        await client.getDbAll();
+        expect(warnings.filter(text => text.includes('unexpected MAC format'))).to.have.length(3);
+    });
+
     it('polls when WebSocket is not used', async () => {
         const poller = new ApClient('ap1', ap1.address, { timing: FAST, mode: 'poll', pollIntervalMs: 50 });
         let syncs = 0;

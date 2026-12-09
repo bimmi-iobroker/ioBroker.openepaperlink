@@ -51,6 +51,7 @@ import { AP_SETTINGS, CHANNEL_NAMES, apStateDefs, tagStateDefs, type StateDef } 
 import { PreviewService } from './lib/preview/preview-service';
 import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
+import { normalizeTagMac } from './lib/tags/mac';
 import { EditorApi, loadSymbolCatalog } from './lib/ui/editor-api';
 import { FontApi } from './lib/ui/font-api';
 import { LayoutApi } from './lib/ui/layout-api';
@@ -1096,6 +1097,9 @@ class Openepaperlink extends utils.Adapter {
     private async ensureTagObjects(merged: MergedTag): Promise<void> {
         if (this.createdTags.has(merged.mac)) {
             return;
+        }
+        if (normalizeTagMac(merged.mac) !== merged.mac) {
+            throw new Error(`unexpected MAC format: ${JSON.stringify(merged.mac).slice(0, 40)}`);
         }
         const base = `tags.${merged.mac}`;
         await this.extendObjectAsync(base, {
