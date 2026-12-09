@@ -1,4 +1,13 @@
 # Older changes
+## 0.3.0 (2026-12-06)
+- (bimmi) new: AI picture (optional, off by default, needs your own API key): layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`
+- (bimmi) new: AI picture with OpenAI as provider, experimental and not tested
+- (bimmi) new: library template "AI weather picture with temperature"
+- (bimmi) new: switch "Dithering" for image elements
+- (bimmi) change: images on tags with yellow are drawn with yellow where the picture is yellow (before: black or white)
+- (bimmi) fix: pictures of a VIS import (copied below `openepaperlink.0.images`) were refused when drawing; layouts imported before show them now
+- (bimmi) change: the repository moved to the GitHub organisation bimmi-iobroker; links in the package updated
+
 ## 0.2.0 (2026-12-04)
 - (bimmi) third-party notices for the libraries bundled in the admin interface and for the font table
 - (bimmi) notifications of the adapter translated into all eleven languages

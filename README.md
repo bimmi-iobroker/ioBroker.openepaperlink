@@ -298,7 +298,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.4.2 (2026-12-09)
 - (bimmi) fix: tag MACs from the access point are checked (16 hex digits) before they are used as object IDs; tags with any other MAC are ignored with one warning per value
 
 ### 0.4.1 (2026-12-07)
@@ -337,15 +337,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) fix: the picture of "Generate picture now" goes to the next send of the layout with the same prompt and colours, without a second request (also between tags)
 - (bimmi) fix: object names in all eleven admin languages; read-only AP settings get the roles `indicator`/`value`; states without a value are left empty instead of `null` (values `null` of earlier versions are removed at start)
 - (bimmi) change: `common.nogit`, the package is installed from npm only
-
-### 0.3.0 (2026-12-06)
-- (bimmi) new: AI picture (optional, off by default, needs your own API key): layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`
-- (bimmi) new: AI picture with OpenAI as provider, experimental and not tested
-- (bimmi) new: library template "AI weather picture with temperature"
-- (bimmi) new: switch "Dithering" for image elements
-- (bimmi) change: images on tags with yellow are drawn with yellow where the picture is yellow (before: black or white)
-- (bimmi) fix: pictures of a VIS import (copied below `openepaperlink.0.images`) were refused when drawing; layouts imported before show them now
-- (bimmi) change: the repository moved to the GitHub organisation bimmi-iobroker; links in the package updated
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

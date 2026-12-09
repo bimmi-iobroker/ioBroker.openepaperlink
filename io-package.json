@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "openepaperlink",
-        "version": "0.4.1",
+        "version": "0.4.2",
         "news": {
+            "0.4.2": {
+                "en": "Tag MACs from the access point are checked (16 hex digits) before they are used as object IDs; tags with any other MAC are ignored with one warning per value",
+                "de": "Etikett-MACs vom Access Point werden geprüft (16 Hexziffern), bevor sie als Objekt-IDs dienen; Etiketten mit einer anderen MAC werden mit einer Warnung je Wert übergangen",
+                "ru": "MAC-адреса меток от точки доступа проверяются (16 шестнадцатеричных цифр) перед использованием в качестве ID объектов; метки с другим MAC пропускаются с одним предупреждением на значение",
+                "pt": "Os MACs das etiquetas vindos do access point são verificados (16 dígitos hexadecimais) antes de serem usados como IDs de objeto; etiquetas com outro MAC são ignoradas com um aviso por valor",
+                "nl": "MAC-adressen van labels van het access point worden gecontroleerd (16 hexadecimale cijfers) voordat ze als object-ID worden gebruikt; labels met een ander MAC worden genegeerd met één waarschuwing per waarde",
+                "fr": "Les MAC des étiquettes reçues du point d'accès sont vérifiées (16 chiffres hexadécimaux) avant d'être utilisées comme ID d'objet ; les étiquettes avec une autre MAC sont ignorées avec un avertissement par valeur",
+                "it": "I MAC delle etichette ricevuti dall'access point vengono verificati (16 cifre esadecimali) prima di essere usati come ID oggetto; le etichette con un altro MAC vengono ignorate con un avviso per valore",
+                "es": "Las MAC de las etiquetas recibidas del punto de acceso se comprueban (16 dígitos hexadecimales) antes de usarse como ID de objeto; las etiquetas con otra MAC se ignoran con un aviso por valor",
+                "pl": "Adresy MAC etykiet z punktu dostępowego są sprawdzane (16 cyfr szesnastkowych), zanim zostaną użyte jako ID obiektów; etykiety z innym MAC są pomijane z jednym ostrzeżeniem na wartość",
+                "uk": "MAC-адреси міток від точки доступу перевіряються (16 шістнадцяткових цифр) перед використанням як ID об'єктів; мітки з іншим MAC пропускаються з одним попередженням на значення",
+                "zh-cn": "来自接入点的价签 MAC 在用作对象 ID 之前会被检查（16 位十六进制数字）；其他 MAC 的价签将被忽略，每个值只警告一次"
+            },
             "0.4.1": {
                 "en": "Plainer texts in the settings, the tag dialog, the tag card, the editor and the access point dialog; numbers in the format of the admin language\nThe tag card and \"Send probe\" say why nothing was sent and use the daily limit of the tag\n\"Generate picture now\" is locked while the AI service is blocked and says until when\nNo warning at start for tags without drawing AP, wake-up reasons with names, one word per term in all eleven languages",
                 "de": "Klarere Texte in den Einstellungen, im Etikett-Dialog, auf der Etikettkarte, im Editor und im Access-Point-Dialog; Zahlen im Format der Admin-Sprache\nEtikettkarte und \"Probe senden\" sagen, warum nichts gesendet wurde, und nutzen die Tagesgrenze des Etiketts\n\"Bild jetzt erzeugen\" ist gesperrt, solange der KI-Dienst gesperrt ist, und sagt, bis wann\nKeine Warnung beim Start für Etiketten ohne zeichnenden AP, Weckgründe mit Namen, ein Wort je Begriff in allen elf Sprachen",
