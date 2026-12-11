@@ -29,11 +29,11 @@ values to ioBroker states, and the adapter sends the content when the states cha
   images, symbols (Material Design Icons, Weather Icons), charts from history data, visibility rules, preview with live
   values.
 - Two ways to the tag: firmware JSON drawn by the access point, or an image rendered by the adapter when JSON cannot draw
-  the layout exactly (lossless baseline JPEG in the native size of the tag). After an image transfer the adapter compares
+  the layout exactly (baseline JPEG, quality 100 without chroma subsampling, in the native size of the tag). After an image transfer the adapter compares
   the AP preview with its own image.
 - Triggers per tag: on change of the states used by the layout (optionally only some of them), in an interval or by
   cron, or only by command.
-- Battery protection for automatic sends: collect pause, minimum interval (at least the sleep time of the AP), no
+- Battery protection for automatic sends: collect pause, minimum interval (by default the sleep time of the AP), no
   repeat of the same picture, quiet time, daily limit, no send while a transfer is pending.
 - Pixel fonts made from Barlow for small texts: drawn in whole pixels in the image way, and as VLW files built by the
   adapter for the JSON way (firmware 3.01 or later).
@@ -43,197 +43,52 @@ values to ioBroker states, and the adapter sends the content when the states cha
   notifications; optional hint on new firmware (off by default, the adapter never installs firmware).
 - Error reporting of crashes and unexpected program errors through Sentry, without personal data and switchable off.
 - AI picture: a picture from Google Gemini or OpenAI (experimental, not tested), chosen by rules from a state value
-  and drawn in the colours of the tag, with daily limit, cost estimate and reuse of stored pictures (see below).
-- Templates with parameters and a library of 15 ready layouts for 296x128 and 384x168 (see below), export and import
+  and drawn in the colours of the tag, with daily limit, cost estimate and reuse of stored pictures.
+- Templates with parameters and a library of 15 ready layouts for 296x128 and 384x168, export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
 - Script interface by `sendTo`.
 
-## Requirements
+## Documentation
 
-- js-controller 6.0.11 or newer, admin 7.6.20 or newer, Node.js 22 or newer
-- OpenEPaperLink access point with firmware 2.85 or newer (tested with 2.85 and 3.01)
+The user guide explains every part step by step, with screenshots:
+[docs/en/README.md](docs/en/README.md) (German: [docs/de/README.md](docs/de/README.md)).
 
-## Installation
+1. [Requirements](docs/en/01-requirements.md)
+2. [Installation](docs/en/02-installation.md)
+3. [Instance and access points](docs/en/03-instance-and-access-points.md)
+4. [Tags](docs/en/04-tags.md)
+5. [Layout editor and library](docs/en/05-layout-editor.md)
+6. [Pictures](docs/en/06-images.md)
+7. [AI picture](docs/en/07-ai-picture.md)
+8. [States](docs/en/08-states.md)
+9. [Monitoring](docs/en/09-monitoring.md)
+10. [Script interface](docs/en/10-script-interface.md)
+11. [Sentry and privacy](docs/en/11-sentry-and-privacy.md)
+12. [Troubleshooting](docs/en/12-troubleshooting.md)
 
-Until the adapter is accepted into the ioBroker repository, install it from npm. In the admin switch on the expert mode (cap icon at the bottom of the menu), open "Adapters" and press the icon with the arrow pointing to a bar in the toolbar (custom installation). Choose the tab "From npm", enter `iobroker.openepaperlink` and press "Install". On the command line run:
+![Library templates drawn by the adapter](docs/images/library.png)
 
-```
-iob url iobroker.openepaperlink
-```
+## Quick start
 
-Once the adapter is accepted, it appears in the beta repository (`latest`) like any other adapter.
+1. In the admin, switch on the repository "Beta (latest)" and install the adapter
+   ([Installation](docs/en/02-installation.md)).
+2. In the instance settings, tab "Access points", press "Search access points" or enter the address of each access point
+   with a short key like `ap1`, then save ([Instance and access points](docs/en/03-instance-and-access-points.md)).
+3. In the tab "Layouts", copy a template with "From library" and choose your own states
+   ([Layout editor](docs/en/05-layout-editor.md)).
+4. In the tab "Tags", open the tag, choose "Layout from ioBroker" as "Content type", set the layout and the trigger and
+   press "Save assignment" ([Tags](docs/en/04-tags.md)).
+5. Press "Send probe" and watch the tag fetch its content.
 
-## Create an instance
-
-After the installation open the tab "Instances", press the plus sign on the adapter "openepaperlink" ("Add instance") and open the settings of the new instance.
-
-## Getting started
-
-1. In the settings of the instance, in the tab "Access points" press "Search access points" (it adds the access points it
-   finds to the table, the instance must be running), or enter the address of each access point (host or host:port) with
-   a short key such as `ap1`.
-2. After saving, the instance connects and creates `aps.<key>.*` and `tags.<MAC>.*`. Tags appear in the tab "Tags".
-3. Open "Layouts", start from the library or an empty layout, place the elements and bind them to states.
-4. In the tab "Tags" open the tag, choose the first entry "Layout from ioBroker" as "Content type", set the layout and
-   the trigger (for example "Only by command") and press "Save assignment". "Send probe" sends when the content has
-   changed and shows the way (JSON or image), the size and the estimated render time, then follows the tag until it
-   shows the content (at most 10 minutes).
-
-Every new tag starts with the content of the AP and the trigger "Only by command", so nothing is sent until you assign
-a layout.
-
-## Layout library
-
-The library in the layout editor holds general building blocks (date, value with trend, 2 and 4 fields, fill level,
-chart, notice), complete examples (water level, plant care, greeting with reminder, quote of the day, doors and
-windows, device status, now playing) and the AI weather picture with temperature (see "AI picture"). Each comes in
-296x128 and 384x168; copy one, then pick your states. The images show the 296x128 versions of the first 14 with example
-values, drawn by the renderer of the adapter.
-
-![Layout library](docs/images/library.png)
-
-Examples with symbols need the symbol font `oepl-mdi.ttf` on the access point for the JSON way (upload in the editor);
-without it they are sent as image.
-
-For small texts the editor offers pixel fonts (Barlow SemiBold Pixel, Barlow Regular Pixel and a stronger SemiBold from
-16 px): bitmap fonts made from Barlow, drawn in whole pixels without lost strokes. From firmware 3.01 a layout with a
-pixel font can go the JSON way: the adapter builds a VLW file per size (10 to 40 px) and uploads it after confirmation
-(size panel of the editor or "Fonts and space" of the access point). Without these files on every access point of the
-tag the layout is sent as image. Choose them per text and value under "Pixel fonts", the size from the list of the
-available sizes.
-
-## Pictures and backgrounds
-
-The layout element **Image** draws a PNG or JPEG file from the file storage of ioBroker. For a background, place it at X
-0, Y 0 in the size of the tag and move it to the bottom of the layer list. Press "Upload picture" in the properties of
-the element to store a file from your computer (at most 2 MB and 2048 pixels per side) below
-`openepaperlink.0.images/uploads/`; adapter and path are filled in. Files you uploaded yourself to `0_userdata.0` or the
-VIS adapters work as well. A layout with an image element is always sent as image (traffic light red in the editor).
-Colours: red and yellow where the tag has them, otherwise by the threshold. "Dithering" mixes the colours of the tag as
-a dot pattern (photos), "Nearest colour of the tag, no dot pattern" takes the closest colour of the tag per pixel (logos
-and graphics with flat colours; dithering wins when both are on). "Fit" decides how the picture fills its box: stretch
-(distorts), whole picture with proportions kept (centred) or fill the box and crop the middle.
+Requirements: js-controller 6.0.11 or newer, admin 7.6.20 or newer, Node.js 22 or newer, an OpenEPaperLink access point
+with firmware 2.85 or newer (tested with 2.85 and 3.01).
 
 ## AI picture
 
-The layout element **AI picture** gets its picture from an image AI service: Google Gemini, or OpenAI
-(**experimental, not tested**). Without a key nothing is sent and the element stays white. The picture is cut to the size
-of the element and drawn in the colours of the tag like every image (red and yellow where the tag has them, otherwise a
-brightness threshold, optionally dithering); a layout with an AI picture always goes the image way.
-
-**Setup:** in the instance settings, tab "AI picture", choose the provider and enter its API key. Gemini image models have
-no free tier: the key must belong to a Google AI Studio project with billing. The tab also holds the model, the OpenAI
-quality and the daily limit of requests (default 6, for all tags together, separate from the battery protection).
-
-**Prompt:** in the editor, "AI picture" in the building box places the element over the whole label. A source data point
-gives the value `{{value}}`; rules choose the prompt: the first rule with a word contained in the value wins (words
-separated by `|`, compared in lower case), a rule without words always matches. The template "AI weather picture with temperature" brings
-eight rules for weather texts in English and German. Placeholders: `{{value}}`, `{{state:<id>}}`, `{{param.<key>}}`,
-`{{colors}}` and `{{colorsRgb}}` (the colours of the tag). The adapter adds a fixed note for flat areas without grey
-tones. The editor shows the finished prompt and a button "Generate picture now" (with a cost estimate before the request).
-
-**When a new picture is made:** the triggers of the tag decide when a send happens. On a send the adapter builds the
-finished prompt; if it is the same as the prompt of the picture shown on this tag, the picture stays and nothing is
-requested (each tag keeps its own picture, also when several tags use the same layout). If another picture for the
-same prompt was made after the tag got its picture (button "Generate picture now" or a send to another tag), the tag
-takes it without a request, so tags with the same colours and the same prompt usually share the motif. A picture hidden by
-"Visible if" never asks. A new
-picture is only requested for a send that may go out (not over the daily send limit of the tag, never in the preview),
-with a key, below the daily limit and without a block after errors. Without a value of the source data point (or without a
-source, for a prompt with `{{value}}`) there is no prompt and no request. Otherwise the last picture stays.
-
-- **Switch "Reuse stored pictures"** (per element, off by default). Off: every changed prompt costs one new picture, also
-  for weather seen before. On: a prompt seen before takes its stored picture without a request, so recurring weather
-  costs nothing, but the motifs repeat.
-- **Costs:** the adapter shows an estimate (`ai.costToday`, editor); the real costs are in your account with the
-  provider. Gemini `gemini-3.1-flash-lite-image`: about 0.03 USD per picture (measured 0.034 USD). With the limit of 6 a
-  day at most about 0.20 USD a day.
-- **Example, sparing like a weather script:** copy "AI weather picture with temperature" from the library, bind the
-  weather text of the day (for example `daswetter.0.location_1.ForecastDaily.Day_1.symbol_description`) and the
-  temperature, keep "Reuse stored pictures" off and set the trigger of the tag to cron `0 5 * * *`. The tag then gets a
-  new picture at most once a day at 05:00, and only when the weather text changed. Put numbers such as the temperature
-  into a value field, not into the prompt: every new number would make a new picture.
-- **Errors:** a wrong key, an exhausted quota or an unknown model block the provider (until a restart of the instance or
-  until midnight) and raise an ioBroker notification (category `aiImage`) once; rate limits and network errors block for
-  15 minutes; a refused prompt is not requested again that day. The last picture stays in every case; `ai.lastError`
-  tells why.
-- **Files:** pictures are kept below `openepaperlink.0/ai/` (at most 20 MB, oldest first), the picture shown per element
-  as `ai/<layout>-<element>.png`. Older adapter versions show that last picture as a normal image.
-
-**Privacy:** sent to the provider are the finished prompt (the rule text with the values of the states you put into it),
-model, size, your API key and, as with every web request, the address of your ioBroker host. No images, no addresses of
-tags or access points. Do not put personal values into prompts.
-
-- OpenAI: API data are not used for training; they are kept up to 30 days for abuse monitoring; the 2.6 models run in the
-  USA only.
-- Google Gemini: paid data are not used to improve products; prompts and pictures are kept 55 days for abuse monitoring,
-  flagged content may be read by authorized staff; Google logs usage details including IP addresses. In the EEA,
-  Switzerland and the UK the rules for paid services apply to all use. Google's terms say the Gemini API is for
-  professional or business purposes, not for consumer use (a hint, no legal advice). Gemini pictures carry an invisible
-  SynthID watermark.
-
-## Objects
-
-| Object | Content |
-|---|---|
-| `aps.<key>.info.*` | firmware, radio version, uptime, free memory, Wi-Fi signal, tag counts, AP state |
-| `aps.<key>.cmd.*` | restart, search |
-| `aps.<key>.health.*` | start time, last restart and its reason, crash flag, last crash, crash count, radio offline, watched tags, last check-in, no check-in |
-| `aps.<key>.update.*` | newest firmware release, newer firmware and radio firmware available, release page, last check |
-| `tags.<MAC>.info.*` | type, size, colours, LED, button, NFC, firmware, offered tag firmware |
-| `tags.<MAC>.status.*` | available, last seen, next check-in, battery, signal, temperature, pending, connecting and drawing AP |
-| `tags.<MAC>.settings.*` | alias, content mode, rotation, refresh mode, inversion, drawing AP (written to the AP) |
-| `tags.<MAC>.content.*` | source, layout, parameters, trigger, state of the last send, way, size, sends today, last error, warning (state without object or value, missing layout) |
-| `tags.<MAC>.cmd.*` | send (also without a change of the content; such a send counts against the daily limit and is skipped above it), refresh, clear, reboot, scan, deep sleep |
-| `tags.<MAC>.preview.*` | preview image of the adapter and of the AP, reason when the AP preview is missing, pixel comparison |
-| `settings.sendAllowlist` | tags allowed while the send guard is on (JSON list of MACs) |
-| `ai.*` | AI requests and estimated costs today, time of the last picture, last error, block of the provider (-1 until restart) |
-
-The admin shows "(null)" for a state without a value, for example `preview.pixelMatch` when the layout went as JSON or
-`info.firmwareLatest` without a firmware check.
-
-## Monitoring
-
-The adapter watches the access points and tags and warns in the log and in the ioBroker notifications when an access
-point crashes, its radio stays offline, no tag checks in at an access point any more, or a single tag stays silent.
-Nothing needs to be set up; the tab "Monitoring" of the instance settings holds the switches. The details below are for
-scripts and troubleshooting.
-
-**Details:**
-
-- **Versions:** firmware, commit and radio version of every access point are read from `/sysinfo` when it connects, after
-  a restart, when the radio comes online again and once an hour (at most six times an hour). An answer without radio
-  version (radio still starting or being flashed) does not overwrite the known one; `info.radioRead` shows the last valid
-  read.
-- **No check-in:** a tag is overdue at an access point when the clock of the access point is past its expected check-in
-  plus a buffer (by default the longest sleep time set at the access point, `maxsleep`, + 5 min, at least 10 min). The expected check-in is the `nextcheckin` the access
-  point reported with the check-in; later moves by the firmware without a check-in (after a restart of the access point,
-  when idle) do not count. When all watched tags of an access point are overdue, `health.noCheckin` turns true with one
-  warning; only a newer check-in clears it, a restart of the access point does not repeat it. Watched are the tags that
-  checked in at the access point within 24 h and the tags that stayed silent since their last check-in there. Tags that
-  moved to another access point still count with their last check-in here for 24 h, so a dead radio is noticed. Setting
-  "Warn when no tag checks in": 0 automatic, a number of minutes, -1 off.
-- **A single silent tag:** when one tag has not checked in for 60 min after its expected check-in (or for its usual gap,
-  if longer, at most 24 h) while other tags of its access point still check in, `tags.<MAC>.status.noCheckin` turns true
-  with one warning, once per tag until it checks in again.
-- **Restarts and crashes:** a restart is detected from the start time of the access point (adapter clock minus uptime,
-  checked against the clock of the access point once it has the time), also across a silent connection loss and an
-  adapter restart; a delayed connection is no restart. The reason comes from `/sysinfo` and the log of the access
-  point (`/log.txt`, read at most twice an hour). A crash (panic, watchdog, brownout) sets `health.crashed`,
-  `lastCrash`, `lastCrashText` and `crashCount` with one warning; nightly restarts, restarts on request and updates are
-  only logged. Crashes logged before the adapter knew the access point are not reported. A radio that is not online for
-  more than 10 min sets `health.radioDown`. In polling mode only a new crash flag is noticed.
-- **Notifications:** no check-in, crash, radio offline and a single silent tag also go to the ioBroker notification
-  system (scope `openepaperlink`, categories `apNoCheckin`, `apCrash`, `apRadioDown`, `tagNoCheckin`), one per event; the
-  adapter `notification-manager` can pass them on, for example to Telegram. Note: `notification-manager` removes a
-  notification from the admin once it is passed on, and `telegram` delivers it only to users with "system messages"
-  switched on; otherwise it is lost without an error.
-- **Firmware hints (switch "Hint on new firmware", off by default):** once a day the adapter asks GitHub, without
-  credentials, for the newest release (no drafts, no pre-releases) of the repository set in the access point and for the
-  tag firmware list, three requests in all; GitHub sees the address of the host. Results are in `aps.<key>.update.*` and
-  `tags.<MAC>.info.firmwareLatest`/`firmwareUpdate`. **The adapter never downloads or installs firmware**; update at the
-  access point yourself.
+The layout element "AI picture" gets its picture from an image AI service (Google Gemini, or OpenAI as experimental and
+not tested). Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini
+about 0.03 USD). Setup, rules, costs and privacy: [AI picture](docs/en/07-ai-picture.md).
 
 ## Error reporting (Sentry)
 
@@ -254,47 +109,14 @@ in the notifications.
   "none"; with "none" no adapter reports anything. After a change, restart the instance. If the plugin was off at a start,
   switch it on again with `iobroker plugin enable sentry --instance openepaperlink.0`.
 
-## Script interface
+More on privacy, also for the AI picture and the firmware check: [Sentry and privacy](docs/en/11-sentry-and-privacy.md).
 
-All commands answer with `{ok, error?, ...}`. `help` lists every command.
+## Help
 
-```js
-// send a stored layout to a tag now
-sendTo('openepaperlink.0', 'render', { mac: '0000021EAABBCCDD', layout: 'my-layout', params: { room: 'Kitchen' } }, answer => log(JSON.stringify(answer)));
-
-// tag commands: refresh, clear, reboot, scan, deepsleep
-sendTo('openepaperlink.0', 'tagCmd', { mac: '0000021EAABBCCDD', cmd: 'refresh' });
-
-// list tags and access points
-sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)));
-
-// AI picture: state (never the key), finished prompt, new picture now (counts against the daily limit)
-sendTo('openepaperlink.0', 'aiStatus', {}, answer => log(JSON.stringify(answer)));
-sendTo('openepaperlink.0', 'aiPrompt', { layout: 'weather', element: 'picture', mac: '0000021EAABBCCDD' }, answer => log(answer.prompt));
-sendTo('openepaperlink.0', 'aiGenerate', { layout: 'weather', element: 'picture', fresh: true }, answer => log(JSON.stringify(answer)));
-
-// store a picture (PNG or JPEG as base64, at most 2 MB and 2048 pixels per side) below openepaperlink.0.images/uploads/;
-// answers {ok, adapter, path, width, height, bytes}, an existing file is never replaced
-sendTo('openepaperlink.0', 'uploadImage', { name: 'background.png', data: base64 }, answer => log(JSON.stringify(answer)));
-```
-
-## Notes
-
-- **Settings of other adapters:** when the adapter removes the objects of a tag ("Delete" in the tag dialog, "Remove" under
-  "Ghosts"), data points with settings of other adapters (`common.custom`, for example recording with InfluxDB or
-  History) stay. The dialog names them first; tick "Delete them as well" to remove them, too.
-- **Send guard:** for a move or a trial run the instance setting "Send guard" lets contents, tag settings and commands
-  reach only the tags in `settings.sendAllowlist`; AP settings, AP restarts and font uploads are blocked.
-- **Stuck transfers:** when the notification from the drawing to the connecting access point gets lost, a transfer
-  hangs. The adapter notices it after the next check-in and triggers it again, at most once per check-in and three times
-  per tag and day (can be switched off).
-- **Drawing access point:** when a layout is assigned, the access point the tag is connected to is suggested, so no
-  notification between access points is needed.
-- **Preview on the tag tiles:** the tile shows the preview of the access point (also G5 compressed). Without it, the tile
-  shows the preview of the adapter with the mark "Adapter preview", but only while that layout is the content of the
-  tag. The tile and `preview.apError` name the reason for a missing AP preview. "Shown" appears only for content the
-  adapter sent; when the tag is set to another content mode at the access point (for example after pairing it again),
-  the tile says "AP content".
+- Questions and feedback in the forum:
+  [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065/test-adapter-openepaperlink-v0.5.1)
+- Bugs and wishes: [issues on GitHub](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues)
+- Read [Troubleshooting](docs/en/12-troubleshooting.md) first; it also says what a report should contain.
 
 ## Third-party fonts and symbols
 
