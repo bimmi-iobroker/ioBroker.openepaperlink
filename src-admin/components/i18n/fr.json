@@ -760,5 +760,11 @@
     "Stretch (distorts)": "Étirer (déforme)",
     "Whole picture, keep proportions": "Image entière, proportions conservées",
     "Fill the box, crop": "Remplir le cadre, rogner",
-    "Nearest colour of the tag, no dot pattern": "Couleur la plus proche de l'étiquette, sans trame de points"
+    "Nearest colour of the tag, no dot pattern": "Couleur la plus proche de l'étiquette, sans trame de points",
+    "These data points have settings of other adapters (e.g. recording) and stay:": "Ces points de données ont des paramètres d'autres adaptateurs (p. ex. enregistrement) et sont conservés :",
+    "Delete them as well; their settings are lost": "Les supprimer aussi ; leurs paramètres sont perdus",
+    "Kept because of settings of other adapters: %s": "Conservés à cause de paramètres d'autres adaptateurs : %s",
+    "%s data points with settings of other adapters": "%s points de données avec des paramètres d'autres adaptateurs",
+    "Only PNG and JPEG pictures are supported": "Seules les images PNG et JPEG sont prises en charge",
+    "The picture is larger than %s MB": "L'image dépasse %s Mo"
 }

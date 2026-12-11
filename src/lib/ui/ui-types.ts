@@ -134,6 +134,8 @@ export interface GetTagAnswer extends UiAnswer {
     assignment: { layout: string; params: string };
     /** Wanted drawing AP (`settings.drawingApWanted`), empty without one */
     drawingApWanted: string;
+    /** Data points of the tag with settings of other adapters (`common.custom`); `del` keeps them without `deleteCustom` */
+    customStates: string[];
 }
 
 export interface ContentCardParam {
@@ -204,6 +206,8 @@ export type RebootApAnswer = UiAnswer;
 /** `tagCommand` with `{mac, cmd, confirm?}` */
 export interface TagCommandAnswer extends UiAnswer {
     ap?: string;
+    /** `del`: data points that stayed because of settings of other adapters */
+    keptStates?: string[];
 }
 
 /** `sendProbe` with `{mac}` */
@@ -241,6 +245,8 @@ export interface GhostObject {
     mac: string;
     alias: string;
     lastSeen: number | null;
+    /** ids of data points with settings of other adapters (`common.custom`); they stay unless `deleteCustom` is sent */
+    customStates?: string[];
 }
 
 export interface GhostApEntry {
@@ -257,10 +263,12 @@ export interface GetGhostsAnswer extends UiAnswer {
     apEntries: GhostApEntry[];
 }
 
-/** `removeGhosts` with `{objects: string[], apEntries: {mac, ap}[], confirm: true}` */
+/** `removeGhosts` with `{objects: string[], apEntries: {mac, ap}[], confirm: true, deleteCustom?: true}` */
 export interface RemoveGhostsAnswer extends UiAnswer {
     removedObjects: string[];
     removedEntries: { mac: string; ap: string }[];
+    /** data points that stayed because of settings of other adapters (without `deleteCustom`) */
+    keptStates?: string[];
     failed: { mac: string; ap?: string; error: string }[];
 }
 

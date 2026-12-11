@@ -760,5 +760,11 @@
     "Stretch (distorts)": "Розтягнути (спотворює)",
     "Whole picture, keep proportions": "Усе зображення, зберегти пропорції",
     "Fill the box, crop": "Заповнити область, обрізати",
-    "Nearest colour of the tag, no dot pattern": "Найближчий колір мітки, без растру з точок"
+    "Nearest colour of the tag, no dot pattern": "Найближчий колір мітки, без растру з точок",
+    "These data points have settings of other adapters (e.g. recording) and stay:": "Ці точки даних мають налаштування інших адаптерів (наприклад, запис історії) і зберігаються:",
+    "Delete them as well; their settings are lost": "Видалити і їх; їхні налаштування буде втрачено",
+    "Kept because of settings of other adapters: %s": "Збережено через налаштування інших адаптерів: %s",
+    "%s data points with settings of other adapters": "Точок даних із налаштуваннями інших адаптерів: %s",
+    "Only PNG and JPEG pictures are supported": "Підтримуються лише зображення PNG і JPEG",
+    "The picture is larger than %s MB": "Зображення більше за %s МБ"
 }

@@ -7,6 +7,7 @@ import type { HistoryData } from '../content/content-service';
 import { BARLOW_JSON_APPROVED } from './font-policy';
 import { checkLayout, isLayoutId } from './layout-api';
 import { findGhosts } from './ghosts';
+import { planTagRemoval } from './custom-guard';
 import { handleLibraryMessage, LIBRARY_COMMANDS } from './library-api';
 import { filterContentCards, rotationsFor, tagCommandsFor } from './tag-helpers';
 import { dailyLimitOf, parseTrigger } from '../trigger/trigger-config';
@@ -50,7 +51,7 @@ export interface UiHost {
     getStatesAsync(pattern: string): Promise<Record<string, ioBroker.State>>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     setState(id: string, value: ioBroker.StateValue, ack: boolean): unknown;
-    getForeignObjectsAsync(pattern: string, type: 'enum'): Promise<Record<string, ioBroker.Object>>;
+    getForeignObjectsAsync(pattern: string, type?: ioBroker.ObjectType): Promise<Record<string, ioBroker.Object>>;
     getDevicesAsync(): Promise<ioBroker.DeviceObject[]>;
     delObjectAsync(id: string, options: { recursive: boolean }): Promise<void>;
     readDirAsync(adapter: string, path: string): Promise<{ file: string; isDir: boolean; stats?: { size?: number } }[]>;
@@ -136,6 +137,7 @@ export class UiApi {
                     mac,
                     typeof message.cmd === 'string' ? message.cmd : '',
                     message.confirm === true,
+                    message.deleteCustom === true,
                 );
             case 'sendProbe':
                 return this.sendProbe(mac, message.forceImage === true);
@@ -380,6 +382,7 @@ export class UiApi {
             hasLed,
             assignment: { layout: text(layout ?? undefined), params: text(params ?? undefined) },
             drawingApWanted: text((await this.host.getStateAsync(`tags.${mac}.settings.drawingApWanted`)) ?? undefined),
+            customStates: await this.customStatesOf(mac),
         };
     }
 
@@ -567,7 +570,7 @@ export class UiApi {
         };
     }
 
-    private async tagCommand(mac: string, cmd: string, confirm: boolean): Promise<Answer> {
+    private async tagCommand(mac: string, cmd: string, confirm: boolean, deleteCustom: boolean): Promise<Answer> {
         const merged = this.host.registry.get(mac);
         if (!merged || merged.isApDisplay) {
             return { ok: false, code: 'unknown', error: `unknown tag ${mac}` };
@@ -597,12 +600,10 @@ export class UiApi {
                 await client.deleteTag(mac, { confirmed: true });
                 this.host.log.info(`Tag ${mac}: deleted at AP ${target} from the admin dialog`);
                 await this.resync();
-                if (!this.host.registry.get(mac)) {
-                    await this.removeTagObjects(mac);
-                }
-            } else {
-                await client.tagCmdUi(mac, cmd as UiTagCommandName, { confirmed: confirm });
+                const keptStates = this.host.registry.get(mac) ? [] : await this.removeTagObjects(mac, deleteCustom);
+                return { ok: true, ap: target, keptStates };
             }
+            await client.tagCmdUi(mac, cmd as UiTagCommandName, { confirmed: confirm });
             return { ok: true, ap: target };
         } catch (error) {
             return {
@@ -781,6 +782,9 @@ export class UiApi {
             objects,
             entries,
         });
+        for (const object of found.objects) {
+            object.customStates = await this.customStatesOf(object.mac);
+        }
         return { ghostDays, ...found };
     }
 
@@ -806,6 +810,7 @@ export class UiApi {
                   ap: typeof e.ap === 'string' ? e.ap : '',
               }))
             : [];
+        const deleteCustom = message.deleteCustom === true;
         const lists = await this.ghostLists();
         const removedEntries: { mac: string; ap: string }[] = [];
         const failed: { mac: string; ap?: string; error: string }[] = [];
@@ -838,14 +843,19 @@ export class UiApi {
         }
         const afterLists = wantedObjects.length > 0 ? await this.ghostLists() : lists;
         const removedObjects: string[] = [];
+        const keptStates: string[] = [];
         for (const mac of wantedObjects) {
             if (!afterLists.objects.some(g => g.mac === mac)) {
                 failed.push({ mac, error: 'not a ghost object' });
                 continue;
             }
             try {
-                await this.removeTagObjects(mac);
-                removedObjects.push(mac);
+                const kept = await this.removeTagObjects(mac, deleteCustom);
+                if (kept.length > 0) {
+                    keptStates.push(...kept);
+                } else {
+                    removedObjects.push(mac);
+                }
             } catch (error) {
                 failed.push({ mac, error: (error as Error).message });
             }
@@ -854,6 +864,7 @@ export class UiApi {
             ok: failed.length === 0,
             removedObjects,
             removedEntries,
+            keptStates,
             failed,
             error: failed.length > 0 ? 'some entries were not removed' : undefined,
         };
@@ -869,9 +880,39 @@ export class UiApi {
         }
     }
 
-    private async removeTagObjects(mac: string): Promise<void> {
-        await this.host.delObjectAsync(`tags.${mac}`, { recursive: true });
+    private async tagObjects(mac: string): Promise<Record<string, ioBroker.Object>> {
+        return (await this.host.getForeignObjectsAsync(`${this.host.namespace}.tags.${mac}*`)) ?? {};
+    }
+
+    private async customStatesOf(mac: string): Promise<string[]> {
+        return planTagRemoval(this.host.namespace, mac, await this.tagObjects(mac), false).kept;
+    }
+
+    /**
+     * Removes the objects of a tag. Objects with settings of other adapters (`common.custom`) stay with their
+     * parents unless `deleteCustom` is set.
+     *
+     * @param mac - tag MAC
+     * @param deleteCustom - delete objects with own settings as well
+     * @returns ids of the objects that stayed
+     */
+    private async removeTagObjects(mac: string, deleteCustom: boolean): Promise<string[]> {
+        const plan = planTagRemoval(this.host.namespace, mac, await this.tagObjects(mac), deleteCustom);
+        if (plan.kept.length === 0) {
+            await this.host.delObjectAsync(`tags.${mac}`, { recursive: true });
+        } else {
+            for (const id of plan.remove) {
+                await this.host.delObjectAsync(id, { recursive: false });
+            }
+        }
         this.host.forgetTag(mac);
-        this.host.log.info(`Tag ${mac}: objects removed from the admin dialog`);
+        if (plan.kept.length > 0) {
+            this.host.log.warn(
+                `Tag ${mac}: objects removed from the admin dialog, kept because of settings of other adapters: ${plan.kept.join(', ')}`,
+            );
+        } else {
+            this.host.log.info(`Tag ${mac}: objects removed from the admin dialog`);
+        }
+        return plan.kept;
     }
 }

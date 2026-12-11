@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import { deflateSync } from 'node:zlib';
+import { encode as encodeJpeg } from 'jpeg-js';
 import { ImageApi, imageExtension, safeImageStem, type ImageHost } from './image-api';
 
 function crc32(data: Buffer): number {
@@ -43,25 +44,23 @@ function host(): ImageHost & { files: Map<string, Buffer> } {
     return {
         files,
         namespace: 'openepaperlink.0',
-        readFileAsync: (adapter, path) => {
-            const file = files.get(`${adapter}/${path}`);
-            if (!file) {
-                return Promise.reject(new Error('not found'));
-            }
-            return Promise.resolve({ file });
-        },
-        writeFileAsync: (adapter, path, data) => {
+        writeFileAsync: async (adapter, path, data) => {
+            await new Promise(resolve => setImmediate(resolve));
             files.set(`${adapter}/${path}`, data);
-            return Promise.resolve();
         },
+        fileExistsAsync: (adapter, path) => Promise.resolve(files.has(`${adapter}/${path}`)),
     };
 }
 
 describe('ImageApi', () => {
     it('cleans file names', () => {
-        expect(safeImageStem('Hintergrund Größe 1.PNG')).to.equal('Hintergrund-Gro-e-1');
+        expect(safeImageStem('Hintergrund Größe 1.PNG')).to.equal('Hintergrund-Groesse-1');
+        expect(safeImageStem('Übersicht Äpfel.jpg')).to.equal('Uebersicht-Aepfel');
         expect(safeImageStem('../../x.png')).to.equal('x');
         expect(safeImageStem('....')).to.equal('image');
+        expect(safeImageStem(`${'a'.repeat(59)}-b.png`)).to.equal('a'.repeat(59));
+        expect(safeImageStem('nul.png')).to.equal('image-nul');
+        expect(safeImageStem('COM1.jpg')).to.equal('image-COM1');
     });
 
     it('detects the format by content', () => {
@@ -87,6 +86,34 @@ describe('ImageApi', () => {
         expect((await api.uploadImage('a.png', '')).ok).to.equal(false);
         expect((await api.uploadImage('a.png', png(2049, 1).toString('base64'))).ok).to.equal(false);
         expect((await api.uploadImage('a.png', Buffer.alloc(3 * 1024 * 1024).toString('base64'))).ok).to.equal(false);
+    });
+
+    it('gives two uploads of the same name at the same time two files', async () => {
+        const h = host();
+        const api = new ImageApi(h);
+        const data = png(2, 2).toString('base64');
+        const answers = await Promise.all([api.uploadImage('Bild.png', data), api.uploadImage('Bild.png', data)]);
+        expect(answers.map(answer => answer.path).sort()).to.deep.equal(['uploads/Bild-2.png', 'uploads/Bild.png']);
+        expect(h.files.size).to.equal(2);
+    });
+
+    it('takes a unique name when the numbered names of a picture are used up', async () => {
+        const h = host();
+        h.files.set('openepaperlink.0.images/uploads/image.png', Buffer.alloc(1));
+        for (let variant = 2; variant <= 99; variant++) {
+            h.files.set(`openepaperlink.0.images/uploads/image-${variant}.png`, Buffer.alloc(1));
+        }
+        const answer = await new ImageApi(h).uploadImage('image.png', png(2, 2).toString('base64'));
+        expect(answer.ok, String(answer.error)).to.equal(true);
+        expect(String(answer.path)).to.match(/^uploads\/image-[a-z0-9]+-[a-z0-9]+\.png$/);
+        expect(h.files.size).to.equal(100);
+    });
+
+    it('refuses a JPEG wider than 2048 pixels', async () => {
+        const wide = encodeJpeg({ width: 2100, height: 4, data: Buffer.alloc(2100 * 4 * 4, 200) }, 50).data;
+        const answer = await new ImageApi(host()).uploadImage('wide.jpg', wide.toString('base64'));
+        expect(answer.ok).to.equal(false);
+        expect(answer.error).to.match(/2048/);
     });
 
     it('answers only its own command', async () => {

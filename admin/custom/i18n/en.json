@@ -760,5 +760,11 @@
     "Stretch (distorts)": "Stretch (distorts)",
     "Whole picture, keep proportions": "Whole picture, keep proportions",
     "Fill the box, crop": "Fill the box, crop",
-    "Nearest colour of the tag, no dot pattern": "Nearest colour of the tag, no dot pattern"
+    "Nearest colour of the tag, no dot pattern": "Nearest colour of the tag, no dot pattern",
+    "These data points have settings of other adapters (e.g. recording) and stay:": "These data points have settings of other adapters (e.g. recording) and stay:",
+    "Delete them as well; their settings are lost": "Delete them as well; their settings are lost",
+    "Kept because of settings of other adapters: %s": "Kept because of settings of other adapters: %s",
+    "%s data points with settings of other adapters": "%s data points with settings of other adapters",
+    "Only PNG and JPEG pictures are supported": "Only PNG and JPEG pictures are supported",
+    "The picture is larger than %s MB": "The picture is larger than %s MB"
 }

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { decodeImage } from '../content/render-input';
 import type { UiAnswer } from './ui-types';
 
@@ -6,29 +7,36 @@ export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 export const UPLOAD_FOLDER = 'uploads';
 const MAX_NAME_LENGTH = 60;
 const MAX_VARIANTS = 99;
+const UMLAUTS: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
+const WINDOWS_DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
 
 type Answer = UiAnswer & Record<string, unknown>;
 
 /** Adapter functions the image commands use. */
 export interface ImageHost {
     readonly namespace: string;
-    readFileAsync(adapter: string, path: string): Promise<{ file: string | Buffer; mimeType?: string }>;
     writeFileAsync(adapter: string, path: string, data: Buffer): Promise<void>;
+    fileExistsAsync(adapter: string, path: string): Promise<boolean>;
 }
 
 /**
- * Safe file name stem from the name of a picked file: ASCII letters, digits, `-` and `_` only.
+ * Safe file name stem from the name of a picked file: ASCII letters, digits, `-` and `_` only, never a Windows
+ * device name.
  *
  * @param name file name as picked, with or without extension
  */
 export function safeImageStem(name: string): string {
     const stem = name
         .replace(/\.[A-Za-z0-9]{1,5}$/, '')
+        .replace(/[äöüÄÖÜß]/g, letter => UMLAUTS[letter])
         .normalize('NFKD')
         .replace(/[^\w-]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, MAX_NAME_LENGTH);
-    return stem || 'image';
+        .slice(0, MAX_NAME_LENGTH)
+        .replace(/^-+|-+$/g, '');
+    if (!stem) {
+        return 'image';
+    }
+    return WINDOWS_DEVICE.test(stem) ? `image-${stem}` : stem;
 }
 
 /**
@@ -48,6 +56,8 @@ export function imageExtension(data: Buffer): 'png' | 'jpg' | undefined {
 
 /** Uploads of pictures for image elements of layouts. */
 export class ImageApi {
+    private queue: Promise<unknown> = Promise.resolve();
+
     /** @param host the adapter */
     public constructor(private readonly host: ImageHost) {}
 
@@ -96,24 +106,22 @@ export class ImageApi {
             return { ok: false, error: error instanceof Error ? error.message : String(error) };
         }
         const adapter = `${this.host.namespace}.images`;
-        const stem = safeImageStem(name);
-        for (let variant = 1; variant <= MAX_VARIANTS; variant++) {
-            const file = `${UPLOAD_FOLDER}/${stem}${variant === 1 ? '' : `-${variant}`}.${extension}`;
-            if (await this.exists(adapter, file)) {
-                continue;
-            }
-            await this.host.writeFileAsync(adapter, file, data);
-            return { ok: true, adapter, path: file, ...size, bytes: data.length };
-        }
-        return { ok: false, error: 'too many pictures with this name' };
+        const stored = this.queue.then(() => this.store(adapter, safeImageStem(name), extension, data));
+        this.queue = stored.catch(() => undefined);
+        const file = await stored;
+        return { ok: true, adapter, path: file, ...size, bytes: data.length };
     }
 
-    private async exists(adapter: string, file: string): Promise<boolean> {
-        try {
-            await this.host.readFileAsync(adapter, file);
-            return true;
-        } catch {
-            return false;
+    private async store(adapter: string, stem: string, extension: string, data: Buffer): Promise<string> {
+        for (let variant = 1; variant <= MAX_VARIANTS; variant++) {
+            const file = `${UPLOAD_FOLDER}/${stem}${variant === 1 ? '' : `-${variant}`}.${extension}`;
+            if (!(await this.host.fileExistsAsync(adapter, file))) {
+                await this.host.writeFileAsync(adapter, file, data);
+                return file;
+            }
         }
+        const unique = `${UPLOAD_FOLDER}/${stem}-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}.${extension}`;
+        await this.host.writeFileAsync(adapter, unique, data);
+        return unique;
     }
 }

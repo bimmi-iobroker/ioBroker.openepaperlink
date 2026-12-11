@@ -109,7 +109,16 @@ Größe aus der Liste der vorhandenen Größen.
 
 ## Bilder und Hintergründe
 
-Das Layout-Element **Bild** zeichnet eine PNG- oder JPEG-Datei aus dem Dateispeicher von ioBroker. Für einen Hintergrund setzt du es auf X 0, Y 0 in der Größe des Etiketts und schiebst es in der Ebenenliste ganz nach unten. Mit "Bild hochladen" in den Eigenschaften des Elements legst du eine Datei von deinem Rechner (höchstens 2 MB und 2048 Pixel je Seite) unter `openepaperlink.0/images/uploads/` ab; Adapter und Pfad werden eingetragen. Selbst nach `0_userdata.0` oder in die VIS-Adapter hochgeladene Dateien gehen genauso. Ein Layout mit Bild-Element geht immer den Bildweg (Ampel im Editor rot). Farben: Rot und Gelb, wo das Etikett sie hat, sonst über die Helligkeitsschwelle. "Dithering" mischt die Farben des Etiketts als Punktmuster (Fotos), "Nächste Farbe des Etiketts, ohne Punktmuster" nimmt je Bildpunkt die ähnlichste Farbe des Etiketts (Logos und Grafiken mit flachen Farben; Dithering geht vor, wenn beide an sind). "Anpassung" bestimmt, wie das Bild seine Fläche füllt: strecken (verzerrt), ganzes Bild mit Seitenverhältnis (zentriert) oder Fläche füllen und die Mitte zuschneiden.
+Das Layout-Element **Bild** zeichnet eine PNG- oder JPEG-Datei aus dem Dateispeicher von ioBroker. Für einen Hintergrund
+setzt du es auf X 0, Y 0 in der Größe des Etiketts und schiebst es in der Ebenenliste ganz nach unten. Mit "Bild
+hochladen" in den Eigenschaften des Elements legst du eine Datei von deinem Rechner (höchstens 2 MB und 2048 Pixel je
+Seite) unter `openepaperlink.0.images/uploads/` ab; Adapter und Pfad werden eingetragen. Selbst nach `0_userdata.0` oder
+in die VIS-Adapter hochgeladene Dateien gehen genauso. Ein Layout mit Bild-Element geht immer den Bildweg (Ampel im
+Editor rot). Farben: Rot und Gelb, wo das Etikett sie hat, sonst über die Helligkeitsschwelle. "Dithering" mischt die
+Farben des Etiketts als Punktmuster (Fotos), "Nächste Farbe des Etiketts, ohne Punktmuster" nimmt je Bildpunkt die
+ähnlichste Farbe des Etiketts (Logos und Grafiken mit flachen Farben; Dithering geht vor, wenn beide an sind).
+"Anpassung" bestimmt, wie das Bild seine Fläche füllt: strecken (verzerrt), ganzes Bild mit Seitenverhältnis (zentriert)
+oder Fläche füllen und die Mitte zuschneiden.
 
 ## KI-Bild
 
@@ -274,10 +283,18 @@ sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)))
 sendTo('openepaperlink.0', 'aiStatus', {}, answer => log(JSON.stringify(answer)));
 sendTo('openepaperlink.0', 'aiPrompt', { layout: 'wetter', element: 'picture', mac: '0000021EAABBCCDD' }, answer => log(answer.prompt));
 sendTo('openepaperlink.0', 'aiGenerate', { layout: 'wetter', element: 'picture', fresh: true }, answer => log(JSON.stringify(answer)));
+
+// Bild speichern (PNG oder JPEG als Base64, höchstens 2 MB und 2048 Pixel je Seite) unter openepaperlink.0.images/uploads/;
+// antwortet {ok, adapter, path, width, height, bytes}, eine vorhandene Datei wird nie ersetzt
+sendTo('openepaperlink.0', 'uploadImage', { name: 'hintergrund.png', data: base64 }, answer => log(JSON.stringify(answer)));
 ```
 
 ## Hinweise
 
+- **Einstellungen anderer Adapter:** Entfernt der Adapter die Objekte eines Etiketts ("Löschen" im Etikett-Dialog,
+  "Entfernen" unter "Geister"), bleiben Datenpunkte mit Einstellungen anderer Adapter (`common.custom`, etwa eine
+  Aufzeichnung mit InfluxDB oder History) stehen. Der Dialog nennt sie vorher; mit dem Haken "Auch diese löschen" gehen
+  sie mit.
 - **Sendesperre:** Für einen Umzug oder einen Probelauf lässt die Instanzeinstellung "Sendesperre" Inhalte,
   Etikett-Einstellungen und Befehle nur zu den Etiketten in `settings.sendAllowlist`; AP-Einstellungen, AP-Neustarts und
   das Hochladen von Schriften sind gesperrt.

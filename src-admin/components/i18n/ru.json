@@ -760,5 +760,11 @@
     "Stretch (distorts)": "Растянуть (искажает)",
     "Whole picture, keep proportions": "Всё изображение, сохранить пропорции",
     "Fill the box, crop": "Заполнить область, обрезать",
-    "Nearest colour of the tag, no dot pattern": "Ближайший цвет метки, без растра из точек"
+    "Nearest colour of the tag, no dot pattern": "Ближайший цвет метки, без растра из точек",
+    "These data points have settings of other adapters (e.g. recording) and stay:": "У этих точек данных есть настройки других адаптеров (например, запись истории), они сохраняются:",
+    "Delete them as well; their settings are lost": "Удалить и их; их настройки будут потеряны",
+    "Kept because of settings of other adapters: %s": "Сохранены из-за настроек других адаптеров: %s",
+    "%s data points with settings of other adapters": "Точек данных с настройками других адаптеров: %s",
+    "Only PNG and JPEG pictures are supported": "Поддерживаются только изображения PNG и JPEG",
+    "The picture is larger than %s MB": "Изображение больше %s МБ"
 }

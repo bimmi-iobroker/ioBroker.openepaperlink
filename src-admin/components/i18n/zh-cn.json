@@ -760,5 +760,11 @@
     "Stretch (distorts)": "拉伸（会变形）",
     "Whole picture, keep proportions": "完整图片，保持比例",
     "Fill the box, crop": "填满区域，裁剪",
-    "Nearest colour of the tag, no dot pattern": "价签上最接近的颜色，不使用点阵"
+    "Nearest colour of the tag, no dot pattern": "价签上最接近的颜色，不使用点阵",
+    "These data points have settings of other adapters (e.g. recording) and stay:": "这些数据点带有其他适配器的设置（例如记录），将被保留：",
+    "Delete them as well; their settings are lost": "同时删除它们；其设置将丢失",
+    "Kept because of settings of other adapters: %s": "因其他适配器的设置而保留：%s",
+    "%s data points with settings of other adapters": "%s 个数据点带有其他适配器的设置",
+    "Only PNG and JPEG pictures are supported": "仅支持 PNG 和 JPEG 图片",
+    "The picture is larger than %s MB": "图片大于 %s MB"
 }

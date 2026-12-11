@@ -245,3 +245,132 @@ describe('UI API: tag views (UA-08)', () => {
         expect(answer.tags[0]).to.include({ contentWarning: 'noValue: test.0.empty' });
     });
 });
+
+describe('UI API: objects with settings of other adapters stay (common.custom)', () => {
+    const ns = 'openepaperlink.0';
+    const base = `${ns}.tags.${MAC}`;
+
+    function objectStore(): Map<string, ioBroker.Object> {
+        const object = (id: string, type: string, custom?: Record<string, unknown>): [string, ioBroker.Object] => [
+            id,
+            { _id: id, type, common: { name: id, ...(custom ? { custom } : {}) }, native: {} } as ioBroker.Object,
+        ];
+        return new Map([
+            object(base, 'device'),
+            object(`${base}.status`, 'channel'),
+            object(`${base}.status.battery`, 'state', { 'influxdb.0': { enabled: true } }),
+            object(`${base}.status.lastSeen`, 'state'),
+            object(`${base}.status.rssi`, 'state', { 'history.0': null }),
+            object(`${base}.content`, 'channel'),
+            object(`${base}.content.layout`, 'state'),
+        ]);
+    }
+
+    function removalHost(store: Map<string, ioBroker.Object>, options: { known: boolean }): UiHost {
+        let known = options.known;
+        const pattern = (text: string): RegExp =>
+            new RegExp(`^${text.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+        const merged = {
+            mac: MAC,
+            alias: '',
+            isApDisplay: false,
+            linkAp: 'ap1',
+            entries: new Map(),
+            settings: { contentMode: 0 },
+            measurement: { hwType: 0 },
+        };
+        return {
+            namespace: ns,
+            config: { ghostDays: 30 },
+            log: { info: () => undefined, warn: () => undefined, debug: () => undefined },
+            clients: new Map([
+                [
+                    'ap1',
+                    {
+                        deleteTag: () => {
+                            known = false;
+                            return Promise.resolve();
+                        },
+                        getDbAll: () => Promise.resolve([]),
+                    },
+                ],
+            ]),
+            registry: {
+                get: (mac: string) => (known && mac === MAC ? merged : undefined),
+                tags: () => (known ? [merged] : []),
+                displays: () => [],
+            },
+            writeTarget: () => 'ap1',
+            tagType: () => Promise.resolve(undefined),
+            onFullSync: () => Promise.resolve(),
+            forgetTag: () => undefined,
+            getStateAsync: () => Promise.resolve(null),
+            getStatesAsync: () => Promise.resolve({}),
+            getDevicesAsync: () =>
+                Promise.resolve([...store.values()].filter(o => o.type === 'device') as ioBroker.DeviceObject[]),
+            getForeignObjectsAsync: (text: string, type?: string) =>
+                Promise.resolve(
+                    Object.fromEntries(
+                        [...store.entries()].filter(([id, o]) => pattern(text).test(id) && (!type || o.type === type)),
+                    ),
+                ),
+            delObjectAsync: (id: string, options: { recursive: boolean }) => {
+                const full = `${ns}.${id}`;
+                for (const key of [...store.keys()]) {
+                    if (key === full || (options.recursive && key.startsWith(`${full}.`))) {
+                        store.delete(key);
+                    }
+                }
+                return Promise.resolve();
+            },
+            readDirAsync: () => Promise.resolve([]),
+            contentModeNames: () => ({}),
+        } as unknown as UiHost;
+    }
+
+    it('deleting a tag keeps data points with own settings and names them', async () => {
+        const store = objectStore();
+        const answer = await new UiApi(removalHost(store, { known: true })).handle('tagCommand', {
+            mac: MAC,
+            cmd: 'del',
+            confirm: true,
+        });
+        expect(answer?.ok, answer?.error).to.equal(true);
+        expect(answer?.keptStates).to.deep.equal([`tags.${MAC}.status.battery`]);
+        expect([...store.keys()].sort()).to.deep.equal([base, `${base}.status`, `${base}.status.battery`]);
+    });
+
+    it('deleting a tag with deleteCustom removes everything', async () => {
+        const store = objectStore();
+        const answer = await new UiApi(removalHost(store, { known: true })).handle('tagCommand', {
+            mac: MAC,
+            cmd: 'del',
+            confirm: true,
+            deleteCustom: true,
+        });
+        expect(answer?.ok, answer?.error).to.equal(true);
+        expect(answer?.keptStates).to.deep.equal([]);
+        expect(store.size).to.equal(0);
+    });
+
+    it('the tag dialog gets the data points with own settings before deleting', async () => {
+        const answer = await new UiApi(removalHost(objectStore(), { known: true })).handle('getTag', { mac: MAC });
+        expect(answer?.ok, answer?.error).to.equal(true);
+        expect(answer?.customStates).to.deep.equal([`tags.${MAC}.status.battery`]);
+    });
+
+    it('the ghost list names them, removing ghosts keeps them unless deleteCustom is set', async () => {
+        const store = objectStore();
+        const api = new UiApi(removalHost(store, { known: false }));
+        const ghosts = (await api.handle('getGhosts', {})) as unknown as { objects: { customStates: string[] }[] };
+        expect(ghosts.objects[0].customStates).to.deep.equal([`tags.${MAC}.status.battery`]);
+        const kept = await api.handle('removeGhosts', { confirm: true, objects: [MAC] });
+        expect(kept?.ok, kept?.error).to.equal(true);
+        expect(kept?.keptStates).to.deep.equal([`tags.${MAC}.status.battery`]);
+        expect(store.has(`${base}.status.battery`)).to.equal(true);
+        expect(store.has(`${base}.content.layout`)).to.equal(false);
+        const all = await api.handle('removeGhosts', { confirm: true, objects: [MAC], deleteCustom: true });
+        expect(all?.ok, all?.error).to.equal(true);
+        expect(store.size).to.equal(0);
+    });
+});

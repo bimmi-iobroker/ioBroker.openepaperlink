@@ -6,6 +6,9 @@ import type { UiAnswer } from '../../../src/lib/ui/ui-types';
 import { request } from '../api';
 import type { UiContext } from '../types';
 
+const MAX_UPLOAD_MB = 2;
+const IMAGE_TYPES = ['image/png', 'image/jpeg'];
+
 interface UploadImageAnswer extends UiAnswer {
     adapter?: string;
     path?: string;
@@ -39,6 +42,14 @@ export default function ImageUpload({ ctx, onUploaded }: Props): React.JSX.Eleme
 
     const pick = async (file: File | undefined): Promise<void> => {
         if (!file) {
+            return;
+        }
+        if (file.type && !IMAGE_TYPES.includes(file.type)) {
+            setMessage({ severity: 'error', text: ctx.t('Only PNG and JPEG pictures are supported') });
+            return;
+        }
+        if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+            setMessage({ severity: 'error', text: ctx.t('The picture is larger than %s MB', MAX_UPLOAD_MB) });
             return;
         }
         setBusy(true);
