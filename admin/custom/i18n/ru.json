@@ -753,5 +753,12 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Изменяет радио; метки переподключаются. Перед сохранением выводится запрос.",
     "needs an AI service with costs": "требуется платный сервис ИИ",
     "%s views imported. No template: no two views have the same structure.": "Импортировано представлений: %s. Шаблонов нет: нет двух представлений с одинаковой структурой.",
-    "Save tag settings": "Сохранить настройки метки"
+    "Save tag settings": "Сохранить настройки метки",
+    "Upload picture": "Загрузить изображение",
+    "Picture uploaded: %s": "Изображение загружено: %s",
+    "Fit": "Подгонка",
+    "Stretch (distorts)": "Растянуть (искажает)",
+    "Whole picture, keep proportions": "Всё изображение, сохранить пропорции",
+    "Fill the box, crop": "Заполнить область, обрезать",
+    "Nearest colour of the tag, no dot pattern": "Ближайший цвет метки, без растра из точек"
 }

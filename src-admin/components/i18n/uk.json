@@ -753,5 +753,12 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Змінює радіо; мітки підключаються знову. Перед збереженням буде запит.",
     "needs an AI service with costs": "потрібен платний сервіс ШІ",
     "%s views imported. No template: no two views have the same structure.": "Імпортовано представлень: %s. Шаблона немає: немає двох представлень з однаковою структурою.",
-    "Save tag settings": "Зберегти налаштування мітки"
+    "Save tag settings": "Зберегти налаштування мітки",
+    "Upload picture": "Завантажити зображення",
+    "Picture uploaded: %s": "Зображення завантажено: %s",
+    "Fit": "Підгонка",
+    "Stretch (distorts)": "Розтягнути (спотворює)",
+    "Whole picture, keep proportions": "Усе зображення, зберегти пропорції",
+    "Fill the box, crop": "Заповнити область, обрізати",
+    "Nearest colour of the tag, no dot pattern": "Найближчий колір мітки, без растру з точок"
 }

@@ -648,6 +648,54 @@ describe('Images', () => {
         expect(off.compile.draw).to.deep.equal([{ image: [2, 1, 8, 4, 'test.0/a.png', 128] }]);
     });
 
+    it('passes nearest and fit to the drawing list', () => {
+        const ctx = { ...context({ width: 12, height: 6, images: { 'test.0/a.png': image } }), renderFonts: {} };
+        const nearest = renderLayout({ schema: 1, elements: [{ ...element, nearest: true }] }, ctx);
+        expect(nearest.compile.draw).to.deep.equal([{ image: [2, 1, 8, 4, 'test.0/a.png', 128, 2] }]);
+        const cover = renderLayout({ schema: 1, elements: [{ ...element, fit: 'cover' }] }, ctx);
+        expect(cover.compile.draw).to.deep.equal([{ image: [2, 1, 8, 4, 'test.0/a.png', 128, 0, 'cover'] }]);
+        const dithered = renderLayout({ schema: 1, elements: [{ ...element, dither: true, fit: 'contain' }] }, ctx);
+        expect(dithered.compile.draw).to.deep.equal([{ image: [2, 1, 8, 4, 'test.0/a.png', 128, 1, 'contain'] }]);
+    });
+
+    it('takes the nearest palette colour per pixel without a dot pattern', () => {
+        const bwry = { ...BWR, yellow: [255, 255, 0] as [number, number, number] };
+        const orange = { width: 2, height: 1, rgb: new Uint8Array([250, 190, 20, 90, 90, 90]) };
+        const raster = renderFirmwareElements([{ image: [0, 0, 2, 1, 'k', 128, 2] }], {
+            width: 2,
+            height: 1,
+            palette: bwry,
+            renderFonts: {},
+            images: { k: orange },
+        });
+        expect(Array.from(raster.indices).map(index => Object.keys(bwry)[index])).to.deep.equal(['yellow', 'black']);
+    });
+
+    it('fits a picture into its box: contain keeps the proportions, cover fills and crops the middle', () => {
+        const wide = { width: 4, height: 2, rgb: new Uint8Array(4 * 2 * 3) };
+        for (let i = 0; i < 8; i++) {
+            const dark = i % 4 === 1 || i % 4 === 2;
+            wide.rgb.fill(dark ? 0 : 255, i * 3, i * 3 + 3);
+        }
+        const draw = (fit: string): string[][] => {
+            const raster = renderFirmwareElements([{ image: [0, 0, 4, 4, 'k', 128, 0, fit] }], {
+                width: 4,
+                height: 4,
+                palette: BW,
+                renderFonts: {},
+                images: { k: wide },
+            });
+            const names = Array.from(raster.indices).map(index => Object.keys(BW)[index]);
+            return [0, 1, 2, 3].map(row => names.slice(row * 4, row * 4 + 4));
+        };
+        const contain = draw('contain');
+        expect(contain[0]).to.deep.equal(['white', 'white', 'white', 'white']);
+        expect(contain[1]).to.deep.equal(['white', 'black', 'black', 'white']);
+        expect(contain[3]).to.deep.equal(['white', 'white', 'white', 'white']);
+        const cover = draw('cover');
+        expect(cover.every(row => row.every(name => name === 'black'))).to.equal(true);
+    });
+
     it('dithers a grey area into a mix of black and white and keeps flat palette colours', () => {
         const size = 16;
         const grey = { width: size, height: size, rgb: new Uint8Array(size * size * 3).fill(128) };

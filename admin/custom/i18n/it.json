@@ -753,5 +753,12 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Modifica la radio; le etichette si riconnettono. Il salvataggio chiede prima conferma.",
     "needs an AI service with costs": "richiede un servizio IA a pagamento",
     "%s views imported. No template: no two views have the same structure.": "%s viste importate. Nessun modello: non ci sono due viste con la stessa struttura.",
-    "Save tag settings": "Salva impostazioni etichetta"
+    "Save tag settings": "Salva impostazioni etichetta",
+    "Upload picture": "Carica immagine",
+    "Picture uploaded: %s": "Immagine caricata: %s",
+    "Fit": "Adattamento",
+    "Stretch (distorts)": "Allunga (deforma)",
+    "Whole picture, keep proportions": "Immagine intera, mantieni le proporzioni",
+    "Fill the box, crop": "Riempi il riquadro, ritaglia",
+    "Nearest colour of the tag, no dot pattern": "Colore più vicino dell'etichetta, senza retino"
 }

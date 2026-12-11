@@ -753,5 +753,12 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "更改无线设置；价签会重新连接。保存前会先询问。",
     "needs an AI service with costs": "需要收费的 AI 服务",
     "%s views imported. No template: no two views have the same structure.": "已导入 %s 个视图。没有模板：没有两个视图结构相同。",
-    "Save tag settings": "保存价签设置"
+    "Save tag settings": "保存价签设置",
+    "Upload picture": "上传图片",
+    "Picture uploaded: %s": "图片已上传：%s",
+    "Fit": "适配方式",
+    "Stretch (distorts)": "拉伸（会变形）",
+    "Whole picture, keep proportions": "完整图片，保持比例",
+    "Fill the box, crop": "填满区域，裁剪",
+    "Nearest colour of the tag, no dot pattern": "价签上最接近的颜色，不使用点阵"
 }

@@ -284,6 +284,17 @@ class Checker {
         if (element.dither !== undefined && typeof element.dither !== 'boolean') {
             this.add('editor_error_bad_option', `${path}.dither`);
         }
+        if (element.nearest !== undefined && typeof element.nearest !== 'boolean') {
+            this.add('editor_error_bad_option', `${path}.nearest`);
+        }
+        if (
+            element.fit !== undefined &&
+            element.fit !== 'stretch' &&
+            element.fit !== 'contain' &&
+            element.fit !== 'cover'
+        ) {
+            this.add('editor_error_bad_option', `${path}.fit`);
+        }
         const ai = element.ai;
         if (ai === undefined) {
             return;

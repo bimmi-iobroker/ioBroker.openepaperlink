@@ -240,6 +240,10 @@ export interface ImageElement extends ElementBase {
     threshold?: number;
     /** Floyd-Steinberg dithering onto the palette instead of the hard mapping (default false). */
     dither?: boolean;
+    /** Nearest colour of the tag palette per pixel, without dot pattern (default false); `dither` wins when both are on. */
+    nearest?: boolean;
+    /** How the picture fills its box: `stretch` (default, distorts), `contain` (whole picture, centred) or `cover` (fills the box, crops). */
+    fit?: 'stretch' | 'contain' | 'cover';
     /** Picture made by an image AI service; `adapter` and `path` are then set by the adapter. */
     ai?: AiImageOptions;
 }

@@ -753,5 +753,12 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Zmienia radio; etykiety łączą się ponownie. Zapis najpierw prosi o potwierdzenie.",
     "needs an AI service with costs": "wymaga płatnej usługi AI",
     "%s views imported. No template: no two views have the same structure.": "Zaimportowano widoki: %s. Brak szablonu: żadne dwa widoki nie mają tej samej struktury.",
-    "Save tag settings": "Zapisz ustawienia etykiety"
+    "Save tag settings": "Zapisz ustawienia etykiety",
+    "Upload picture": "Prześlij obraz",
+    "Picture uploaded: %s": "Obraz przesłany: %s",
+    "Fit": "Dopasowanie",
+    "Stretch (distorts)": "Rozciągnij (zniekształca)",
+    "Whole picture, keep proportions": "Cały obraz, zachowaj proporcje",
+    "Fill the box, crop": "Wypełnij pole, przytnij",
+    "Nearest colour of the tag, no dot pattern": "Najbliższy kolor etykiety, bez rastra punktowego"
 }

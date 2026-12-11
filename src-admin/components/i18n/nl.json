@@ -753,5 +753,12 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Wijzigt de radio; de labels maken opnieuw verbinding. Opslaan vraagt eerst om bevestiging.",
     "needs an AI service with costs": "vereist een AI-dienst met kosten",
     "%s views imported. No template: no two views have the same structure.": "%s weergaven geïmporteerd. Geen sjabloon: geen twee weergaven hebben dezelfde structuur.",
-    "Save tag settings": "Labelinstellingen opslaan"
+    "Save tag settings": "Labelinstellingen opslaan",
+    "Upload picture": "Afbeelding uploaden",
+    "Picture uploaded: %s": "Afbeelding geüpload: %s",
+    "Fit": "Aanpassing",
+    "Stretch (distorts)": "Uitrekken (vervormt)",
+    "Whole picture, keep proportions": "Hele afbeelding, verhoudingen behouden",
+    "Fill the box, crop": "Vlak vullen, bijsnijden",
+    "Nearest colour of the tag, no dot pattern": "Dichtstbijzijnde kleur van het label, zonder puntenpatroon"
 }

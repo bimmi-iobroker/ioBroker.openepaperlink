@@ -753,5 +753,12 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Ändert den Funk, die Etiketten verbinden sich neu. Vor dem Speichern kommt eine Rückfrage.",
     "needs an AI service with costs": "braucht einen kostenpflichtigen KI-Dienst",
     "%s views imported. No template: no two views have the same structure.": "%s Ansichten importiert. Keine Vorlage: Keine zwei Ansichten haben denselben Aufbau.",
-    "Save tag settings": "Etikett-Einstellungen speichern"
+    "Save tag settings": "Etikett-Einstellungen speichern",
+    "Upload picture": "Bild hochladen",
+    "Picture uploaded: %s": "Bild hochgeladen: %s",
+    "Fit": "Anpassung",
+    "Stretch (distorts)": "Strecken (verzerrt)",
+    "Whole picture, keep proportions": "Ganzes Bild, Seitenverhältnis behalten",
+    "Fill the box, crop": "Fläche füllen, zuschneiden",
+    "Nearest colour of the tag, no dot pattern": "Nächste Farbe des Etiketts, ohne Punktmuster"
 }

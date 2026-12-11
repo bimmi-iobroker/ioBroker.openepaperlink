@@ -107,6 +107,10 @@ lädt sie nach Rückfrage hoch (Größenanzeige im Editor oder "Schriften und Pl
 auf einem Access Point des Etiketts, geht das Layout als Bild. Gewählt wird je Text und Wert unter "Pixelschriften", die
 Größe aus der Liste der vorhandenen Größen.
 
+## Bilder und Hintergründe
+
+Das Layout-Element **Bild** zeichnet eine PNG- oder JPEG-Datei aus dem Dateispeicher von ioBroker. Für einen Hintergrund setzt du es auf X 0, Y 0 in der Größe des Etiketts und schiebst es in der Ebenenliste ganz nach unten. Mit "Bild hochladen" in den Eigenschaften des Elements legst du eine Datei von deinem Rechner (höchstens 2 MB und 2048 Pixel je Seite) unter `openepaperlink.0/images/uploads/` ab; Adapter und Pfad werden eingetragen. Selbst nach `0_userdata.0` oder in die VIS-Adapter hochgeladene Dateien gehen genauso. Ein Layout mit Bild-Element geht immer den Bildweg (Ampel im Editor rot). Farben: Rot und Gelb, wo das Etikett sie hat, sonst über die Helligkeitsschwelle. "Dithering" mischt die Farben des Etiketts als Punktmuster (Fotos), "Nächste Farbe des Etiketts, ohne Punktmuster" nimmt je Bildpunkt die ähnlichste Farbe des Etiketts (Logos und Grafiken mit flachen Farben; Dithering geht vor, wenn beide an sind). "Anpassung" bestimmt, wie das Bild seine Fläche füllt: strecken (verzerrt), ganzes Bild mit Seitenverhältnis (zentriert) oder Fläche füllen und die Mitte zuschneiden.
+
 ## KI-Bild
 
 Das Layout-Element **KI-Bild** bekommt sein Bild von einem Bild-KI-Dienst: Google Gemini oder OpenAI

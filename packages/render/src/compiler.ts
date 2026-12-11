@@ -790,9 +790,18 @@ function compileImage(element: ImageElement, session: Session, flag: Flag): void
             Math.round(element.h),
             key,
             element.threshold ?? 128,
-            ...(element.dither === true ? [1] : []),
+            ...imageModeTail(element),
         ],
     });
+}
+
+function imageModeTail(element: { dither?: boolean; nearest?: boolean; fit?: string }): Array<number | string> {
+    const mode = element.dither === true ? 1 : element.nearest === true ? 2 : 0;
+    const fit = element.fit === 'contain' || element.fit === 'cover' ? element.fit : 'stretch';
+    if (fit !== 'stretch') {
+        return [mode, fit];
+    }
+    return mode === 0 ? [] : [mode];
 }
 
 function rank(level: Level): number {

@@ -103,6 +103,10 @@ pixel font can go the JSON way: the adapter builds a VLW file per size (10 to 40
 tag the layout is sent as image. Choose them per text and value under "Pixel fonts", the size from the list of the
 available sizes.
 
+## Pictures and backgrounds
+
+The layout element **Image** draws a PNG or JPEG file from the file storage of ioBroker. For a background, place it at X 0, Y 0 in the size of the tag and move it to the bottom of the layer list. Press "Upload picture" in the properties of the element to store a file from your computer (at most 2 MB and 2048 pixels per side) below `openepaperlink.0.images/uploads/`; adapter and path are filled in. Files you uploaded yourself to `0_userdata.0` or the VIS adapters work as well. A layout with an image element is always sent as image (traffic light red in the editor). Colours: red and yellow where the tag has them, otherwise by the threshold. "Dithering" mixes the colours of the tag as a dot pattern (photos), "Nearest colour of the tag, no dot pattern" takes the closest colour of the tag per pixel (logos and graphics with flat colours; dithering wins when both are on). "Fit" decides how the picture fills its box: stretch (distorts), whole picture with proportions kept (centred) or fill the box and crop the middle.
+
 ## AI picture
 
 The layout element **AI picture** gets its picture from an image AI service: Google Gemini, or OpenAI
@@ -298,6 +302,10 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) new: button "Upload picture" for image elements in the editor; PNG or JPEG up to 2 MB are stored below `openepaperlink.0.images/uploads/` and entered as adapter and path (`sendTo` command `uploadImage`)
+- (bimmi) new: image elements: "Fit" (stretch, whole picture with proportions kept, fill the box and crop) and "Nearest colour of the tag, no dot pattern"
+
 ### 0.4.2 (2026-12-09)
 - (bimmi) fix: tag MACs from the access point are checked (16 hex digits) before they are used as object IDs; tags with any other MAC are ignored with one warning per value
 
