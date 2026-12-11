@@ -753,5 +753,18 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Altera o rádio; as etiquetas se reconectam. Antes de salvar, há uma confirmação.",
     "needs an AI service with costs": "requer um serviço de IA com custos",
     "%s views imported. No template: no two views have the same structure.": "%s visualizações importadas. Sem template: não há duas visualizações com a mesma estrutura.",
-    "Save tag settings": "Salvar configurações da etiqueta"
+    "Save tag settings": "Salvar configurações da etiqueta",
+    "Upload picture": "Enviar imagem",
+    "Picture uploaded: %s": "Imagem enviada: %s",
+    "Fit": "Ajuste",
+    "Stretch (distorts)": "Esticar (distorce)",
+    "Whole picture, keep proportions": "Imagem inteira, manter proporções",
+    "Fill the box, crop": "Preencher a caixa, recortar",
+    "Nearest colour of the tag, no dot pattern": "Cor mais próxima da etiqueta, sem padrão de pontos",
+    "These data points have settings of other adapters (e.g. recording) and stay:": "Estes pontos de dados têm configurações de outros adaptadores (por ex., registro) e são mantidos:",
+    "Delete them as well; their settings are lost": "Excluí-los também; as configurações deles serão perdidas",
+    "Kept because of settings of other adapters: %s": "Mantidos por configurações de outros adaptadores: %s",
+    "%s data points with settings of other adapters": "%s pontos de dados com configurações de outros adaptadores",
+    "Only PNG and JPEG pictures are supported": "Somente imagens PNG e JPEG são suportadas",
+    "The picture is larger than %s MB": "A imagem tem mais de %s MB"
 }

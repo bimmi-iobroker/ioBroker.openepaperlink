@@ -753,5 +753,18 @@
     "Changes the radio; the tags reconnect. Saving asks first.": "Ändert den Funk, die Etiketten verbinden sich neu. Vor dem Speichern kommt eine Rückfrage.",
     "needs an AI service with costs": "braucht einen kostenpflichtigen KI-Dienst",
     "%s views imported. No template: no two views have the same structure.": "%s Ansichten importiert. Keine Vorlage: Keine zwei Ansichten haben denselben Aufbau.",
-    "Save tag settings": "Etikett-Einstellungen speichern"
+    "Save tag settings": "Etikett-Einstellungen speichern",
+    "Upload picture": "Bild hochladen",
+    "Picture uploaded: %s": "Bild hochgeladen: %s",
+    "Fit": "Anpassung",
+    "Stretch (distorts)": "Strecken (verzerrt)",
+    "Whole picture, keep proportions": "Ganzes Bild, Seitenverhältnis behalten",
+    "Fill the box, crop": "Fläche füllen, zuschneiden",
+    "Nearest colour of the tag, no dot pattern": "Nächste Farbe des Etiketts, ohne Punktmuster",
+    "These data points have settings of other adapters (e.g. recording) and stay:": "Diese Datenpunkte haben Einstellungen anderer Adapter (z. B. Aufzeichnung) und bleiben erhalten:",
+    "Delete them as well; their settings are lost": "Auch diese löschen, ihre Einstellungen gehen verloren",
+    "Kept because of settings of other adapters: %s": "Wegen Einstellungen anderer Adapter behalten: %s",
+    "%s data points with settings of other adapters": "%s Datenpunkte mit Einstellungen anderer Adapter",
+    "Only PNG and JPEG pictures are supported": "Nur PNG- und JPEG-Bilder werden unterstützt",
+    "The picture is larger than %s MB": "Das Bild ist größer als %s MB"
 }

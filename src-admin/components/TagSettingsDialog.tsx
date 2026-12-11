@@ -35,6 +35,7 @@ import type {
 import { request } from './api';
 import CardParamsForm from './CardParamsForm';
 import ConfirmDialog from './ConfirmDialog';
+import CustomStatesNotice from './CustomStatesNotice';
 import Feedback, { type FeedbackMessage } from './Feedback';
 import { useIsPhone } from './hooks';
 import LayoutSection from './LayoutSection';
@@ -123,6 +124,7 @@ export default function TagSettingsDialog(props: {
     const [message, setMessage] = useState<FeedbackMessage | null>(null);
     const [pendingAp, setPendingAp] = useState<string | null>(null);
     const [pendingCommand, setPendingCommand] = useState<UiTagCommand | null>(null);
+    const [deleteCustom, setDeleteCustom] = useState(false);
     const [changed, setChanged] = useState(false);
 
     useEffect(() => {
@@ -275,11 +277,14 @@ export default function TagSettingsDialog(props: {
         setBusy(false);
     };
 
-    const runCommand = async (cmd: UiTagCommand, confirmed: boolean): Promise<void> => {
+    const runCommand = async (cmd: UiTagCommand, confirmed: boolean, deleteCustom = false): Promise<void> => {
         setBusy(true);
         const message: Record<string, unknown> = { mac, cmd };
         if (confirmed) {
             message.confirm = true;
+        }
+        if (cmd === 'del' && deleteCustom) {
+            message.deleteCustom = true;
         }
         const answer = await request<TagCommandAnswer>(ctx, 'tagCommand', message);
         setBusy(false);
@@ -298,6 +303,7 @@ export default function TagSettingsDialog(props: {
 
     const onCommand = (cmd: UiTagCommand): void => {
         if (loaded?.tag.confirmCommands.includes(cmd)) {
+            setDeleteCustom(false);
             setPendingCommand(cmd);
         } else {
             void runCommand(cmd, false);
@@ -597,7 +603,7 @@ export default function TagSettingsDialog(props: {
                     const cmd = pendingCommand;
                     setPendingCommand(null);
                     if (cmd) {
-                        void runCommand(cmd, true);
+                        void runCommand(cmd, true, deleteCustom);
                     }
                 }}
             >
@@ -610,6 +616,14 @@ export default function TagSettingsDialog(props: {
                               title,
                           )}
                 </Typography>
+                {pendingCommand === 'del' ? (
+                    <CustomStatesNotice
+                        ctx={ctx}
+                        states={loaded?.tag.customStates ?? []}
+                        deleteCustom={deleteCustom}
+                        onDeleteCustomChange={setDeleteCustom}
+                    />
+                ) : null}
             </ConfirmDialog>
             <Feedback
                 message={message}

@@ -83,4 +83,17 @@ describe('PNG decoder', () => {
         file[24] = 16;
         expect(() => decodePng(file)).to.throw(/8 bit/);
     });
+
+    it('refuses a second header, so a size check on the first one cannot be bypassed', () => {
+        const big = Buffer.alloc(13);
+        big.writeUInt32BE(20000, 0);
+        big.writeUInt32BE(20000, 4);
+        big[8] = 8;
+        big[9] = 6;
+        expect(() => decodePng(png(1, 1, 2, [[0, 0, 0]], [chunk('IHDR', big)]))).to.throw(/IHDR/);
+    });
+
+    it('refuses image data larger than the header announces', () => {
+        expect(() => decodePng(png(1, 1, 2, [[0, 0, 0, ...new Array<number>(100_000).fill(0)]]))).to.throw();
+    });
 });

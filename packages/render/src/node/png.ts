@@ -94,6 +94,9 @@ export function decodePng(data: Buffer): RgbImage {
         const type = data.toString('ascii', offset + 4, offset + 8);
         const body = data.subarray(offset + 8, offset + 8 + length);
         if (type === 'IHDR') {
+            if (offset !== 8 || length !== 13) {
+                throw new Error('PNG with IHDR not as the first chunk or more than once');
+            }
             width = body.readUInt32BE(0);
             height = body.readUInt32BE(4);
             colorType = body[9];
@@ -116,12 +119,15 @@ export function decodePng(data: Buffer): RgbImage {
         }
         offset += 12 + length;
     }
+    if (channels === 0) {
+        throw new Error('PNG without IHDR');
+    }
     if (colorType === 3 && !palette) {
         throw new Error('palette PNG without palette');
     }
     const stride = Math.ceil((width * channels * depth) / 8);
     const step = Math.max(1, (channels * depth) / 8);
-    const raw = inflateSync(Buffer.concat(parts));
+    const raw = inflateSync(Buffer.concat(parts), { maxOutputLength: Math.max(1, (stride + 1) * height) });
     const packed = new Uint8Array(stride * height);
     for (let y = 0; y < height; y++) {
         const filter = raw[y * (stride + 1)];

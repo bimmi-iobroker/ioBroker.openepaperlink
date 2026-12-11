@@ -19,9 +19,10 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import type { GetGhostsAnswer, RemoveGhostsAnswer } from '../../src/lib/ui/ui-types';
 import { request } from './api';
 import ConfirmDialog from './ConfirmDialog';
+import CustomStatesNotice from './CustomStatesNotice';
 import type { FeedbackMessage } from './Feedback';
 import { useLatest, useNow } from './hooks';
-import { buildRemoveRequest, entryKey } from './logic/ghosts';
+import { buildRemoveRequest, customStatesOf, entryKey } from './logic/ghosts';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
 
@@ -81,6 +82,7 @@ export default function GhostPanel(props: { ctx: UiContext }): React.JSX.Element
     const [objects, setObjects] = useState<Set<string>>(new Set());
     const [entries, setEntries] = useState<Set<string>>(new Set());
     const [ask, setAsk] = useState(false);
+    const [deleteCustom, setDeleteCustom] = useState(false);
     const [result, setResult] = useState<FeedbackMessage | null>(null);
 
     const load = useCallback(async (): Promise<void> => {
@@ -112,7 +114,7 @@ export default function GhostPanel(props: { ctx: UiContext }): React.JSX.Element
         const answer = await request<RemoveGhostsAnswer>(
             ctx,
             'removeGhosts',
-            buildRemoveRequest(objects, entries, data.apEntries),
+            buildRemoveRequest(objects, entries, data.apEntries, deleteCustom),
         );
         setBusy(false);
         if (answer.code === 'blocked') {
@@ -126,12 +128,16 @@ export default function GhostPanel(props: { ctx: UiContext }): React.JSX.Element
             return;
         }
         const lines = [ctx.t('Removed: %s', removed)];
+        const kept = answer.keptStates ?? [];
+        if (kept.length) {
+            lines.push(ctx.t('Kept because of settings of other adapters: %s', kept.join(', ')));
+        }
         if (failed.length) {
             lines.push(
                 ctx.t('Failed: %s', failed.map(f => `${f.mac}${f.ap ? ` @ ${f.ap}` : ''} (${f.error})`).join(', ')),
             );
         }
-        setResult({ severity: failed.length ? 'warning' : 'success', text: lines.join('. ') });
+        setResult({ severity: failed.length || kept.length ? 'warning' : 'success', text: lines.join('. ') });
         setObjects(new Set());
         setEntries(new Set());
         await load();
@@ -174,7 +180,10 @@ export default function GhostPanel(props: { ctx: UiContext }): React.JSX.Element
                     color="error"
                     startIcon={<DeleteIcon />}
                     disabled={busy || !count}
-                    onClick={() => setAsk(true)}
+                    onClick={() => {
+                        setDeleteCustom(false);
+                        setAsk(true);
+                    }}
                     sx={{ minHeight: 44 }}
                 >
                     {count ? ctx.t('Remove (%s)', count) : ctx.t('Remove')}
@@ -214,6 +223,9 @@ export default function GhostPanel(props: { ctx: UiContext }): React.JSX.Element
                                             ts={object.lastSeen}
                                             now={now}
                                         />
+                                        {object.customStates?.length
+                                            ? ` | ${ctx.t('%s data points with settings of other adapters', object.customStates.length)}`
+                                            : null}
                                     </>
                                 }
                             />
@@ -279,6 +291,12 @@ export default function GhostPanel(props: { ctx: UiContext }): React.JSX.Element
                         'AP entries are removed with the delete command at the respective AP. The AP passes the deletion on to all APs.',
                     )}
                 </Typography>
+                <CustomStatesNotice
+                    ctx={ctx}
+                    states={data ? customStatesOf(data.objects, objects) : []}
+                    deleteCustom={deleteCustom}
+                    onDeleteCustomChange={setDeleteCustom}
+                />
             </ConfirmDialog>
         </Box>
     );

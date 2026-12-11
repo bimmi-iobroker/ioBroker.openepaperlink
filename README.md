@@ -103,6 +103,18 @@ pixel font can go the JSON way: the adapter builds a VLW file per size (10 to 40
 tag the layout is sent as image. Choose them per text and value under "Pixel fonts", the size from the list of the
 available sizes.
 
+## Pictures and backgrounds
+
+The layout element **Image** draws a PNG or JPEG file from the file storage of ioBroker. For a background, place it at X
+0, Y 0 in the size of the tag and move it to the bottom of the layer list. Press "Upload picture" in the properties of
+the element to store a file from your computer (at most 2 MB and 2048 pixels per side) below
+`openepaperlink.0.images/uploads/`; adapter and path are filled in. Files you uploaded yourself to `0_userdata.0` or the
+VIS adapters work as well. A layout with an image element is always sent as image (traffic light red in the editor).
+Colours: red and yellow where the tag has them, otherwise by the threshold. "Dithering" mixes the colours of the tag as
+a dot pattern (photos), "Nearest colour of the tag, no dot pattern" takes the closest colour of the tag per pixel (logos
+and graphics with flat colours; dithering wins when both are on). "Fit" decides how the picture fills its box: stretch
+(distorts), whole picture with proportions kept (centred) or fill the box and crop the middle.
+
 ## AI picture
 
 The layout element **AI picture** gets its picture from an image AI service: Google Gemini, or OpenAI
@@ -260,10 +272,17 @@ sendTo('openepaperlink.0', 'getTags', {}, answer => log(JSON.stringify(answer)))
 sendTo('openepaperlink.0', 'aiStatus', {}, answer => log(JSON.stringify(answer)));
 sendTo('openepaperlink.0', 'aiPrompt', { layout: 'weather', element: 'picture', mac: '0000021EAABBCCDD' }, answer => log(answer.prompt));
 sendTo('openepaperlink.0', 'aiGenerate', { layout: 'weather', element: 'picture', fresh: true }, answer => log(JSON.stringify(answer)));
+
+// store a picture (PNG or JPEG as base64, at most 2 MB and 2048 pixels per side) below openepaperlink.0.images/uploads/;
+// answers {ok, adapter, path, width, height, bytes}, an existing file is never replaced
+sendTo('openepaperlink.0', 'uploadImage', { name: 'background.png', data: base64 }, answer => log(JSON.stringify(answer)));
 ```
 
 ## Notes
 
+- **Settings of other adapters:** when the adapter removes the objects of a tag ("Delete" in the tag dialog, "Remove" under
+  "Ghosts"), data points with settings of other adapters (`common.custom`, for example recording with InfluxDB or
+  History) stay. The dialog names them first; tick "Delete them as well" to remove them, too.
 - **Send guard:** for a move or a trial run the instance setting "Send guard" lets contents, tag settings and commands
   reach only the tags in `settings.sendAllowlist`; AP settings, AP restarts and font uploads are blocked.
 - **Stuck transfers:** when the notification from the drawing to the connecting access point gets lost, a transfer
@@ -298,6 +317,12 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) change: removing the objects of a tag ("Delete" in the tag dialog, "Remove" under "Ghosts") keeps data points with settings of other adapters (`common.custom`, for example recording with InfluxDB or History); the dialogs name them and delete them only when ticked
+- (bimmi) fix: PNG pictures with a second header or more image data than announced are refused; JPEG pictures are limited to 2048 pixels per side as well
+- (bimmi) new: button "Upload picture" for image elements in the editor; PNG or JPEG up to 2 MB are stored below `openepaperlink.0.images/uploads/` and entered as adapter and path (`sendTo` command `uploadImage`)
+- (bimmi) new: image elements: "Fit" (stretch, whole picture with proportions kept, fill the box and crop) and "Nearest colour of the tag, no dot pattern"
+
 ### 0.4.2 (2026-12-09)
 - (bimmi) fix: tag MACs from the access point are checked (16 hex digits) before they are used as object IDs; tags with any other MAC are ignored with one warning per value
 

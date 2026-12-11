@@ -54,6 +54,7 @@ import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from 
 import { normalizeTagMac } from './lib/tags/mac';
 import { EditorApi, loadSymbolCatalog } from './lib/ui/editor-api';
 import { FontApi } from './lib/ui/font-api';
+import { ImageApi } from './lib/ui/image-api';
 import { LayoutApi } from './lib/ui/layout-api';
 import { UiApi } from './lib/ui/ui-api';
 import { parseTrigger } from './lib/trigger/trigger-config';
@@ -146,6 +147,7 @@ class Openepaperlink extends utils.Adapter {
     public devMode: DevMode = { mode: 'off' };
     private readonly ui = new UiApi(this);
     private readonly fonts = new FontApi(this);
+    private readonly images = new ImageApi(this);
     private readonly layoutApi = new LayoutApi(this);
     private readonly editorApi = new EditorApi(this);
     private readonly visApi = new VisImportApi(this);
@@ -885,8 +887,9 @@ class Openepaperlink extends utils.Adapter {
                 continue;
             }
             const mac = parts[3];
-            if (!this.registry.get(mac)) {
-                await this.setStateChangedAsync(`tags.${mac}.status.available`, false, true);
+            const id = `tags.${mac}.status.available`;
+            if (!this.registry.get(mac) && (await this.getObjectAsync(id))) {
+                await this.setStateChangedAsync(id, false, true);
             }
         }
     }
@@ -1866,6 +1869,10 @@ class Openepaperlink extends utils.Adapter {
         if (fonts) {
             return fonts;
         }
+        const uploaded = await this.images.handle(command, message);
+        if (uploaded) {
+            return uploaded;
+        }
         const ui = await this.ui.handle(command, message);
         if (ui) {
             return ui;
@@ -1945,6 +1952,7 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'getFonts', write: false },
                         { command: 'planFontUpload', write: false },
                         { command: 'uploadFont', write: true },
+                        { command: 'uploadImage', write: true },
                         { command: 'getAps', write: false },
                         { command: 'discover', write: false },
                         { command: 'aiStatus', write: false },

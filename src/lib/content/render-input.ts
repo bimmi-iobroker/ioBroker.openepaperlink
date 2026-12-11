@@ -166,6 +166,9 @@ export function decodeImage(data: Buffer, maxSide = 2048): RgbImageLike {
             formatAsRGBA: true,
             maxResolutionInMP: (maxSide * maxSide) / 1_000_000,
         });
+        if (image.width > maxSide || image.height > maxSide) {
+            throw new Error(`image is ${image.width} x ${image.height} pixels, at most ${maxSide} per side`);
+        }
         const rgb = new Uint8Array(image.width * image.height * 3);
         for (let i = 0, j = 0; i < image.data.length; i += 4, j += 3) {
             rgb[j] = image.data[i];

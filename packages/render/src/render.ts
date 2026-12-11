@@ -74,8 +74,8 @@ export function renderLayout(layout: Layout, context: RenderContext): RenderResu
  * scaled to w x h (nearest neighbour) and mapped per pixel without dithering: a clearly red pixel (red at least 128
  * and at least 80 above green and blue) becomes the red palette entry when the palette has one, otherwise a
  * luminance (0.299 R + 0.587 G + 0.114 B) below the threshold becomes black, the rest white; transparent pixels
- * (`alpha` below 128) are not drawn. Missing images are
- * skipped.
+ * (`alpha` below 128) are not drawn. A sixth value 1 dithers, 2 takes the nearest palette colour; a seventh value
+ * `contain` or `cover` fits the picture into the box instead of stretching it. Missing images are skipped.
  *
  * @param elements - firmware element list
  * @param context - size, palette and fonts
@@ -141,11 +141,14 @@ function drawElement(
         const v = element.image;
         const image = context.images?.[String(v[4] ?? '')];
         if (image) {
-            const box = [num(v, 0), num(v, 1), num(v, 2), num(v, 3)] as const;
-            if (Number(v[6] ?? 0) === 1) {
-                ditherImage(painter, image, ...box);
+            const fitted = fitImage(image, num(v, 0), num(v, 1), num(v, 2), num(v, 3), String(v[7] ?? 'stretch'));
+            const mode = Number(v[6] ?? 0);
+            if (mode === 1) {
+                ditherImage(painter, fitted.image, ...fitted.box);
+            } else if (mode === 2) {
+                drawNearest(painter, fitted.image, ...fitted.box);
             } else {
-                drawImage(painter, image, ...box, Number(v[5] ?? 128));
+                drawImage(painter, fitted.image, ...fitted.box, Number(v[5] ?? 128));
             }
         }
     } else if (Array.isArray(element.box)) {
@@ -222,6 +225,65 @@ function drawFirmwareText(
         engineFonts.set(font, drawn);
     }
     drawText(painter, drawn, x, y, text, align, size, context.glyphRaster);
+}
+
+function fitImage(
+    image: RgbImageLike,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    fit: string,
+): { image: RgbImageLike; box: [number, number, number, number] } {
+    if ((fit !== 'contain' && fit !== 'cover') || w <= 0 || h <= 0 || image.width <= 0 || image.height <= 0) {
+        return { image, box: [x, y, w, h] };
+    }
+    if (fit === 'contain') {
+        const scale = Math.min(w / image.width, h / image.height);
+        const drawW = Math.max(1, Math.round(image.width * scale));
+        const drawH = Math.max(1, Math.round(image.height * scale));
+        return { image, box: [x + Math.floor((w - drawW) / 2), y + Math.floor((h - drawH) / 2), drawW, drawH] };
+    }
+    const scale = Math.max(w / image.width, h / image.height);
+    const cropW = Math.min(image.width, Math.max(1, Math.round(w / scale)));
+    const cropH = Math.min(image.height, Math.max(1, Math.round(h / scale)));
+    const left = Math.floor((image.width - cropW) / 2);
+    const top = Math.floor((image.height - cropH) / 2);
+    const rgb = new Uint8Array(cropW * cropH * 3);
+    const alpha = image.alpha ? new Uint8Array(cropW * cropH) : undefined;
+    for (let row = 0; row < cropH; row++) {
+        const from = (image.width * (top + row) + left) * 3;
+        rgb.set(image.rgb.subarray(from, from + cropW * 3), row * cropW * 3);
+        if (alpha && image.alpha) {
+            const alphaFrom = image.width * (top + row) + left;
+            alpha.set(image.alpha.subarray(alphaFrom, alphaFrom + cropW), row * cropW);
+        }
+    }
+    return { image: { width: cropW, height: cropH, rgb, ...(alpha ? { alpha } : {}) }, box: [x, y, w, h] };
+}
+
+function drawNearest(painter: Painter, image: RgbImageLike, x: number, y: number, w: number, h: number): void {
+    if (w <= 0 || h <= 0 || image.width <= 0 || image.height <= 0) {
+        return;
+    }
+    const colors = painter.raster.colors;
+    const { width, height } = painter.raster;
+    const rowFrom = Math.max(0, -y);
+    const rowTo = Math.min(h, height - y);
+    const colFrom = Math.max(0, -x);
+    const colTo = Math.min(w, width - x);
+    for (let row = rowFrom; row < rowTo; row++) {
+        const sy = Math.min(image.height - 1, Math.floor(((row + 0.5) * image.height) / h));
+        for (let col = colFrom; col < colTo; col++) {
+            const sx = Math.min(image.width - 1, Math.floor(((col + 0.5) * image.width) / w));
+            if (image.alpha && image.alpha[sy * image.width + sx] < 128) {
+                continue;
+            }
+            const p = (sy * image.width + sx) * 3;
+            painter.color = nearestColorIndex([image.rgb[p], image.rgb[p + 1], image.rgb[p + 2]], colors);
+            painter.pixel(x + col, y + row);
+        }
+    }
 }
 
 function drawImage(

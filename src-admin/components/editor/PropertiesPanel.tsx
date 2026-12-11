@@ -39,6 +39,7 @@ import {
     type ParamBinding,
 } from './PropertyFields';
 import AiImageFields, { type AiEditorContext } from './AiImageFields';
+import ImageUpload from './ImageUpload';
 import SymbolPicker from './SymbolPicker';
 import { typeLabel } from './TilePalette';
 
@@ -1232,6 +1233,10 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                                 value={element.path}
                                 onChange={path => update({ path: path.trim() })}
                             />
+                            <ImageUpload
+                                ctx={ctx}
+                                onUploaded={(adapter, path) => update({ adapter, path })}
+                            />
                         </>
                     )}
                     <NumField
@@ -1242,10 +1247,25 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         max={255}
                         onChange={threshold => update({ threshold })}
                     />
+                    <SelectProp
+                        label={ctx.t('Fit')}
+                        value={element.fit ?? 'stretch'}
+                        options={[
+                            { value: 'stretch', label: ctx.t('Stretch (distorts)') },
+                            { value: 'contain', label: ctx.t('Whole picture, keep proportions') },
+                            { value: 'cover', label: ctx.t('Fill the box, crop') },
+                        ]}
+                        onChange={fit => update({ fit: fit === 'contain' || fit === 'cover' ? fit : undefined })}
+                    />
                     <BoolProp
                         label={ctx.t('Dithering (grey tones as a dot pattern)')}
                         value={element.dither}
                         onChange={dither => update({ dither: dither || undefined })}
+                    />
+                    <BoolProp
+                        label={ctx.t('Nearest colour of the tag, no dot pattern')}
+                        value={element.nearest}
+                        onChange={nearest => update({ nearest: nearest || undefined })}
                     />
                     {element.ai ? (
                         <Section title={ctx.t('AI picture')}>
