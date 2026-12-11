@@ -317,7 +317,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.5.0 (2026-12-11)
 - (bimmi) change: removing the objects of a tag ("Delete" in the tag dialog, "Remove" under "Ghosts") keeps data points with settings of other adapters (`common.custom`, for example recording with InfluxDB or History); the dialogs name them and delete them only when ticked
 - (bimmi) fix: PNG pictures with a second header or more image data than announced are refused; JPEG pictures are limited to 2048 pixels per side as well
 - (bimmi) new: button "Upload picture" for image elements in the editor; PNG or JPEG up to 2 MB are stored below `openepaperlink.0.images/uploads/` and entered as adapter and path (`sendTo` command `uploadImage`)
@@ -353,15 +353,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) fix: the size display names the element that cannot be drawn as JSON or the exceeded limit, and why the JPEG size is missing
 - (bimmi) fix: no warning "has no existing object" at start for new tag states
 - (bimmi) fix: translations use one word per term (tag, way, path, probe) in fr, pl, ru, uk and zh-cn
-
-### 0.3.1 (2026-12-06)
-- (bimmi) new: warning and notification `tagNoCheckin` for a single tag that stays silent while other tags of its access point check in; after the update every tag that is already silent is reported once
-- (bimmi) fix: a delayed status message of an access point no longer counts as a restart (the reason of the real restart is kept)
-- (bimmi) fix: an access point whose tags all fall silent stays watched after 24 h and keeps its warning
-- (bimmi) fix: the silence warning of an access point is not repeated when the access point moves the expected check-in after a restart
-- (bimmi) fix: the picture of "Generate picture now" goes to the next send of the layout with the same prompt and colours, without a second request (also between tags)
-- (bimmi) fix: object names in all eleven admin languages; read-only AP settings get the roles `indicator`/`value`; states without a value are left empty instead of `null` (values `null` of earlier versions are removed at start)
-- (bimmi) change: `common.nogit`, the package is installed from npm only
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

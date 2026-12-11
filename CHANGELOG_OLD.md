@@ -1,4 +1,13 @@
 # Older changes
+## 0.3.1 (2026-12-06)
+- (bimmi) new: warning and notification `tagNoCheckin` for a single tag that stays silent while other tags of its access point check in; after the update every tag that is already silent is reported once
+- (bimmi) fix: a delayed status message of an access point no longer counts as a restart (the reason of the real restart is kept)
+- (bimmi) fix: an access point whose tags all fall silent stays watched after 24 h and keeps its warning
+- (bimmi) fix: the silence warning of an access point is not repeated when the access point moves the expected check-in after a restart
+- (bimmi) fix: the picture of "Generate picture now" goes to the next send of the layout with the same prompt and colours, without a second request (also between tags)
+- (bimmi) fix: object names in all eleven admin languages; read-only AP settings get the roles `indicator`/`value`; states without a value are left empty instead of `null` (values `null` of earlier versions are removed at start)
+- (bimmi) change: `common.nogit`, the package is installed from npm only
+
 ## 0.3.0 (2026-12-06)
 - (bimmi) new: AI picture (optional, off by default, needs your own API key): layout element with a picture from Google Gemini, chosen by rules from a state value, drawn in the colours of the tag; daily limit, cost estimate, switch "Reuse stored pictures", button in the editor, `sendTo` commands `aiStatus`, `aiPrompt`, `aiGenerate`
 - (bimmi) new: AI picture with OpenAI as provider, experimental and not tested
