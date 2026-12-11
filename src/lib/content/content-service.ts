@@ -2115,6 +2115,9 @@ export class ContentService {
                 }
                 continue;
             }
+            if (!String(element.path ?? '').trim()) {
+                continue;
+            }
             if (!IMAGE_ADAPTER.test(element.adapter) || !IMAGE_PATH.test(element.path) || element.path.includes('..')) {
                 this.host.log.warn(`Image ${key} not allowed (only own files, 0_userdata.0 and vis projects)`);
                 continue;

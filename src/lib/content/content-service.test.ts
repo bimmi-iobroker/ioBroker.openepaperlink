@@ -753,6 +753,36 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect([rgb[0], rgb[1], rgb[2]]).to.deep.equal([255, 0, 0]);
         });
 
+        const pictureAt = (adapter: string, path: string): Layout => ({
+            schema: 1,
+            size: 'tag',
+            elements: [{ type: 'image', x: 0, y: 0, w: 40, h: 20, adapter, path }],
+        });
+
+        it('skips an image element without a path and does not warn', async () => {
+            for (const path of ['', '   ']) {
+                const preview = await h.content.preview({
+                    layout: pictureAt('0_userdata.0', path),
+                    mac: TAG,
+                    forceImage: true,
+                });
+                expect(preview.raster).to.not.equal(undefined);
+            }
+            expect(h.count('not allowed')).to.equal(0);
+        });
+
+        it('warns for an image path that is not allowed', async () => {
+            const rejected = [
+                pictureAt('admin.0', 'img/red.png'),
+                pictureAt('0_userdata.0', 'img/red.txt'),
+                pictureAt('0_userdata.0', '../red.png'),
+            ];
+            for (const layout of rejected) {
+                await h.content.preview({ layout, mac: TAG, forceImage: true });
+            }
+            expect(h.logs.filter(line => line.startsWith('WARN ') && line.includes('not allowed'))).to.have.length(3);
+        });
+
         it('renders the editor preview from the same fonts and values as a send', async () => {
             const layout: Layout = {
                 schema: 1,
