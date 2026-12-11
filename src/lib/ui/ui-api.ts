@@ -881,7 +881,12 @@ export class UiApi {
     }
 
     private async tagObjects(mac: string): Promise<Record<string, ioBroker.Object>> {
-        return (await this.host.getForeignObjectsAsync(`${this.host.namespace}.tags.${mac}*`)) ?? {};
+        const pattern = `${this.host.namespace}.tags.${mac}*`;
+        const objects: Record<string, ioBroker.Object> = {};
+        for (const type of ['device', 'channel', 'state'] as const) {
+            Object.assign(objects, (await this.host.getForeignObjectsAsync(pattern, type)) ?? {});
+        }
+        return objects;
     }
 
     private async customStatesOf(mac: string): Promise<string[]> {

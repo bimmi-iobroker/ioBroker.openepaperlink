@@ -311,7 +311,9 @@ describe('UI API: objects with settings of other adapters stay (common.custom)',
             getForeignObjectsAsync: (text: string, type?: string) =>
                 Promise.resolve(
                     Object.fromEntries(
-                        [...store.entries()].filter(([id, o]) => pattern(text).test(id) && (!type || o.type === type)),
+                        [...store.entries()].filter(
+                            ([id, o]) => pattern(text).test(id) && o.type === (type ?? 'state'),
+                        ),
                     ),
                 ),
             delObjectAsync: (id: string, options: { recursive: boolean }) => {
@@ -369,6 +371,7 @@ describe('UI API: objects with settings of other adapters stay (common.custom)',
         expect(kept?.keptStates).to.deep.equal([`tags.${MAC}.status.battery`]);
         expect(store.has(`${base}.status.battery`)).to.equal(true);
         expect(store.has(`${base}.content.layout`)).to.equal(false);
+        expect(store.has(`${base}.content`)).to.equal(false);
         const all = await api.handle('removeGhosts', { confirm: true, objects: [MAC], deleteCustom: true });
         expect(all?.ok, all?.error).to.equal(true);
         expect(store.size).to.equal(0);

@@ -887,8 +887,9 @@ class Openepaperlink extends utils.Adapter {
                 continue;
             }
             const mac = parts[3];
-            if (!this.registry.get(mac)) {
-                await this.setStateChangedAsync(`tags.${mac}.status.available`, false, true);
+            const id = `tags.${mac}.status.available`;
+            if (!this.registry.get(mac) && (await this.getObjectAsync(id))) {
+                await this.setStateChangedAsync(id, false, true);
             }
         }
     }
