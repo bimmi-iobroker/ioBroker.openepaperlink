@@ -133,7 +133,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.6.0 (2026-12-12)
 - (bimmi) new: states `aps.<key>.info.unreachable` and `tags.<MAC>.status.unreachable` with role `indicator.maintenance.unreach`, always the opposite of `info.online` and `status.available` (both unchanged); existing tags and access points get them at the start of the instance
 - (bimmi) change: the link "Guide: AI picture" in the instance settings opens the chapter of the user guide; the short section in the README is gone
 - (bimmi) fix: the sort field of the tag list shows its own label "Sort order" (in German "Sortierung"); before, the admin replaced it with its own text for "Sort by"
@@ -156,11 +156,6 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) fix: "Generate picture now" is locked while the AI service is blocked and says why
 - (bimmi) fix: no warning at start for tags without drawing AP; `status.noCheckin` is no longer orange after the start; wake-up reasons with names
 - (bimmi) fix: one word per term in all eleven languages; release notes of 0.3.1 to 0.4.0 in plain words
-
-### 0.4.0 (2026-12-07)
-- (bimmi) change: `cmd.send` now sends also when the content did not change; such a send counts against the daily limit of the tag
-- (bimmi) new: state `content.warning` for layouts with states without object or value, and "Search access points" adds the access points it finds to the table
-- (bimmi) note: the code is the same as in 0.3.2; 0.4.0 is the right version number for its changed and new functions (semantic versioning)
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
