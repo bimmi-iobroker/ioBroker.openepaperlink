@@ -136,7 +136,7 @@ export default function TagFilterBar(props: {
                     fullWidth
                     size="small"
                     sx={FIELD_SX}
-                    label={ctx.t('Sort by')}
+                    label={ctx.t('Sort order')}
                     value={props.sort}
                     onChange={e => props.onSort(e.target.value as SortKey)}
                 >
