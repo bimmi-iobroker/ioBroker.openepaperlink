@@ -217,6 +217,12 @@ export function apStateDefs(): StateDef[] {
         ...healthStateDefs(),
         ...updateStateDefs(),
         { id: 'info.online', name: t('Reachable', 'Erreichbar'), type: 'boolean', role: 'indicator.reachable' },
+        {
+            id: 'info.unreachable',
+            name: t('Unreachable', 'Nicht erreichbar'),
+            type: 'boolean',
+            role: 'indicator.maintenance.unreach',
+        },
         { id: 'info.lastSeen', name: t('Last message', 'Letzte Meldung'), type: 'number', role: 'date' },
         { id: 'info.heap', name: t('Free heap', 'Freier Heap'), type: 'number', role: 'value', unit: 'B' },
         {
@@ -359,6 +365,12 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             role: 'indicator',
         },
         { id: 'status.available', name: t('Reachable', 'Erreichbar'), type: 'boolean', role: 'indicator.reachable' },
+        {
+            id: 'status.unreachable',
+            name: t('Unreachable', 'Nicht erreichbar'),
+            type: 'boolean',
+            role: 'indicator.maintenance.unreach',
+        },
         { id: 'status.lastSeen', name: t('Last check-in', 'Letzter Check-in'), type: 'number', role: 'date' },
         {
             id: 'status.noCheckin',

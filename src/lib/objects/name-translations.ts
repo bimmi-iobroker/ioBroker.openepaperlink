@@ -1531,6 +1531,17 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         uk: 'Тригер',
         'zh-cn': '触发器',
     },
+    Unreachable: {
+        ru: 'Недоступен',
+        pt: 'Inacessível',
+        nl: 'Onbereikbaar',
+        fr: 'Injoignable',
+        it: 'Non raggiungibile',
+        es: 'Inaccesible',
+        pl: 'Nieosiągalny',
+        uk: 'Недоступний',
+        'zh-cn': '不可访问',
+    },
     'Update environment': {
         ru: 'Среда обновления',
         pt: 'Ambiente de atualização',

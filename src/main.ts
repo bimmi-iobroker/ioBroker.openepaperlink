@@ -48,6 +48,13 @@ import { PixelVlwFiles } from './lib/content/pixel-vlw-files';
 import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
 import { HistoryReader } from './lib/history/history-reader';
 import { AP_SETTINGS, CHANNEL_NAMES, apStateDefs, tagStateDefs, type StateDef } from './lib/objects/object-defs';
+import {
+    UNREACHABLE_OF,
+    syncUnreachable,
+    writeReachable,
+    type ReachabilityHost,
+    type ReachableId,
+} from './lib/objects/unreachable';
 import { PreviewService } from './lib/preview/preview-service';
 import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
@@ -153,6 +160,10 @@ class Openepaperlink extends utils.Adapter {
     private readonly visApi = new VisImportApi(this);
     public previews!: PreviewService;
     private readonly createdTags = new Set<string>();
+    private readonly reachability: ReachabilityHost = {
+        getState: id => this.getStateAsync(id),
+        setStateChanged: (id, value) => this.setStateChangedAsync(id, value, true),
+    };
     private readonly severalDrawing = new Map<string, string>();
     private readonly wantedAp = new Map<string, string>();
     private readonly radioHint = new Map<string, string>();
@@ -305,6 +316,7 @@ class Openepaperlink extends utils.Adapter {
         this.health = this.createHealth();
         await this.restoreTagSilence();
         await this.ensureNewTagStates();
+        await this.ensureNewApStates();
         this.firmware.subscribe(event => {
             this.pixelVlw.forget(event.apKey);
             if (event.kind === 'read') {
@@ -887,9 +899,8 @@ class Openepaperlink extends utils.Adapter {
                 continue;
             }
             const mac = parts[3];
-            const id = `tags.${mac}.status.available`;
-            if (!this.registry.get(mac) && (await this.getObjectAsync(id))) {
-                await this.setStateChangedAsync(id, false, true);
+            if (!this.registry.get(mac) && (await this.getObjectAsync(`tags.${mac}.status.available`))) {
+                await this.writeReachable(`tags.${mac}`, 'status.available', false);
             }
         }
     }
@@ -900,7 +911,7 @@ class Openepaperlink extends utils.Adapter {
         const grace = Math.max(1, Number(this.config.offlineGraceMin) || 10) * 60;
         for (const tag of this.registry.tags()) {
             const state = availability(tag, now, grace);
-            await this.setStateChangedAsync(`tags.${tag.mac}.status.available`, state.available, true);
+            await this.writeReachable(`tags.${tag.mac}`, 'status.available', state.available);
         }
         await this.content.tick();
         this.safe('AP health', this.health.tick(Date.now()));
@@ -979,6 +990,7 @@ class Openepaperlink extends utils.Adapter {
             'info.firmware': m.ver !== undefined ? String(m.ver) : null,
             'info.hasNfc': (m.capabilities & 0x40) !== 0,
             'status.available': avail.available,
+            'status.unreachable': !avail.available,
             'status.lastSeen': avail.lastSeen !== undefined ? avail.lastSeen * 1000 : null,
             'status.nextCheckin': toMs(m.nextcheckin) ?? null,
             'status.nextUpdate': toMs(s.nextupdate) ?? null,
@@ -1072,29 +1084,47 @@ class Openepaperlink extends utils.Adapter {
         await this.extendObjectAsync(base, { type: 'device', common: { name: ap.key }, native: { host: ap.host } });
         await this.createStates(base, apStateDefs());
         await this.setStateChangedAsync(`${base}.info.host`, ap.host, true);
-        await this.setStateChangedAsync(`${base}.info.online`, false, true);
+        await this.writeReachable(base, 'info.online', false);
         this.createdAps.add(ap.key);
         this.apItems.set(ap.key, []);
     }
 
     /**
-     * States added in a later version (`content.warning`) for every existing tag device, also for tags no AP knows
-     * any more, before any of them is written.
+     * States added in a later version (`content.warning`, `status.unreachable`) for every existing tag device, also
+     * for tags no AP knows any more, before any of them is written. `status.unreachable` starts as the opposite of the
+     * stored `status.available`.
      */
     private async ensureNewTagStates(): Promise<void> {
-        const defs = tagStateDefs([...this.clients.keys()], this.contentModes).filter(
-            def => def.id === 'content.warning',
-        );
+        const added = new Set(['content.warning', UNREACHABLE_OF['status.available']]);
+        const defs = tagStateDefs([...this.clients.keys()], this.contentModes).filter(def => added.has(def.id));
+        await this.ensureNewDeviceStates('tags', defs, 'status.available');
+    }
+
+    /**
+     * `info.unreachable` (added in 0.6.0) for every existing AP device, also for APs no longer configured, starting
+     * as the opposite of the stored `info.online`.
+     */
+    private async ensureNewApStates(): Promise<void> {
+        const defs = apStateDefs().filter(def => def.id === UNREACHABLE_OF['info.online']);
+        await this.ensureNewDeviceStates('aps', defs, 'info.online');
+    }
+
+    private async ensureNewDeviceStates(folder: string, defs: StateDef[], reachableId: ReachableId): Promise<void> {
         const view = await this.getObjectViewAsync('system', 'device', {
-            startkey: `${this.namespace}.tags.`,
-            endkey: `${this.namespace}.tags.\u9999`,
+            startkey: `${this.namespace}.${folder}.`,
+            endkey: `${this.namespace}.${folder}.\u9999`,
         });
         for (const row of view?.rows ?? []) {
-            const mac = row.id.slice(this.namespace.length + 1).split('.')[1];
-            if (mac) {
-                await this.createStates(`tags.${mac}`, defs);
+            const key = row.id.slice(this.namespace.length + 1).split('.')[1];
+            if (key) {
+                await this.createStates(`${folder}.${key}`, defs);
+                await syncUnreachable(this.reachability, `${folder}.${key}`, reachableId);
             }
         }
+    }
+
+    private writeReachable(base: string, reachableId: ReachableId, reachable: boolean): Promise<void> {
+        return writeReachable(this.reachability, base, reachableId, reachable);
     }
 
     private async ensureTagObjects(merged: MergedTag): Promise<void> {
@@ -1209,7 +1239,7 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async onOnline(apKey: string, online: boolean): Promise<void> {
-        await this.setStateChangedAsync(`aps.${apKey}.info.online`, online, true);
+        await this.writeReachable(`aps.${apKey}`, 'info.online', online);
         const all = this.apKeys.every(key => this.clients.get(key)?.isOnline === true);
         await this.setStateChangedAsync('info.connection', this.apKeys.length > 0 && all, true);
     }

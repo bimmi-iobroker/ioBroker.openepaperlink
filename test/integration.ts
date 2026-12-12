@@ -19,6 +19,34 @@ const TEST_TAG = '0000AA000000000E';
 const UNDRAWN_TAG = '0000AA0000000004';
 const FAULTY = ['0000AA000000000F', '0000AA0000000010'];
 const NS = 'openepaperlink.0';
+const OLD_AP = 'apold';
+const OLD_TAG = '0000021EAABBCCDD';
+
+/**
+ * A device of an AP no longer configured and a tag no AP knows, as an earlier version left them: reachable states
+ * with a value, no unreachable states.
+ *
+ * @param setObject - writes an object of the test database
+ * @param setState - writes a state of the test database
+ */
+async function prepareDevicesOfEarlierVersion(
+    setObject: (id: string, obj: ioBroker.SettableObject) => Promise<unknown>,
+    setState: (id: string, state: ioBroker.SettableState) => Promise<unknown>,
+): Promise<void> {
+    const reachable: ioBroker.SettableObject = {
+        type: 'state',
+        common: { name: 'Reachable', type: 'boolean', role: 'indicator.reachable', read: true, write: false },
+        native: {},
+    };
+    for (const [device, stateId] of [
+        [`aps.${OLD_AP}`, 'info.online'],
+        [`tags.${OLD_TAG}`, 'status.available'],
+    ]) {
+        await setObject(`${NS}.${device}`, { type: 'device', common: { name: device }, native: {} });
+        await setObject(`${NS}.${device}.${stateId}`, reachable);
+        await setState(`${NS}.${device}.${stateId}`, { val: true, ack: true });
+    }
+}
 
 function waitFor(check: () => Promise<boolean>, timeoutMs = 15000): Promise<void> {
     const start = Date.now();
@@ -120,7 +148,14 @@ tests.integration(path.join(__dirname, '..'), {
                         endkey: `${NS}.tags.\u9999`,
                     });
                     const last = await state(`tags.${FAULTY[1]}.status.available`);
-                    return rows.rows.length === expected && last !== undefined && last !== null;
+                    const lastUnreachable = await state(`tags.${FAULTY[1]}.status.unreachable`);
+                    return (
+                        rows.rows.length === expected &&
+                        last !== undefined &&
+                        last !== null &&
+                        lastUnreachable !== undefined &&
+                        lastUnreachable !== null
+                    );
                 }, 60000);
             });
 
@@ -149,6 +184,33 @@ tests.integration(path.join(__dirname, '..'), {
                 for (const mac of FAULTY) {
                     expect(await state(`tags.${mac}.status.available`)).to.equal(false);
                 }
+            });
+
+            it('writes the unreachable states as the opposite of the reachable ones', async () => {
+                const devices = await harness.objects.getObjectViewAsync('system', 'device', {
+                    startkey: `${NS}.tags.`,
+                    endkey: `${NS}.tags.\u9999`,
+                });
+                const mismatches: string[] = [];
+                for (const row of devices.rows as { id: string }[]) {
+                    const base = row.id.slice(NS.length + 1);
+                    const available = await state(`${base}.status.available`);
+                    const unreachable = await state(`${base}.status.unreachable`);
+                    if (typeof available !== 'boolean' || unreachable !== !available) {
+                        mismatches.push(`${base}: ${String(available)}/${String(unreachable)}`);
+                    }
+                }
+                expect(mismatches).to.deep.equal([]);
+                for (const key of ['ap1', 'ap2']) {
+                    expect(await state(`aps.${key}.info.online`)).to.equal(true);
+                    expect(await state(`aps.${key}.info.unreachable`)).to.equal(false);
+                }
+                const obj = await harness.objects.getObjectAsync(`${NS}.tags.${TEST_TAG}.status.unreachable`);
+                expect(obj?.common).to.include({
+                    type: 'boolean',
+                    role: 'indicator.maintenance.unreach',
+                    write: false,
+                });
             });
 
             it('writes tag settings only to the drawing AP and acknowledges after reading back', async () => {
@@ -762,6 +824,10 @@ tests.integration(path.join(__dirname, '..'), {
                 await prepareEarlierRun(ap1, ap2, async (id, value) => {
                     await harness.states.setStateAsync(`${NS}.${id}`, { val: value, ack: true });
                 });
+                await prepareDevicesOfEarlierVersion(
+                    (id, obj) => harness.objects.setObjectAsync(id, obj),
+                    (id, state) => harness.states.setStateAsync(id, state),
+                );
                 await harness.changeAdapterConfig('openepaperlink', {
                     native: {
                         aps: [
@@ -794,6 +860,19 @@ tests.integration(path.join(__dirname, '..'), {
             });
 
             defineHealthRestartTests(() => context, github);
+
+            it('adds the unreachable states to devices of an earlier version, from the stored values', async function () {
+                this.timeout(60000);
+                const { state } = context;
+                expect(await state(`aps.${OLD_AP}.info.online`)).to.equal(true);
+                expect(await state(`aps.${OLD_AP}.info.unreachable`)).to.equal(false);
+                const obj = await harness.objects.getObjectAsync(`${NS}.aps.${OLD_AP}.info.unreachable`);
+                expect(obj?.common).to.include({ role: 'indicator.maintenance.unreach' });
+                const tagObj = await harness.objects.getObjectAsync(`${NS}.tags.${OLD_TAG}.status.unreachable`);
+                expect(tagObj?.common).to.include({ role: 'indicator.maintenance.unreach' });
+                await waitFor(async () => (await state(`tags.${OLD_TAG}.status.unreachable`)) === true, 30000);
+                expect(await state(`tags.${OLD_TAG}.status.available`)).to.equal(false);
+            });
         });
     },
 });
