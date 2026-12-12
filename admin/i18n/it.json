@@ -34,7 +34,7 @@
     "Once a day the adapter asks GitHub, without credentials, for the newest release of the AP firmware and for the tag firmware; GitHub sees the address of this host. The adapter never installs firmware.": "Una volta al giorno l'adattatore chiede a GitHub, senza credenziali, l'ultima release del firmware dell'AP e il firmware delle etichette; GitHub vede l'indirizzo di questo host. L'adattatore non installa mai firmware.",
     "AI picture": "Immagine IA",
     "Optional: the layout element \"AI picture\" gets its picture from an image AI service. Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini about 0.03 USD). The finished prompt, with the state values you put into it, goes to the provider.": "Facoltativo: l'elemento di layout \"Immagine IA\" riceve la sua immagine da un servizio di immagini IA. Senza chiave non viene inviato nulla. Ogni nuova immagine costa denaro sul tuo account presso il fornitore (Gemini circa 0,03 USD). Il prompt finale, con i valori degli stati inseriti, va al fornitore.",
-    "README: AI picture": "README: Immagine IA",
+    "Guide: AI picture": "Guida: Immagine IA",
     "Provider": "Fornitore",
     "Google Gemini": "Google Gemini",
     "OpenAI (experimental, not tested)": "OpenAI (sperimentale, non testato)",

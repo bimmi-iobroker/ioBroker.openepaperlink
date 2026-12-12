@@ -22,7 +22,7 @@ aber nur, solange das Layout des Adapters der Inhalt des Etiketts ist. Den Grund
 die Karte ("AP-Vorschau nicht lesbar") und der Datenpunkt `preview.apError`.
 
 Über den Karten filterst du nach Text (**Alias, MAC oder Raum**), **Raum**, **Access Point** und **Zustand** und wählst
-unter **Sortieren nach** die Reihenfolge. **Neu laden** liest die Liste neu.
+unter **Sortierung** die Reihenfolge. **Neu laden** liest die Liste neu.
 
 Der Raum kommt aus den Kategorien von ioBroker: Ordnest du das Gerät `openepaperlink.0.tags.<MAC>` (oder einen Datenpunkt darunter) einem Raum zu,
 erscheint er auf der Karte.

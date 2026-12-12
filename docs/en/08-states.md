@@ -43,6 +43,7 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `radioVersion` | Radio module firmware | number |
 | `radioRead` | Radio module firmware last read | number |
 | `online` | Reachable | boolean |
+| `unreachable` | Unreachable (always the opposite of `online`, since 0.6.0) | boolean |
 | `lastSeen` | Last report | number |
 | `heap` | Free heap | number, B |
 | `fsFree` | Free file storage | number, B |
@@ -151,6 +152,7 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | State | Meaning | Type |
 |---|---|---|
 | `available` | Reachable | boolean |
+| `unreachable` | Unreachable (always the opposite of `available`, since 0.6.0) | boolean |
 | `lastSeen` | Last check-in | number |
 | `noCheckin` | No report for a long time after the expected check-in | boolean |
 | `nextCheckin` | Next check-in | number |
@@ -235,6 +237,12 @@ The adapter fills `display.*` only for access points with their own screen. Othe
   `shown` (shown), `error`.
 - `tags.<MAC>.content.source`: `ap` (the tag shows content of the AP, triggers do not send) or `layout` (layout of the
   adapter). It switches to `layout` after the first send of the layout or with **Save assignment**.
+- `aps.<key>.info.online` and `tags.<MAC>.status.available` (role `indicator.reachable`) each have a partner with the
+  opposite value since 0.6.0: `info.unreachable` and `status.unreachable` (role `indicator.maintenance.unreach`).
+  A tag counts as unreachable when its check-in is overdue by more than **Tag offline after overdue check-in (min)**.
+  After the update to 0.6.0, the adapter creates the new states for all existing tags and access points at its start
+  and sets them to the opposite of the old value; a tag without a value in `status.available` stays without a value in
+  `status.unreachable` until the first sync with the access points.
 - `tags.<MAC>.content.warning`: `layoutMissing: <id>` (the assigned layout no longer exists) and/or
   `missing: <ids>; noValue: <ids>` (states without an object or without a value).
 - `tags.<MAC>.cmd.send` sends even without a change of the content. Such a send counts against the daily limit and is

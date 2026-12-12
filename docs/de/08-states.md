@@ -43,6 +43,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `radioVersion` | Funkmodul-Firmware | number |
 | `radioRead` | Funkmodul-Firmware zuletzt gelesen | number |
 | `online` | Erreichbar | boolean |
+| `unreachable` | Nicht erreichbar (immer das Gegenteil von `online`, seit 0.6.0) | boolean |
 | `lastSeen` | Letzte Meldung | number |
 | `heap` | Freier Heap | number, B |
 | `fsFree` | Freier Dateispeicher | number, B |
@@ -151,6 +152,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | Datenpunkt | Bedeutung | Typ |
 |---|---|---|
 | `available` | Erreichbar | boolean |
+| `unreachable` | Nicht erreichbar (immer das Gegenteil von `available`, seit 0.6.0) | boolean |
 | `lastSeen` | Letzter Check-in | number |
 | `noCheckin` | Lange nach dem erwarteten Check-in keine Meldung | boolean |
 | `nextCheckin` | Nächster Check-in | number |
@@ -235,6 +237,12 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
   hat es noch nicht geholt), `shown` (angezeigt), `error`.
 - `tags.<MAC>.content.source`: `ap` (das Etikett zeigt Inhalt des AP; Auslöser senden nicht) oder `layout` (Layout des
   Adapters). Auf `layout` springt es nach der ersten Sendung des Layouts oder mit **Zuweisung speichern**.
+- `aps.<schlüssel>.info.online` und `tags.<MAC>.status.available` (Rolle `indicator.reachable`) haben seit 0.6.0 je
+  einen Partner mit dem Gegenteil: `info.unreachable` und `status.unreachable` (Rolle `indicator.maintenance.unreach`).
+  Ein Etikett gilt als nicht erreichbar, wenn sein Check-in länger überfällig ist als **Etikett offline nach
+  überfälligem Check-in (min)**. Nach dem Update auf 0.6.0 legt der Adapter beim Start die neuen Datenpunkte für alle
+  vorhandenen Etiketten und Access Points an und setzt sie auf das Gegenteil des alten Werts; ein Etikett ohne Wert in
+  `status.available` bleibt auch in `status.unreachable` ohne Wert bis zum ersten Abgleich mit den Access Points.
 - `tags.<MAC>.content.warning`: `layoutMissing: <id>` (das zugewiesene Layout gibt es nicht mehr) und/oder
   `missing: <ids>; noValue: <ids>` (Datenpunkte ohne Objekt oder ohne Wert).
 - `tags.<MAC>.cmd.send` sendet auch ohne Änderung des Inhalts. Eine solche Sendung zählt gegen die Tagesgrenze und

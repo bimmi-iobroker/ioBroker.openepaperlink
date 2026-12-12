@@ -312,8 +312,8 @@
                 },
                 "_aiReadme": {
                     "type": "staticLink",
-                    "label": "README: AI picture",
-                    "href": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/README.md#ai-picture",
+                    "label": "Guide: AI picture",
+                    "href": "https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/en/07-ai-picture.md",
                     "button": false,
                     "xs": 12,
                     "sm": 12,

@@ -11,6 +11,8 @@ Wo du nachsiehst:
 - **Log** der Instanz (Admin, **Protokolle**).
 - Datenpunkte des Etiketts: `content.lastError`, `content.warning`, `content.state`, `preview.apError`.
 - Datenpunkte des AP: `aps.<schlüssel>.info.*` und `health.*`; für das KI-Bild `ai.lastError`.
+- Erreichbarkeit: `aps.<schlüssel>.info.online` und `tags.<MAC>.status.available`, das Gegenteil in `info.unreachable`
+  und `status.unreachable` (seit 0.6.0, siehe [Datenpunkte](08-states.md#hinweise-zu-einzelnen-datenpunkten)).
 - Benachrichtigungen (Glocke im Admin).
 
 ## Verbindung und Access Points
@@ -134,7 +136,7 @@ Siehe [Überwachung](09-monitoring.md).
 
 Hilft nichts davon, melde es im Forum oder als Issue:
 
-- Forum: [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065/test-adapter-openepaperlink-v0.5.1)
+- Forum: [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065)
 - GitHub: [Issues](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues)
 
 Hilfreich sind:

@@ -55,7 +55,7 @@ the tags. Status: beta. The adapter runs daily with two access points and about 
 ## Help
 
 - Questions and feedback in the forum:
-  [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065/test-adapter-openepaperlink-v0.5.1)
+  [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065)
 - Bugs and wishes: [Issues on GitHub](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues)
 - Read [Troubleshooting](12-troubleshooting.md) first. It also says what belongs in a report.
 

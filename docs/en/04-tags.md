@@ -21,7 +21,7 @@ preview**, but only while the layout of the adapter is the content of the tag. T
 named by the card ("AP preview not readable") and by the state `preview.apError`.
 
 Above the cards you filter by text (**Alias, MAC or room**), **Room**, **Access point** and **State**, and you choose
-the order under **Sort by**. **Reload** reads the list again.
+the order under **Sort order**. **Reload** reads the list again.
 
 The room comes from the ioBroker categories: if you assign the device `openepaperlink.0.tags.<MAC>` (or a state below
 it) to a room, the room appears on the card.

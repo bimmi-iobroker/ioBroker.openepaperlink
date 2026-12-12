@@ -68,7 +68,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 ## Hilfe
 
 - Fragen und Rückmeldungen im Forum:
-  [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065/test-adapter-openepaperlink-v0.5.1)
+  [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065)
 - Fehler und Wünsche: [Issues auf GitHub](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues)
 - Erst die [Fehlerbehebung](12-troubleshooting.md) lesen; dort steht auch, was in eine Meldung gehört.
 

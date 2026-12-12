@@ -11,6 +11,8 @@ Where to look:
 - **Log** of the instance (admin, **Logs**).
 - States of the tag: `content.lastError`, `content.warning`, `content.state`, `preview.apError`.
 - States of the AP: `aps.<key>.info.*` and `health.*`. For the AI picture: `ai.lastError`.
+- Reachability: `aps.<key>.info.online` and `tags.<MAC>.status.available`, the opposite in `info.unreachable` and
+  `status.unreachable` (since 0.6.0, see [States](08-states.md#notes-on-individual-states)).
 - Notifications (bell in the admin).
 
 ## Connection and access points
@@ -134,7 +136,7 @@ See [Monitoring](09-monitoring.md).
 
 If none of this helps, report it in the forum or as an issue:
 
-- Forum: [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065/test-adapter-openepaperlink-v0.5.1)
+- Forum: [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065)
 - GitHub: [Issues](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues)
 
 Helpful details:

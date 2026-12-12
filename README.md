@@ -84,12 +84,6 @@ The user guide explains every part step by step, with screenshots:
 Requirements: js-controller 6.0.11 or newer, admin 7.6.20 or newer, Node.js 22 or newer, an OpenEPaperLink access point
 with firmware 2.85 or newer (tested with 2.85 and 3.01).
 
-## AI picture
-
-The layout element "AI picture" gets its picture from an image AI service (Google Gemini, or OpenAI as experimental and
-not tested). Without a key nothing is sent. Every new picture costs money in your account with the provider (Gemini
-about 0.03 USD). Setup, rules, costs and privacy: [AI picture](docs/en/07-ai-picture.md).
-
 ## Error reporting (Sentry)
 
 From version 0.1.9 the adapter reports crashes and unexpected program errors to the developers through the Sentry plugin
@@ -114,7 +108,7 @@ More on privacy, also for the AI picture and the firmware check: [Sentry and pri
 ## Help
 
 - Questions and feedback in the forum:
-  [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065/test-adapter-openepaperlink-v0.5.1)
+  [Test Adapter openepaperlink](https://forum.iobroker.net/topic/86065)
 - Bugs and wishes: [issues on GitHub](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/issues)
 - Read [Troubleshooting](docs/en/12-troubleshooting.md) first; it also says what a report should contain.
 
@@ -139,6 +133,11 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) new: states `aps.<key>.info.unreachable` and `tags.<MAC>.status.unreachable` with role `indicator.maintenance.unreach`, always the opposite of `info.online` and `status.available` (both unchanged); existing tags and access points get them at the start of the instance
+- (bimmi) change: the link "Guide: AI picture" in the instance settings opens the chapter of the user guide; the short section in the README is gone
+- (bimmi) fix: the sort field of the tag list shows its own label "Sort order" (in German "Sortierung"); before, the admin replaced it with its own text for "Sort by"
+
 ### 0.5.1 (2026-12-11)
 - (bimmi) fix: image elements without a file path are skipped without a warning
 
