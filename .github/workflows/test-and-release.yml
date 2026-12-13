@@ -19,7 +19,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[skip ci]') == false
     runs-on: ubuntu-latest
     steps:
-      - uses: ioBroker/testing-action-check@d439029c6e049a91d786e9921720f569323e8b11 # v2.0.1
+      - uses: ioBroker/testing-action-check@v2.0.1
         with:
           node-version: '22.x'
           install-command: 'npm ci && npm ci --prefix src-admin'
@@ -51,7 +51,7 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: ioBroker/testing-action-adapter@d4c684a25df5a2a75d57a967fb19630eb4086f46 # v1.1.2
+      - uses: ioBroker/testing-action-adapter@v1.1.2
         with:
           node-version: ${{ matrix.node-version }}
           os: ${{ matrix.os }}
@@ -68,7 +68,7 @@ jobs:
       id-token: write
       contents: write
     steps:
-      - uses: ioBroker/testing-action-deploy@391ef53ff5d56e941551ab13a9c86468f2ca25b5 # v1.5.2
+      - uses: ioBroker/testing-action-deploy@v1.5.2
         with:
           node-version: '24.x'
           build: true
