@@ -79,6 +79,14 @@ function parseJson(text) {
     }
 }
 
+/** A JSON state as value: the javascript adapter hands states of type array or object over already parsed. */
+function jsonOf(value) {
+    if (typeof value === 'string') {
+        return value === '' ? null : parseJson(value);
+    }
+    return value !== null && typeof value === 'object' ? value : null;
+}
+
 function dayKey(date) {
     const pad = n => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -147,7 +155,7 @@ async function writeOverrides(overrides) {
 
 async function calendarMeals() {
     const state = await getStateAsync(CONFIG.table);
-    const table = state && typeof state.val === 'string' && state.val !== '' ? parseJson(state.val) : [];
+    const table = (state ? jsonOf(state.val) : null) ?? [];
     const meals = {};
     for (const entry of Array.isArray(table) ? table : []) {
         if (!entry || entry._calName !== CONFIG.calendarName || typeof entry._date !== 'string') {
@@ -271,8 +279,7 @@ function queue(task) {
 async function readAdapterAccess() {
     const instance = await getObjectAsync(`system.adapter.${CONFIG.telegram}`);
     const native = (instance && instance.native) || {};
-    const hasPassword = typeof native.password === 'string' && native.password !== '';
-    acceptsAnybody = !hasPassword && native.doNotAcceptNewUsers !== true;
+    acceptsAnybody = native.doNotAcceptNewUsers !== true;
 }
 
 async function start() {
@@ -296,7 +303,7 @@ async function start() {
         await readAdapterAccess();
         if (acceptsAnybody && CONFIG.allowedUserIds.length === 0) {
             log(
-                `oepl-meal-plan: ${CONFIG.telegram} accepts any user and allowedUserIds is empty, no message is taken`,
+                `oepl-meal-plan: ${CONFIG.telegram} accepts new users and allowedUserIds is empty, no message is taken`,
                 'warn',
             );
         }

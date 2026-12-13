@@ -52,18 +52,23 @@ exported example, choose the states again in the tag dialog or copy the template
 
 ## Telegram: who may write
 
-Pinboard and meal plan take messages from the adapter `telegram`. Two levels keep strangers from writing on the tag:
+Pinboard and meal plan take messages from the adapter `telegram`. This keeps strangers from writing on the tag:
 
-- **In the adapter `telegram`:** set a **Password** or switch on "Do not accept new users". Then the adapter only passes
-  messages of users it knows.
 - **In the script:** fill `allowedUserIds` with the Telegram user ids, for example `['123456789']`. The state
-  `telegram.0.communicate.requestUserId` shows the id of the last message. With an empty list everybody the adapter
-  passes may write. If the adapter accepts anybody (no password, new users allowed), the script takes nothing while the
-  list is empty and warns at the start.
+  `telegram.0.communicate.requestUserId` shows the id of the last message. Only these users may write.
+- **Or in the adapter `telegram`:** switch on "Do not accept new users". Then, with an empty list, every user the
+  adapter already knows may write.
+
+With an empty list and "Do not accept new users" off, the script takes no message and warns at the start. A password
+in the adapter `telegram` alone is not enough for the script: scripts cannot see whether one is set.
 
 Every Telegram message also goes to `text2command` if the adapter `telegram` is set up so. A word of a rule can then
 switch something, and for unknown text `text2command` may answer in the chat. So choose keywords like `Board:` and
 `Meal` that none of your rules reacts to, and write the messages without words from the rules.
+
+If the bot answers `Board: ...` with "I don't understand ...", the answer comes from `text2command`, not from the
+script. You can ignore it: the script has taken the message anyway. To hide it, switch on "Do not answer "I don't
+understand" if no rules found" in `text2command`. This then applies to all messages.
 
 ## Meal plan
 

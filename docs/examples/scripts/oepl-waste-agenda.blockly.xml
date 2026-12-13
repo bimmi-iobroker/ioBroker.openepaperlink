@@ -67,138 +67,138 @@
     <variable id="oepl-waste-agenda-v65">instance</variable>
     <variable id="oepl-waste-agenda-v66">sources</variable>
   </variables>
-  <block type="variables_set" id="oepl-waste-agenda-b622" x="20" y="20">
+  <block type="variables_set" id="oepl-waste-agenda-b621" x="20" y="20">
     <field name="VAR" id="oepl-waste-agenda-v46">table</field>
     <value name="VALUE">
-      <block type="text" id="oepl-waste-agenda-b621">
+      <block type="text" id="oepl-waste-agenda-b620">
         <field name="TEXT">ical.0.data.table</field>
       </block>
     </value>
     <next>
-      <block type="variables_set" id="oepl-waste-agenda-b624">
+      <block type="variables_set" id="oepl-waste-agenda-b623">
         <field name="VAR" id="oepl-waste-agenda-v25">calendars</field>
         <value name="VALUE">
-          <block type="lists_create_with" id="oepl-waste-agenda-b623">
+          <block type="lists_create_with" id="oepl-waste-agenda-b622">
             <mutation items="0"></mutation>
           </block>
         </value>
         <next>
-          <block type="variables_set" id="oepl-waste-agenda-b627">
+          <block type="variables_set" id="oepl-waste-agenda-b626">
             <field name="VAR" id="oepl-waste-agenda-v23">excludeCalendars</field>
             <value name="VALUE">
-              <block type="lists_create_with" id="oepl-waste-agenda-b626">
+              <block type="lists_create_with" id="oepl-waste-agenda-b625">
                 <mutation items="1"></mutation>
                 <value name="ADD0">
-                  <block type="text" id="oepl-waste-agenda-b625">
+                  <block type="text" id="oepl-waste-agenda-b624">
                     <field name="TEXT">Meal plan</field>
                   </block>
                 </value>
               </block>
             </value>
             <next>
-              <block type="variables_set" id="oepl-waste-agenda-b633">
+              <block type="variables_set" id="oepl-waste-agenda-b632">
                 <field name="VAR" id="oepl-waste-agenda-v29">wasteWords</field>
                 <value name="VALUE">
-                  <block type="lists_create_with" id="oepl-waste-agenda-b632">
+                  <block type="lists_create_with" id="oepl-waste-agenda-b631">
                     <mutation items="4"></mutation>
                     <value name="ADD0">
-                      <block type="text" id="oepl-waste-agenda-b628">
+                      <block type="text" id="oepl-waste-agenda-b627">
                         <field name="TEXT">bin</field>
                       </block>
                     </value>
                     <value name="ADD1">
-                      <block type="text" id="oepl-waste-agenda-b629">
+                      <block type="text" id="oepl-waste-agenda-b628">
                         <field name="TEXT">waste</field>
                       </block>
                     </value>
                     <value name="ADD2">
-                      <block type="text" id="oepl-waste-agenda-b630">
+                      <block type="text" id="oepl-waste-agenda-b629">
                         <field name="TEXT">garbage</field>
                       </block>
                     </value>
                     <value name="ADD3">
-                      <block type="text" id="oepl-waste-agenda-b631">
+                      <block type="text" id="oepl-waste-agenda-b630">
                         <field name="TEXT">recycling</field>
                       </block>
                     </value>
                   </block>
                 </value>
                 <next>
-                  <block type="variables_set" id="oepl-waste-agenda-b635">
+                  <block type="variables_set" id="oepl-waste-agenda-b634">
                     <field name="VAR" id="oepl-waste-agenda-v33">holidays</field>
                     <value name="VALUE">
-                      <block type="text" id="oepl-waste-agenda-b634">
+                      <block type="text" id="oepl-waste-agenda-b633">
                         <field name="TEXT">feiertage.0</field>
                       </block>
                     </value>
                     <next>
-                      <block type="variables_set" id="oepl-waste-agenda-b637">
+                      <block type="variables_set" id="oepl-waste-agenda-b636">
                         <field name="VAR" id="oepl-waste-agenda-v37">schoolHolidays</field>
                         <value name="VALUE">
-                          <block type="text" id="oepl-waste-agenda-b636">
+                          <block type="text" id="oepl-waste-agenda-b635">
                             <field name="TEXT">schoolfree.0</field>
                           </block>
                         </value>
                         <next>
-                          <block type="variables_set" id="oepl-waste-agenda-b641">
+                          <block type="variables_set" id="oepl-waste-agenda-b640">
                             <field name="VAR" id="oepl-waste-agenda-v39">labels</field>
                             <value name="VALUE">
-                              <block type="object_new" id="oepl-waste-agenda-b640">
+                              <block type="object_new" id="oepl-waste-agenda-b639">
                                 <mutation><attribute id="ATTR_0" name="tomorrow"></attribute><attribute id="ATTR_1" name="schoolHolidays"></attribute></mutation>
                                 <value name="ATTR_0">
-                                  <block type="text" id="oepl-waste-agenda-b638">
+                                  <block type="text" id="oepl-waste-agenda-b637">
                                     <field name="TEXT">Tomorrow</field>
                                   </block>
                                 </value>
                                 <value name="ATTR_1">
-                                  <block type="text" id="oepl-waste-agenda-b639">
+                                  <block type="text" id="oepl-waste-agenda-b638">
                                     <field name="TEXT">School holidays</field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                             <next>
-                              <block type="variables_set" id="oepl-waste-agenda-b643">
+                              <block type="variables_set" id="oepl-waste-agenda-b642">
                                 <field name="VAR" id="oepl-waste-agenda-v20">folder</field>
                                 <value name="VALUE">
-                                  <block type="text" id="oepl-waste-agenda-b642">
+                                  <block type="text" id="oepl-waste-agenda-b641">
                                     <field name="TEXT">0_userdata.0.oepl.waste_agenda</field>
                                   </block>
                                 </value>
                                 <next>
-                                  <block type="variables_set" id="oepl-waste-agenda-b645">
+                                  <block type="variables_set" id="oepl-waste-agenda-b644">
                                     <field name="VAR" id="oepl-waste-agenda-v62">rows</field>
                                     <value name="VALUE">
-                                      <block type="math_number" id="oepl-waste-agenda-b644">
+                                      <block type="math_number" id="oepl-waste-agenda-b643">
                                         <field name="NUM">12</field>
                                       </block>
                                     </value>
                                     <next>
-                                      <block type="variables_set" id="oepl-waste-agenda-b647">
+                                      <block type="variables_set" id="oepl-waste-agenda-b646">
                                         <field name="VAR" id="oepl-waste-agenda-v35">textLength</field>
                                         <value name="VALUE">
-                                          <block type="math_number" id="oepl-waste-agenda-b646">
+                                          <block type="math_number" id="oepl-waste-agenda-b645">
                                             <field name="NUM">60</field>
                                           </block>
                                         </value>
                                         <next>
-                                          <block type="variables_set" id="oepl-waste-agenda-b649">
+                                          <block type="variables_set" id="oepl-waste-agenda-b648">
                                             <field name="VAR" id="oepl-waste-agenda-v21">rowLimit</field>
                                             <value name="VALUE">
-                                              <block type="math_number" id="oepl-waste-agenda-b648">
+                                              <block type="math_number" id="oepl-waste-agenda-b647">
                                                 <field name="NUM">12</field>
                                               </block>
                                             </value>
                                             <next>
-                                              <block type="variables_set" id="oepl-waste-agenda-b651">
+                                              <block type="variables_set" id="oepl-waste-agenda-b650">
                                                 <field name="VAR" id="oepl-waste-agenda-v64">busy</field>
                                                 <value name="VALUE">
-                                                  <block type="logic_boolean" id="oepl-waste-agenda-b650">
+                                                  <block type="logic_boolean" id="oepl-waste-agenda-b649">
                                                     <field name="BOOL">FALSE</field>
                                                   </block>
                                                 </value>
                                                 <next>
-                                                  <block type="procedures_callnoreturn" id="oepl-waste-agenda-b652">
+                                                  <block type="procedures_callnoreturn" id="oepl-waste-agenda-b651">
                                                     <mutation name="startScript"></mutation>
                                                   </block>
                                                 </next>
@@ -233,7 +233,7 @@
   <block type="procedures_defcustomreturn" id="oepl-waste-agenda-b2" x="20" y="866">
     <mutation statements="false"><arg name="text" varid="oepl-waste-agenda-v3"></arg><arg name="shape" varid="oepl-waste-agenda-v4"></arg></mutation>
     <field name="NAME">parseJson</field>
-    <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtd2FzdGUtYWdlbmRhOiBpbnZhbGlkIEpTT04sIGxlbmd0aCAke3RleHQubGVuZ3RofWAsICd3YXJuJyk7CiAgICB9CiAgICByZXR1cm4gc2hhcGUgPT09ICdhcnJheScgPyBbXSA6IG51bGw7Cn0=</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IHRleHQgIT09IG51bGwgJiYgdHlwZW9mIHRleHQgPT09ICdvYmplY3QnID8gdGV4dCA6IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtd2FzdGUtYWdlbmRhOiBpbnZhbGlkIEpTT04sIGxlbmd0aCAke3RleHQubGVuZ3RofWAsICd3YXJuJyk7CiAgICB9CiAgICByZXR1cm4gc2hhcGUgPT09ICdhcnJheScgPyBbXSA6IG51bGw7Cn0=</field>
   </block>
   <block type="procedures_defcustomnoreturn" id="oepl-waste-agenda-b3" x="20" y="948">
     <mutation statements="false"><arg name="id" varid="oepl-waste-agenda-v5"></arg><arg name="initial" varid="oepl-waste-agenda-v6"></arg><arg name="label" varid="oepl-waste-agenda-v7"></arg><arg name="kind" varid="oepl-waste-agenda-v8"></arg><arg name="role" varid="oepl-waste-agenda-v9"></arg></mutation>
@@ -1708,7 +1708,7 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-waste-agenda-b545" x="20" y="8164">
+  <block type="procedures_defnoreturn" id="oepl-waste-agenda-b544" x="20" y="8164">
     <mutation></mutation>
     <field name="NAME">updateAgenda</field>
     <statement name="STACK">
@@ -1748,40 +1748,35 @@
           </block>
         </statement>
         <next>
-          <block type="controls_if" id="oepl-waste-agenda-b323">
+          <block type="controls_if" id="oepl-waste-agenda-b322">
             <mutation else="1"></mutation>
             <value name="IF0">
-              <block type="logic_operation" id="oepl-waste-agenda-b316">
+              <block type="logic_operation" id="oepl-waste-agenda-b315">
                 <field name="OP">AND</field>
                 <value name="A">
-                  <block type="logic_compare" id="oepl-waste-agenda-b312">
-                    <field name="OP">EQ</field>
+                  <block type="logic_compare" id="oepl-waste-agenda-b311">
+                    <field name="OP">NEQ</field>
                     <value name="A">
-                      <block type="convert_type" id="oepl-waste-agenda-b310">
-                        <value name="ITEM">
-                          <block type="variables_get" id="oepl-waste-agenda-b309">
-                            <field name="VAR" id="oepl-waste-agenda-v47">tableText</field>
-                          </block>
-                        </value>
+                      <block type="variables_get" id="oepl-waste-agenda-b309">
+                        <field name="VAR" id="oepl-waste-agenda-v47">tableText</field>
                       </block>
                     </value>
                     <value name="B">
-                      <block type="text" id="oepl-waste-agenda-b311">
-                        <field name="TEXT">string</field>
+                      <block type="logic_null" id="oepl-waste-agenda-b310">
                       </block>
                     </value>
                   </block>
                 </value>
                 <value name="B">
-                  <block type="logic_compare" id="oepl-waste-agenda-b315">
+                  <block type="logic_compare" id="oepl-waste-agenda-b314">
                     <field name="OP">NEQ</field>
                     <value name="A">
-                      <block type="variables_get" id="oepl-waste-agenda-b313">
+                      <block type="variables_get" id="oepl-waste-agenda-b312">
                         <field name="VAR" id="oepl-waste-agenda-v47">tableText</field>
                       </block>
                     </value>
                     <value name="B">
-                      <block type="text" id="oepl-waste-agenda-b314">
+                      <block type="text" id="oepl-waste-agenda-b313">
                         <field name="TEXT"></field>
                       </block>
                     </value>
@@ -1790,18 +1785,18 @@
               </block>
             </value>
             <statement name="DO0">
-              <block type="variables_set" id="oepl-waste-agenda-b320">
+              <block type="variables_set" id="oepl-waste-agenda-b319">
                 <field name="VAR" id="oepl-waste-agenda-v48">entries</field>
                 <value name="VALUE">
-                  <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b319">
+                  <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b318">
                     <mutation name="parseJson"><arg name="text"></arg><arg name="shape"></arg></mutation>
                     <value name="ARG0">
-                      <block type="variables_get" id="oepl-waste-agenda-b317">
+                      <block type="variables_get" id="oepl-waste-agenda-b316">
                         <field name="VAR" id="oepl-waste-agenda-v47">tableText</field>
                       </block>
                     </value>
                     <value name="ARG1">
-                      <block type="text" id="oepl-waste-agenda-b318">
+                      <block type="text" id="oepl-waste-agenda-b317">
                         <field name="TEXT">array</field>
                       </block>
                     </value>
@@ -1810,69 +1805,69 @@
               </block>
             </statement>
             <statement name="ELSE">
-              <block type="variables_set" id="oepl-waste-agenda-b322">
+              <block type="variables_set" id="oepl-waste-agenda-b321">
                 <field name="VAR" id="oepl-waste-agenda-v48">entries</field>
                 <value name="VALUE">
-                  <block type="lists_create_with" id="oepl-waste-agenda-b321">
+                  <block type="lists_create_with" id="oepl-waste-agenda-b320">
                     <mutation items="0"></mutation>
                   </block>
                 </value>
               </block>
             </statement>
             <next>
-              <block type="variables_set" id="oepl-waste-agenda-b325">
+              <block type="variables_set" id="oepl-waste-agenda-b324">
                 <field name="VAR" id="oepl-waste-agenda-v49">nowValue</field>
                 <value name="VALUE">
-                  <block type="time_get" id="oepl-waste-agenda-b324">
+                  <block type="time_get" id="oepl-waste-agenda-b323">
                     <mutation format="false" language="false"></mutation>
                     <field name="OPTION">object</field>
                   </block>
                 </value>
                 <next>
-                  <block type="variables_set" id="oepl-waste-agenda-b328">
+                  <block type="variables_set" id="oepl-waste-agenda-b327">
                     <field name="VAR" id="oepl-waste-agenda-v50">todayKey</field>
                     <value name="VALUE">
-                      <block type="convert_from_date" id="oepl-waste-agenda-b327">
+                      <block type="convert_from_date" id="oepl-waste-agenda-b326">
                         <mutation format="true" language="false"></mutation>
                         <field name="OPTION">custom</field>
                         <field name="FORMAT">YYYY-MM-DD</field>
                         <value name="VALUE">
-                          <block type="variables_get" id="oepl-waste-agenda-b326">
+                          <block type="variables_get" id="oepl-waste-agenda-b325">
                             <field name="VAR" id="oepl-waste-agenda-v49">nowValue</field>
                           </block>
                         </value>
                       </block>
                     </value>
                     <next>
-                      <block type="variables_set" id="oepl-waste-agenda-b337">
+                      <block type="variables_set" id="oepl-waste-agenda-b336">
                         <field name="VAR" id="oepl-waste-agenda-v51">tomorrowKey</field>
                         <value name="VALUE">
-                          <block type="convert_from_date" id="oepl-waste-agenda-b336">
+                          <block type="convert_from_date" id="oepl-waste-agenda-b335">
                             <mutation format="true" language="false"></mutation>
                             <field name="OPTION">custom</field>
                             <field name="FORMAT">YYYY-MM-DD</field>
                             <value name="VALUE">
-                              <block type="math_arithmetic" id="oepl-waste-agenda-b335">
+                              <block type="math_arithmetic" id="oepl-waste-agenda-b334">
                                 <field name="OP">ADD</field>
                                 <value name="A">
-                                  <block type="math_arithmetic" id="oepl-waste-agenda-b333">
+                                  <block type="math_arithmetic" id="oepl-waste-agenda-b332">
                                     <field name="OP">MINUS</field>
                                     <value name="A">
-                                      <block type="variables_get" id="oepl-waste-agenda-b329">
+                                      <block type="variables_get" id="oepl-waste-agenda-b328">
                                         <field name="VAR" id="oepl-waste-agenda-v49">nowValue</field>
                                       </block>
                                     </value>
                                     <value name="B">
-                                      <block type="math_arithmetic" id="oepl-waste-agenda-b332">
+                                      <block type="math_arithmetic" id="oepl-waste-agenda-b331">
                                         <field name="OP">MULTIPLY</field>
                                         <value name="A">
-                                          <block type="time_get" id="oepl-waste-agenda-b330">
+                                          <block type="time_get" id="oepl-waste-agenda-b329">
                                             <mutation format="false" language="false"></mutation>
                                             <field name="OPTION">sid</field>
                                           </block>
                                         </value>
                                         <value name="B">
-                                          <block type="math_number" id="oepl-waste-agenda-b331">
+                                          <block type="math_number" id="oepl-waste-agenda-b330">
                                             <field name="NUM">1000</field>
                                           </block>
                                         </value>
@@ -1881,7 +1876,7 @@
                                   </block>
                                 </value>
                                 <value name="B">
-                                  <block type="math_number" id="oepl-waste-agenda-b334">
+                                  <block type="math_number" id="oepl-waste-agenda-b333">
                                     <field name="NUM">129600000</field>
                                   </block>
                                 </value>
@@ -1890,71 +1885,71 @@
                           </block>
                         </value>
                         <next>
-                          <block type="variables_set" id="oepl-waste-agenda-b339">
+                          <block type="variables_set" id="oepl-waste-agenda-b338">
                             <field name="VAR" id="oepl-waste-agenda-v52">wasteList</field>
                             <value name="VALUE">
-                              <block type="lists_create_with" id="oepl-waste-agenda-b338">
+                              <block type="lists_create_with" id="oepl-waste-agenda-b337">
                                 <mutation items="0"></mutation>
                               </block>
                             </value>
                             <next>
-                              <block type="variables_set" id="oepl-waste-agenda-b341">
+                              <block type="variables_set" id="oepl-waste-agenda-b340">
                                 <field name="VAR" id="oepl-waste-agenda-v41">apptStarts</field>
                                 <value name="VALUE">
-                                  <block type="lists_create_with" id="oepl-waste-agenda-b340">
+                                  <block type="lists_create_with" id="oepl-waste-agenda-b339">
                                     <mutation items="0"></mutation>
                                   </block>
                                 </value>
                                 <next>
-                                  <block type="variables_set" id="oepl-waste-agenda-b343">
+                                  <block type="variables_set" id="oepl-waste-agenda-b342">
                                     <field name="VAR" id="oepl-waste-agenda-v44">apptTexts</field>
                                     <value name="VALUE">
-                                      <block type="lists_create_with" id="oepl-waste-agenda-b342">
+                                      <block type="lists_create_with" id="oepl-waste-agenda-b341">
                                         <mutation items="0"></mutation>
                                       </block>
                                     </value>
                                     <next>
-                                      <block type="controls_forEach" id="oepl-waste-agenda-b479">
+                                      <block type="controls_forEach" id="oepl-waste-agenda-b478">
                                         <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                         <value name="LIST">
-                                          <block type="variables_get" id="oepl-waste-agenda-b344">
+                                          <block type="variables_get" id="oepl-waste-agenda-b343">
                                             <field name="VAR" id="oepl-waste-agenda-v48">entries</field>
                                           </block>
                                         </value>
                                         <statement name="DO">
-                                          <block type="controls_if" id="oepl-waste-agenda-b354">
+                                          <block type="controls_if" id="oepl-waste-agenda-b353">
                                             <value name="IF0">
-                                              <block type="logic_operation" id="oepl-waste-agenda-b352">
+                                              <block type="logic_operation" id="oepl-waste-agenda-b351">
                                                 <field name="OP">OR</field>
                                                 <value name="A">
-                                                  <block type="logic_compare" id="oepl-waste-agenda-b348">
+                                                  <block type="logic_compare" id="oepl-waste-agenda-b347">
                                                     <field name="OP">NEQ</field>
                                                     <value name="A">
-                                                      <block type="convert_type" id="oepl-waste-agenda-b346">
+                                                      <block type="convert_type" id="oepl-waste-agenda-b345">
                                                         <value name="ITEM">
-                                                          <block type="variables_get" id="oepl-waste-agenda-b345">
+                                                          <block type="variables_get" id="oepl-waste-agenda-b344">
                                                             <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                           </block>
                                                         </value>
                                                       </block>
                                                     </value>
                                                     <value name="B">
-                                                      <block type="text" id="oepl-waste-agenda-b347">
+                                                      <block type="text" id="oepl-waste-agenda-b346">
                                                         <field name="TEXT">object</field>
                                                       </block>
                                                     </value>
                                                   </block>
                                                 </value>
                                                 <value name="B">
-                                                  <block type="logic_compare" id="oepl-waste-agenda-b351">
+                                                  <block type="logic_compare" id="oepl-waste-agenda-b350">
                                                     <field name="OP">EQ</field>
                                                     <value name="A">
-                                                      <block type="variables_get" id="oepl-waste-agenda-b349">
+                                                      <block type="variables_get" id="oepl-waste-agenda-b348">
                                                         <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                       </block>
                                                     </value>
                                                     <value name="B">
-                                                      <block type="logic_null" id="oepl-waste-agenda-b350">
+                                                      <block type="logic_null" id="oepl-waste-agenda-b349">
                                                       </block>
                                                     </value>
                                                   </block>
@@ -1962,29 +1957,29 @@
                                               </block>
                                             </value>
                                             <statement name="DO0">
-                                              <block type="controls_flow_statements" id="oepl-waste-agenda-b353">
+                                              <block type="controls_flow_statements" id="oepl-waste-agenda-b352">
                                                 <field name="FLOW">CONTINUE</field>
                                               </block>
                                             </statement>
                                             <next>
-                                              <block type="controls_if" id="oepl-waste-agenda-b368">
+                                              <block type="controls_if" id="oepl-waste-agenda-b367">
                                                 <value name="IF0">
-                                                  <block type="logic_operation" id="oepl-waste-agenda-b366">
+                                                  <block type="logic_operation" id="oepl-waste-agenda-b365">
                                                     <field name="OP">OR</field>
                                                     <value name="A">
-                                                      <block type="logic_compare" id="oepl-waste-agenda-b360">
+                                                      <block type="logic_compare" id="oepl-waste-agenda-b359">
                                                         <field name="OP">NEQ</field>
                                                         <value name="A">
-                                                          <block type="convert_type" id="oepl-waste-agenda-b358">
+                                                          <block type="convert_type" id="oepl-waste-agenda-b357">
                                                             <value name="ITEM">
-                                                              <block type="get_attr" id="oepl-waste-agenda-b357">
+                                                              <block type="get_attr" id="oepl-waste-agenda-b356">
                                                                 <value name="PATH">
-                                                                  <block type="text" id="oepl-waste-agenda-b356">
+                                                                  <block type="text" id="oepl-waste-agenda-b355">
                                                                     <field name="TEXT">_date</field>
                                                                   </block>
                                                                 </value>
                                                                 <value name="OBJECT">
-                                                                  <block type="variables_get" id="oepl-waste-agenda-b355">
+                                                                  <block type="variables_get" id="oepl-waste-agenda-b354">
                                                                     <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                                   </block>
                                                                 </value>
@@ -1993,26 +1988,26 @@
                                                           </block>
                                                         </value>
                                                         <value name="B">
-                                                          <block type="text" id="oepl-waste-agenda-b359">
+                                                          <block type="text" id="oepl-waste-agenda-b358">
                                                             <field name="TEXT">string</field>
                                                           </block>
                                                         </value>
                                                       </block>
                                                     </value>
                                                     <value name="B">
-                                                      <block type="logic_negate" id="oepl-waste-agenda-b365">
+                                                      <block type="logic_negate" id="oepl-waste-agenda-b364">
                                                         <value name="BOOL">
-                                                          <block type="procedures_callreturn" id="oepl-waste-agenda-b364">
+                                                          <block type="procedures_callreturn" id="oepl-waste-agenda-b363">
                                                             <mutation name="shownCalendar"><arg name="calName"></arg></mutation>
                                                             <value name="ARG0">
-                                                              <block type="get_attr" id="oepl-waste-agenda-b363">
+                                                              <block type="get_attr" id="oepl-waste-agenda-b362">
                                                                 <value name="PATH">
-                                                                  <block type="text" id="oepl-waste-agenda-b362">
+                                                                  <block type="text" id="oepl-waste-agenda-b361">
                                                                     <field name="TEXT">_calName</field>
                                                                   </block>
                                                                 </value>
                                                                 <value name="OBJECT">
-                                                                  <block type="variables_get" id="oepl-waste-agenda-b361">
+                                                                  <block type="variables_get" id="oepl-waste-agenda-b360">
                                                                     <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                                   </block>
                                                                 </value>
@@ -2025,24 +2020,24 @@
                                                   </block>
                                                 </value>
                                                 <statement name="DO0">
-                                                  <block type="controls_flow_statements" id="oepl-waste-agenda-b367">
+                                                  <block type="controls_flow_statements" id="oepl-waste-agenda-b366">
                                                     <field name="FLOW">CONTINUE</field>
                                                   </block>
                                                 </statement>
                                                 <next>
-                                                  <block type="variables_set" id="oepl-waste-agenda-b373">
+                                                  <block type="variables_set" id="oepl-waste-agenda-b372">
                                                     <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                     <value name="VALUE">
-                                                      <block type="convert_to_date" id="oepl-waste-agenda-b372">
+                                                      <block type="convert_to_date" id="oepl-waste-agenda-b371">
                                                         <value name="VALUE">
-                                                          <block type="get_attr" id="oepl-waste-agenda-b371">
+                                                          <block type="get_attr" id="oepl-waste-agenda-b370">
                                                             <value name="PATH">
-                                                              <block type="text" id="oepl-waste-agenda-b370">
+                                                              <block type="text" id="oepl-waste-agenda-b369">
                                                                 <field name="TEXT">_date</field>
                                                               </block>
                                                             </value>
                                                             <value name="OBJECT">
-                                                              <block type="variables_get" id="oepl-waste-agenda-b369">
+                                                              <block type="variables_get" id="oepl-waste-agenda-b368">
                                                                 <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                               </block>
                                                             </value>
@@ -2051,119 +2046,119 @@
                                                       </block>
                                                     </value>
                                                     <next>
-                                                      <block type="variables_set" id="oepl-waste-agenda-b377">
+                                                      <block type="variables_set" id="oepl-waste-agenda-b376">
                                                         <field name="VAR" id="oepl-waste-agenda-v55">endRaw</field>
                                                         <value name="VALUE">
-                                                          <block type="get_attr" id="oepl-waste-agenda-b376">
+                                                          <block type="get_attr" id="oepl-waste-agenda-b375">
                                                             <value name="PATH">
-                                                              <block type="text" id="oepl-waste-agenda-b375">
+                                                              <block type="text" id="oepl-waste-agenda-b374">
                                                                 <field name="TEXT">_end</field>
                                                               </block>
                                                             </value>
                                                             <value name="OBJECT">
-                                                              <block type="variables_get" id="oepl-waste-agenda-b374">
+                                                              <block type="variables_get" id="oepl-waste-agenda-b373">
                                                                 <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                               </block>
                                                             </value>
                                                           </block>
                                                         </value>
                                                         <next>
-                                                          <block type="variables_set" id="oepl-waste-agenda-b386">
+                                                          <block type="variables_set" id="oepl-waste-agenda-b385">
                                                             <field name="VAR" id="oepl-waste-agenda-v56">endMs</field>
                                                             <value name="VALUE">
-                                                              <block type="logic_ternary" id="oepl-waste-agenda-b385">
+                                                              <block type="logic_ternary" id="oepl-waste-agenda-b384">
                                                                 <value name="IF">
-                                                                  <block type="logic_compare" id="oepl-waste-agenda-b381">
+                                                                  <block type="logic_compare" id="oepl-waste-agenda-b380">
                                                                     <field name="OP">EQ</field>
                                                                     <value name="A">
-                                                                      <block type="convert_type" id="oepl-waste-agenda-b379">
+                                                                      <block type="convert_type" id="oepl-waste-agenda-b378">
                                                                         <value name="ITEM">
-                                                                          <block type="variables_get" id="oepl-waste-agenda-b378">
+                                                                          <block type="variables_get" id="oepl-waste-agenda-b377">
                                                                             <field name="VAR" id="oepl-waste-agenda-v55">endRaw</field>
                                                                           </block>
                                                                         </value>
                                                                       </block>
                                                                     </value>
                                                                     <value name="B">
-                                                                      <block type="text" id="oepl-waste-agenda-b380">
+                                                                      <block type="text" id="oepl-waste-agenda-b379">
                                                                         <field name="TEXT">string</field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
                                                                 <value name="THEN">
-                                                                  <block type="convert_to_date" id="oepl-waste-agenda-b383">
+                                                                  <block type="convert_to_date" id="oepl-waste-agenda-b382">
                                                                     <value name="VALUE">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b382">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b381">
                                                                         <field name="VAR" id="oepl-waste-agenda-v55">endRaw</field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ELSE">
-                                                                  <block type="variables_get" id="oepl-waste-agenda-b384">
+                                                                  <block type="variables_get" id="oepl-waste-agenda-b383">
                                                                     <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                   </block>
                                                                 </value>
                                                               </block>
                                                             </value>
                                                             <next>
-                                                              <block type="variables_set" id="oepl-waste-agenda-b392">
+                                                              <block type="variables_set" id="oepl-waste-agenda-b391">
                                                                 <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                 <value name="VALUE">
-                                                                  <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b391">
+                                                                  <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b390">
                                                                     <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
                                                                     <value name="ARG0">
-                                                                      <block type="get_attr" id="oepl-waste-agenda-b389">
+                                                                      <block type="get_attr" id="oepl-waste-agenda-b388">
                                                                         <value name="PATH">
-                                                                          <block type="text" id="oepl-waste-agenda-b388">
+                                                                          <block type="text" id="oepl-waste-agenda-b387">
                                                                             <field name="TEXT">event</field>
                                                                           </block>
                                                                         </value>
                                                                         <value name="OBJECT">
-                                                                          <block type="variables_get" id="oepl-waste-agenda-b387">
+                                                                          <block type="variables_get" id="oepl-waste-agenda-b386">
                                                                             <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                                           </block>
                                                                         </value>
                                                                       </block>
                                                                     </value>
                                                                     <value name="ARG1">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b390">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b389">
                                                                         <field name="VAR" id="oepl-waste-agenda-v35">textLength</field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
                                                                 <next>
-                                                                  <block type="controls_if" id="oepl-waste-agenda-b401">
+                                                                  <block type="controls_if" id="oepl-waste-agenda-b400">
                                                                     <value name="IF0">
-                                                                      <block type="logic_operation" id="oepl-waste-agenda-b399">
+                                                                      <block type="logic_operation" id="oepl-waste-agenda-b398">
                                                                         <field name="OP">OR</field>
                                                                         <value name="A">
-                                                                          <block type="logic_compare" id="oepl-waste-agenda-b395">
+                                                                          <block type="logic_compare" id="oepl-waste-agenda-b394">
                                                                             <field name="OP">NEQ</field>
                                                                             <value name="A">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b393">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b392">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                               </block>
                                                                             </value>
                                                                             <value name="B">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b394">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b393">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                               </block>
                                                                             </value>
                                                                           </block>
                                                                         </value>
                                                                         <value name="B">
-                                                                          <block type="logic_compare" id="oepl-waste-agenda-b398">
+                                                                          <block type="logic_compare" id="oepl-waste-agenda-b397">
                                                                             <field name="OP">EQ</field>
                                                                             <value name="A">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b396">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b395">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                               </block>
                                                                             </value>
                                                                             <value name="B">
-                                                                              <block type="text" id="oepl-waste-agenda-b397">
+                                                                              <block type="text" id="oepl-waste-agenda-b396">
                                                                                 <field name="TEXT"></field>
                                                                               </block>
                                                                             </value>
@@ -2172,77 +2167,77 @@
                                                                       </block>
                                                                     </value>
                                                                     <statement name="DO0">
-                                                                      <block type="controls_flow_statements" id="oepl-waste-agenda-b400">
+                                                                      <block type="controls_flow_statements" id="oepl-waste-agenda-b399">
                                                                         <field name="FLOW">CONTINUE</field>
                                                                       </block>
                                                                     </statement>
                                                                     <next>
-                                                                      <block type="variables_set" id="oepl-waste-agenda-b404">
+                                                                      <block type="variables_set" id="oepl-waste-agenda-b403">
                                                                         <field name="VAR" id="oepl-waste-agenda-v57">dayKey</field>
                                                                         <value name="VALUE">
-                                                                          <block type="convert_from_date" id="oepl-waste-agenda-b403">
+                                                                          <block type="convert_from_date" id="oepl-waste-agenda-b402">
                                                                             <mutation format="true" language="false"></mutation>
                                                                             <field name="OPTION">custom</field>
                                                                             <field name="FORMAT">YYYY-MM-DD</field>
                                                                             <value name="VALUE">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b402">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b401">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                               </block>
                                                                             </value>
                                                                           </block>
                                                                         </value>
                                                                         <next>
-                                                                          <block type="controls_if" id="oepl-waste-agenda-b421">
+                                                                          <block type="controls_if" id="oepl-waste-agenda-b420">
                                                                             <value name="IF0">
-                                                                              <block type="procedures_callreturn" id="oepl-waste-agenda-b406">
+                                                                              <block type="procedures_callreturn" id="oepl-waste-agenda-b405">
                                                                                 <mutation name="isWaste"><arg name="title"></arg></mutation>
                                                                                 <value name="ARG0">
-                                                                                  <block type="variables_get" id="oepl-waste-agenda-b405">
+                                                                                  <block type="variables_get" id="oepl-waste-agenda-b404">
                                                                                     <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                                   </block>
                                                                                 </value>
                                                                               </block>
                                                                             </value>
                                                                             <statement name="DO0">
-                                                                              <block type="controls_if" id="oepl-waste-agenda-b419">
+                                                                              <block type="controls_if" id="oepl-waste-agenda-b418">
                                                                                 <value name="IF0">
-                                                                                  <block type="logic_operation" id="oepl-waste-agenda-b415">
+                                                                                  <block type="logic_operation" id="oepl-waste-agenda-b414">
                                                                                     <field name="OP">AND</field>
                                                                                     <value name="A">
-                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b409">
+                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b408">
                                                                                         <field name="OP">EQ</field>
                                                                                         <value name="A">
-                                                                                          <block type="variables_get" id="oepl-waste-agenda-b407">
+                                                                                          <block type="variables_get" id="oepl-waste-agenda-b406">
                                                                                             <field name="VAR" id="oepl-waste-agenda-v57">dayKey</field>
                                                                                           </block>
                                                                                         </value>
                                                                                         <value name="B">
-                                                                                          <block type="variables_get" id="oepl-waste-agenda-b408">
+                                                                                          <block type="variables_get" id="oepl-waste-agenda-b407">
                                                                                             <field name="VAR" id="oepl-waste-agenda-v51">tomorrowKey</field>
                                                                                           </block>
                                                                                         </value>
                                                                                       </block>
                                                                                     </value>
                                                                                     <value name="B">
-                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b414">
+                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b413">
                                                                                         <field name="OP">EQ</field>
                                                                                         <value name="A">
-                                                                                          <block type="lists_indexOf" id="oepl-waste-agenda-b412">
+                                                                                          <block type="lists_indexOf" id="oepl-waste-agenda-b411">
                                                                                             <field name="END">FIRST</field>
                                                                                             <value name="VALUE">
-                                                                                              <block type="variables_get" id="oepl-waste-agenda-b410">
+                                                                                              <block type="variables_get" id="oepl-waste-agenda-b409">
                                                                                                 <field name="VAR" id="oepl-waste-agenda-v52">wasteList</field>
                                                                                               </block>
                                                                                             </value>
                                                                                             <value name="FIND">
-                                                                                              <block type="variables_get" id="oepl-waste-agenda-b411">
+                                                                                              <block type="variables_get" id="oepl-waste-agenda-b410">
                                                                                                 <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                                               </block>
                                                                                             </value>
                                                                                           </block>
                                                                                         </value>
                                                                                         <value name="B">
-                                                                                          <block type="math_number" id="oepl-waste-agenda-b413">
+                                                                                          <block type="math_number" id="oepl-waste-agenda-b412">
                                                                                             <field name="NUM">0</field>
                                                                                           </block>
                                                                                         </value>
@@ -2251,135 +2246,135 @@
                                                                                   </block>
                                                                                 </value>
                                                                                 <statement name="DO0">
-                                                                                  <block type="lists_setIndex" id="oepl-waste-agenda-b418">
+                                                                                  <block type="lists_setIndex" id="oepl-waste-agenda-b417">
                                                                                     <mutation at="false"></mutation>
                                                                                     <field name="MODE">INSERT</field>
                                                                                     <field name="WHERE">LAST</field>
                                                                                     <value name="LIST">
-                                                                                      <block type="variables_get" id="oepl-waste-agenda-b416">
+                                                                                      <block type="variables_get" id="oepl-waste-agenda-b415">
                                                                                         <field name="VAR" id="oepl-waste-agenda-v52">wasteList</field>
                                                                                       </block>
                                                                                     </value>
                                                                                     <value name="TO">
-                                                                                      <block type="variables_get" id="oepl-waste-agenda-b417">
+                                                                                      <block type="variables_get" id="oepl-waste-agenda-b416">
                                                                                         <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                                       </block>
                                                                                     </value>
                                                                                   </block>
                                                                                 </statement>
                                                                                 <next>
-                                                                                  <block type="controls_flow_statements" id="oepl-waste-agenda-b420">
+                                                                                  <block type="controls_flow_statements" id="oepl-waste-agenda-b419">
                                                                                     <field name="FLOW">CONTINUE</field>
                                                                                   </block>
                                                                                 </next>
                                                                               </block>
                                                                             </statement>
                                                                             <next>
-                                                                              <block type="variables_set" id="oepl-waste-agenda-b425">
+                                                                              <block type="variables_set" id="oepl-waste-agenda-b424">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v58">dayFlag</field>
                                                                                 <value name="VALUE">
-                                                                                  <block type="get_attr" id="oepl-waste-agenda-b424">
+                                                                                  <block type="get_attr" id="oepl-waste-agenda-b423">
                                                                                     <value name="PATH">
-                                                                                      <block type="text" id="oepl-waste-agenda-b423">
+                                                                                      <block type="text" id="oepl-waste-agenda-b422">
                                                                                         <field name="TEXT">_allDay</field>
                                                                                       </block>
                                                                                     </value>
                                                                                     <value name="OBJECT">
-                                                                                      <block type="variables_get" id="oepl-waste-agenda-b422">
+                                                                                      <block type="variables_get" id="oepl-waste-agenda-b421">
                                                                                         <field name="VAR" id="oepl-waste-agenda-v53">entry</field>
                                                                                       </block>
                                                                                     </value>
                                                                                   </block>
                                                                                 </value>
                                                                                 <next>
-                                                                                  <block type="variables_set" id="oepl-waste-agenda-b432">
+                                                                                  <block type="variables_set" id="oepl-waste-agenda-b431">
                                                                                     <field name="VAR" id="oepl-waste-agenda-v59">allDay</field>
                                                                                     <value name="VALUE">
-                                                                                      <block type="logic_operation" id="oepl-waste-agenda-b431">
+                                                                                      <block type="logic_operation" id="oepl-waste-agenda-b430">
                                                                                         <field name="OP">AND</field>
                                                                                         <value name="A">
-                                                                                          <block type="logic_compare" id="oepl-waste-agenda-b429">
+                                                                                          <block type="logic_compare" id="oepl-waste-agenda-b428">
                                                                                             <field name="OP">EQ</field>
                                                                                             <value name="A">
-                                                                                              <block type="convert_type" id="oepl-waste-agenda-b427">
+                                                                                              <block type="convert_type" id="oepl-waste-agenda-b426">
                                                                                                 <value name="ITEM">
-                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b426">
+                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b425">
                                                                                                     <field name="VAR" id="oepl-waste-agenda-v58">dayFlag</field>
                                                                                                   </block>
                                                                                                 </value>
                                                                                               </block>
                                                                                             </value>
                                                                                             <value name="B">
-                                                                                              <block type="text" id="oepl-waste-agenda-b428">
+                                                                                              <block type="text" id="oepl-waste-agenda-b427">
                                                                                                 <field name="TEXT">boolean</field>
                                                                                               </block>
                                                                                             </value>
                                                                                           </block>
                                                                                         </value>
                                                                                         <value name="B">
-                                                                                          <block type="variables_get" id="oepl-waste-agenda-b430">
+                                                                                          <block type="variables_get" id="oepl-waste-agenda-b429">
                                                                                             <field name="VAR" id="oepl-waste-agenda-v58">dayFlag</field>
                                                                                           </block>
                                                                                         </value>
                                                                                       </block>
                                                                                     </value>
                                                                                     <next>
-                                                                                      <block type="controls_if" id="oepl-waste-agenda-b478">
+                                                                                      <block type="controls_if" id="oepl-waste-agenda-b477">
                                                                                         <mutation elseif="1"></mutation>
                                                                                         <value name="IF0">
-                                                                                          <block type="logic_operation" id="oepl-waste-agenda-b445">
+                                                                                          <block type="logic_operation" id="oepl-waste-agenda-b444">
                                                                                             <field name="OP">AND</field>
                                                                                             <value name="A">
-                                                                                              <block type="logic_compare" id="oepl-waste-agenda-b435">
+                                                                                              <block type="logic_compare" id="oepl-waste-agenda-b434">
                                                                                                 <field name="OP">EQ</field>
                                                                                                 <value name="A">
-                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b433">
+                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b432">
                                                                                                     <field name="VAR" id="oepl-waste-agenda-v57">dayKey</field>
                                                                                                   </block>
                                                                                                 </value>
                                                                                                 <value name="B">
-                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b434">
+                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b433">
                                                                                                     <field name="VAR" id="oepl-waste-agenda-v50">todayKey</field>
                                                                                                   </block>
                                                                                                 </value>
                                                                                               </block>
                                                                                             </value>
                                                                                             <value name="B">
-                                                                                              <block type="logic_operation" id="oepl-waste-agenda-b444">
+                                                                                              <block type="logic_operation" id="oepl-waste-agenda-b443">
                                                                                                 <field name="OP">OR</field>
                                                                                                 <value name="A">
-                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b436">
+                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b435">
                                                                                                     <field name="VAR" id="oepl-waste-agenda-v59">allDay</field>
                                                                                                   </block>
                                                                                                 </value>
                                                                                                 <value name="B">
-                                                                                                  <block type="logic_operation" id="oepl-waste-agenda-b443">
+                                                                                                  <block type="logic_operation" id="oepl-waste-agenda-b442">
                                                                                                     <field name="OP">OR</field>
                                                                                                     <value name="A">
-                                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b439">
+                                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b438">
                                                                                                         <field name="OP">NEQ</field>
                                                                                                         <value name="A">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b437">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b436">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v56">endMs</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                         <value name="B">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b438">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b437">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v56">endMs</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="B">
-                                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b442">
+                                                                                                      <block type="logic_compare" id="oepl-waste-agenda-b441">
                                                                                                         <field name="OP">GT</field>
                                                                                                         <value name="A">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b440">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b439">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v56">endMs</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                         <value name="B">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b441">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b440">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v49">nowValue</field>
                                                                                                           </block>
                                                                                                         </value>
@@ -2392,62 +2387,62 @@
                                                                                           </block>
                                                                                         </value>
                                                                                         <value name="IF1">
-                                                                                          <block type="logic_compare" id="oepl-waste-agenda-b458">
+                                                                                          <block type="logic_compare" id="oepl-waste-agenda-b457">
                                                                                             <field name="OP">EQ</field>
                                                                                             <value name="A">
-                                                                                              <block type="variables_get" id="oepl-waste-agenda-b456">
+                                                                                              <block type="variables_get" id="oepl-waste-agenda-b455">
                                                                                                 <field name="VAR" id="oepl-waste-agenda-v57">dayKey</field>
                                                                                               </block>
                                                                                             </value>
                                                                                             <value name="B">
-                                                                                              <block type="variables_get" id="oepl-waste-agenda-b457">
+                                                                                              <block type="variables_get" id="oepl-waste-agenda-b456">
                                                                                                 <field name="VAR" id="oepl-waste-agenda-v51">tomorrowKey</field>
                                                                                               </block>
                                                                                             </value>
                                                                                           </block>
                                                                                         </value>
                                                                                         <statement name="DO0">
-                                                                                          <block type="procedures_callnoreturn" id="oepl-waste-agenda-b455">
+                                                                                          <block type="procedures_callnoreturn" id="oepl-waste-agenda-b454">
                                                                                             <mutation name="addAppointment"><arg name="startValue"></arg><arg name="itemText"></arg></mutation>
                                                                                             <value name="ARG0">
-                                                                                              <block type="variables_get" id="oepl-waste-agenda-b446">
+                                                                                              <block type="variables_get" id="oepl-waste-agenda-b445">
                                                                                                 <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                                               </block>
                                                                                             </value>
                                                                                             <value name="ARG1">
-                                                                                              <block type="logic_ternary" id="oepl-waste-agenda-b454">
+                                                                                              <block type="logic_ternary" id="oepl-waste-agenda-b453">
                                                                                                 <value name="IF">
-                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b447">
+                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b446">
                                                                                                     <field name="VAR" id="oepl-waste-agenda-v59">allDay</field>
                                                                                                   </block>
                                                                                                 </value>
                                                                                                 <value name="THEN">
-                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b448">
+                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b447">
                                                                                                     <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                                                   </block>
                                                                                                 </value>
                                                                                                 <value name="ELSE">
-                                                                                                  <block type="text_join" id="oepl-waste-agenda-b453">
+                                                                                                  <block type="text_join" id="oepl-waste-agenda-b452">
                                                                                                     <mutation items="3"></mutation>
                                                                                                     <value name="ADD0">
-                                                                                                      <block type="convert_from_date" id="oepl-waste-agenda-b450">
+                                                                                                      <block type="convert_from_date" id="oepl-waste-agenda-b449">
                                                                                                         <mutation format="true" language="false"></mutation>
                                                                                                         <field name="OPTION">custom</field>
                                                                                                         <field name="FORMAT">hh:mm</field>
                                                                                                         <value name="VALUE">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b449">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b448">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD1">
-                                                                                                      <block type="text" id="oepl-waste-agenda-b451">
+                                                                                                      <block type="text" id="oepl-waste-agenda-b450">
                                                                                                         <field name="TEXT"> </field>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD2">
-                                                                                                      <block type="variables_get" id="oepl-waste-agenda-b452">
+                                                                                                      <block type="variables_get" id="oepl-waste-agenda-b451">
                                                                                                         <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                                                       </block>
                                                                                                     </value>
@@ -2458,90 +2453,90 @@
                                                                                           </block>
                                                                                         </statement>
                                                                                         <statement name="DO1">
-                                                                                          <block type="procedures_callnoreturn" id="oepl-waste-agenda-b477">
+                                                                                          <block type="procedures_callnoreturn" id="oepl-waste-agenda-b476">
                                                                                             <mutation name="addAppointment"><arg name="startValue"></arg><arg name="itemText"></arg></mutation>
                                                                                             <value name="ARG0">
-                                                                                              <block type="variables_get" id="oepl-waste-agenda-b459">
+                                                                                              <block type="variables_get" id="oepl-waste-agenda-b458">
                                                                                                 <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                                               </block>
                                                                                             </value>
                                                                                             <value name="ARG1">
-                                                                                              <block type="logic_ternary" id="oepl-waste-agenda-b476">
+                                                                                              <block type="logic_ternary" id="oepl-waste-agenda-b475">
                                                                                                 <value name="IF">
-                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b460">
+                                                                                                  <block type="variables_get" id="oepl-waste-agenda-b459">
                                                                                                     <field name="VAR" id="oepl-waste-agenda-v59">allDay</field>
                                                                                                   </block>
                                                                                                 </value>
                                                                                                 <value name="THEN">
-                                                                                                  <block type="text_join" id="oepl-waste-agenda-b466">
+                                                                                                  <block type="text_join" id="oepl-waste-agenda-b465">
                                                                                                     <mutation items="3"></mutation>
                                                                                                     <value name="ADD0">
-                                                                                                      <block type="get_attr" id="oepl-waste-agenda-b463">
+                                                                                                      <block type="get_attr" id="oepl-waste-agenda-b462">
                                                                                                         <value name="PATH">
-                                                                                                          <block type="text" id="oepl-waste-agenda-b462">
+                                                                                                          <block type="text" id="oepl-waste-agenda-b461">
                                                                                                             <field name="TEXT">tomorrow</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                         <value name="OBJECT">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b461">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b460">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v39">labels</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD1">
-                                                                                                      <block type="text" id="oepl-waste-agenda-b464">
+                                                                                                      <block type="text" id="oepl-waste-agenda-b463">
                                                                                                         <field name="TEXT">: </field>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD2">
-                                                                                                      <block type="variables_get" id="oepl-waste-agenda-b465">
+                                                                                                      <block type="variables_get" id="oepl-waste-agenda-b464">
                                                                                                         <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                   </block>
                                                                                                 </value>
                                                                                                 <value name="ELSE">
-                                                                                                  <block type="text_join" id="oepl-waste-agenda-b475">
+                                                                                                  <block type="text_join" id="oepl-waste-agenda-b474">
                                                                                                     <mutation items="5"></mutation>
                                                                                                     <value name="ADD0">
-                                                                                                      <block type="get_attr" id="oepl-waste-agenda-b469">
+                                                                                                      <block type="get_attr" id="oepl-waste-agenda-b468">
                                                                                                         <value name="PATH">
-                                                                                                          <block type="text" id="oepl-waste-agenda-b468">
+                                                                                                          <block type="text" id="oepl-waste-agenda-b467">
                                                                                                             <field name="TEXT">tomorrow</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                         <value name="OBJECT">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b467">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b466">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v39">labels</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD1">
-                                                                                                      <block type="text" id="oepl-waste-agenda-b470">
+                                                                                                      <block type="text" id="oepl-waste-agenda-b469">
                                                                                                         <field name="TEXT"> </field>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD2">
-                                                                                                      <block type="convert_from_date" id="oepl-waste-agenda-b472">
+                                                                                                      <block type="convert_from_date" id="oepl-waste-agenda-b471">
                                                                                                         <mutation format="true" language="false"></mutation>
                                                                                                         <field name="OPTION">custom</field>
                                                                                                         <field name="FORMAT">hh:mm</field>
                                                                                                         <value name="VALUE">
-                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b471">
+                                                                                                          <block type="variables_get" id="oepl-waste-agenda-b470">
                                                                                                             <field name="VAR" id="oepl-waste-agenda-v54">startMs</field>
                                                                                                           </block>
                                                                                                         </value>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD3">
-                                                                                                      <block type="text" id="oepl-waste-agenda-b473">
+                                                                                                      <block type="text" id="oepl-waste-agenda-b472">
                                                                                                         <field name="TEXT"> </field>
                                                                                                       </block>
                                                                                                     </value>
                                                                                                     <value name="ADD4">
-                                                                                                      <block type="variables_get" id="oepl-waste-agenda-b474">
+                                                                                                      <block type="variables_get" id="oepl-waste-agenda-b473">
                                                                                                         <field name="VAR" id="oepl-waste-agenda-v26">title</field>
                                                                                                       </block>
                                                                                                     </value>
@@ -2576,41 +2571,41 @@
                                           </block>
                                         </statement>
                                         <next>
-                                          <block type="variables_set" id="oepl-waste-agenda-b481">
+                                          <block type="variables_set" id="oepl-waste-agenda-b480">
                                             <field name="VAR" id="oepl-waste-agenda-v60">rowList</field>
                                             <value name="VALUE">
-                                              <block type="lists_create_with" id="oepl-waste-agenda-b480">
+                                              <block type="lists_create_with" id="oepl-waste-agenda-b479">
                                                 <mutation items="0"></mutation>
                                               </block>
                                             </value>
                                             <next>
-                                              <block type="controls_forEach" id="oepl-waste-agenda-b488">
+                                              <block type="controls_forEach" id="oepl-waste-agenda-b487">
                                                 <field name="VAR" id="oepl-waste-agenda-v61">apptText</field>
                                                 <value name="LIST">
-                                                  <block type="variables_get" id="oepl-waste-agenda-b482">
+                                                  <block type="variables_get" id="oepl-waste-agenda-b481">
                                                     <field name="VAR" id="oepl-waste-agenda-v44">apptTexts</field>
                                                   </block>
                                                 </value>
                                                 <statement name="DO">
-                                                  <block type="lists_setIndex" id="oepl-waste-agenda-b487">
+                                                  <block type="lists_setIndex" id="oepl-waste-agenda-b486">
                                                     <mutation at="false"></mutation>
                                                     <field name="MODE">INSERT</field>
                                                     <field name="WHERE">LAST</field>
                                                     <value name="LIST">
-                                                      <block type="variables_get" id="oepl-waste-agenda-b483">
+                                                      <block type="variables_get" id="oepl-waste-agenda-b482">
                                                         <field name="VAR" id="oepl-waste-agenda-v60">rowList</field>
                                                       </block>
                                                     </value>
                                                     <value name="TO">
-                                                      <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b486">
+                                                      <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b485">
                                                         <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
                                                         <value name="ARG0">
-                                                          <block type="variables_get" id="oepl-waste-agenda-b484">
+                                                          <block type="variables_get" id="oepl-waste-agenda-b483">
                                                             <field name="VAR" id="oepl-waste-agenda-v61">apptText</field>
                                                           </block>
                                                         </value>
                                                         <value name="ARG1">
-                                                          <block type="variables_get" id="oepl-waste-agenda-b485">
+                                                          <block type="variables_get" id="oepl-waste-agenda-b484">
                                                             <field name="VAR" id="oepl-waste-agenda-v35">textLength</field>
                                                           </block>
                                                         </value>
@@ -2619,50 +2614,50 @@
                                                   </block>
                                                 </statement>
                                                 <next>
-                                                  <block type="variables_set" id="oepl-waste-agenda-b491">
+                                                  <block type="variables_set" id="oepl-waste-agenda-b490">
                                                     <field name="VAR" id="oepl-waste-agenda-v63">shown</field>
                                                     <value name="VALUE">
-                                                      <block type="math_round" id="oepl-waste-agenda-b490">
+                                                      <block type="math_round" id="oepl-waste-agenda-b489">
                                                         <field name="OP">ROUNDDOWN</field>
                                                         <value name="NUM">
-                                                          <block type="variables_get" id="oepl-waste-agenda-b489">
+                                                          <block type="variables_get" id="oepl-waste-agenda-b488">
                                                             <field name="VAR" id="oepl-waste-agenda-v62">rows</field>
                                                           </block>
                                                         </value>
                                                       </block>
                                                     </value>
                                                     <next>
-                                                      <block type="controls_if" id="oepl-waste-agenda-b502">
+                                                      <block type="controls_if" id="oepl-waste-agenda-b501">
                                                         <value name="IF0">
-                                                          <block type="logic_negate" id="oepl-waste-agenda-b499">
+                                                          <block type="logic_negate" id="oepl-waste-agenda-b498">
                                                             <value name="BOOL">
-                                                              <block type="logic_operation" id="oepl-waste-agenda-b498">
+                                                              <block type="logic_operation" id="oepl-waste-agenda-b497">
                                                                 <field name="OP">AND</field>
                                                                 <value name="A">
-                                                                  <block type="logic_compare" id="oepl-waste-agenda-b494">
+                                                                  <block type="logic_compare" id="oepl-waste-agenda-b493">
                                                                     <field name="OP">GTE</field>
                                                                     <value name="A">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b492">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b491">
                                                                         <field name="VAR" id="oepl-waste-agenda-v63">shown</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="B">
-                                                                      <block type="math_number" id="oepl-waste-agenda-b493">
+                                                                      <block type="math_number" id="oepl-waste-agenda-b492">
                                                                         <field name="NUM">1</field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
                                                                 <value name="B">
-                                                                  <block type="logic_compare" id="oepl-waste-agenda-b497">
+                                                                  <block type="logic_compare" id="oepl-waste-agenda-b496">
                                                                     <field name="OP">LTE</field>
                                                                     <value name="A">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b495">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b494">
                                                                         <field name="VAR" id="oepl-waste-agenda-v63">shown</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="B">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b496">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b495">
                                                                         <field name="VAR" id="oepl-waste-agenda-v21">rowLimit</field>
                                                                       </block>
                                                                     </value>
@@ -2673,155 +2668,155 @@
                                                           </block>
                                                         </value>
                                                         <statement name="DO0">
-                                                          <block type="variables_set" id="oepl-waste-agenda-b501">
+                                                          <block type="variables_set" id="oepl-waste-agenda-b500">
                                                             <field name="VAR" id="oepl-waste-agenda-v63">shown</field>
                                                             <value name="VALUE">
-                                                              <block type="variables_get" id="oepl-waste-agenda-b500">
+                                                              <block type="variables_get" id="oepl-waste-agenda-b499">
                                                                 <field name="VAR" id="oepl-waste-agenda-v21">rowLimit</field>
                                                               </block>
                                                             </value>
                                                           </block>
                                                         </statement>
                                                         <next>
-                                                          <block type="procedures_callnoreturn" id="oepl-waste-agenda-b511">
+                                                          <block type="procedures_callnoreturn" id="oepl-waste-agenda-b510">
                                                             <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                             <value name="ARG0">
-                                                              <block type="text_join" id="oepl-waste-agenda-b505">
+                                                              <block type="text_join" id="oepl-waste-agenda-b504">
                                                                 <mutation items="2"></mutation>
                                                                 <value name="ADD0">
-                                                                  <block type="variables_get" id="oepl-waste-agenda-b503">
+                                                                  <block type="variables_get" id="oepl-waste-agenda-b502">
                                                                     <field name="VAR" id="oepl-waste-agenda-v20">folder</field>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ADD1">
-                                                                  <block type="text" id="oepl-waste-agenda-b504">
+                                                                  <block type="text" id="oepl-waste-agenda-b503">
                                                                     <field name="TEXT">.wasteTomorrow</field>
                                                                   </block>
                                                                 </value>
                                                               </block>
                                                             </value>
                                                             <value name="ARG1">
-                                                              <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b510">
+                                                              <block type="procedures_callcustomreturn" id="oepl-waste-agenda-b509">
                                                                 <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
                                                                 <value name="ARG0">
-                                                                  <block type="lists_split" id="oepl-waste-agenda-b508">
+                                                                  <block type="lists_split" id="oepl-waste-agenda-b507">
                                                                     <mutation mode="JOIN"></mutation>
                                                                     <field name="MODE">JOIN</field>
                                                                     <value name="INPUT">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b506">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b505">
                                                                         <field name="VAR" id="oepl-waste-agenda-v52">wasteList</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="DELIM">
-                                                                      <block type="text" id="oepl-waste-agenda-b507">
+                                                                      <block type="text" id="oepl-waste-agenda-b506">
                                                                         <field name="TEXT">, </field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ARG1">
-                                                                  <block type="variables_get" id="oepl-waste-agenda-b509">
+                                                                  <block type="variables_get" id="oepl-waste-agenda-b508">
                                                                     <field name="VAR" id="oepl-waste-agenda-v35">textLength</field>
                                                                   </block>
                                                                 </value>
                                                               </block>
                                                             </value>
                                                             <next>
-                                                              <block type="procedures_callnoreturn" id="oepl-waste-agenda-b516">
+                                                              <block type="procedures_callnoreturn" id="oepl-waste-agenda-b515">
                                                                 <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                                 <value name="ARG0">
-                                                                  <block type="text_join" id="oepl-waste-agenda-b514">
+                                                                  <block type="text_join" id="oepl-waste-agenda-b513">
                                                                     <mutation items="2"></mutation>
                                                                     <value name="ADD0">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b512">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b511">
                                                                         <field name="VAR" id="oepl-waste-agenda-v20">folder</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="ADD1">
-                                                                      <block type="text" id="oepl-waste-agenda-b513">
+                                                                      <block type="text" id="oepl-waste-agenda-b512">
                                                                         <field name="TEXT">.dayInfo</field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ARG1">
-                                                                  <block type="procedures_callreturn" id="oepl-waste-agenda-b515">
+                                                                  <block type="procedures_callreturn" id="oepl-waste-agenda-b514">
                                                                     <mutation name="dayInfo"></mutation>
                                                                   </block>
                                                                 </value>
                                                                 <next>
-                                                                  <block type="controls_for" id="oepl-waste-agenda-b538">
+                                                                  <block type="controls_for" id="oepl-waste-agenda-b537">
                                                                     <field name="VAR" id="oepl-waste-agenda-v22">n</field>
                                                                     <value name="FROM">
-                                                                      <block type="math_number" id="oepl-waste-agenda-b517">
+                                                                      <block type="math_number" id="oepl-waste-agenda-b516">
                                                                         <field name="NUM">1</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="TO">
-                                                                      <block type="variables_get" id="oepl-waste-agenda-b518">
+                                                                      <block type="variables_get" id="oepl-waste-agenda-b517">
                                                                         <field name="VAR" id="oepl-waste-agenda-v21">rowLimit</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="BY">
-                                                                      <block type="math_number" id="oepl-waste-agenda-b519">
+                                                                      <block type="math_number" id="oepl-waste-agenda-b518">
                                                                         <field name="NUM">1</field>
                                                                       </block>
                                                                     </value>
                                                                     <statement name="DO">
-                                                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b537">
+                                                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b536">
                                                                         <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                                         <value name="ARG0">
-                                                                          <block type="text_join" id="oepl-waste-agenda-b523">
+                                                                          <block type="text_join" id="oepl-waste-agenda-b522">
                                                                             <mutation items="3"></mutation>
                                                                             <value name="ADD0">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b520">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b519">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v20">folder</field>
                                                                               </block>
                                                                             </value>
                                                                             <value name="ADD1">
-                                                                              <block type="text" id="oepl-waste-agenda-b521">
+                                                                              <block type="text" id="oepl-waste-agenda-b520">
                                                                                 <field name="TEXT">.item</field>
                                                                               </block>
                                                                             </value>
                                                                             <value name="ADD2">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b522">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b521">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v22">n</field>
                                                                               </block>
                                                                             </value>
                                                                           </block>
                                                                         </value>
                                                                         <value name="ARG1">
-                                                                          <block type="logic_ternary" id="oepl-waste-agenda-b536">
+                                                                          <block type="logic_ternary" id="oepl-waste-agenda-b535">
                                                                             <value name="IF">
-                                                                              <block type="logic_operation" id="oepl-waste-agenda-b531">
+                                                                              <block type="logic_operation" id="oepl-waste-agenda-b530">
                                                                                 <field name="OP">AND</field>
                                                                                 <value name="A">
-                                                                                  <block type="logic_compare" id="oepl-waste-agenda-b526">
+                                                                                  <block type="logic_compare" id="oepl-waste-agenda-b525">
                                                                                     <field name="OP">LTE</field>
                                                                                     <value name="A">
-                                                                                      <block type="variables_get" id="oepl-waste-agenda-b524">
+                                                                                      <block type="variables_get" id="oepl-waste-agenda-b523">
                                                                                         <field name="VAR" id="oepl-waste-agenda-v22">n</field>
                                                                                       </block>
                                                                                     </value>
                                                                                     <value name="B">
-                                                                                      <block type="variables_get" id="oepl-waste-agenda-b525">
+                                                                                      <block type="variables_get" id="oepl-waste-agenda-b524">
                                                                                         <field name="VAR" id="oepl-waste-agenda-v63">shown</field>
                                                                                       </block>
                                                                                     </value>
                                                                                   </block>
                                                                                 </value>
                                                                                 <value name="B">
-                                                                                  <block type="logic_compare" id="oepl-waste-agenda-b530">
+                                                                                  <block type="logic_compare" id="oepl-waste-agenda-b529">
                                                                                     <field name="OP">LTE</field>
                                                                                     <value name="A">
-                                                                                      <block type="variables_get" id="oepl-waste-agenda-b527">
+                                                                                      <block type="variables_get" id="oepl-waste-agenda-b526">
                                                                                         <field name="VAR" id="oepl-waste-agenda-v22">n</field>
                                                                                       </block>
                                                                                     </value>
                                                                                     <value name="B">
-                                                                                      <block type="lists_length" id="oepl-waste-agenda-b529">
+                                                                                      <block type="lists_length" id="oepl-waste-agenda-b528">
                                                                                         <value name="VALUE">
-                                                                                          <block type="variables_get" id="oepl-waste-agenda-b528">
+                                                                                          <block type="variables_get" id="oepl-waste-agenda-b527">
                                                                                             <field name="VAR" id="oepl-waste-agenda-v60">rowList</field>
                                                                                           </block>
                                                                                         </value>
@@ -2832,24 +2827,24 @@
                                                                               </block>
                                                                             </value>
                                                                             <value name="THEN">
-                                                                              <block type="lists_getIndex" id="oepl-waste-agenda-b534">
+                                                                              <block type="lists_getIndex" id="oepl-waste-agenda-b533">
                                                                                 <mutation statement="false" at="true"></mutation>
                                                                                 <field name="MODE">GET</field>
                                                                                 <field name="WHERE">FROM_START</field>
                                                                                 <value name="VALUE">
-                                                                                  <block type="variables_get" id="oepl-waste-agenda-b532">
+                                                                                  <block type="variables_get" id="oepl-waste-agenda-b531">
                                                                                     <field name="VAR" id="oepl-waste-agenda-v60">rowList</field>
                                                                                   </block>
                                                                                 </value>
                                                                                 <value name="AT">
-                                                                                  <block type="variables_get" id="oepl-waste-agenda-b533">
+                                                                                  <block type="variables_get" id="oepl-waste-agenda-b532">
                                                                                     <field name="VAR" id="oepl-waste-agenda-v22">n</field>
                                                                                   </block>
                                                                                 </value>
                                                                               </block>
                                                                             </value>
                                                                             <value name="ELSE">
-                                                                              <block type="text" id="oepl-waste-agenda-b535">
+                                                                              <block type="text" id="oepl-waste-agenda-b534">
                                                                                 <field name="TEXT"></field>
                                                                               </block>
                                                                             </value>
@@ -2858,27 +2853,27 @@
                                                                       </block>
                                                                     </statement>
                                                                     <next>
-                                                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b544">
+                                                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b543">
                                                                         <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                                         <value name="ARG0">
-                                                                          <block type="text_join" id="oepl-waste-agenda-b541">
+                                                                          <block type="text_join" id="oepl-waste-agenda-b540">
                                                                             <mutation items="2"></mutation>
                                                                             <value name="ADD0">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b539">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b538">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v20">folder</field>
                                                                               </block>
                                                                             </value>
                                                                             <value name="ADD1">
-                                                                              <block type="text" id="oepl-waste-agenda-b540">
+                                                                              <block type="text" id="oepl-waste-agenda-b539">
                                                                                 <field name="TEXT">.count</field>
                                                                               </block>
                                                                             </value>
                                                                           </block>
                                                                         </value>
                                                                         <value name="ARG1">
-                                                                          <block type="lists_length" id="oepl-waste-agenda-b543">
+                                                                          <block type="lists_length" id="oepl-waste-agenda-b542">
                                                                             <value name="VALUE">
-                                                                              <block type="variables_get" id="oepl-waste-agenda-b542">
+                                                                              <block type="variables_get" id="oepl-waste-agenda-b541">
                                                                                 <field name="VAR" id="oepl-waste-agenda-v60">rowList</field>
                                                                               </block>
                                                                             </value>
@@ -2919,39 +2914,39 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-waste-agenda-b554" x="20" y="13614">
+  <block type="procedures_defnoreturn" id="oepl-waste-agenda-b553" x="20" y="13592">
     <mutation></mutation>
     <field name="NAME">refresh</field>
     <statement name="STACK">
-      <block type="controls_whileUntil" id="oepl-waste-agenda-b548">
+      <block type="controls_whileUntil" id="oepl-waste-agenda-b547">
         <field name="MODE">WHILE</field>
         <value name="BOOL">
-          <block type="variables_get" id="oepl-waste-agenda-b546">
+          <block type="variables_get" id="oepl-waste-agenda-b545">
             <field name="VAR" id="oepl-waste-agenda-v64">busy</field>
           </block>
         </value>
         <statement name="DO">
-          <block type="timeouts_wait" id="oepl-waste-agenda-b547">
+          <block type="timeouts_wait" id="oepl-waste-agenda-b546">
             <field name="DELAY">10</field>
             <field name="UNIT">ms</field>
           </block>
         </statement>
         <next>
-          <block type="variables_set" id="oepl-waste-agenda-b550">
+          <block type="variables_set" id="oepl-waste-agenda-b549">
             <field name="VAR" id="oepl-waste-agenda-v64">busy</field>
             <value name="VALUE">
-              <block type="logic_boolean" id="oepl-waste-agenda-b549">
+              <block type="logic_boolean" id="oepl-waste-agenda-b548">
                 <field name="BOOL">TRUE</field>
               </block>
             </value>
             <next>
-              <block type="procedures_callnoreturn" id="oepl-waste-agenda-b551">
+              <block type="procedures_callnoreturn" id="oepl-waste-agenda-b550">
                 <mutation name="updateAgenda"></mutation>
                 <next>
-                  <block type="variables_set" id="oepl-waste-agenda-b553">
+                  <block type="variables_set" id="oepl-waste-agenda-b552">
                     <field name="VAR" id="oepl-waste-agenda-v64">busy</field>
                     <value name="VALUE">
-                      <block type="logic_boolean" id="oepl-waste-agenda-b552">
+                      <block type="logic_boolean" id="oepl-waste-agenda-b551">
                         <field name="BOOL">FALSE</field>
                       </block>
                     </value>
@@ -2964,18 +2959,18 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-waste-agenda-b620" x="20" y="13872">
+  <block type="procedures_defnoreturn" id="oepl-waste-agenda-b619" x="20" y="13850">
     <mutation></mutation>
     <field name="NAME">startScript</field>
     <statement name="STACK">
-      <block type="controls_if" id="oepl-waste-agenda-b561">
+      <block type="controls_if" id="oepl-waste-agenda-b560">
         <value name="IF0">
-          <block type="logic_negate" id="oepl-waste-agenda-b557">
+          <block type="logic_negate" id="oepl-waste-agenda-b556">
             <value name="BOOL">
-              <block type="procedures_callreturn" id="oepl-waste-agenda-b556">
+              <block type="procedures_callreturn" id="oepl-waste-agenda-b555">
                 <mutation name="folderValid"><arg name="text"></arg></mutation>
                 <value name="ARG0">
-                  <block type="variables_get" id="oepl-waste-agenda-b555">
+                  <block type="variables_get" id="oepl-waste-agenda-b554">
                     <field name="VAR" id="oepl-waste-agenda-v20">folder</field>
                   </block>
                 </value>
@@ -2984,70 +2979,70 @@
           </block>
         </value>
         <statement name="DO0">
-          <block type="debug" id="oepl-waste-agenda-b559">
+          <block type="debug" id="oepl-waste-agenda-b558">
             <field name="Severity">warn</field>
             <value name="TEXT">
-              <block type="text" id="oepl-waste-agenda-b558">
+              <block type="text" id="oepl-waste-agenda-b557">
                 <field name="TEXT">oepl-waste-agenda: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
               </block>
             </value>
             <next>
-              <block type="procedures_return" id="oepl-waste-agenda-b560">
+              <block type="procedures_return" id="oepl-waste-agenda-b559">
                 <mutation value="0"></mutation>
               </block>
             </next>
           </block>
         </statement>
         <next>
-          <block type="controls_forEach" id="oepl-waste-agenda-b577">
+          <block type="controls_forEach" id="oepl-waste-agenda-b576">
             <field name="VAR" id="oepl-waste-agenda-v65">instance</field>
             <value name="LIST">
-              <block type="lists_create_with" id="oepl-waste-agenda-b564">
+              <block type="lists_create_with" id="oepl-waste-agenda-b563">
                 <mutation items="2"></mutation>
                 <value name="ADD0">
-                  <block type="variables_get" id="oepl-waste-agenda-b562">
+                  <block type="variables_get" id="oepl-waste-agenda-b561">
                     <field name="VAR" id="oepl-waste-agenda-v33">holidays</field>
                   </block>
                 </value>
                 <value name="ADD1">
-                  <block type="variables_get" id="oepl-waste-agenda-b563">
+                  <block type="variables_get" id="oepl-waste-agenda-b562">
                     <field name="VAR" id="oepl-waste-agenda-v37">schoolHolidays</field>
                   </block>
                 </value>
               </block>
             </value>
             <statement name="DO">
-              <block type="controls_if" id="oepl-waste-agenda-b576">
+              <block type="controls_if" id="oepl-waste-agenda-b575">
                 <value name="IF0">
-                  <block type="logic_operation" id="oepl-waste-agenda-b572">
+                  <block type="logic_operation" id="oepl-waste-agenda-b571">
                     <field name="OP">AND</field>
                     <value name="A">
-                      <block type="logic_compare" id="oepl-waste-agenda-b567">
+                      <block type="logic_compare" id="oepl-waste-agenda-b566">
                         <field name="OP">NEQ</field>
                         <value name="A">
-                          <block type="variables_get" id="oepl-waste-agenda-b565">
+                          <block type="variables_get" id="oepl-waste-agenda-b564">
                             <field name="VAR" id="oepl-waste-agenda-v65">instance</field>
                           </block>
                         </value>
                         <value name="B">
-                          <block type="text" id="oepl-waste-agenda-b566">
+                          <block type="text" id="oepl-waste-agenda-b565">
                             <field name="TEXT"></field>
                           </block>
                         </value>
                       </block>
                     </value>
                     <value name="B">
-                      <block type="logic_negate" id="oepl-waste-agenda-b571">
+                      <block type="logic_negate" id="oepl-waste-agenda-b570">
                         <value name="BOOL">
-                          <block type="procedures_callreturn" id="oepl-waste-agenda-b570">
+                          <block type="procedures_callreturn" id="oepl-waste-agenda-b569">
                             <mutation name="instanceValid"><arg name="text"></arg><arg name="adapterName"></arg></mutation>
                             <value name="ARG0">
-                              <block type="variables_get" id="oepl-waste-agenda-b568">
+                              <block type="variables_get" id="oepl-waste-agenda-b567">
                                 <field name="VAR" id="oepl-waste-agenda-v65">instance</field>
                               </block>
                             </value>
                             <value name="ARG1">
-                              <block type="text" id="oepl-waste-agenda-b569">
+                              <block type="text" id="oepl-waste-agenda-b568">
                                 <field name="TEXT"></field>
                               </block>
                             </value>
@@ -3058,15 +3053,15 @@
                   </block>
                 </value>
                 <statement name="DO0">
-                  <block type="debug" id="oepl-waste-agenda-b574">
+                  <block type="debug" id="oepl-waste-agenda-b573">
                     <field name="Severity">warn</field>
                     <value name="TEXT">
-                      <block type="text" id="oepl-waste-agenda-b573">
+                      <block type="text" id="oepl-waste-agenda-b572">
                         <field name="TEXT">oepl-waste-agenda: CONFIG.holidays and CONFIG.schoolHolidays must look like name.0 or be empty</field>
                       </block>
                     </value>
                     <next>
-                      <block type="procedures_return" id="oepl-waste-agenda-b575">
+                      <block type="procedures_return" id="oepl-waste-agenda-b574">
                         <mutation value="0"></mutation>
                       </block>
                     </next>
@@ -3075,83 +3070,83 @@
               </block>
             </statement>
             <next>
-              <block type="procedures_callnoreturn" id="oepl-waste-agenda-b578">
+              <block type="procedures_callnoreturn" id="oepl-waste-agenda-b577">
                 <mutation name="createStates"></mutation>
                 <next>
-                  <block type="variables_set" id="oepl-waste-agenda-b581">
+                  <block type="variables_set" id="oepl-waste-agenda-b580">
                     <field name="VAR" id="oepl-waste-agenda-v66">sources</field>
                     <value name="VALUE">
-                      <block type="lists_create_with" id="oepl-waste-agenda-b580">
+                      <block type="lists_create_with" id="oepl-waste-agenda-b579">
                         <mutation items="1"></mutation>
                         <value name="ADD0">
-                          <block type="variables_get" id="oepl-waste-agenda-b579">
+                          <block type="variables_get" id="oepl-waste-agenda-b578">
                             <field name="VAR" id="oepl-waste-agenda-v46">table</field>
                           </block>
                         </value>
                       </block>
                     </value>
                     <next>
-                      <block type="controls_if" id="oepl-waste-agenda-b595">
+                      <block type="controls_if" id="oepl-waste-agenda-b594">
                         <value name="IF0">
-                          <block type="logic_compare" id="oepl-waste-agenda-b584">
+                          <block type="logic_compare" id="oepl-waste-agenda-b583">
                             <field name="OP">NEQ</field>
                             <value name="A">
-                              <block type="variables_get" id="oepl-waste-agenda-b582">
+                              <block type="variables_get" id="oepl-waste-agenda-b581">
                                 <field name="VAR" id="oepl-waste-agenda-v33">holidays</field>
                               </block>
                             </value>
                             <value name="B">
-                              <block type="text" id="oepl-waste-agenda-b583">
+                              <block type="text" id="oepl-waste-agenda-b582">
                                 <field name="TEXT"></field>
                               </block>
                             </value>
                           </block>
                         </value>
                         <statement name="DO0">
-                          <block type="lists_setIndex" id="oepl-waste-agenda-b589">
+                          <block type="lists_setIndex" id="oepl-waste-agenda-b588">
                             <mutation at="false"></mutation>
                             <field name="MODE">INSERT</field>
                             <field name="WHERE">LAST</field>
                             <value name="LIST">
-                              <block type="variables_get" id="oepl-waste-agenda-b585">
+                              <block type="variables_get" id="oepl-waste-agenda-b584">
                                 <field name="VAR" id="oepl-waste-agenda-v66">sources</field>
                               </block>
                             </value>
                             <value name="TO">
-                              <block type="text_join" id="oepl-waste-agenda-b588">
+                              <block type="text_join" id="oepl-waste-agenda-b587">
                                 <mutation items="2"></mutation>
                                 <value name="ADD0">
-                                  <block type="variables_get" id="oepl-waste-agenda-b586">
+                                  <block type="variables_get" id="oepl-waste-agenda-b585">
                                     <field name="VAR" id="oepl-waste-agenda-v33">holidays</field>
                                   </block>
                                 </value>
                                 <value name="ADD1">
-                                  <block type="text" id="oepl-waste-agenda-b587">
+                                  <block type="text" id="oepl-waste-agenda-b586">
                                     <field name="TEXT">.today.boolean</field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                             <next>
-                              <block type="lists_setIndex" id="oepl-waste-agenda-b594">
+                              <block type="lists_setIndex" id="oepl-waste-agenda-b593">
                                 <mutation at="false"></mutation>
                                 <field name="MODE">INSERT</field>
                                 <field name="WHERE">LAST</field>
                                 <value name="LIST">
-                                  <block type="variables_get" id="oepl-waste-agenda-b590">
+                                  <block type="variables_get" id="oepl-waste-agenda-b589">
                                     <field name="VAR" id="oepl-waste-agenda-v66">sources</field>
                                   </block>
                                 </value>
                                 <value name="TO">
-                                  <block type="text_join" id="oepl-waste-agenda-b593">
+                                  <block type="text_join" id="oepl-waste-agenda-b592">
                                     <mutation items="2"></mutation>
                                     <value name="ADD0">
-                                      <block type="variables_get" id="oepl-waste-agenda-b591">
+                                      <block type="variables_get" id="oepl-waste-agenda-b590">
                                         <field name="VAR" id="oepl-waste-agenda-v33">holidays</field>
                                       </block>
                                     </value>
                                     <value name="ADD1">
-                                      <block type="text" id="oepl-waste-agenda-b592">
+                                      <block type="text" id="oepl-waste-agenda-b591">
                                         <field name="TEXT">.today.name</field>
                                       </block>
                                     </value>
@@ -3162,67 +3157,67 @@
                           </block>
                         </statement>
                         <next>
-                          <block type="controls_if" id="oepl-waste-agenda-b609">
+                          <block type="controls_if" id="oepl-waste-agenda-b608">
                             <value name="IF0">
-                              <block type="logic_compare" id="oepl-waste-agenda-b598">
+                              <block type="logic_compare" id="oepl-waste-agenda-b597">
                                 <field name="OP">NEQ</field>
                                 <value name="A">
-                                  <block type="variables_get" id="oepl-waste-agenda-b596">
+                                  <block type="variables_get" id="oepl-waste-agenda-b595">
                                     <field name="VAR" id="oepl-waste-agenda-v37">schoolHolidays</field>
                                   </block>
                                 </value>
                                 <value name="B">
-                                  <block type="text" id="oepl-waste-agenda-b597">
+                                  <block type="text" id="oepl-waste-agenda-b596">
                                     <field name="TEXT"></field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                             <statement name="DO0">
-                              <block type="lists_setIndex" id="oepl-waste-agenda-b603">
+                              <block type="lists_setIndex" id="oepl-waste-agenda-b602">
                                 <mutation at="false"></mutation>
                                 <field name="MODE">INSERT</field>
                                 <field name="WHERE">LAST</field>
                                 <value name="LIST">
-                                  <block type="variables_get" id="oepl-waste-agenda-b599">
+                                  <block type="variables_get" id="oepl-waste-agenda-b598">
                                     <field name="VAR" id="oepl-waste-agenda-v66">sources</field>
                                   </block>
                                 </value>
                                 <value name="TO">
-                                  <block type="text_join" id="oepl-waste-agenda-b602">
+                                  <block type="text_join" id="oepl-waste-agenda-b601">
                                     <mutation items="2"></mutation>
                                     <value name="ADD0">
-                                      <block type="variables_get" id="oepl-waste-agenda-b600">
+                                      <block type="variables_get" id="oepl-waste-agenda-b599">
                                         <field name="VAR" id="oepl-waste-agenda-v37">schoolHolidays</field>
                                       </block>
                                     </value>
                                     <value name="ADD1">
-                                      <block type="text" id="oepl-waste-agenda-b601">
+                                      <block type="text" id="oepl-waste-agenda-b600">
                                         <field name="TEXT">.info.today</field>
                                       </block>
                                     </value>
                                   </block>
                                 </value>
                                 <next>
-                                  <block type="lists_setIndex" id="oepl-waste-agenda-b608">
+                                  <block type="lists_setIndex" id="oepl-waste-agenda-b607">
                                     <mutation at="false"></mutation>
                                     <field name="MODE">INSERT</field>
                                     <field name="WHERE">LAST</field>
                                     <value name="LIST">
-                                      <block type="variables_get" id="oepl-waste-agenda-b604">
+                                      <block type="variables_get" id="oepl-waste-agenda-b603">
                                         <field name="VAR" id="oepl-waste-agenda-v66">sources</field>
                                       </block>
                                     </value>
                                     <value name="TO">
-                                      <block type="text_join" id="oepl-waste-agenda-b607">
+                                      <block type="text_join" id="oepl-waste-agenda-b606">
                                         <mutation items="2"></mutation>
                                         <value name="ADD0">
-                                          <block type="variables_get" id="oepl-waste-agenda-b605">
+                                          <block type="variables_get" id="oepl-waste-agenda-b604">
                                             <field name="VAR" id="oepl-waste-agenda-v37">schoolHolidays</field>
                                           </block>
                                         </value>
                                         <value name="ADD1">
-                                          <block type="text" id="oepl-waste-agenda-b606">
+                                          <block type="text" id="oepl-waste-agenda-b605">
                                             <field name="TEXT">.info.current.name</field>
                                           </block>
                                         </value>
@@ -3233,44 +3228,44 @@
                               </block>
                             </statement>
                             <next>
-                              <block type="on_ext" id="oepl-waste-agenda-b612">
+                              <block type="on_ext" id="oepl-waste-agenda-b611">
                                 <mutation items="1"></mutation>
                                 <field name="CONDITION">ne</field>
                                 <field name="ACK_CONDITION"></field>
                                 <value name="OID0">
-                                  <block type="variables_get" id="oepl-waste-agenda-b610">
+                                  <block type="variables_get" id="oepl-waste-agenda-b609">
                                     <field name="VAR" id="oepl-waste-agenda-v66">sources</field>
                                   </block>
                                 </value>
                                 <statement name="STATEMENT">
-                                  <block type="procedures_callnoreturn" id="oepl-waste-agenda-b611">
+                                  <block type="procedures_callnoreturn" id="oepl-waste-agenda-b610">
                                     <mutation name="refresh"></mutation>
                                   </block>
                                 </statement>
                                 <next>
-                                  <block type="schedule" id="oepl-waste-agenda-b614">
+                                  <block type="schedule" id="oepl-waste-agenda-b613">
                                     <field name="SCHEDULE">*/15 * * * *</field>
                                     <statement name="STATEMENT">
-                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b613">
+                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b612">
                                         <mutation name="refresh"></mutation>
                                       </block>
                                     </statement>
                                     <next>
-                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b615">
+                                      <block type="procedures_callnoreturn" id="oepl-waste-agenda-b614">
                                         <mutation name="refresh"></mutation>
                                         <next>
-                                          <block type="debug" id="oepl-waste-agenda-b619">
+                                          <block type="debug" id="oepl-waste-agenda-b618">
                                             <field name="Severity">info</field>
                                             <value name="TEXT">
-                                              <block type="text_join" id="oepl-waste-agenda-b618">
+                                              <block type="text_join" id="oepl-waste-agenda-b617">
                                                 <mutation items="2"></mutation>
                                                 <value name="ADD0">
-                                                  <block type="text" id="oepl-waste-agenda-b616">
+                                                  <block type="text" id="oepl-waste-agenda-b615">
                                                     <field name="TEXT">oepl-waste-agenda: started, states in </field>
                                                   </block>
                                                 </value>
                                                 <value name="ADD1">
-                                                  <block type="variables_get" id="oepl-waste-agenda-b617">
+                                                  <block type="variables_get" id="oepl-waste-agenda-b616">
                                                     <field name="VAR" id="oepl-waste-agenda-v20">folder</field>
                                                   </block>
                                                 </value>

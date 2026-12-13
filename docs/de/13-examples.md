@@ -52,20 +52,25 @@ Bibliothek.
 
 ## Telegram: wer schreiben darf
 
-Pinnwand und Essensplan nehmen Nachrichten über den Adapter `telegram` an. Zwei Stufen schützen davor, dass Fremde
-auf das Etikett schreiben:
+Pinnwand und Essensplan nehmen Nachrichten über den Adapter `telegram` an. So schützt du das Etikett vor Fremden:
 
-- **Im Adapter `telegram`:** Ein **Passwort** setzen oder "Neue Benutzer nicht akzeptieren" einschalten. Dann gibt der Adapter
-  nur Nachrichten von Nutzern weiter, die er kennt.
 - **Im Skript:** `allowedUserIds` mit den Telegram-Nutzer-IDs füllen, zum Beispiel `['123456789']`. Die ID der letzten
-  Nachricht zeigt der Datenpunkt `telegram.0.communicate.requestUserId`. Bei leerer Liste darf jeder schreiben, den der
-  Adapter durchlässt. Nimmt der Adapter jeden an (kein Passwort, neue Benutzer erlaubt), nimmt das Skript bei leerer
-  Liste nichts an und warnt beim Start.
+  Nachricht zeigt der Datenpunkt `telegram.0.communicate.requestUserId`. Nur diese Nutzer dürfen schreiben.
+- **Oder im Adapter `telegram`:** "Neue Benutzer nicht akzeptieren" einschalten. Dann darf bei leerer Liste jeder
+  schreiben, den der Adapter schon kennt.
+
+Ist die Liste leer und "Neue Benutzer nicht akzeptieren" aus, nimmt das Skript keine Nachricht an und warnt beim Start.
+Ein Passwort im Adapter `telegram` allein reicht dem Skript nicht: Skripte können nicht sehen, ob eines gesetzt ist.
 
 Jede Telegram-Nachricht geht zusätzlich an `text2command`, wenn der Adapter `telegram` so eingestellt ist. Ein Wort aus
 einer Regel kann dann etwas schalten, und bei unbekanntem Text antwortet `text2command` womöglich im Chat. Stichwörter wie
 `Tafel:` und `Essen` deshalb so wählen, dass keine eigene Regel darauf reagiert, und die Nachrichten ohne Wörter aus
 den Regeln schreiben.
+
+Antwortet der Bot auf `Tafel: ...` mit "Ich verstehe ... nicht", kommt das von `text2command`, nicht vom Skript. Die
+Antwort kannst du ignorieren: Das Skript hat die Nachricht trotzdem übernommen. Wer sie nicht sehen will, schaltet in
+`text2command` "Nicht mit „Ich verstehe nicht“ antworten, wenn keine Regeln gefunden wurden" ein. Das gilt dann für
+alle Nachrichten.
 
 ## Essensplan
 

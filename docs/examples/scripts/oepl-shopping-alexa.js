@@ -48,6 +48,14 @@ function parseJson(text) {
     }
 }
 
+/** A JSON state as value: the javascript adapter hands states of type array or object over already parsed. */
+function jsonOf(value) {
+    if (typeof value === 'string') {
+        return value === '' ? null : parseJson(value);
+    }
+    return value !== null && typeof value === 'object' ? value : null;
+}
+
 function rowCount() {
     const rows = Math.floor(Number(CONFIG.rows));
     return rows >= 1 && rows <= ROWS ? rows : ROWS;
@@ -98,7 +106,7 @@ async function createStates() {
 
 async function update() {
     const state = await getStateAsync(CONFIG.source);
-    const list = state && typeof state.val === 'string' && state.val !== '' ? parseJson(state.val) : [];
+    const list = (state ? jsonOf(state.val) : null) ?? [];
     const rows = rowsOf(Array.isArray(list) ? list : []);
     const shown = rowCount();
     for (let n = 1; n <= ROWS; n++) {

@@ -64,6 +64,14 @@ function parseJson(text) {
     }
 }
 
+/** A JSON state as value: the javascript adapter hands states of type array or object over already parsed. */
+function jsonOf(value) {
+    if (typeof value === 'string') {
+        return value === '' ? null : parseJson(value);
+    }
+    return value !== null && typeof value === 'object' ? value : null;
+}
+
 function dayKey(date) {
     const pad = n => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -132,7 +140,7 @@ async function dayInfo() {
 
 async function update() {
     const state = await getStateAsync(CONFIG.table);
-    const table = state && typeof state.val === 'string' && state.val !== '' ? parseJson(state.val) : [];
+    const table = (state ? jsonOf(state.val) : null) ?? [];
     const now = new Date();
     const today = dayKey(now);
     const tomorrowDate = new Date(now);

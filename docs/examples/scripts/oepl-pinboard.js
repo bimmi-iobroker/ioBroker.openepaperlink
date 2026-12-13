@@ -4,10 +4,10 @@
  * and the time; "Board: -" clears the board. Other messages are ignored. Writes `text`, `sender` and `time` into its
  * own folder. Needs the javascript adapter 7 or newer and the telegram adapter.
  *
- * Who may write: the telegram adapter only passes messages of users it knows (password or "Do not accept new users").
- * allowedUserIds narrows this to Telegram user ids (state communicate.requestUserId shows the id of the last
- * message). With an empty list every user the adapter passes may write; if the adapter accepts anybody (no password
- * and new users accepted) the script then takes no message at all.
+ * Who may write: allowedUserIds lists the Telegram user ids allowed to write (state communicate.requestUserId shows the
+ * id of the last message). An empty list is only taken when "Do not accept new users" is on in the telegram adapter:
+ * then every user the adapter knows may write. Otherwise the script takes no message and warns at the start (a
+ * password of the telegram adapter is hidden from scripts, so the script cannot rely on it).
  *
  * Every Telegram message also goes to text2command if the telegram adapter is set up so: choose a keyword that none of
  * your text2command rules reacts to.
@@ -65,8 +65,7 @@ async function createStates() {
 async function readAdapterAccess() {
     const instance = await getObjectAsync(`system.adapter.${CONFIG.telegram}`);
     const native = (instance && instance.native) || {};
-    const hasPassword = typeof native.password === 'string' && native.password !== '';
-    acceptsAnybody = !hasPassword && native.doNotAcceptNewUsers !== true;
+    acceptsAnybody = native.doNotAcceptNewUsers !== true;
 }
 
 async function senderOf(request) {
@@ -139,7 +138,7 @@ async function start() {
     await readAdapterAccess();
     if (acceptsAnybody && CONFIG.allowedUserIds.length === 0) {
         log(
-            `oepl-pinboard: ${CONFIG.telegram} accepts any user and allowedUserIds is empty, no message is taken`,
+            `oepl-pinboard: ${CONFIG.telegram} accepts new users and allowedUserIds is empty, no message is taken`,
             'warn',
         );
     }

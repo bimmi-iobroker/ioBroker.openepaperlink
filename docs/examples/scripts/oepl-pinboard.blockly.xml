@@ -132,7 +132,7 @@
   <block type="procedures_defcustomreturn" id="oepl-pinboard-b2" x="20" y="536">
     <mutation statements="false"><arg name="text" varid="oepl-pinboard-v3"></arg><arg name="shape" varid="oepl-pinboard-v4"></arg></mutation>
     <field name="NAME">parseJson</field>
-    <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtcGluYm9hcmQ6IGludmFsaWQgSlNPTiwgbGVuZ3RoICR7dGV4dC5sZW5ndGh9YCwgJ3dhcm4nKTsKICAgIH0KICAgIHJldHVybiBzaGFwZSA9PT0gJ2FycmF5JyA/IFtdIDogbnVsbDsKfQ==</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IHRleHQgIT09IG51bGwgJiYgdHlwZW9mIHRleHQgPT09ICdvYmplY3QnID8gdGV4dCA6IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtcGluYm9hcmQ6IGludmFsaWQgSlNPTiwgbGVuZ3RoICR7dGV4dC5sZW5ndGh9YCwgJ3dhcm4nKTsKICAgIH0KICAgIHJldHVybiBzaGFwZSA9PT0gJ2FycmF5JyA/IFtdIDogbnVsbDsKfQ==</field>
   </block>
   <block type="procedures_defcustomnoreturn" id="oepl-pinboard-b3" x="20" y="618">
     <mutation statements="false"><arg name="id" varid="oepl-pinboard-v5"></arg><arg name="initial" varid="oepl-pinboard-v6"></arg><arg name="label" varid="oepl-pinboard-v7"></arg><arg name="kind" varid="oepl-pinboard-v8"></arg><arg name="role" varid="oepl-pinboard-v9"></arg></mutation>
@@ -681,7 +681,7 @@
   <block type="procedures_defcustomreturn" id="oepl-pinboard-b112" x="20" y="3316">
     <mutation statements="false"><arg name="instance" varid="oepl-pinboard-v20"></arg></mutation>
     <field name="NAME">acceptsAnybodyOf</field>
-    <field name="SCRIPT">Y29uc3Qgb2JqZWN0ID0gYXdhaXQgZ2V0T2JqZWN0QXN5bmMoYHN5c3RlbS5hZGFwdGVyLiR7aW5zdGFuY2V9YCk7CmNvbnN0IG5hdGl2ZSA9IChvYmplY3QgJiYgb2JqZWN0Lm5hdGl2ZSkgfHwge307CmNvbnN0IGhhc1Bhc3N3b3JkID0gdHlwZW9mIG5hdGl2ZS5wYXNzd29yZCA9PT0gJ3N0cmluZycgJiYgbmF0aXZlLnBhc3N3b3JkICE9PSAnJzsKcmV0dXJuICFoYXNQYXNzd29yZCAmJiBuYXRpdmUuZG9Ob3RBY2NlcHROZXdVc2VycyAhPT0gdHJ1ZTs=</field>
+    <field name="SCRIPT">Y29uc3Qgb2JqZWN0ID0gYXdhaXQgZ2V0T2JqZWN0QXN5bmMoYHN5c3RlbS5hZGFwdGVyLiR7aW5zdGFuY2V9YCk7CmNvbnN0IG5hdGl2ZSA9IChvYmplY3QgJiYgb2JqZWN0Lm5hdGl2ZSkgfHwge307CnJldHVybiBuYXRpdmUuZG9Ob3RBY2NlcHROZXdVc2VycyAhPT0gdHJ1ZTs=</field>
   </block>
   <block type="procedures_defreturn" id="oepl-pinboard-b142" x="20" y="3398">
     <mutation><arg name="requestTs" varid="oepl-pinboard-v24"></arg></mutation>
@@ -1809,7 +1809,7 @@
                                 </value>
                                 <value name="ADD2">
                                   <block type="text" id="oepl-pinboard-b342">
-                                    <field name="TEXT"> accepts any user and allowedUserIds is empty, no message is taken</field>
+                                    <field name="TEXT"> accepts new users and allowedUserIds is empty, no message is taken</field>
                                   </block>
                                 </value>
                               </block>
