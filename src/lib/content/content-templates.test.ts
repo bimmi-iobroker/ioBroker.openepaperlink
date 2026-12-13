@@ -5,6 +5,7 @@ import type { HistoryRequest } from '../../../packages/render/src/chart';
 import type { ChartPoint, Layout } from '../../../packages/render/src/model';
 import type { ApClient } from '../ap/ap-client';
 import type { TagRecord, TagType } from '../ap/types';
+import { buildTemplate, parseLibraryId } from '../library/catalog';
 import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { replaceLibraryFont } from '../ui/library-api';
 import { ContentService, type HistorySource } from './content-service';
@@ -16,8 +17,12 @@ const NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
 const MACS = ['0000AA00000000A1', '0000AA00000000A2', '0000AA00000000A3', '0000AA00000000A4'];
 
 function libraryTemplate(file: string): Layout {
-    const layout = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib', 'library', file), 'utf8')) as Layout;
-    return replaceLibraryFont(layout, FONT);
+    const parsed = parseLibraryId(file.replace(/\.json$/, ''));
+    const built = parsed?.size ? buildTemplate(parsed.info.kind, parsed.size) : undefined;
+    if (!built?.available) {
+        throw new Error(`library template ${file} not available`);
+    }
+    return replaceLibraryFont(built.layout, FONT);
 }
 
 function record(mac: string): TagRecord {

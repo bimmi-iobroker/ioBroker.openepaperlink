@@ -44,7 +44,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 - Error reporting of crashes and unexpected program errors through Sentry, without personal data and switchable off.
 - AI picture: a picture from Google Gemini or OpenAI (experimental, not tested), chosen by rules from a state value
   and drawn in the colours of the tag, with daily limit, cost estimate and reuse of stored pictures.
-- Templates with parameters and a library of 15 ready layouts for 296x128 and 384x168, export and import
+- Templates with parameters and a library of 15 ready layouts in all 44 sizes of the OpenEPaperLink tags, export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
 - Script interface by `sendTo`.
@@ -133,6 +133,13 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) new: the template library comes in all 44 sizes of the OpenEPaperLink tags; small tags show less, large tags use larger text
+- (bimmi) new: the dialog "From library" starts with the size of the selected tag; sizes of your own tags first, then all sizes, sizes outside the list from 128x64 with a hint
+- (bimmi) new: colour "Accent": red on tags with red, yellow on tags with yellow, black otherwise; "Doors and windows" uses it for open contacts
+- (bimmi) change: layouts and tags may be up to 2048 pixels per side (before 1024), for the 1360x480 tags
+- (bimmi) change: the templates are built when the library is opened; the folder lib/library is gone from the package
+
 ### 0.6.1 (2026-12-13)
 - (bimmi) fix: the layout editor opens with live values; test values stay one click away and still apply to parameters
 - (bimmi) fix: user guide: start of the editor with live values, where the layout files are shown in the admin, and the message for an assigned layout that no longer exists

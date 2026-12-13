@@ -5,7 +5,7 @@ import { validateLayout } from '../../../src-admin/components/editor/logic/layou
 const ID_PATTERN = /^[a-z0-9_-]{1,40}$/;
 const HISTORY_INSTANCE = /^(history|influxdb|sql)\.\d+$/;
 /** Largest layout or tag side in pixels the adapter renders. */
-export const MAX_SIDE = 1024;
+export const MAX_SIDE = 2048;
 const MAX_COORDINATE = 4096;
 /** Element fields measured in pixels; other numbers (symbol codes, bar and chart ranges) have no pixel limit. */
 const GEOMETRY_KEYS = new Set([

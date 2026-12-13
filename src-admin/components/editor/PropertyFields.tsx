@@ -22,7 +22,16 @@ import { PIXEL_FONTS } from '../../../packages/render/src/pixel-font';
 import type { UiContext } from '../types';
 import { SYMBOL_FONTS } from './editor-helpers';
 import type { FontChoices } from './logic/fonts';
-import { boundParamKey, colorLabel, paramForField, placeholder, type ParamType } from './logic/params';
+import {
+    ACCENT_HINT,
+    boundParamKey,
+    colorChoices,
+    colorLabel,
+    paramForField,
+    placeholder,
+    swatchColor,
+    type ParamType,
+} from './logic/params';
 import { insertAtCaret, statePlaceholder } from './logic/text-insert';
 
 const DENSE = { size: 'small' as const, fullWidth: true };
@@ -474,7 +483,8 @@ export interface ColorFieldProps {
 export function ColorField(props: ColorFieldProps): React.JSX.Element {
     const { ctx } = props;
     const value = props.value ?? '';
-    const inPalette = value === '' || props.palette.some(name => name.toLowerCase() === value.toLowerCase());
+    const choices = colorChoices(props.palette);
+    const inPalette = value === '' || choices.some(name => name.toLowerCase() === value.toLowerCase());
     return (
         <TextField
             {...DENSE}
@@ -484,18 +494,20 @@ export function ColorField(props: ColorFieldProps): React.JSX.Element {
             error={!inPalette}
             helperText={
                 inPalette
-                    ? undefined
+                    ? value.toLowerCase() === 'accent'
+                        ? ctx.t(ACCENT_HINT)
+                        : undefined
                     : ctx.t('Not a colour of the tag palette: the AP dithers it (traffic light yellow)')
             }
             onChange={event => props.onChange(event.target.value === '' ? undefined : event.target.value)}
         >
             {props.optional || value === '' ? <MenuItem value="">{ctx.t('None')}</MenuItem> : null}
-            {props.palette.map(name => (
+            {choices.map(name => (
                 <MenuItem
                     key={name}
                     value={name}
                 >
-                    <ColorSwatch color={name} />
+                    <ColorSwatch color={swatchColor(name, props.palette)} />
                     {colorLabel(ctx.t, name)}
                 </MenuItem>
             ))}

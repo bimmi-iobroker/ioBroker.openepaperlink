@@ -1,8 +1,16 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { ExchangeError, exportLayout, extractBindings, importLayout } from '../../../packages/render/src/exchange';
 import type { Layout, ParamDef } from '../../../packages/render/src/model';
-import { packageRoot } from '../content/render-input';
+import {
+    buildTemplate,
+    DEFAULT_LIBRARY_SIZE,
+    isLibrarySize,
+    isTestedSize,
+    LIBRARY_KINDS,
+    parseLibraryId,
+    type LibraryKind,
+    type LibrarySize,
+} from '../library/catalog';
+import { TAG_SIZES } from '../library/sizes';
 import { LayoutApi, type LayoutHost } from './layout-api';
 import { errors } from '../report/reporter';
 
@@ -26,45 +34,29 @@ export const LIBRARY_COMMANDS: ReadonlySet<string> = new Set([
 
 type Answer = { ok: boolean; error?: string; code?: string } & Record<string, unknown>;
 
-/** Kinds of library templates. */
-export type LibraryKind =
-    | 'date'
-    | 'valueTrend'
-    | 'field2'
-    | 'field4'
-    | 'level'
-    | 'chart'
-    | 'notice'
-    | 'waterLevel'
-    | 'plantCare'
-    | 'greeting'
-    | 'quote'
-    | 'doorsWindows'
-    | 'deviceStatus'
-    | 'nowPlaying'
-    | 'aiWeather';
-
-/** Entry of `lib/library/index.json`. */
-export interface LibraryIndexEntry {
-    id: string;
-    /** English name. */
-    name: string;
-    /** Translation key of the name in the admin i18n files. */
-    nameKey: string;
-    size: { w: number; h: number };
-    kind: LibraryKind;
-    /** File name of the template inside the library folder. */
-    file: string;
-}
+export type { LibraryKind } from '../library/catalog';
 
 /** Library entry as answered by `getLibrary`. */
 export interface LibraryItem {
+    /** Id of the template in this size (`<kind>-<w>x<h>`), accepted by `copyFromLibrary`. */
     id: string;
     name: string;
     nameKey: string;
     size: { w: number; h: number };
     kind: LibraryKind;
     params: ParamDef[];
+    testValues: Record<string, unknown>;
+    /** False when the template does not fit this size; `reason` tells why. */
+    available: boolean;
+    reason?: string;
+}
+
+/** Graphic size of the OpenEPaperLink tag types as answered by `getLibrary`. */
+export interface LibrarySizeEntry {
+    w: number;
+    h: number;
+    /** Number of tag types with this size. */
+    types: number;
 }
 
 /** Adapter functions the library commands use. */
@@ -74,12 +66,6 @@ export interface LibraryHost {
     writeFileAsync(adapter: string, path: string, data: string | Buffer): Promise<void>;
     /** Called after a layout was stored. */
     layoutsChanged?(): void;
-}
-
-/** Options of the library commands. */
-export interface LibraryOptions {
-    /** Folder with `index.json` and the templates (default `<package>/lib/library`). */
-    libraryDir?: string;
 }
 
 /**
@@ -117,6 +103,21 @@ export function replaceLibraryFont(layout: Layout, font: string): Layout {
     return visit(layout) as Layout;
 }
 
+function sizeOf(value: unknown): LibrarySize | undefined {
+    if (!value || typeof value !== 'object') {
+        return undefined;
+    }
+    const { w, h } = value as Record<string, unknown>;
+    return typeof w === 'number' &&
+        typeof h === 'number' &&
+        Number.isInteger(w) &&
+        Number.isInteger(h) &&
+        w >= 0 &&
+        h >= 0
+        ? { w, h }
+        : undefined;
+}
+
 function withSuffix(id: string, n: number): string {
     if (n < 2) {
         return id;
@@ -132,18 +133,11 @@ function withSuffix(id: string, n: number): string {
  */
 export class LibraryApi {
     private readonly layouts: LayoutApi;
-    private readonly dir: string;
-    private index?: Promise<LibraryIndexEntry[]>;
 
     /**
      * @param host - the adapter
-     * @param options - library folder
      */
-    public constructor(
-        private readonly host: LibraryHost,
-        options: LibraryOptions = {},
-    ) {
-        this.dir = options.libraryDir ?? join(packageRoot(), 'lib', 'library');
+    public constructor(private readonly host: LibraryHost) {
         const layoutHost: LayoutHost = {
             namespace: host.namespace,
             readFileAsync: (adapter, path) => host.readFileAsync(adapter, path),
@@ -165,7 +159,7 @@ export class LibraryApi {
         try {
             switch (command) {
                 case 'getLibrary':
-                    return await this.getLibrary();
+                    return this.getLibrary(message.size);
                 case 'copyFromLibrary':
                     return await this.copyFromLibrary(message);
                 case 'exportLayout':
@@ -182,42 +176,53 @@ export class LibraryApi {
     }
 
     /**
-     * Reads a library template as stored (with the placeholder font).
+     * A library template as built (with the placeholder font): the kind (`doors-windows`) with `size`, or an id up to
+     * 0.6.1 (`doors-windows-296x128`); undefined when unknown or not available in that size.
      *
      * @param id - library id
+     * @param size - tag size (needed with the kind, ignored with an id that names a size)
      */
-    public async template(id: string): Promise<Layout | undefined> {
-        const entry = (await this.readIndex()).find(item => item.id === id);
-        if (!entry) {
+    public template(id: string, size?: unknown): Layout | undefined {
+        const parsed = parseLibraryId(id);
+        const wanted = parsed?.size ?? sizeOf(size);
+        if (!parsed || !wanted) {
             return undefined;
         }
-        return JSON.parse(await readFile(join(this.dir, entry.file), 'utf8')) as Layout;
+        const built = buildTemplate(parsed.info.kind, wanted);
+        return built.available ? built.layout : undefined;
     }
 
-    private readIndex(): Promise<LibraryIndexEntry[]> {
-        if (!this.index) {
-            this.index = readFile(join(this.dir, 'index.json'), 'utf8').then(
-                text => JSON.parse(text) as LibraryIndexEntry[],
-            );
-            this.index.catch(() => (this.index = undefined));
+    private getLibrary(given: unknown): Answer {
+        const size = given === undefined ? { ...DEFAULT_LIBRARY_SIZE } : sizeOf(given);
+        if (!size) {
+            return { ok: false, code: 'invalid', error: 'invalid size' };
         }
-        return this.index;
-    }
-
-    private async getLibrary(): Promise<Answer> {
-        const items: LibraryItem[] = [];
-        for (const entry of await this.readIndex()) {
-            const layout = await this.template(entry.id);
-            items.push({
-                id: entry.id,
-                name: entry.name,
-                nameKey: entry.nameKey,
-                size: entry.size,
-                kind: entry.kind,
-                params: layout?.params ?? [],
-            });
-        }
-        return { ok: true, items };
+        const items: LibraryItem[] = LIBRARY_KINDS.map(info => {
+            const built = buildTemplate(info.kind, size);
+            const item: LibraryItem = {
+                id: `${info.slug}-${size.w}x${size.h}`,
+                name: info.name,
+                nameKey: info.nameKey,
+                size: { w: size.w, h: size.h },
+                kind: info.kind,
+                params: built.available ? (built.layout.params ?? []) : built.params,
+                testValues: built.available ? (built.layout.testValues ?? {}) : built.testValues,
+                available: built.available,
+            };
+            if (!built.available) {
+                item.reason = built.reason;
+            }
+            return item;
+        });
+        const sizes: LibrarySizeEntry[] = TAG_SIZES.map(entry => ({ w: entry.w, h: entry.h, types: entry.types }));
+        return {
+            ok: true,
+            size,
+            offered: isLibrarySize(size),
+            tested: isTestedSize(size),
+            sizes,
+            items,
+        };
     }
 
     private async exists(id: string): Promise<boolean> {
@@ -251,7 +256,7 @@ export class LibraryApi {
 
     private async copyFromLibrary(message: Record<string, unknown>): Promise<Answer> {
         const libraryId = typeof message.libraryId === 'string' ? message.libraryId : '';
-        const template = await this.template(libraryId);
+        const template = this.template(libraryId, message.size);
         if (!template) {
             return { ok: false, code: 'notFound', error: `library template ${libraryId} not found` };
         }
@@ -266,7 +271,7 @@ export class LibraryApi {
             }
             id = wanted;
         } else {
-            id = await this.freeId(libraryId);
+            id = await this.freeId(template.id ?? libraryId);
         }
         const fonts = Array.isArray(message.fontsOnAllAps)
             ? message.fontsOnAllAps.filter((name): name is string => typeof name === 'string')
@@ -318,24 +323,24 @@ export class LibraryApi {
  * or returns undefined for any other command.
  *
  * Messages and answers:
- * - `getLibrary` {} gives `{ok, items: [{id, name, nameKey, size, kind, params}]}`
- * - `copyFromLibrary` {libraryId, id?, name?, fontsOnAllAps: string[], barlowApproved: boolean} gives `{ok, id, font}`
+ * - `getLibrary` {size?: {w, h}} gives `{ok, size, offered, tested, sizes: [{w, h, types}], items: [{id, name, nameKey,
+ *   size, kind, params, testValues, available, reason?}]}`; without `size` the templates in 296x128 (as up to 0.6.1)
+ * - `copyFromLibrary` {libraryId, size?, id?, name?, fontsOnAllAps: string[], barlowApproved: boolean} gives
+ *   `{ok, id, font}`; `libraryId` is the kind (`doors-windows`) with `size`, or an id `<kind>-<w>x<h>`
  * - `exportLayout` {id} gives `{ok, file, filename, bindings}`
  * - `importLayout` {file: object or JSON text} gives `{ok, id, renamed}`
  *
  * @param command - command name
  * @param message - message object
  * @param host - the adapter (namespace and file functions)
- * @param options - library folder
  */
 export function handleLibraryMessage(
     command: string,
     message: Record<string, unknown>,
     host: LibraryHost,
-    options: LibraryOptions = {},
 ): Promise<Answer | undefined> {
     if (!LIBRARY_COMMANDS.has(command)) {
         return Promise.resolve(undefined);
     }
-    return new LibraryApi(host, options).handle(command, message);
+    return new LibraryApi(host).handle(command, message);
 }

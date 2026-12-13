@@ -1,3 +1,4 @@
+import { ACCENT, accentColor } from '../../../../packages/render/src/colors';
 import type { Layout, LayoutElement, ParamDef, ioBrokerLikeValue } from '../../../../packages/render/src/model';
 import {
     instantiate,
@@ -340,7 +341,38 @@ const COLOR_LABELS: Record<string, string> = {
     black: 'Black',
     red: 'Red',
     yellow: 'Yellow',
+    accent: 'Accent',
 };
+
+/** Hint at the colour `accent` in colour fields (translation key). */
+export const ACCENT_HINT = 'Accent: red on tags with red, yellow on tags with yellow, black otherwise';
+
+/** Colour names and the accent hint of the colour field (for the translation check). */
+export const COLOR_FIELD_TEXTS: readonly string[] = [...Object.values(COLOR_LABELS), ACCENT_HINT];
+
+/**
+ * Colours a colour field offers: the palette of the tag plus `accent`, which always maps into the palette.
+ *
+ * @param palette colour names of the tag palette
+ * @returns palette names and `accent`
+ */
+export function colorChoices(palette: readonly string[]): string[] {
+    return palette.some(name => name.toLowerCase() === ACCENT) ? [...palette] : [...palette, ACCENT];
+}
+
+/**
+ * CSS colour of a swatch: the palette colour `accent` stands for on this palette, every other name as it is.
+ *
+ * @param name colour name of the layout
+ * @param palette colour names of the tag palette
+ * @returns colour for the swatch
+ */
+export function swatchColor(name: string, palette: readonly string[]): string {
+    if (name.toLowerCase() !== ACCENT) {
+        return name;
+    }
+    return accentColor(Object.fromEntries(palette.map(entry => [entry, [0, 0, 0] as [number, number, number]])));
+}
 
 /**
  * Name of a palette colour in the UI language; the value in the layout stays English.

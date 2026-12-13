@@ -48,6 +48,7 @@ export const DEFAULT_COLOR_NAMES: readonly string[] = [
     'green',
     'blue',
     'orange',
+    'accent',
 ];
 
 /** Element types known to the editor. */

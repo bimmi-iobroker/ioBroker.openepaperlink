@@ -82,6 +82,8 @@ export interface CompileContext {
     width: number;
     height: number;
     palette: Record<string, Rgb>;
+    /** Bits per pixel of the tag type: 1 makes `accent` black, 16 (TFT) keeps every colour as RGB565 when rasterised. */
+    bpp?: number;
     fonts: Record<string, FontMetrics | 'vlw'>;
     params?: Record<string, unknown>;
     states?: Record<string, StateSnapshot | undefined>;
@@ -262,7 +264,7 @@ function compilePass(
         );
     }
     if (layout.background) {
-        const bg = firmwareColor(layout.background, context.palette);
+        const bg = firmwareColor(layout.background, context.palette, context.bpp);
         if (bg) {
             session.out.push({ box: [0, 0, context.width, context.height, bg.value] });
             session.shapes++;
@@ -406,7 +408,7 @@ export function sizeReport(result: CompileResult): SizeReport {
 function compileElement(element: LeafElement, id: string, session: Session, flag: Flag): void {
     const { context, out } = session;
     const color: ColorOf = (value, fallback = 'black') => {
-        const resolved = firmwareColor(value ?? fallback, context.palette);
+        const resolved = firmwareColor(value ?? fallback, context.palette, context.bpp);
         if (!resolved) {
             flag('red', `unknown colour ${value}`);
             return 1;

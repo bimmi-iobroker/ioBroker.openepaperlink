@@ -17,7 +17,9 @@ import {
     sanitizeParamKey,
     testValueHelp,
     suggestParamKey,
+    colorChoices,
     colorLabel,
+    swatchColor,
 } from './params';
 
 const template = (): Layout => ({
@@ -150,7 +152,10 @@ describe('editor parameters', () => {
 describe('preview of a copied template with example values (UA-02)', () => {
     const library = (file: string): Layout =>
         JSON.parse(
-            fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'lib', 'library', file), 'utf8'),
+            fs.readFileSync(
+                path.join(__dirname, '..', '..', '..', '..', 'test', 'fixtures', 'library-0.6.1', file),
+                'utf8',
+            ),
         ) as Layout;
     const saved = (): Layout => ({
         ...library('field2-384x168.json'),
@@ -236,5 +241,15 @@ describe('colour names in the UI language (UA-32)', () => {
         expect(colorLabel(t, 'black')).to.equal('T:Black');
         expect(colorLabel(t, 'yellow')).to.equal('T:Yellow');
         expect(colorLabel(t, '#123456')).to.equal('#123456');
+        expect(colorLabel(t, 'accent')).to.equal('T:Accent');
+    });
+
+    it('offers "accent" besides the palette and shows it in the colour it stands for', () => {
+        expect(colorChoices(['white', 'black'])).to.deep.equal(['white', 'black', 'accent']);
+        expect(colorChoices(['white', 'black', 'accent'])).to.deep.equal(['white', 'black', 'accent']);
+        expect(swatchColor('accent', ['white', 'black', 'red', 'yellow'])).to.equal('red');
+        expect(swatchColor('accent', ['white', 'black', 'yellow'])).to.equal('yellow');
+        expect(swatchColor('accent', ['white', 'black'])).to.equal('black');
+        expect(swatchColor('red', ['white', 'black'])).to.equal('red');
     });
 });

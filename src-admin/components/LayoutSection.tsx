@@ -47,6 +47,7 @@ import {
     probeSummary,
     type ProbeLine,
 } from './logic/probe-status';
+import { colorChoices } from './editor/logic/params';
 import ParamsForm from './ParamsForm';
 import TriggerFields from './TriggerFields';
 import type { UiContext } from './types';
@@ -250,7 +251,10 @@ export default function LayoutSection(props: {
     }, [info, paramsTextRef]);
 
     const fields = info?.fields ?? [];
-    const formErrors = checkParamValues(fields, values, { colorNames: info?.palette, symbols: info?.symbols });
+    const formErrors = checkParamValues(fields, values, {
+        colorNames: info?.palette ? colorChoices(info.palette) : undefined,
+        symbols: info?.symbols,
+    });
     const jsonParsed = parseLayoutParams(paramsText);
     const currentParams = jsonMode || !formReady ? paramsText : paramsToJson(fields, values, extra);
     const paramsOk = jsonMode || !formReady ? jsonParsed.ok : Object.keys(formErrors).length === 0;

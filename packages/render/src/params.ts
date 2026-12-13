@@ -17,6 +17,7 @@ export const PARAM_COLOR_NAMES: readonly string[] = [
     'green',
     'blue',
     'orange',
+    'accent',
 ];
 
 const ID_PART = "[\\p{L}\\p{N}_\\-/:!#$%&()+=@^|~']+";

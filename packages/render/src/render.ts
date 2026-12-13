@@ -21,8 +21,6 @@ import { drawVlwText } from './vlw';
 export interface RenderContext extends CompileContext {
     renderFonts: Record<string, RenderFont>;
     fallbackFont?: RenderFont;
-    /** Bits per pixel of the tag; 16 (TFT) keeps every colour as RGB565 instead of mapping it to the palette. */
-    bpp?: number;
 }
 
 /** Context for drawing a firmware element list. */

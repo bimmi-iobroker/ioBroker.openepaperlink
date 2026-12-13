@@ -17,14 +17,32 @@ import {
     PREFERRED_FONT,
     replaceLibraryFont,
     type LibraryHost,
-    type LibraryIndexEntry,
     type LibraryItem,
 } from './library-api';
+import { buildTemplate, LIBRARY_KINDS, type LibraryKind } from '../library/catalog';
+
+interface Entry {
+    id: string;
+    name: string;
+    nameKey: string;
+    size: { w: number; h: number };
+    kind: LibraryKind;
+}
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const LIBRARY = path.join(ROOT, 'lib', 'library');
 const DIR = 'openepaperlink.0.layouts';
-const INDEX = JSON.parse(fs.readFileSync(path.join(LIBRARY, 'index.json'), 'utf8')) as LibraryIndexEntry[];
+const INDEX: Entry[] = LIBRARY_KINDS.flatMap(info =>
+    [
+        { w: 296, h: 128 },
+        { w: 384, h: 168 },
+    ].map(size => ({
+        id: `${info.slug}-${size.w}x${size.h}`,
+        name: info.name,
+        nameKey: info.nameKey,
+        size,
+        kind: info.kind,
+    })),
+);
 const SIGNIKA = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'signika', 'Signika-SB.ttf')));
 const BARLOW = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'barlow', 'Barlow-SemiBold.ttf')));
 const MDI = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi.ttf')));
@@ -58,8 +76,12 @@ function fakeHost(): LibraryHost & { files: Map<string, string> } {
     };
 }
 
-function template(entry: LibraryIndexEntry): Layout {
-    return JSON.parse(fs.readFileSync(path.join(LIBRARY, entry.file), 'utf8')) as Layout;
+function template(entry: Entry): Layout {
+    const built = buildTemplate(entry.kind, entry.size);
+    if (!built.available) {
+        throw new Error(`${entry.id} not available`);
+    }
+    return built.layout;
 }
 
 function stored(host: { files: Map<string, string> }, id: string): Layout {
@@ -79,7 +101,7 @@ function strings(value: unknown, key = '', found: [string, string][] = []): [str
     return found;
 }
 
-describe('template library files', () => {
+describe('template library in the sizes up to 0.6.1', () => {
     it('has 7 building blocks, 7 examples and 1 AI picture in 296x128 and 384x168 with unique ids and translation keys', () => {
         expect(INDEX).to.have.length(30);
         expect(new Set(INDEX.map(item => item.id)).size).to.equal(30);
@@ -224,15 +246,55 @@ describe('library commands', () => {
         expect(libraryFont(['Signika-SB.ttf'], true)).to.equal('Signika-SB.ttf');
     });
 
-    it('lists the library with parameters', async () => {
+    it('lists the library in 296x128 without a size, as up to 0.6.1', async () => {
         const answer = await handleLibraryMessage('getLibrary', {}, fakeHost());
-        expect(answer?.ok).to.equal(true);
+        expect(answer).to.deep.include({ ok: true, size: { w: 296, h: 128 }, offered: true, tested: true });
         const items = answer?.items as LibraryItem[];
-        expect(items).to.have.length(30);
+        expect(items).to.have.length(15);
         const trend = items.find(item => item.id === 'value-trend-296x128');
         expect(trend).to.include({ name: 'Value with trend', nameKey: 'library_value_trend', kind: 'valueTrend' });
+        expect(trend).to.include({ available: true });
         expect(trend?.size).to.deep.equal({ w: 296, h: 128 });
         expect(trend?.params).to.deep.include({ key: 'value', type: 'state' });
+        expect(answer?.sizes).to.have.length(44);
+        expect(answer?.sizes).to.deep.include({ w: 296, h: 128, types: 10 });
+    });
+
+    it('lists the library in a given size, marks gaps and sizes outside the list', async () => {
+        const tall = await handleLibraryMessage('getLibrary', { size: { w: 100, h: 250 } }, fakeHost());
+        expect(tall).to.deep.include({ ok: true, offered: true, tested: false });
+        const gaps = (tall?.items as LibraryItem[]).filter(item => !item.available).map(item => item.kind);
+        expect(gaps).to.deep.equal(['plantCare', 'nowPlaying']);
+        expect((tall?.items as LibraryItem[]).find(item => item.kind === 'plantCare')).to.include({
+            reason: 'not available in this size',
+        });
+        const small = await handleLibraryMessage('getLibrary', { size: { w: 100, h: 60 } }, fakeHost());
+        expect(small).to.deep.include({ ok: true, offered: false });
+        expect((small?.items as LibraryItem[]).every(item => !item.available)).to.equal(true);
+        expect(await handleLibraryMessage('getLibrary', { size: 'big' }, fakeHost())).to.deep.include({
+            ok: false,
+            code: 'invalid',
+        });
+    });
+
+    it('copies the kind in a given size and refuses a gap', async () => {
+        const host = fakeHost();
+        const answer = await handleLibraryMessage(
+            'copyFromLibrary',
+            { libraryId: 'doors-windows', size: { w: 152, h: 200 }, fontsOnAllAps: [], barlowApproved: false },
+            host,
+        );
+        expect(answer).to.deep.include({ ok: true, id: 'doors-windows-152x200', font: FALLBACK_FONT });
+        expect(stored(host, 'doors-windows-152x200').size).to.deep.equal({ w: 152, h: 200 });
+        expect(JSON.stringify(stored(host, 'doors-windows-152x200'))).to.contain('"accent"');
+        const gap = await handleLibraryMessage(
+            'copyFromLibrary',
+            { libraryId: 'plant-care', size: { w: 100, h: 250 } },
+            host,
+        );
+        expect(gap).to.deep.include({ ok: false, code: 'notFound' });
+        const noSize = await handleLibraryMessage('copyFromLibrary', { libraryId: 'plant-care' }, host);
+        expect(noSize).to.deep.include({ ok: false, code: 'notFound' });
     });
 
     it('copies a template as new layout with the resolved font and never overwrites', async () => {

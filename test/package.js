@@ -9,18 +9,21 @@ const root = path.join(__dirname, '..');
 tests.packageFiles(root);
 
 describe('Template library in the package', () => {
-    it('ships lib/library with the index and every template it lists', function () {
+    it('ships the fonts and the symbol list the library builds its templates with', function () {
         this.timeout(60000);
         const packed = JSON.parse(
             execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }),
         );
         const files = new Set(packed[0].files.map(file => file.path));
-        expect(files.has('lib/library/index.json')).to.equal(true);
-        const index = JSON.parse(fs.readFileSync(path.join(root, 'lib', 'library', 'index.json'), 'utf8'));
-        expect(index).to.have.length(30);
-        for (const entry of index) {
-            expect(files.has(`lib/library/${entry.file}`), entry.file).to.equal(true);
+        for (const file of [
+            'fonts/signika/Signika-SB.ttf',
+            'fonts/barlow/Barlow-SemiBold.ttf',
+            'fonts/mdi/oepl-mdi.ttf',
+            'fonts/mdi/symbols.json',
+        ]) {
+            expect(files.has(file), file).to.equal(true);
         }
+        expect([...files].some(file => file.startsWith('lib/'))).to.equal(false);
     });
 });
 

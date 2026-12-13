@@ -829,9 +829,13 @@ Optional: Taste blättert die Seiten (3.13). Inhaltsart 26 des AP wird nicht ben
   Parameter**. Ein Parameter ohne `default` ist Pflicht. Exportformat `{format: "openepaperlink-layout", schema: 1,
   layout}`: jede feste Datenpunkt-Bindung wird ein Parameter vom Typ `state` ohne Vorgabe, Bildpfade werden Parameter,
   `instance`, Testwerte und Versionszähler entfallen; der Import vergibt bei Namensgleichheit eine neue ID und überschreibt
-  nie. Die Bibliothek liegt im Paket unter `lib/library/` (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve,
-  Hinweis, je 296x128 und 384x168); die Schrift wird beim Kopieren nach 3.8 gewählt.
-- **Beispiel-Layouts (Version 0.1.2):** Die Bibliothek enthält zusätzlich sieben Beispiele, je 296x128 und 384x168, mit
+  nie. Die Bibliothek (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve, Hinweis) entsteht seit dem Auftrag
+  "alle Größen" (nach 0.6.1) beim Öffnen aus einem Generator (`src/lib/library/`) in allen 44 Größen der
+  OpenEPaperLink-Tagtypes (`sizes.ts`, erneuert mit `scripts/build-tag-sizes.ts`); bis 0.6.1 lag sie als Dateien unter
+  `lib/library/` (je 296x128 und 384x168). Die Schrift wird beim Kopieren nach 3.8 gewählt. Farbe `accent`: rot bei
+  Paletten mit Rot, sonst gelb bei Paletten mit Gelb, sonst schwarz (bei `bpp` 1 immer schwarz).
+- **Beispiel-Layouts (Version 0.1.2):** Die Bibliothek enthält zusätzlich sieben Beispiele (bis 0.6.1 je 296x128 und
+  384x168, danach in allen Größen), mit
   Testwerten und Namen in allen Sprachen der Oberfläche: Wasserstand, Pflanzenpflege, Gruß mit Erinnerung, Spruch des
   Tages, Türen und Fenster, Gerätestatus und "läuft gerade". Ihre Datenpunkte sind Parameter vom Typ Datenpunkt ohne
   Vorgabe, also beim Zuweisen zu belegen; private Pfade stehen nicht darin.
@@ -1254,7 +1258,7 @@ ioBroker.openepaperlink/
   admin/                jsonConfig.json, i18n/<lang>.json (mindestens en, de), Icons
   fonts/                mitgelieferte freie Schriften mit Lizenzdateien (im Paket, `files`)
   scripts/              Bauskripte, z. B. build-mdi-subset (MDI-Teilmenge), build-pixel-font.py (Pixelschrift, 3.8)
-  lib/library/          mitgelieferte Vorlagen
+  src/lib/library/      Generator der Bibliothek (Größen, Vorlagen, Katalog; bis 0.6.1 Dateien unter lib/library/)
   test/                 Unit (Compiler, Renderer, Dekoder), Integration (@iobroker/testing), Mock-AP
   docs/spec/            diese Spec (Deutsch); docs/de/README.md (deutsche Anleitung)
   README.md             Englisch, mit Changelog und License

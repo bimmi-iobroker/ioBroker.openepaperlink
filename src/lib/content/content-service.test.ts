@@ -13,6 +13,8 @@ import { ApClient } from '../ap/ap-client';
 import type { EngineChoice } from '../ap/firmware';
 import type { TagType } from '../ap/types';
 import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
+import { buildTemplate } from '../library/catalog';
+import { replaceLibraryFont } from '../ui/library-api';
 import { PreviewService } from '../preview/preview-service';
 import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { ManualClock } from '../trigger/clock';
@@ -1320,8 +1322,11 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
         const pad = (n: number): string => String(n).padStart(2, '0');
 
         it('library template "date": a new date sends by trigger', async () => {
-            const file = path.join(__dirname, '..', '..', '..', 'lib', 'library', 'date-384x168.json');
-            const template = JSON.parse(fs.readFileSync(file, 'utf8').replace(/@default/g, 'Signika-SB.ttf')) as Layout;
+            const built = buildTemplate('date', { w: 384, h: 168 });
+            if (!built.available) {
+                throw new Error('date 384x168 not available');
+            }
+            const template = replaceLibraryFont(built.layout, 'Signika-SB.ttf');
             const message = { layout: template, params: { value: 'test.0.day' }, origin: 'trigger' };
             h.states.set('test.0.day', new Date(2026, 11, 1, 10, 0).getTime());
             const first = await h.content.render(TAG, message);

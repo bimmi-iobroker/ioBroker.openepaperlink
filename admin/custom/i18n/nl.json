@@ -766,5 +766,14 @@
     "Kept because of settings of other adapters: %s": "Behouden vanwege instellingen van andere adapters: %s",
     "%s data points with settings of other adapters": "%s datapunten met instellingen van andere adapters",
     "Only PNG and JPEG pictures are supported": "Alleen PNG- en JPEG-afbeeldingen worden ondersteund",
-    "The picture is larger than %s MB": "De afbeelding is groter dan %s MB"
+    "The picture is larger than %s MB": "De afbeelding is groter dan %s MB",
+    "Size of the selected tag": "Grootte van het geselecteerde label",
+    "Choose the size of your tag": "Kies de grootte van uw label",
+    "Your tags": "Uw labels",
+    "All OpenEPaperLink sizes": "Alle OpenEPaperLink-groottes",
+    "Types: %s": "Typen: %s",
+    "Not available in this size": "Niet beschikbaar in deze grootte",
+    "Size not in the tested list": "Grootte niet in de geteste lijst",
+    "Accent": "Accent",
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: rood bij labels met rood, geel bij labels met geel, anders zwart"
 }

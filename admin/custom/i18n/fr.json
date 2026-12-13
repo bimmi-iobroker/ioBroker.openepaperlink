@@ -766,5 +766,14 @@
     "Kept because of settings of other adapters: %s": "Conservés à cause de paramètres d'autres adaptateurs : %s",
     "%s data points with settings of other adapters": "%s points de données avec des paramètres d'autres adaptateurs",
     "Only PNG and JPEG pictures are supported": "Seules les images PNG et JPEG sont prises en charge",
-    "The picture is larger than %s MB": "L'image dépasse %s Mo"
+    "The picture is larger than %s MB": "L'image dépasse %s Mo",
+    "Size of the selected tag": "Taille de l'étiquette sélectionnée",
+    "Choose the size of your tag": "Choisissez la taille de votre étiquette",
+    "Your tags": "Vos étiquettes",
+    "All OpenEPaperLink sizes": "Toutes les tailles OpenEPaperLink",
+    "Types: %s": "Types : %s",
+    "Not available in this size": "Non disponible dans cette taille",
+    "Size not in the tested list": "Taille absente de la liste testée",
+    "Accent": "Accent",
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent : rouge sur les étiquettes avec rouge, jaune sur les étiquettes avec jaune, sinon noir"
 }

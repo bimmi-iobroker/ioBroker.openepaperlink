@@ -1,7 +1,6 @@
 import { expect } from 'chai';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { instantiate, type Layout } from '../../../packages/render/src/index';
+import { buildTemplate } from '../library/catalog';
 import { hasTimeValues, subscriptionIds, TIME_PLACEHOLDER, timeNeutralLayout } from './time-neutral';
 
 const LAYOUT: Layout = {
@@ -76,8 +75,11 @@ describe('time value rule (comparison key without time values)', () => {
     });
 
     it('library template "date": the neutral layout still shows the value, so a new date sends', () => {
-        const file = path.join(__dirname, '..', '..', '..', 'lib', 'library', 'date-296x128.json');
-        const template = JSON.parse(fs.readFileSync(file, 'utf8')) as Layout;
+        const built = buildTemplate('date', { w: 296, h: 128 });
+        if (!built.available) {
+            throw new Error('date 296x128 not available');
+        }
+        const template = built.layout;
         const layout = instantiate(template, { value: 'a.0.day' });
         const neutral = timeNeutralLayout(layout);
         expect(JSON.stringify(neutral)).to.equal(JSON.stringify(layout));

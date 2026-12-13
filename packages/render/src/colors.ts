@@ -36,14 +36,40 @@ export function toRgb565(rgb: Rgb): number {
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
 }
 
+/** Colour name that stands for the warning colour of the tag: see {@link accentColor}. */
+export const ACCENT = 'accent';
+
 /**
- * Parses a colour given as palette name or `#rrggbb`.
+ * Palette name the colour `accent` stands for on a tag: red when the palette has red, otherwise yellow when it has
+ * yellow, otherwise black. Tags with 1 bit per pixel always get black, even when their colour table lists red (tag
+ * type 58 does).
+ *
+ * @param palette - tag palette (`colortable` of the tag type)
+ * @param bpp - bits per pixel of the tag type, if known
+ */
+export function accentColor(palette: Record<string, Rgb>, bpp?: number): 'red' | 'yellow' | 'black' {
+    if (bpp === 1) {
+        return 'black';
+    }
+    const names = Object.keys(palette).map(name => name.toLowerCase());
+    if (names.includes('red')) {
+        return 'red';
+    }
+    return names.includes('yellow') ? 'yellow' : 'black';
+}
+
+/**
+ * Parses a colour given as palette name, `accent` or `#rrggbb`.
  *
  * @param color - colour text
  * @param palette - tag palette (`colortable` of the tag type)
+ * @param bpp - bits per pixel of the tag type, for `accent`
  */
-export function parseColor(color: string, palette: Record<string, Rgb>): Rgb | undefined {
+export function parseColor(color: string, palette: Record<string, Rgb>, bpp?: number): Rgb | undefined {
     const name = color.trim().toLowerCase();
+    if (name === ACCENT) {
+        return parseColor(accentColor(palette, bpp), palette);
+    }
     if (palette[name]) {
         return palette[name];
     }
@@ -62,11 +88,16 @@ export function parseColor(color: string, palette: Record<string, Rgb>): Rgb | u
  * the fixed constant is used when it equals the colour in RGB565, otherwise `#rrggbb`. `exact` tells whether the
  * colour is part of the tag palette (otherwise the AP dithers it).
  *
- * @param color - colour text (palette name or `#rrggbb`)
+ * @param color - colour text (palette name, `accent` or `#rrggbb`)
  * @param palette - tag palette
+ * @param bpp - bits per pixel of the tag type, for `accent`
  */
-export function firmwareColor(color: string | undefined, palette: Record<string, Rgb>): ResolvedColor | undefined {
-    const rgb = parseColor(color ?? 'black', palette);
+export function firmwareColor(
+    color: string | undefined,
+    palette: Record<string, Rgb>,
+    bpp?: number,
+): ResolvedColor | undefined {
+    const rgb = parseColor(color ?? 'black', palette, bpp);
     if (!rgb) {
         return undefined;
     }

@@ -766,5 +766,14 @@
     "Kept because of settings of other adapters: %s": "因其他适配器的设置而保留：%s",
     "%s data points with settings of other adapters": "%s 个数据点带有其他适配器的设置",
     "Only PNG and JPEG pictures are supported": "仅支持 PNG 和 JPEG 图片",
-    "The picture is larger than %s MB": "图片大于 %s MB"
+    "The picture is larger than %s MB": "图片大于 %s MB",
+    "Size of the selected tag": "所选价签的尺寸",
+    "Choose the size of your tag": "请选择价签的尺寸",
+    "Your tags": "您的价签",
+    "All OpenEPaperLink sizes": "所有 OpenEPaperLink 尺寸",
+    "Types: %s": "类型：%s",
+    "Not available in this size": "此尺寸下不可用",
+    "Size not in the tested list": "尺寸不在已测试列表中",
+    "Accent": "强调色",
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "强调色：带红色的价签用红色，带黄色的价签用黄色，其余用黑色"
 }

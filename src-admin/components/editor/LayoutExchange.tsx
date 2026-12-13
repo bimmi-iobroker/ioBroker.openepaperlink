@@ -11,6 +11,8 @@ import {
     List,
     ListItemButton,
     ListItemText,
+    ListSubheader,
+    MenuItem,
     TextField,
     Typography,
 } from '@mui/material';
@@ -26,11 +28,17 @@ import {
     bindingList,
     exportFilename,
     exportFileText,
+    LIBRARY_SIZE_TEXTS,
+    libraryKindId,
     libraryLabel,
     libraryNote,
+    librarySizeGroups,
+    parseSizeKey,
     readImportFile,
+    sizeKey,
     sortLibrary,
     type LibraryEntry,
+    type LibrarySizeEntry,
 } from './logic/library';
 
 /** Properties of the library, export and import buttons. */
@@ -41,8 +49,10 @@ export interface LayoutExchangeProps {
     /** The open layout has unsaved changes (the export takes the stored version). */
     dirty: boolean;
     busy: boolean;
-    /** Size of the target tag, to list fitting templates first. */
-    size?: { w: number; h: number };
+    /** Size of the tag selected in the editor; the library opens in this size. */
+    tagSize?: { w: number; h: number };
+    /** Sizes of the user's tags, offered first in the size field. */
+    ownSizes: readonly { w: number; h: number }[];
     /** Ids of the stored layouts. */
     ids: readonly string[];
     onMessage: (message: FeedbackMessage) => void;
@@ -74,6 +84,9 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
     const fileRef = useRef<HTMLInputElement | null>(null);
     const [library, setLibrary] = useState<{
         items: LibraryEntry[];
+        sizes: LibrarySizeEntry[];
+        size: string;
+        tested: boolean;
         loading: boolean;
         error: string;
         chosen: string;
@@ -90,20 +103,89 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         props.onDialog(false);
     };
 
-    const openLibrary = async (): Promise<void> => {
-        props.onDialog(true);
-        setLibrary({ items: [], loading: true, error: '', chosen: '', id: '', name: '' });
-        const answer = await call<{ items?: LibraryEntry[] }>(ctx, 'getLibrary');
+    const loadLibrary = async (key: string): Promise<void> => {
+        const size = parseSizeKey(key);
+        const answer = await call<{ items?: LibraryEntry[]; sizes?: LibrarySizeEntry[]; tested?: boolean }>(
+            ctx,
+            'getLibrary',
+            size ? { size } : {},
+        );
         setLibrary(prev =>
             prev
                 ? {
                       ...prev,
                       loading: false,
-                      items: answer.ok ? sortLibrary(answer.items ?? [], props.size, key => ctx.t(key)) : [],
+                      sizes: answer.ok ? (answer.sizes ?? prev.sizes) : prev.sizes,
+                      items: answer.ok && size ? sortLibrary(answer.items ?? [], size, text => ctx.t(text)) : [],
+                      tested: answer.tested !== false,
                       error: answer.ok ? '' : (answer.error ?? ctx.t('Unknown error')),
                   }
                 : prev,
         );
+    };
+
+    const openLibrary = async (): Promise<void> => {
+        props.onDialog(true);
+        const key = props.tagSize && props.tagSize.w > 0 && props.tagSize.h > 0 ? sizeKey(props.tagSize) : '';
+        setLibrary({
+            items: [],
+            sizes: [],
+            size: key,
+            tested: true,
+            loading: true,
+            error: '',
+            chosen: '',
+            id: '',
+            name: '',
+        });
+        await loadLibrary(key);
+    };
+
+    const chooseSize = async (key: string): Promise<void> => {
+        setLibrary(prev => (prev ? { ...prev, size: key, items: [], chosen: '', loading: true, error: '' } : prev));
+        await loadLibrary(key);
+    };
+
+    const sizeHint = (key: string, tested: boolean): string => {
+        if (!key) {
+            return ctx.t(LIBRARY_SIZE_TEXTS.choose);
+        }
+        if (!tested) {
+            return ctx.t(LIBRARY_SIZE_TEXTS.untested);
+        }
+        return props.tagSize && key === sizeKey(props.tagSize) ? ctx.t(LIBRARY_SIZE_TEXTS.selectedTag) : '';
+    };
+
+    const sizeChoices = (sizes: readonly LibrarySizeEntry[]): React.ReactNode[] => {
+        const groups = librarySizeGroups(props.ownSizes, sizes);
+        const label = (size: { w: number; h: number; types?: number }): string =>
+            `${size.w} x ${size.h}${size.types ? ` (${ctx.t(LIBRARY_SIZE_TEXTS.types, String(size.types))})` : ''}`;
+        const items: React.ReactNode[] = [];
+        if (groups.own.length > 0) {
+            items.push(<ListSubheader key="own">{ctx.t(LIBRARY_SIZE_TEXTS.own)}</ListSubheader>);
+            for (const size of groups.own) {
+                items.push(
+                    <MenuItem
+                        key={`own-${sizeKey(size)}`}
+                        value={sizeKey(size)}
+                    >
+                        {label(size)}
+                    </MenuItem>,
+                );
+            }
+        }
+        items.push(<ListSubheader key="all">{ctx.t(LIBRARY_SIZE_TEXTS.all)}</ListSubheader>);
+        for (const size of groups.all) {
+            items.push(
+                <MenuItem
+                    key={`all-${sizeKey(size)}`}
+                    value={sizeKey(size)}
+                >
+                    {label(size)}
+                </MenuItem>,
+            );
+        }
+        return items;
     };
 
     const choose = (item: LibraryEntry): void => {
@@ -125,7 +207,11 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             return;
         }
         setWorking(true);
-        const message: Record<string, string> = { libraryId: library.chosen };
+        const message: Record<string, unknown> = { libraryId: library.chosen };
+        const size = parseSizeKey(library.size);
+        if (size) {
+            message.size = size;
+        }
         if (library.id) {
             message.id = library.id;
         }
@@ -272,32 +358,53 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             >
                 <DialogTitle>{ctx.t('Template from the library')}</DialogTitle>
                 <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    {library?.loading ? <Typography>{ctx.t('Loading...')}</Typography> : null}
-                    {library && !library.loading && library.items.length === 0 && !library.error ? (
-                        <Typography color="text.secondary">{ctx.t('The library is empty.')}</Typography>
+                    {library ? (
+                        <TextField
+                            select
+                            size="small"
+                            sx={{ mt: 1 }}
+                            label={ctx.t(LIBRARY_SIZE_TEXTS.label)}
+                            value={library.size}
+                            helperText={sizeHint(library.size, library.tested)}
+                            slotProps={{
+                                htmlInput: { 'data-testid': 'editor-library-size' },
+                                select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 360 } } } } },
+                            }}
+                            onChange={event => void chooseSize(event.target.value)}
+                        >
+                            {sizeChoices(library.sizes)}
+                        </TextField>
                     ) : null}
+                    {library?.loading ? <Typography>{ctx.t('Loading...')}</Typography> : null}
                     <List
                         dense
                         data-testid="editor-library-list"
                         sx={{ maxHeight: 320, overflow: 'auto' }}
                     >
-                        {(library?.items ?? []).map(item => (
-                            <ListItemButton
-                                key={item.id}
-                                selected={item.id === library?.chosen}
-                                data-testid={`editor-library-${item.id}`}
-                                onClick={() => choose(item)}
-                            >
-                                <ListItemText
-                                    primary={ctx.t(libraryLabel(item))}
-                                    secondary={`${item.size.w} x ${item.size.h}${
-                                        item.params?.length
-                                            ? ` | ${ctx.t('Parameters')}: ${item.params.map(p => p.key).join(', ')}`
-                                            : ''
-                                    }${libraryNote(item) ? ` | ${ctx.t(libraryNote(item))}` : ''}`}
-                                />
-                            </ListItemButton>
-                        ))}
+                        {(library?.items ?? []).map(item => {
+                            const available = item.available !== false;
+                            const parameters = item.params?.length
+                                ? `${ctx.t('Parameters')}: ${item.params.map(p => p.key).join(', ')}`
+                                : '';
+                            const note = libraryNote(item) ? ctx.t(libraryNote(item)) : '';
+                            const secondary = available
+                                ? [parameters, note].filter(Boolean).join(' | ')
+                                : ctx.t(LIBRARY_SIZE_TEXTS.notAvailable);
+                            return (
+                                <ListItemButton
+                                    key={item.id}
+                                    selected={item.id === library?.chosen}
+                                    disabled={!available}
+                                    data-testid={`editor-library-${libraryKindId(item)}`}
+                                    onClick={() => choose(item)}
+                                >
+                                    <ListItemText
+                                        primary={ctx.t(libraryLabel(item))}
+                                        secondary={secondary}
+                                    />
+                                </ListItemButton>
+                            );
+                        })}
                     </List>
                     {library?.chosen ? (
                         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>

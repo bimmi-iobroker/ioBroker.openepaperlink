@@ -6,7 +6,36 @@ export interface LibraryEntry {
     size: { w: number; h: number };
     kind: string;
     params?: { key: string; type?: string }[];
+    /** False when the template does not fit the size (answers from 0.7 on; older answers have no field). */
+    available?: boolean;
+    reason?: string;
 }
+
+/** Graphic size of the OpenEPaperLink tag types as answered by `getLibrary`. */
+export interface LibrarySizeEntry {
+    w: number;
+    h: number;
+    /** Number of tag types with this size. */
+    types: number;
+}
+
+/** Size choices of the library dialog: sizes of the user's tags first, then all sizes of the tag types. */
+export interface LibrarySizeGroups {
+    own: { w: number; h: number; types?: number }[];
+    all: LibrarySizeEntry[];
+}
+
+/** Translation keys of the size field of the library dialog. */
+export const LIBRARY_SIZE_TEXTS = {
+    label: 'Size',
+    selectedTag: 'Size of the selected tag',
+    choose: 'Choose the size of your tag',
+    own: 'Your tags',
+    all: 'All OpenEPaperLink sizes',
+    types: 'Types: %s',
+    notAvailable: 'Not available in this size',
+    untested: 'Size not in the tested list',
+} as const;
 
 /** Value of `format` in an exported layout file. */
 export const EXPORT_FORMAT = 'openepaperlink-layout';
@@ -33,8 +62,66 @@ export const LIBRARY_LABELS: Readonly<Record<string, string>> = {
 const MSG_INVALID_JSON = 'The file is not valid JSON';
 const MSG_NOT_EXPORT = 'The file is not an exported layout';
 
-/** Message keys of the import check (for the translation check). */
-export const LIBRARY_MESSAGES = [MSG_INVALID_JSON, MSG_NOT_EXPORT];
+/** Message keys of the import check and the size field (for the translation check). */
+export const LIBRARY_MESSAGES = [MSG_INVALID_JSON, MSG_NOT_EXPORT, ...Object.values(LIBRARY_SIZE_TEXTS)];
+
+/**
+ * Key of a size in the size field, e.g. `296x128`.
+ *
+ * @param size size
+ * @param size.w width in pixels
+ * @param size.h height in pixels
+ * @returns key
+ */
+export function sizeKey(size: { w: number; h: number }): string {
+    return `${size.w}x${size.h}`;
+}
+
+/**
+ * Size of a key of the size field.
+ *
+ * @param key key like `296x128`
+ * @returns size, or undefined for an empty or invalid key
+ */
+export function parseSizeKey(key: string): { w: number; h: number } | undefined {
+    const match = /^(\d{1,4})x(\d{1,4})$/.exec(key);
+    return match ? { w: Number(match[1]), h: Number(match[2]) } : undefined;
+}
+
+/**
+ * Choices of the size field: the distinct sizes of the user's tags (smallest first, with the number of tag types when
+ * the size is in the list), then all sizes of the list.
+ *
+ * @param own sizes of the user's tags (zero sizes are left out)
+ * @param all sizes of `getLibrary`
+ * @returns groups of the size field
+ */
+export function librarySizeGroups(
+    own: readonly { w: number; h: number }[],
+    all: readonly LibrarySizeEntry[],
+): LibrarySizeGroups {
+    const seen = new Set<string>();
+    const mine: LibrarySizeGroups['own'] = [];
+    for (const size of own) {
+        if (size.w > 0 && size.h > 0 && !seen.has(sizeKey(size))) {
+            seen.add(sizeKey(size));
+            const listed = all.find(entry => entry.w === size.w && entry.h === size.h);
+            mine.push(listed ? { ...listed } : { w: size.w, h: size.h });
+        }
+    }
+    mine.sort((a, b) => a.w * a.h - b.w * b.h || a.w - b.w);
+    return { own: mine, all: [...all] };
+}
+
+/**
+ * Kind spelling of a library entry for ids and test ids (`doors-windows`): the id without its size.
+ *
+ * @param entry library entry
+ * @returns kind spelling
+ */
+export function libraryKindId(entry: Pick<LibraryEntry, 'id'>): string {
+    return entry.id.replace(/-\d+x\d+$/, '');
+}
 
 /**
  * English display name of a library template, to be passed to `t`: the label of its `nameKey`, else its name.
@@ -57,10 +144,10 @@ export function libraryNote(entry: Pick<LibraryEntry, 'kind'>): string {
 }
 
 /**
- * Library entries in display order: templates of the given size first, then by size and name.
+ * Library entries of one size in display order: templates with costs (AI picture) last, else by translated name.
  *
  * @param entries entries of `getLibrary`
- * @param size size of the target tag, if any
+ * @param size size chosen in the dialog; entries of other sizes are left out (answers up to 0.6.1 list two sizes)
  * @param size.w width in pixels
  * @param size.h height in pixels
  * @param t translate function of the UI for the names
@@ -68,19 +155,16 @@ export function libraryNote(entry: Pick<LibraryEntry, 'kind'>): string {
  */
 export function sortLibrary(
     entries: readonly LibraryEntry[],
-    size?: { w: number; h: number },
+    size: { w: number; h: number },
     t: (key: string) => string = key => key,
 ): LibraryEntry[] {
-    const fits = (entry: LibraryEntry): number => (size && entry.size.w === size.w && entry.size.h === size.h ? 0 : 1);
     const paid = (entry: LibraryEntry): number => (libraryNote(entry) ? 1 : 0);
-    return [...entries].sort(
-        (a, b) =>
-            fits(a) - fits(b) ||
-            a.size.w * a.size.h - b.size.w * b.size.h ||
-            paid(a) - paid(b) ||
-            t(libraryLabel(a)).localeCompare(t(libraryLabel(b))) ||
-            a.id.localeCompare(b.id),
-    );
+    return entries
+        .filter(entry => entry.size.w === size.w && entry.size.h === size.h)
+        .sort(
+            (a, b) =>
+                paid(a) - paid(b) || t(libraryLabel(a)).localeCompare(t(libraryLabel(b))) || a.id.localeCompare(b.id),
+        );
 }
 
 /**

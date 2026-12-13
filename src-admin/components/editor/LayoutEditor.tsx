@@ -975,7 +975,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                 openId={openId}
                                 dirty={state.dirty}
                                 busy={busy}
-                                size={tag ? { w: tag.width, h: tag.height } : { w: sizeW, h: sizeH }}
+                                tagSize={tag ? { w: tag.width, h: tag.height } : undefined}
+                                ownSizes={tags.map(entry => ({ w: entry.width, h: entry.height }))}
                                 ids={layouts.map(file => file.id)}
                                 onMessage={setMessage}
                                 onAdded={async id => {

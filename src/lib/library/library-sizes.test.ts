@@ -1,0 +1,376 @@
+import { expect } from 'chai';
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { accentColor } from '../../../packages/render/src/colors';
+import { elementText, textLines, type FirmwareElement } from '../../../packages/render/src/compiler';
+import { evaluateCondition } from '../../../packages/render/src/conditions';
+import { exportLayout, importLayout } from '../../../packages/render/src/exchange';
+import type { Layout, LayoutElement } from '../../../packages/render/src/model';
+import { firmwareColorToRgb565, nearestColorIndex, paletteColors } from '../../../packages/render/src/raster';
+import { renderLayout } from '../../../packages/render/src/render';
+import { metricsForEngine, type TextEngine } from '../../../packages/render/src/ttf';
+import { validateLayout } from '../../../src-admin/components/editor/logic/layout-io';
+import { checkLayout } from '../ui/layout-api';
+import {
+    buildTemplate,
+    isTestedSize,
+    LIBRARY_KINDS,
+    parseLibraryId,
+    REASON_SIZE_TOO_SMALL,
+    REASON_TOO_SMALL,
+    worstValues,
+    type LibraryKind,
+    type LibrarySize,
+} from './catalog';
+import { sampleOf, SAMPLE_FONTS } from './sample';
+import { TAG_SIZES } from './sizes';
+import { TAG_PALETTES, type TagPalette } from './tag-palettes';
+
+const CHECKSUMS = path.join(__dirname, '..', '..', '..', 'test', 'fixtures', 'library-checksums.json');
+const BWR: TagPalette = { colors: { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] } };
+/** Sizes outside the list of tag types: the smallest offered size and a tall size of no exact class. */
+const EXTRA_SIZES: (LibrarySize & { palettes: TagPalette[] })[] = [
+    { w: 128, h: 64, palettes: [BWR] },
+    { w: 100, h: 250, palettes: [BWR] },
+];
+/** Templates that do not fit a size (decision E2; the extra sizes do not count against its limit). */
+const GAPS: readonly string[] = ['plantCare 100x250', 'nowPlaying 100x250'];
+const E2_SIZES = new Set(['160x80', '128x128']);
+const E2_KINDS = new Set<LibraryKind>(['field4', 'plantCare', 'greeting', 'deviceStatus']);
+const ENGINES: TextEngine[] = ['classic', 'tinyttf'];
+const TEMPLATE_COLORS = new Set(['white', 'black', 'accent']);
+const AI_REASON = 'image needs the image way';
+/** Ten texts (title, three symbols, names and OPEN) as in 0.6.1: with every contact open the layout goes the image way. */
+const ALL_OPEN_LIMIT = /^estimated render time 5\.5 s, limit 4\.8 s$/;
+
+interface Box {
+    id: string;
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+}
+
+function sizeKey(size: LibrarySize): string {
+    return `${size.w}x${size.h}`;
+}
+
+function allSizes(): (LibrarySize & { palettes: TagPalette[] })[] {
+    return [
+        ...TAG_SIZES.map(size => ({ w: size.w, h: size.h, palettes: [...TAG_PALETTES[sizeKey(size)]] })),
+        ...EXTRA_SIZES,
+    ];
+}
+
+function colorsOf(element: LayoutElement): string[] {
+    const record = element as unknown as Record<string, unknown>;
+    const colors = ['color', 'fill', 'border', 'background']
+        .map(key => record[key])
+        .filter((value): value is string => typeof value === 'string');
+    for (const rule of element.colorIf ?? []) {
+        colors.push(rule.color);
+    }
+    if (element.type === 'chart') {
+        colors.push(...element.series.map(series => series.color ?? 'black'));
+        if (element.grid?.color) {
+            colors.push(element.grid.color);
+        }
+        if (element.labels?.color) {
+            colors.push(element.labels.color);
+        }
+    }
+    return colors;
+}
+
+function drawnColors(item: FirmwareElement): (number | string)[] {
+    const pick = (values: (number | string)[], ...at: number[]): (number | string)[] =>
+        at.filter(i => values[i] !== undefined).map(i => values[i]);
+    if (item.text) {
+        return pick(item.text, 4);
+    }
+    if (item.box) {
+        return pick(item.box, 4, 5);
+    }
+    if (item.rbox) {
+        return pick(item.rbox, 5, 6);
+    }
+    if (item.line) {
+        return pick(item.line, 4);
+    }
+    if (item.circle) {
+        return pick(item.circle, 3, 4);
+    }
+    if (item.triangle) {
+        return pick(item.triangle, 6);
+    }
+    return [];
+}
+
+function outside(item: FirmwareElement, w: number, h: number): boolean {
+    const n = (values: (number | string)[], i: number): number => Number(values[i]);
+    const inX = (x: number): boolean => x >= 0 && x <= w;
+    const inY = (y: number): boolean => y >= 0 && y <= h;
+    const area = item.box ?? item.rbox ?? item.image;
+    if (area) {
+        return !(inX(n(area, 0)) && inY(n(area, 1)) && inX(n(area, 0) + n(area, 2)) && inY(n(area, 1) + n(area, 3)));
+    }
+    if (item.line) {
+        return !(inX(n(item.line, 0)) && inY(n(item.line, 1)) && inX(n(item.line, 2)) && inY(n(item.line, 3)));
+    }
+    if (item.circle) {
+        const [x, y, r] = [n(item.circle, 0), n(item.circle, 1), n(item.circle, 2)];
+        return !(inX(x - r) && inX(x + r) && inY(y - r) && inY(y + r));
+    }
+    if (item.triangle) {
+        return [0, 2, 4].some(i => !inX(n(item.triangle, i)) || !inY(n(item.triangle, i + 1)));
+    }
+    return false;
+}
+
+function overlaps(a: Box, b: Box): boolean {
+    return a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+}
+
+const lineHeights = new Map<string, number>();
+
+/**
+ * Height of a text line relative to its size, read from `hhea` of the font file (ascent minus descent), independent of
+ * the measures of the generator.
+ *
+ * @param font - font name of {@link SAMPLE_FONTS}
+ */
+function fontLineHeight(font: string): number {
+    let result = lineHeights.get(font);
+    if (result === undefined) {
+        const data = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'fonts', SAMPLE_FONTS[font]));
+        const tables = data.readUInt16BE(4);
+        let hhea = -1;
+        let head = -1;
+        for (let i = 0; i < tables; i++) {
+            const tag = data.toString('latin1', 12 + i * 16, 16 + i * 16);
+            const offset = data.readUInt32BE(20 + i * 16);
+            hhea = tag === 'hhea' ? offset : hhea;
+            head = tag === 'head' ? offset : head;
+        }
+        const unitsPerEm = data.readUInt16BE(head + 18);
+        result = (data.readInt16BE(hhea + 4) - data.readInt16BE(hhea + 6)) / unitsPerEm;
+        lineHeights.set(font, result);
+    }
+    return result;
+}
+
+function checksum(layout: Layout): string {
+    return createHash('sha256').update(JSON.stringify(layout)).digest('hex').slice(0, 16);
+}
+
+function problemsOf(
+    template: Layout,
+    kind: LibraryKind,
+    palette: TagPalette,
+    font: string,
+    engine: TextEngine,
+    values: Record<string, unknown>,
+    worst: boolean,
+): string[] {
+    const problems: string[] = [];
+    const size = template.size as LibrarySize;
+    const sample = sampleOf(template, { palette: palette.colors, bpp: palette.bpp, font, textEngine: engine, values });
+    const { compile, raster } = renderLayout(sample.layout, sample.context);
+    for (const report of compile.reports) {
+        const allowed = kind === 'aiWeather' && report.level === 'red' && report.reasons.join() === AI_REASON;
+        if (report.level === 'red' && !allowed) {
+            problems.push(`${report.id} red: ${report.reasons.join(', ')}`);
+        }
+        for (const reason of report.reasons) {
+            if (reason.includes('text shortened to fit') || reason.includes('not in the tag palette')) {
+                problems.push(`${report.id}: ${reason}`);
+            }
+        }
+    }
+    const limits = compile.reasons.filter(reason => !(kind === 'doorsWindows' && worst && ALL_OPEN_LIMIT.test(reason)));
+    if (limits.length > 0) {
+        problems.push(`limits: ${limits.join(', ')}`);
+    }
+    const palette565 = paletteColors(palette.colors).map(color =>
+        firmwareColorToRgb565(`#${color.map(c => c.toString(16).padStart(2, '0')).join('')}`),
+    );
+    for (const item of compile.draw) {
+        if (outside(item, size.w, size.h)) {
+            problems.push(`outside: ${JSON.stringify(item)}`);
+        }
+        for (const color of drawnColors(item)) {
+            if (!palette565.includes(firmwareColorToRgb565(color))) {
+                problems.push(`colour ${color} not in the palette`);
+            }
+        }
+    }
+    const metrics = metricsForEngine(
+        sample.context.fonts[font] as Exclude<(typeof sample.context.fonts)[string], 'vlw'>,
+        engine,
+    );
+    const boxes: Box[] = [];
+    const conditions = { states: sample.context.states, params: {} };
+    for (const element of sample.layout.elements ?? []) {
+        if (element.type !== 'text' && element.type !== 'value') {
+            continue;
+        }
+        if (element.visibleIf && !evaluateCondition(element.visibleIf, conditions)) {
+            continue;
+        }
+        const text = elementText(element, sample.context.states);
+        for (const line of textLines(element, text, metrics, size.w)) {
+            const box = {
+                id: element.id ?? '',
+                x1: line.start ?? line.x,
+                y1: line.y,
+                x2: (line.start ?? line.x) + (line.width ?? 0),
+                y2: line.y + fontLineHeight(font) * element.size,
+            };
+            if (box.x1 < 0 || box.x2 > size.w || box.y1 < 0 || box.y2 > size.h + 0.5) {
+                problems.push(`text ${box.id} "${line.text}" outside: ${JSON.stringify(box)}`);
+            }
+            boxes.push(box);
+        }
+    }
+    for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+            if (boxes[i].id !== boxes[j].id && overlaps(boxes[i], boxes[j])) {
+                problems.push(`texts ${boxes[i].id} and ${boxes[j].id} overlap`);
+            }
+        }
+    }
+    if (kind === 'doorsWindows' && worst) {
+        const accent = accentColor(palette.colors, palette.bpp);
+        const colors = paletteColors(palette.colors);
+        const index = nearestColorIndex(palette.colors[accent], colors);
+        if (!raster.indices.includes(index)) {
+            problems.push(`no ${accent} pixel for an open contact`);
+        }
+    }
+    return problems;
+}
+
+describe('Library in every tag size', function () {
+    this.timeout(600_000);
+    const checksums: Record<string, string> = fs.existsSync(CHECKSUMS)
+        ? (JSON.parse(fs.readFileSync(CHECKSUMS, 'utf8')) as Record<string, string>)
+        : {};
+    const found: Record<string, string> = {};
+
+    after(() => {
+        if (process.env.UPDATE_LIBRARY_CHECKSUMS === '1') {
+            fs.writeFileSync(CHECKSUMS, `${JSON.stringify(found, null, 4)}\n`);
+        }
+    });
+
+    it('lists 44 graphic sizes of 113 tag types', () => {
+        expect(TAG_SIZES).to.have.length(44);
+        expect(TAG_SIZES.reduce((sum, size) => sum + size.types, 0)).to.equal(113);
+        expect(TAG_SIZES.every(size => isTestedSize(size))).to.equal(true);
+        expect(EXTRA_SIZES.some(size => isTestedSize(size))).to.equal(false);
+        expect(Object.keys(TAG_PALETTES).sort()).to.deep.equal(TAG_SIZES.map(size => sizeKey(size)).sort());
+        expect(Object.values(TAG_PALETTES).every(palettes => palettes.length > 0)).to.equal(true);
+    });
+
+    it('has gaps only where listed and only within the limit of decision E2', () => {
+        const gaps: string[] = [];
+        for (const size of allSizes()) {
+            for (const { kind } of LIBRARY_KINDS) {
+                const built = buildTemplate(kind, size);
+                if (!built.available) {
+                    expect(built.reason).to.equal(REASON_TOO_SMALL);
+                    gaps.push(`${kind} ${sizeKey(size)}`);
+                }
+            }
+        }
+        expect(gaps).to.deep.equal(GAPS);
+        for (const gap of gaps) {
+            const [kind, size] = gap.split(' ');
+            const tested = TAG_SIZES.some(entry => sizeKey(entry) === size);
+            if (tested) {
+                expect(E2_SIZES.has(size) && E2_KINDS.has(kind as LibraryKind), gap).to.equal(true);
+            }
+        }
+    });
+
+    it('offers no template below 128x64', () => {
+        for (const size of [
+            { w: 127, h: 64 },
+            { w: 128, h: 63 },
+            { w: 64, h: 127 },
+            { w: 100, h: 60 },
+            { w: 0, h: 0 },
+        ]) {
+            for (const { kind } of LIBRARY_KINDS) {
+                const built = buildTemplate(kind, size);
+                expect(built.available, `${kind} ${sizeKey(size)}`).to.equal(false);
+                expect(built.available ? '' : built.reason).to.equal(REASON_SIZE_TOO_SMALL);
+            }
+        }
+        expect(buildTemplate('date', { w: 64, h: 128 }).available).to.equal(true);
+    });
+
+    it('resolves library ids up to 0.6.1 and the kind spelling', () => {
+        expect(parseLibraryId('doors-windows-296x128')).to.deep.include({ size: { w: 296, h: 128 } });
+        expect(parseLibraryId('doors-windows')?.info.kind).to.equal('doorsWindows');
+        expect(parseLibraryId('field2-384x168')?.info.kind).to.equal('field2');
+        expect(parseLibraryId('unknown-296x128')).to.equal(undefined);
+    });
+
+    for (const size of allSizes()) {
+        it(`draws every template in ${sizeKey(size)} with every palette, font, engine and value set`, () => {
+            const problems = new Map<string, number>();
+            for (const { kind, slug, name } of LIBRARY_KINDS) {
+                const built = buildTemplate(kind, size);
+                if (!built.available) {
+                    continue;
+                }
+                const template = built.layout;
+                const where = `${kind} ${sizeKey(size)}`;
+                expect(template.id, where).to.equal(`${slug}-${sizeKey(size)}`);
+                expect(template.name, where).to.equal(`${name} ${sizeKey(size)}`);
+                expect(checkLayout(template), where).to.deep.equal([]);
+                expect(validateLayout(template), where).to.deep.equal([]);
+                const back = importLayout(exportLayout(template), []).layout;
+                expect(back.elements, where).to.deep.equal(template.elements);
+                for (const element of template.elements ?? []) {
+                    for (const color of colorsOf(element)) {
+                        expect(TEMPLATE_COLORS.has(color), `${where} ${element.id} ${color}`).to.equal(true);
+                    }
+                }
+                found[`${kind}-${sizeKey(size)}`] = checksum(template);
+                if (process.env.UPDATE_LIBRARY_CHECKSUMS !== '1') {
+                    expect(found[`${kind}-${sizeKey(size)}`], `checksum ${where}`).to.equal(
+                        checksums[`${kind}-${sizeKey(size)}`],
+                    );
+                }
+                const valueSets = [
+                    { values: template.testValues ?? {}, worst: false },
+                    { values: worstValues(kind), worst: true },
+                ];
+                for (const palette of size.palettes) {
+                    for (const font of Object.keys(SAMPLE_FONTS)) {
+                        for (const engine of ENGINES) {
+                            for (const { values, worst } of valueSets) {
+                                for (const problem of problemsOf(
+                                    template,
+                                    kind,
+                                    palette,
+                                    font,
+                                    engine,
+                                    values,
+                                    worst,
+                                )) {
+                                    const key = `${where}${worst ? ' worst' : ''}: ${problem}`;
+                                    problems.set(key, (problems.get(key) ?? 0) + 1);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            expect([...problems].map(([problem, count]) => `${problem} (${count}x)`)).to.deep.equal([]);
+        });
+    }
+});

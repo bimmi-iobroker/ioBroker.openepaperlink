@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import type { Rgb } from './colors';
+import { accentColor, firmwareColor, type Rgb } from './colors';
 import { compileLayout, type FirmwareElement } from './compiler';
 import type { Layout } from './model';
 import { BW, BWR, BWR_GREY, BWRY, BWY, draw, SEVEN } from './support.test';
@@ -90,5 +90,53 @@ describe('Renderer palettes (raster indices and JSON colours)', () => {
         ]);
         expect(indices).to.deep.equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 2, 1]);
         expect(jsonColors(BWR, ['red', '#808080'])).to.deep.equal([2, '#808080']);
+    });
+});
+
+describe('Colour "accent"', () => {
+    function accentBoxes(palette: Record<string, Rgb>, bpp?: number): (number | string)[] {
+        const layout: Layout = {
+            schema: 1,
+            elements: [{ type: 'box', x: 0, y: 0, w: 1, h: 1, fill: 'accent' }],
+        };
+        const result = compileLayout(layout, { width: 20, height: 20, palette, fonts: {}, bpp });
+        expect(result.reports.flatMap(report => report.reasons)).not.to.include.members([
+            'colour accent is not in the tag palette (the AP dithers it)',
+        ]);
+        return result.draw.filter(element => 'box' in element).map(element => element.box[4]);
+    }
+
+    it('is red on tags with red, yellow on tags with yellow only, black otherwise', () => {
+        expect(accentColor(BWR)).to.equal('red');
+        expect(accentColor(BWRY)).to.equal('red');
+        expect(accentColor(BWR_GREY)).to.equal('red');
+        expect(accentColor(SEVEN)).to.equal('red');
+        expect(accentColor(BWY)).to.equal('yellow');
+        expect(accentColor(BW)).to.equal('black');
+        expect(accentColor({})).to.equal('black');
+    });
+
+    it('stays black on 1 bit tags even when the colour table lists red (tag type 58)', () => {
+        expect(accentColor(BWR, 1)).to.equal('black');
+        expect(accentColor(BWR, 2)).to.equal('red');
+        expect(accentColor(BWY, 16)).to.equal('yellow');
+    });
+
+    it('resolves to an exact palette colour on the JSON way', () => {
+        expect(firmwareColor('accent', BWR)).to.deep.equal({ value: 2, exact: true });
+        expect(firmwareColor('Accent', BWY)).to.deep.equal({ value: 3, exact: true });
+        expect(firmwareColor('accent', BW)).to.deep.equal({ value: 1, exact: true });
+        expect(firmwareColor('accent', BWR, 1)).to.deep.equal({ value: 1, exact: true });
+        expect(accentBoxes(BWR)).to.deep.equal([2]);
+        expect(accentBoxes(BWY)).to.deep.equal([3]);
+        expect(accentBoxes(BW)).to.deep.equal([1]);
+        expect(accentBoxes(BWR, 1)).to.deep.equal([1]);
+    });
+
+    it('draws the accent pixel in the red, yellow or black palette entry', () => {
+        const elements: FirmwareElement[] = [{ box: [0, 0, 1, 1, firmwareColor('accent', BWRY)!.value] }];
+        expect(Array.from(draw(elements, 1, 1, BWRY).indices)).to.deep.equal([2]);
+        const yellow: FirmwareElement[] = [{ box: [0, 0, 1, 1, firmwareColor('accent', BWY)!.value] }];
+        expect(Array.from(draw(yellow, 1, 1, BWY).indices)).to.deep.equal([2]);
     });
 });

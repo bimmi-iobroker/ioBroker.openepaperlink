@@ -766,5 +766,14 @@
     "Kept because of settings of other adapters: %s": "Kept because of settings of other adapters: %s",
     "%s data points with settings of other adapters": "%s data points with settings of other adapters",
     "Only PNG and JPEG pictures are supported": "Only PNG and JPEG pictures are supported",
-    "The picture is larger than %s MB": "The picture is larger than %s MB"
+    "The picture is larger than %s MB": "The picture is larger than %s MB",
+    "Size of the selected tag": "Size of the selected tag",
+    "Choose the size of your tag": "Choose the size of your tag",
+    "Your tags": "Your tags",
+    "All OpenEPaperLink sizes": "All OpenEPaperLink sizes",
+    "Types: %s": "Types: %s",
+    "Not available in this size": "Not available in this size",
+    "Size not in the tested list": "Size not in the tested list",
+    "Accent": "Accent",
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: red on tags with red, yellow on tags with yellow, black otherwise"
 }

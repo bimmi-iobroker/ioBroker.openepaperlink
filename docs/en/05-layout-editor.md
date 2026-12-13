@@ -131,10 +131,26 @@ own values.
 
 ![Dialog "Template from the library"](../../docs/images/en/library.png)
 
-**From library** opens 15 ready-made layouts, each in 296x128 and 384x168: general building blocks (date, value with
-trend, 2 and 4 fields, fill level, chart, notice), complete examples (Water level, Plant care, Greeting with reminder,
-Quote of the day, Doors and windows, Device status, Now playing) and the AI weather picture with temperature. **Copy to my
-layouts** creates a copy. Then you choose your own states, in the editor or as parameters in the tag dialog.
+**From library** opens 15 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
+level, chart, notice), complete examples (Water level, Plant care, Greeting with reminder, Quote of the day, Doors and
+windows, Device status, Now playing) and the AI weather picture with temperature. They come in all 44 sizes of the
+OpenEPaperLink tags.
+
+- **Size first:** When a target tag is selected in the editor, its size is shown at the top with the hint "Size of the
+  selected tag", and the list shows the templates in this size. Without a tag you choose the size yourself ("Choose the
+  size of your tag"): first the sizes of your own tags, then all OpenEPaperLink sizes with the number of tag types.
+- Small tags show less (shorter labels, fewer parts), large tags use the space with larger text.
+- A template that does not fit a size is greyed out with "Not available in this size".
+- **Sizes outside the list** (own or new tag types) are offered from 128x64: long side at least 128, short side at least
+  64 pixels, with the hint "Size not in the tested list". Smaller tags get no template.
+- **Copy to my layouts** creates a copy. Then you choose your own states, in the editor or as parameters in the tag
+  dialog. A copy is a layout of its own: an update of the adapter does not change it.
+
+**Colour Accent:** "Doors and windows" shows open contacts in the colour **Accent**: red on tags with red, yellow on tags
+with yellow, black otherwise. Accent can be chosen in every colour field. Adapter versions up to 0.6.1 do not know Accent:
+they send such a layout as an image and draw Accent black.
+
+![Templates in several sizes, Doors and windows with red and with yellow](../../docs/images/library-sizes.png)
 
 ![Templates of the library in 296x128 with example values](../../docs/images/library.png)
 

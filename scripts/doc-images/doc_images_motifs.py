@@ -6,6 +6,7 @@ import io
 import json
 import re
 import socket as netsocket
+import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,7 @@ from playwright.sync_api import Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGES = ROOT / "docs" / "images"
-LIBRARY = ROOT / "lib" / "library"
+SHEET_SCRIPT = Path(__file__).resolve().parent / "library-sheet.ts"
 SAMPLE_AI = Path(__file__).resolve().parent / "ai-sample.png"
 ADMIN = "http://127.0.0.1:8081"
 INSTANCE = "system.adapter.openepaperlink.0"
@@ -155,8 +156,18 @@ def shrink(path: Path) -> None:
     image.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
 
 
-def library(name: str, size: str) -> dict:
-    return json.loads((LIBRARY / f"{name}-{size}.json").read_text())
+_LIBRARY: dict[str, list[dict]] = {}
+
+
+def library(admin: Admin, name: str, size: str) -> dict:
+    """Library entry of a template in a size as the adapter answers it (built when asked)."""
+    if size not in _LIBRARY:
+        w, h = (int(part) for part in size.split("x"))
+        answer = admin.send("getLibrary", {"size": {"w": w, "h": h}})
+        if not answer.get("ok"):
+            raise RuntimeError(f"getLibrary {size}: {answer.get('error')}")
+        _LIBRARY[size] = answer["items"]
+    return next(item for item in _LIBRARY[size] if item["id"] == f"{name}-{size}")
 
 
 def layout_id(name: str, size: str) -> str:
@@ -195,7 +206,7 @@ def prepare(admin: Admin) -> list[dict]:
         admin.send("deleteLayout", {"id": old["id"], "confirmed": True})
     wanted = {(name, SMALL) for name in LIBRARY_ORDER} | set(EXAMPLES) | {("device-status", LARGE)}
     for name, size in sorted(wanted):
-        template = library(name, size)
+        template = library(admin, name, size)
         answer = admin.send("copyFromLibrary", {"libraryId": template["id"], "id": layout_id(name, size)})
         if not answer.get("ok"):
             raise RuntimeError(f"copyFromLibrary {template['id']}: {answer.get('error')}")
@@ -241,7 +252,8 @@ def prepare(admin: Admin) -> list[dict]:
         name = layout.replace("-large", "")
         size = LARGE if layout.endswith("-large") else SMALL
         answer = admin.send("setAssignment", {"mac": tag["mac"], "source": "layout", "layout": layout,
-                                              "params": bound_params(name, size), "trigger": {"mode": "command"}})
+                                              "params": bound_params(admin, name, size),
+                                              "trigger": {"mode": "command"}})
         if not answer.get("ok"):
             raise RuntimeError(f"setAssignment {tag['alias']}: {answer.get('error')}")
         admin.send("sendProbe", {"mac": tag["mac"]})
@@ -250,10 +262,10 @@ def prepare(admin: Admin) -> list[dict]:
     return tags
 
 
-def bound_params(name: str, size: str) -> dict:
+def bound_params(admin: Admin, name: str, size: str) -> dict:
     return {
         param["key"]: example_state(name, param["key"])
-        for param in library(name, size).get("params", []) if param.get("type") == "state"
+        for param in library(admin, name, size).get("params", []) if param.get("type") == "state"
     }
 
 
@@ -272,9 +284,9 @@ def first_tag(tags: list[dict], layout: str) -> str:
     return next(tag["mac"] for tag in tags if tag.get("layout") == layout)
 
 
-def bound_layout(stored: dict, name: str, size: str) -> dict:
+def bound_layout(admin: Admin, stored: dict, name: str, size: str) -> dict:
     text = json.dumps(stored)
-    bound = bound_params(name, size)
+    bound = bound_params(admin, name, size)
     for key, state in bound.items():
         text = text.replace(f"{{{{param.{key}}}}}", state)
     layout = json.loads(text)
@@ -292,10 +304,9 @@ def render_examples(admin: Admin, tags: list[dict]) -> None:
         for size in (SMALL, LARGE):
             if size == LARGE and (name, LARGE) not in EXAMPLES:
                 continue
-            template = library(name, size)
             stored = admin.send("getLayout", {"id": layout_id(name, size)})
             answer = admin.send("renderPreview", {
-                "layout": bound_layout(stored["layout"], name, size), "values": {}, "mac": targets[size],
+                "layout": bound_layout(admin, stored["layout"], name, size), "values": {}, "mac": targets[size],
             })
             if not answer.get("ok") or not answer.get("indices"):
                 raise RuntimeError(f"renderPreview {name}-{size}: {answer.get('error')}")
@@ -314,6 +325,11 @@ def render_examples(admin: Admin, tags: list[dict]) -> None:
         sheet.paste(cell, (gap + (index % columns) * (296 + gap), gap + (index // columns) * (128 + gap)))
     sheet.save(IMAGES / "library.png", optimize=True)
     admin.ctx.log(f"{len(EXAMPLES)} example pictures and docs/images/library.png rendered by the adapter")
+    sizes = IMAGES / "library-sizes.png"
+    subprocess.run(["npx", "ts-node", "--transpile-only", str(SHEET_SCRIPT), "--doc", str(sizes)],
+                   cwd=ROOT, check=True, timeout=300)
+    shrink(sizes)
+    admin.ctx.log("docs/images/library-sizes.png rendered with the tag palettes")
 
 
 def motif_access_points(admin: Admin, tags: list[dict]) -> None:
@@ -388,10 +404,15 @@ def motif_editor(admin: Admin, tags: list[dict]) -> None:
 
 def motif_library(admin: Admin, tags: list[dict]) -> None:
     admin.open_editor()
-    admin.page.locator('[data-testid="editor-library"]').click()
-    admin.page.locator('[data-testid="editor-library-list"]').wait_for(timeout=30000)
+    square = next(tag["alias"] for tag in tags if (tag["width"], tag["height"]) == (152, 152))
+    admin.page.locator('[data-testid="editor-target"]').click()
     time.sleep(1)
-    admin.page.locator('[data-testid="editor-library-water-level-296x128"]').click()
+    admin.page.get_by_role("option").filter(has_text=square).first.click()
+    time.sleep(2)
+    admin.page.locator('[data-testid="editor-library"]').click()
+    admin.page.locator('[data-testid="editor-library-water-level"]').wait_for(timeout=30000)
+    time.sleep(1)
+    admin.page.locator('[data-testid="editor-library-water-level"]').click()
     time.sleep(2)
     admin.shot("library")
     admin.page.keyboard.press("Escape")

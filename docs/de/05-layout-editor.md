@@ -133,10 +133,27 @@ dasselbe Layout mit eigenen Werten.
 
 ![Dialog "Vorlage aus der Bibliothek"](../../docs/images/de/library.png)
 
-**Aus Bibliothek** öffnet 15 fertige Layouts, jedes in 296x128 und 384x168: allgemeine Bausteine (Datum, Wert mit Trend,
-2 und 4 Felder, Füllstand, Kurve, Hinweis), vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch
-des Tages, Türen und Fenster, Gerätestatus, Gerade läuft) und das KI-Wetterbild mit Temperatur. **In meine Layouts
-kopieren** legt eine Kopie an; danach wählst du die eigenen Datenpunkte, im Editor oder als Parameter im Etikett-Dialog.
+**Aus Bibliothek** öffnet 15 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
+Kurve, Hinweis), vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
+Gerätestatus, Gerade läuft) und das KI-Wetterbild mit Temperatur. Es gibt sie in allen 44 Größen der
+OpenEPaperLink-Etiketten.
+
+- **Größe zuerst:** Ist im Editor ein Ziel-Etikett gewählt, steht oben dessen Größe mit dem Hinweis "Größe des gewählten
+  Etiketts", und die Liste zeigt die Vorlagen in dieser Größe. Ohne Etikett wählst du die Größe selbst ("Größe des
+  Etiketts wählen"): zuerst die Größen der eigenen Etiketten, dann alle OpenEPaperLink-Größen mit der Zahl der Typen.
+- Kleine Etiketten zeigen weniger (kürzere Beschriftungen, weniger Teile), große nutzen den Platz mit größerer Schrift.
+- Passt eine Vorlage nicht in eine Größe, steht sie grau mit "In dieser Größe nicht verfügbar".
+- **Größen außerhalb der Liste** (eigene oder neue Etikett-Typen) bietet der Dialog ab 128x64 an: lange Seite mindestens
+  128, kurze Seite mindestens 64 Pixel, mit dem Hinweis "Größe nicht in der getesteten Liste". Kleinere Etiketten bekommen
+  keine Vorlage.
+- **In meine Layouts kopieren** legt eine Kopie an; danach wählst du die eigenen Datenpunkte, im Editor oder als
+  Parameter im Etikett-Dialog. Eine Kopie ist ein eigenes Layout: Ein Update des Adapters ändert sie nicht.
+
+**Farbe Akzent:** "Türen und Fenster" zeigt offene Kontakte in der Farbe **Akzent**: rot auf Etiketten mit Rot, gelb auf
+Etiketten mit Gelb, sonst schwarz. Akzent steht in jedem Farbfeld zur Wahl. Adapter bis 0.6.1 kennen Akzent nicht: Sie
+senden ein solches Layout als Bild und zeichnen Akzent schwarz.
+
+![Vorlagen in mehreren Größen, Türen und Fenster mit Rot und mit Gelb](../../docs/images/library-sizes.png)
 
 ![Vorlagen der Bibliothek in 296x128 mit Beispielwerten](../../docs/images/library.png)
 

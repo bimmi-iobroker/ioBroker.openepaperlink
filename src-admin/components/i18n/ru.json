@@ -766,5 +766,14 @@
     "Kept because of settings of other adapters: %s": "Сохранены из-за настроек других адаптеров: %s",
     "%s data points with settings of other adapters": "Точек данных с настройками других адаптеров: %s",
     "Only PNG and JPEG pictures are supported": "Поддерживаются только изображения PNG и JPEG",
-    "The picture is larger than %s MB": "Изображение больше %s МБ"
+    "The picture is larger than %s MB": "Изображение больше %s МБ",
+    "Size of the selected tag": "Размер выбранной метки",
+    "Choose the size of your tag": "Выберите размер вашей метки",
+    "Your tags": "Ваши метки",
+    "All OpenEPaperLink sizes": "Все размеры OpenEPaperLink",
+    "Types: %s": "Типы: %s",
+    "Not available in this size": "Недоступно в этом размере",
+    "Size not in the tested list": "Размер не входит в проверенный список",
+    "Accent": "Акцент",
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Акцент: красный на метках с красным, жёлтый на метках с жёлтым, иначе чёрный"
 }

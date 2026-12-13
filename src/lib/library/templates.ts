@@ -1,0 +1,756 @@
+import { AI_WEATHER_RULES } from '../../../packages/render/src/ai-prompt';
+import type { Condition, LayoutElement, ParamDef, ioBrokerLikeValue } from '../../../packages/render/src/model';
+import {
+    bar,
+    chart,
+    column,
+    row,
+    symbol,
+    text,
+    trend,
+    value,
+    type Alt,
+    type Frame,
+    type Node,
+    type TextNode,
+    TEMPLATE_FONT,
+} from './blocks';
+import { INK, type Measure } from './frame';
+
+/** Kinds of library templates. */
+export type LibraryKind =
+    | 'date'
+    | 'valueTrend'
+    | 'field2'
+    | 'field4'
+    | 'level'
+    | 'chart'
+    | 'notice'
+    | 'waterLevel'
+    | 'plantCare'
+    | 'greeting'
+    | 'quote'
+    | 'doorsWindows'
+    | 'deviceStatus'
+    | 'nowPlaying'
+    | 'aiWeather';
+
+/** Example values of a template: keys like `{{param.value}}`. */
+export type TestValues = Record<string, ioBrokerLikeValue>;
+
+/** Description of a template, built fresh for every size. */
+export interface TemplateSpec {
+    params: ParamDef[];
+    /** Example values shown in the editor preview. */
+    testValues: TestValues;
+    /** Values that need the most room (all conditions true, widest numbers); used by the size test. */
+    worstValues: TestValues;
+    /** White title on a black bar over the whole width. */
+    header?: TextNode;
+    body?: Node;
+    /** Border around the template. */
+    frame?: boolean;
+    /** Elements placed without the engine (the AI picture). */
+    custom?: (frame: Frame, measure: Measure) => LayoutElement[];
+}
+
+/** Date shown in the examples: 15 January 2026, 09:30 UTC. */
+export const EXAMPLE_DATE = Date.UTC(2026, 0, 15, 9, 30);
+
+const param = (key: string): string => `{{param.${key}}}`;
+const state = (key: string): { state: string } => ({ state: param(key) });
+const isTrue = (key: string): Condition => ({ source: state(key), op: '==', value: true });
+
+function words(...samples: string[]): Alt[] {
+    return samples.map(sample => ({ sample }));
+}
+
+function choices(key: string, ...samples: string[]): Alt[] {
+    return samples.map(sample => ({ sample, params: { [key]: sample } }));
+}
+
+function header(key: string, ...samples: string[]): TextNode {
+    return text(param(key), {
+        id: 'title',
+        rank: 2,
+        align: 'center',
+        inverse: true,
+        bleed: true,
+        alts: choices(key, ...samples),
+    });
+}
+
+function field(n: string, label: string[], sample: string, unitKey: string, group: string): Node {
+    return column(
+        [
+            text(param(`label${n}`), {
+                id: `label${n}`,
+                rank: 2,
+                weight: 1,
+                group: `${group}-label`,
+                alts: choices(`label${n}`, ...label),
+            }),
+            value({
+                id: `value${n}`,
+                weight: 3,
+                align: 'center',
+                group: `${group}-value`,
+                source: state(`value${n}`),
+                format: { decimals: 1, unit: param(unitKey) },
+                alts: words(sample),
+            }),
+        ],
+        { gap: 0 },
+    );
+}
+
+function fieldParams(n: string, label: string, unit: string): ParamDef[] {
+    return [
+        { key: `label${n}`, type: 'string', default: label },
+        { key: `value${n}`, type: 'state' },
+        { key: `unit${n}`, type: 'string', default: unit },
+    ];
+}
+
+function date(): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'Date' },
+            { key: 'label', type: 'string', default: 'Today' },
+            { key: 'value', type: 'state' },
+            { key: 'dateFormat', type: 'string', default: 'DD.MM.YYYY' },
+        ],
+        testValues: { [param('value')]: EXAMPLE_DATE },
+        worstValues: { [param('value')]: Date.UTC(2026, 11, 28, 9, 30) },
+        header: header('title', 'Date'),
+        body: column([
+            text(param('label'), { id: 'label', rank: 2, weight: 1, alts: choices('label', 'Today') }),
+            value({
+                id: 'value',
+                weight: 3,
+                align: 'center',
+                source: state('value'),
+                format: { date: param('dateFormat') },
+                alts: [
+                    { sample: '28.12.2026', params: { dateFormat: 'DD.MM.YYYY' } },
+                    { sample: '28.12.26', params: { dateFormat: 'DD.MM.YY' } },
+                ],
+            }),
+        ]),
+    };
+}
+
+function valueTrend(): TemplateSpec {
+    return {
+        params: [{ key: 'title', type: 'string', default: 'Temperature' }, ...fieldParams('', 'Living room', ' °C')],
+        testValues: { [param('value')]: 21.4 },
+        worstValues: { [param('value')]: -88.8 },
+        header: header('title', 'Temperature', 'Temp.'),
+        body: column([
+            text(param('label'), { id: 'label', rank: 2, weight: 1, alts: choices('label', 'Living room', 'Room') }),
+            row(
+                [
+                    value({
+                        id: 'value',
+                        weight: 3,
+                        align: 'center',
+                        source: state('value'),
+                        format: { decimals: 1, unit: param('unit') },
+                        alts: words('-88.8 °C'),
+                    }),
+                    trend({
+                        id: 'trend',
+                        type: 'trend',
+                        source: state('value'),
+                        mode: 'previous',
+                        tolerance: 0.1,
+                        style: 'diamond',
+                        color: 'black',
+                    }),
+                ],
+                { weight: 3 },
+            ),
+        ]),
+    };
+}
+
+function field2(): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'Overview' },
+            ...fieldParams('1', 'Label 1', ' °C'),
+            ...fieldParams('2', 'Label 2', ' %'),
+        ],
+        testValues: { [param('value1')]: 21.4, [param('value2')]: 54 },
+        worstValues: { [param('value1')]: -88.8, [param('value2')]: 100 },
+        header: header('title', 'Overview'),
+        body: row(
+            [
+                field('1', ['Label 1', 'L1'], '-88.8 °C', 'unit1', 'field'),
+                field('2', ['Label 2', 'L2'], '100.0 %', 'unit2', 'field'),
+            ],
+            { dividers: true },
+        ),
+    };
+}
+
+function field4(): TemplateSpec {
+    const units = [' °C', ' %', ' °C', ' %'];
+    const samples = ['-88.8 °C', '100.0 %', '-88.8 °C', '100.0 %'];
+    const cell = (i: number): Node =>
+        field(String(i + 1), [`Label ${i + 1}`, `L${i + 1}`], samples[i], `unit${i + 1}`, 'field');
+    return {
+        params: [0, 1, 2, 3].flatMap(i => fieldParams(String(i + 1), `Label ${i + 1}`, units[i])),
+        testValues: {
+            [param('value1')]: 21.4,
+            [param('value2')]: 54,
+            [param('value3')]: 7.8,
+            [param('value4')]: 81,
+        },
+        worstValues: {
+            [param('value1')]: -88.8,
+            [param('value2')]: 100,
+            [param('value3')]: -88.8,
+            [param('value4')]: 100,
+        },
+        body: column([row([cell(0), cell(1)], { dividers: true }), row([cell(2), cell(3)], { dividers: true })], {
+            dividers: true,
+        }),
+    };
+}
+
+function level(): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'Tank' },
+            { key: 'label', type: 'string', default: 'Fill level' },
+            { key: 'value', type: 'state' },
+            { key: 'unit', type: 'string', default: ' %' },
+        ],
+        testValues: { [param('value')]: 72 },
+        worstValues: { [param('value')]: 100 },
+        header: header('title', 'Tank'),
+        body: column([
+            row(
+                [
+                    text(param('label'), {
+                        id: 'label',
+                        weight: 1,
+                        group: 'line',
+                        alts: choices('label', 'Fill level', 'Level'),
+                    }),
+                    value({
+                        id: 'percent',
+                        weight: 1,
+                        align: 'right',
+                        group: 'line',
+                        source: state('value'),
+                        format: { decimals: 0, unit: param('unit') },
+                        alts: words('100 %'),
+                    }),
+                ],
+                { arrange: 'row', weight: 2 },
+            ),
+            bar(
+                {
+                    id: 'bar',
+                    type: 'bar',
+                    source: state('value'),
+                    min: 0,
+                    max: 100,
+                    direction: 'right',
+                    fill: 'black',
+                    background: 'white',
+                    border: 'black',
+                    borderWidth: 1,
+                },
+                { weight: 2, maxShare: 0.3 },
+            ),
+        ]),
+    };
+}
+
+function chartTemplate(): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'Last 24 hours' },
+            { key: 'value', type: 'state' },
+        ],
+        testValues: { [param('value')]: 21.4 },
+        worstValues: { [param('value')]: -88.8 },
+        header: header('title', 'Last 24 hours', '24 hours'),
+        body: chart({
+            id: 'chart',
+            type: 'chart',
+            series: [{ source: state('value'), width: 1, style: 'line' }],
+            hours: 24,
+            aggregate: 'average',
+            grid: { lines: 3, color: 'black' },
+            labels: { font: TEMPLATE_FONT, size: 10, color: 'black', decimals: 1 },
+        }),
+    };
+}
+
+function notice(): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'Notice' },
+            { key: 'message', type: 'string', default: 'Back at 3 pm' },
+        ],
+        testValues: {},
+        worstValues: {},
+        header: header('title', 'Notice'),
+        body: text(param('message'), {
+            id: 'message',
+            align: 'center',
+            wrap: true,
+            alts: choices('message', 'Back at 3 pm'),
+        }),
+    };
+}
+
+function waterLevel(): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'WATER LEVEL' },
+            { key: 'value', type: 'state' },
+            { key: 'unit', type: 'string', default: ' m' },
+        ],
+        testValues: { [param('value')]: 3.904 },
+        worstValues: { [param('value')]: -88.888 },
+        header: header('title', 'WATER LEVEL', 'LEVEL'),
+        body: column([
+            row(
+                [
+                    trend(
+                        {
+                            id: 'trend',
+                            type: 'trend',
+                            source: state('value'),
+                            mode: 'previous',
+                            tolerance: 0.001,
+                            style: 'arrow',
+                            color: 'black',
+                        },
+                        { rank: 2, weight: 2 },
+                    ),
+                    value({
+                        id: 'level',
+                        weight: 4,
+                        align: 'right',
+                        source: state('value'),
+                        format: { decimals: 3, unit: param('unit') },
+                        alts: words('-88.888 m'),
+                    }),
+                ],
+                { weight: 3 },
+            ),
+            value({
+                id: 'updated',
+                rank: 3,
+                weight: 1,
+                align: 'center',
+                inverse: true,
+                bleed: true,
+                source: { state: param('value'), use: 'ts' },
+                format: { date: 'DD.MM.YYYY hh:mm' },
+                prefix: 'Updated: ',
+                alts: [{ sample: 'Updated: 28.12.2026 23:59' }, { sample: '28.12.2026 23:59', props: { prefix: '' } }],
+            }),
+        ]),
+    };
+}
+
+function plantCare(code: (name: string) => number): TemplateSpec {
+    const range = (id: string, label: string, min: string, max: string, unit: string, sample: string): Node =>
+        row(
+            [
+                value({
+                    id: `${id}-min`,
+                    group: 'range',
+                    source: state(min),
+                    format: { decimals: 1, unit },
+                    prefix: label,
+                    alts: words(`${label}${sample}${unit}`),
+                }),
+                value({
+                    id: `${id}-max`,
+                    group: 'range',
+                    source: state(max),
+                    format: { decimals: 1, unit },
+                    prefix: 'to ',
+                    alts: words(`to ${sample}${unit}`),
+                }),
+            ],
+            { arrange: 'row' },
+        );
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'HYDROPONICS Lettuce' },
+            { key: 'heading', type: 'string', default: 'Optimal values:' },
+            { key: 'ecMin', type: 'state' },
+            { key: 'ecMax', type: 'state' },
+            { key: 'phMin', type: 'state' },
+            { key: 'phMax', type: 'state' },
+        ],
+        testValues: {
+            [param('ecMin')]: 0.8,
+            [param('ecMax')]: 1.8,
+            [param('phMin')]: 5.8,
+            [param('phMax')]: 6.8,
+        },
+        worstValues: {
+            [param('ecMin')]: 88.8,
+            [param('ecMax')]: 88.8,
+            [param('phMin')]: 88.8,
+            [param('phMax')]: 88.8,
+        },
+        header: header('title', 'HYDROPONICS Lettuce', 'Lettuce'),
+        body: row(
+            [
+                column(
+                    [
+                        text(param('heading'), {
+                            id: 'heading',
+                            rank: 3,
+                            group: 'range',
+                            alts: choices('heading', 'Optimal values:', 'Optimal:'),
+                        }),
+                        range('ec', 'EC: ', 'ecMin', 'ecMax', ' mS', '88.8'),
+                        range('ph', 'pH: ', 'phMin', 'phMax', '', '88.8'),
+                    ],
+                    { weight: 3 },
+                ),
+                symbol('plant', 'sprout', code('sprout'), { rank: 3, weight: 1 }),
+            ],
+            {},
+        ),
+    };
+}
+
+function greeting(code: (name: string) => number): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'Good morning!' },
+            { key: 'message', type: 'string', default: 'A fresh cup of coffee chases every worry away.' },
+            { key: 'reminder', type: 'state' },
+            { key: 'reminderText', type: 'string', default: 'Last descaled: ' },
+        ],
+        testValues: { [param('reminder')]: Date.UTC(2026, 0, 3, 8, 0) },
+        worstValues: { [param('reminder')]: Date.UTC(2026, 11, 28, 8, 0) },
+        body: column([
+            text(param('title'), {
+                id: 'title',
+                weight: 1.3,
+                align: 'center',
+                alts: choices('title', 'Good morning!', 'Morning!'),
+            }),
+            row(
+                [
+                    symbol('icon', 'weather-sunny', code('weather-sunny'), { rank: 3, weight: 1 }),
+                    text(param('message'), {
+                        id: 'message',
+                        weight: 5,
+                        wrap: true,
+                        alts: choices(
+                            'message',
+                            'A fresh cup of coffee chases every worry away.',
+                            'Coffee chases every worry away.',
+                        ),
+                    }),
+                ],
+                { weight: 3, arrange: 'row' },
+            ),
+            value({
+                id: 'reminder',
+                rank: 2,
+                weight: 1,
+                align: 'right',
+                rule: true,
+                source: state('reminder'),
+                format: { date: 'DD.MM.YYYY' },
+                prefix: param('reminderText'),
+                alts: [
+                    { sample: 'Last descaled: 28.12.2026', params: { reminderText: 'Last descaled: ' } },
+                    { sample: 'Descaled: 28.12.2026', params: { reminderText: 'Descaled: ' } },
+                ],
+            }),
+        ]),
+    };
+}
+
+function quote(): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'Quote of the day' },
+            { key: 'text', type: 'state' },
+        ],
+        testValues: { [param('text')]: 'Simplicity is the soul of efficiency.' },
+        worstValues: { [param('text')]: 'Simplicity is the soul of efficiency.' },
+        frame: true,
+        body: column([
+            text(param('title'), {
+                id: 'title',
+                rank: 2,
+                weight: 1,
+                align: 'center',
+                alts: choices('title', 'Quote of the day', 'Quote'),
+            }),
+            value({
+                id: 'text',
+                weight: 3,
+                align: 'center',
+                wrap: true,
+                fallback: '',
+                source: state('text'),
+                alts: words('Simplicity is the soul of efficiency.'),
+            }),
+        ]),
+    };
+}
+
+function doorsWindows(code: (name: string) => number): TemplateSpec {
+    const rows = [
+        { n: 1, labels: ['Front door', 'Door'], closed: 'door-closed', open: 'door-open' },
+        { n: 2, labels: ['Kitchen window', 'Window'], closed: 'window-closed', open: 'window-open' },
+        { n: 3, labels: ['Garage'], closed: 'garage', open: 'garage-open' },
+    ];
+    const params: ParamDef[] = [{ key: 'title', type: 'string', default: 'DOORS AND WINDOWS' }];
+    for (const entry of rows) {
+        params.push(
+            { key: `label${entry.n}`, type: 'string', default: entry.labels[0] },
+            { key: `open${entry.n}`, type: 'state' },
+        );
+    }
+    return {
+        params,
+        testValues: { [param('open1')]: false, [param('open2')]: true, [param('open3')]: false },
+        worstValues: { [param('open1')]: true, [param('open2')]: true, [param('open3')]: true },
+        header: header('title', 'DOORS AND WINDOWS', 'DOORS + WINDOWS', 'OPENINGS'),
+        body: column(
+            rows.map(entry =>
+                row(
+                    [
+                        symbol(`icon${entry.n}`, entry.closed, code(entry.closed), {
+                            rank: 2,
+                            weight: 1,
+                            variants: [{ when: isTrue(`open${entry.n}`), symbol: entry.open, code: code(entry.open) }],
+                            colorIf: [{ prop: 'color', when: isTrue(`open${entry.n}`), color: 'accent' }],
+                        }),
+                        text(param(`label${entry.n}`), {
+                            id: `label${entry.n}`,
+                            weight: 5,
+                            group: 'rows',
+                            alts: choices(`label${entry.n}`, ...entry.labels),
+                        }),
+                        text('OPEN', {
+                            id: `open-text${entry.n}`,
+                            weight: 2,
+                            align: 'right',
+                            group: 'open',
+                            color: 'accent',
+                            visibleIf: isTrue(`open${entry.n}`),
+                            alts: words('OPEN'),
+                        }),
+                    ],
+                    { arrange: 'row' },
+                ),
+            ),
+        ),
+    };
+}
+
+function deviceStatus(code: (name: string) => number): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'WASHING MACHINE' },
+            { key: 'status', type: 'state' },
+            { key: 'progress', type: 'state' },
+            { key: 'remaining', type: 'state' },
+        ],
+        testValues: { [param('status')]: 'Spinning', [param('progress')]: 72, [param('remaining')]: 14 },
+        worstValues: { [param('status')]: 'Spinning', [param('progress')]: 100, [param('remaining')]: 888 },
+        header: header('title', 'WASHING MACHINE', 'WASHER'),
+        body: column([
+            row(
+                [
+                    symbol('icon', 'washing-machine', code('washing-machine'), { rank: 3, weight: 1 }),
+                    value({
+                        id: 'status',
+                        weight: 4,
+                        group: 'status',
+                        ellipsis: true,
+                        source: state('status'),
+                        alts: words('Spinning'),
+                    }),
+                    value({
+                        id: 'percent',
+                        weight: 3,
+                        align: 'right',
+                        group: 'status',
+                        source: state('progress'),
+                        format: { decimals: 0, unit: ' %' },
+                        alts: words('100 %'),
+                    }),
+                ],
+                { weight: 2, arrange: 'row' },
+            ),
+            bar(
+                {
+                    id: 'progress',
+                    type: 'bar',
+                    source: state('progress'),
+                    min: 0,
+                    max: 100,
+                    direction: 'right',
+                    fill: 'black',
+                    background: 'white',
+                    border: 'black',
+                    borderWidth: 1,
+                },
+                { weight: 1.2, maxShare: 0.15 },
+            ),
+            value({
+                id: 'remaining',
+                rank: 2,
+                weight: 1.5,
+                align: 'center',
+                source: state('remaining'),
+                format: { decimals: 0, unit: ' min left' },
+                alts: [
+                    { sample: '888 min left' },
+                    { sample: '888 min', props: { format: { decimals: 0, unit: ' min' } } },
+                ],
+            }),
+        ]),
+    };
+}
+
+function nowPlaying(): TemplateSpec {
+    const pair = (key: string, label: string, sample: string): Node[] => [
+        text(label, { id: `${key}-label`, rank: 3, weight: 1, group: 'label', alts: words(label) }),
+        value({
+            id: key,
+            weight: 2,
+            group: 'value',
+            ellipsis: true,
+            fallback: '',
+            source: state(key),
+            alts: words(sample),
+        }),
+    ];
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'NOW PLAYING' },
+            { key: 'artist', type: 'state' },
+            { key: 'track', type: 'state' },
+        ],
+        testValues: { [param('artist')]: 'The Example Band', [param('track')]: 'Sunday Morning Song' },
+        worstValues: { [param('artist')]: 'The Example Band', [param('track')]: 'Sunday Morning Song' },
+        header: header('title', 'NOW PLAYING', 'PLAYING'),
+        body: column([
+            ...pair('artist', 'Artist', 'The Example Band'),
+            ...pair('track', 'Title', 'Sunday Morning Song'),
+        ]),
+    };
+}
+
+function aiWeather(): TemplateSpec {
+    return {
+        params: [
+            { key: 'weather', type: 'state' },
+            { key: 'temperature', type: 'state' },
+            { key: 'unit', type: 'string', default: ' °C' },
+        ],
+        testValues: { [param('weather')]: 'Leichter Regen', [param('temperature')]: 7 },
+        worstValues: { [param('weather')]: 'Leichter Regen', [param('temperature')]: -88 },
+        custom: (frame, measure) => {
+            const short = Math.min(frame.h, frame.w * 0.75);
+            const sample = '-88 °C';
+            const wanted = Math.max(10, Math.round(short * 0.19));
+            const boxW = Math.min(
+                frame.w,
+                Math.max(Math.round(frame.w * (frame.cls === 'wide' ? 0.34 : 0.5)), 2 * frame.pad + 10),
+            );
+            const size = measure.fit(sample, boxW - 2 * frame.pad, wanted) || 10;
+            const boxH = Math.ceil(size * INK) + 2 * frame.pad;
+            return [
+                {
+                    id: 'picture',
+                    type: 'image',
+                    x: 0,
+                    y: 0,
+                    w: frame.w,
+                    h: frame.h,
+                    adapter: 'openepaperlink.0',
+                    path: '',
+                    threshold: 128,
+                    ai: { source: state('weather'), rules: AI_WEATHER_RULES.map(rule => ({ ...rule })) },
+                },
+                {
+                    id: 'temperature-box',
+                    type: 'box',
+                    x: frame.w - boxW,
+                    y: frame.h - boxH,
+                    w: boxW,
+                    h: boxH,
+                    fill: 'white',
+                },
+                {
+                    id: 'temperature',
+                    type: 'value',
+                    x: frame.w - frame.pad,
+                    y: frame.h - boxH + frame.pad,
+                    font: TEMPLATE_FONT,
+                    size,
+                    color: 'black',
+                    align: 'right',
+                    source: state('temperature'),
+                    format: { decimals: 0, unit: param('unit') },
+                    fallback: '--',
+                },
+            ];
+        },
+    };
+}
+
+/**
+ * Fresh description of a template (parts keep state while a size is built).
+ *
+ * @param kind - template kind
+ * @param code - code point of a symbol of the bundled MDI subset
+ */
+export function templateSpec(kind: LibraryKind, code: (name: string) => number): TemplateSpec {
+    switch (kind) {
+        case 'date':
+            return date();
+        case 'valueTrend':
+            return valueTrend();
+        case 'field2':
+            return field2();
+        case 'field4':
+            return field4();
+        case 'level':
+            return level();
+        case 'chart':
+            return chartTemplate();
+        case 'notice':
+            return notice();
+        case 'waterLevel':
+            return waterLevel();
+        case 'plantCare':
+            return plantCare(code);
+        case 'greeting':
+            return greeting(code);
+        case 'quote':
+            return quote();
+        case 'doorsWindows':
+            return doorsWindows(code);
+        case 'deviceStatus':
+            return deviceStatus(code);
+        case 'nowPlaying':
+            return nowPlaying();
+        case 'aiWeather':
+            return aiWeather();
+    }
+}
