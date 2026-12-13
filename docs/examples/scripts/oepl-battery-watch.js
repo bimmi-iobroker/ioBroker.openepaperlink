@@ -98,7 +98,7 @@ async function createStates() {
     for (let n = 1; n <= ROWS; n++) {
         await createStateAsync(`${CONFIG.folder}.item${n}`, '', common(`Row ${n}`, 'string', 'text'));
     }
-    await createStateAsync(`${CONFIG.folder}.count`, 0, common('Number of devices', 'number', 'value'));
+    await createStateAsync(`${CONFIG.folder}.count`, 0, common('Number of rows', 'number', 'value'));
     await createStateAsync(`${CONFIG.folder}.lowCount`, 0, common('Devices with a low battery', 'number', 'value'));
     await createStateAsync(`${CONFIG.folder}.offlineCount`, 0, common('Devices offline', 'number', 'value'));
 }

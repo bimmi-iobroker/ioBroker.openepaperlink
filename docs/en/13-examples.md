@@ -72,6 +72,10 @@ Pinboard and meal plan take messages from the adapter `telegram`. This keeps str
 With an empty list and "Do not accept new users" off, the script takes no message and warns at the start. A password
 in the adapter `telegram` alone is not enough for the script: scripts cannot see whether one is set.
 
+Only private messages to the bot count. The script never takes posts in groups and channels, not even from allowed users:
+for channel posts the adapter `telegram` reports no sender, so anybody with an own channel could write otherwise.
+`allowedUserIds` must be a list in square brackets, otherwise the script stops with a warning.
+
 Every Telegram message also goes to `text2command` if the adapter `telegram` is set up so. A word of a rule can then
 switch something, and for unknown text `text2command` may answer in the chat. So choose keywords like `Board:` and
 `Meal` that none of your rules reacts to, and write the messages without words from the rules.
@@ -173,7 +177,10 @@ tomorrow's appointments.
 1. Create the script `oepl-waste-agenda`. In `CONFIG`:
    - `calendars`: names of the calendars from the `ical` settings, empty = all
    - `excludeCalendars`: calendars never shown, for example `['Meal plan']`
-   - `wasteWords`: words of the waste appointments, for example `['bin', 'waste', 'recycling']`
+   - `wasteCalendars`: calendars whose appointments all count as waste collection, for example `['Waste']` for the waste
+     calendar of your town. This is the safe way.
+   - `wasteWords`: words of the waste appointments, for example `['waste', 'recycling', 'trash']`. A part of a word counts
+     too: `'bin'` would also find "Robin" and "Cabinet". Choose words that are in no other appointment.
    - `labels`: texts on the tag
    - `holidays`, `schoolHolidays`: instances of `feiertage` and `schoolfree`, `''` without
 2. Start the script. It calculates at the start, on every change of the calendars and every 15 minutes.
@@ -414,7 +421,9 @@ to 10 minutes. So the tag does not send on every reading.
    `0_userdata.0.oepl.device_progress.status`, `.progress` and `.remaining`. The text " min left" is changed in the
    editor at the value `remaining` (field **Unit**).
 
-**Trigger:** On change, **Minimum interval** 10 min, **At most per day** 30.
+**Trigger:** On change, **Minimum interval** 10 min, **At most per day** 48. A run of 2.5 hours gives about 16 sends.
+Once the limit is reached, the adapter sends changes again only the next day, and until the next change the tag shows the
+old time left instead of "Done". So the limit has to be enough for all runs of a day.
 
 **Script:** [`oepl-device-progress.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.js),
 [`oepl-device-progress.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.blockly.xml)

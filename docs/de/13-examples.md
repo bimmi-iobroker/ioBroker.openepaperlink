@@ -72,6 +72,10 @@ Pinnwand und Essensplan nehmen Nachrichten über den Adapter `telegram` an. So s
 Ist die Liste leer und "Neue Benutzer nicht akzeptieren" aus, nimmt das Skript keine Nachricht an und warnt beim Start.
 Ein Passwort im Adapter `telegram` allein reicht dem Skript nicht: Skripte können nicht sehen, ob eines gesetzt ist.
 
+Es gelten nur private Nachrichten an den Bot. Beiträge in Gruppen und Kanälen übernimmt das Skript nie, auch nicht von
+erlaubten Nutzern: Bei Kanalbeiträgen meldet der Adapter `telegram` keinen Absender, jeder mit eigenem Kanal könnte
+sonst schreiben. `allowedUserIds` muss eine Liste in eckigen Klammern sein, sonst stoppt das Skript mit einer Warnung.
+
 Jede Telegram-Nachricht geht zusätzlich an `text2command`, wenn der Adapter `telegram` so eingestellt ist. Ein Wort aus
 einer Regel kann dann etwas schalten, und bei unbekanntem Text antwortet `text2command` womöglich im Chat. Stichwörter wie
 `Tafel:` und `Essen` deshalb so wählen, dass keine eigene Regel darauf reagiert, und die Nachrichten ohne Wörter aus
@@ -179,7 +183,11 @@ morgen.
 1. Skript `oepl-waste-agenda` anlegen. In `CONFIG`:
    - `calendars`: Namen der Kalender aus den `ical`-Einstellungen, leer = alle
    - `excludeCalendars`: Kalender, die nie erscheinen, zum Beispiel `['Essensplan']`
-   - `wasteWords`: Wörter der Mülltermine, für Deutsch zum Beispiel `['tonne', 'müll', 'gelber sack', 'papier']`
+   - `wasteCalendars`: Kalender, deren Termine alle als Müllabholung gelten, zum Beispiel `['Abfall']` für den Müllkalender
+     der Gemeinde. Das ist der sichere Weg.
+   - `wasteWords`: Wörter der Mülltermine, für Deutsch zum Beispiel `['restmüll', 'biotonne', 'papiertonne', 'gelber sack']`.
+     Auch ein Teil eines Worts trifft: `'tonne'` findet "Biotonne", aber auch "Tonnenweise Laub", `'papier'` auch
+     "Papiere zum Steuerberater". Nehmen Sie Wörter, die in keinem anderen Termin vorkommen.
    - `labels`: `{ tomorrow: 'Morgen', schoolHolidays: 'Ferien' }`
    - `holidays`, `schoolHolidays`: Instanzen von `feiertage` und `schoolfree`, `''` ohne
 2. Skript starten. Es rechnet beim Start, bei jeder Änderung der Kalender und alle 15 Minuten.
@@ -420,7 +428,9 @@ aufgerundet. So sendet das Etikett nicht bei jeder Messung.
    `0_userdata.0.oepl.device_progress.status`, `.progress` und `.remaining` setzen. Den Text " min left" ändert der
    Editor beim Wert `remaining` (Feld **Einheit**).
 
-**Auslöser:** Bei Änderung, **Mindestabstand** 10 min, **Höchstens pro Tag** 30.
+**Auslöser:** Bei Änderung, **Mindestabstand** 10 min, **Höchstens pro Tag** 48. Ein Lauf von 2,5 Stunden ergibt rund
+16 Sendungen. Ist die Grenze erreicht, sendet der Adapter Änderungen erst am nächsten Tag wieder, und das Etikett zeigt bis zur
+nächsten Änderung die alte Restzeit statt "Fertig". Die Grenze muss also für alle Läufe eines Tages reichen.
 
 **Skript:** [`oepl-device-progress.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.js),
 [`oepl-device-progress.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.blockly.xml)

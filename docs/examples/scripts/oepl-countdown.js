@@ -14,7 +14,7 @@
  */
 const CONFIG = {
     events: [
-        { title: 'Summer party', date: '2026-07-18' },
+        { title: 'Summer party', date: '2027-07-18' },
         { title: 'Birthday Alex', date: '03-21' },
     ],
     schoolHolidays: 'schoolfree.0',

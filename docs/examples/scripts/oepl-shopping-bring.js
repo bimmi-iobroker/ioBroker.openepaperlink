@@ -20,6 +20,7 @@ const FOLDER_PATTERN = /^0_userdata\.0(\.[A-Za-z0-9_-]+)+$/;
 const ROWS = 12;
 const HOUR = 3600 * 1000;
 let lastJsonWarning = 0;
+let busy = Promise.resolve();
 
 function cleanText(value, max) {
     if (typeof value !== 'string' && typeof value !== 'number') {
@@ -114,6 +115,11 @@ async function update() {
     await writeChanged(`${CONFIG.folder}.count`, rows.length);
 }
 
+function queue(task) {
+    busy = busy.then(task, task);
+    return busy;
+}
+
 async function start() {
     if (!FOLDER_PATTERN.test(CONFIG.folder)) {
         log('oepl-shopping-bring: CONFIG.folder must be a folder below 0_userdata.0, script stopped', 'warn');
@@ -124,8 +130,8 @@ async function start() {
         return;
     }
     await createStates();
-    on({ id: CONFIG.source, change: 'ne' }, () => update());
-    await update();
+    on({ id: CONFIG.source, change: 'ne' }, () => queue(update));
+    await queue(update);
     log(`oepl-shopping-bring: started, rows in ${CONFIG.folder}`, 'info');
 }
 

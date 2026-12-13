@@ -6,7 +6,7 @@
  * calendar. Writes `today`, `tomorrow`, `todayIcon`, `tomorrowIcon`, `todaySource`, `tomorrowSource` (calendar,
  * telegram or none) and `overrides` (the additions) into its own folder. Needs the javascript adapter 7 or newer.
  *
- * Who may write by Telegram: as in oepl-pinboard (allowedUserIds, see there). Every Telegram message also goes to
+ * Who may write by Telegram: as in oepl-pinboard (only private messages to the bot, allowedUserIds, see there). Every Telegram message also goes to
  * text2command if the telegram adapter is set up so: choose a keyword that none of your text2command rules reacts to.
  *
  * Settings in CONFIG:
@@ -102,7 +102,8 @@ function addDays(days) {
 function iconOf(meal) {
     const text = meal.toLowerCase();
     for (const [icon, words] of Object.entries(CONFIG.icons)) {
-        if (ICONS.includes(icon) && Array.isArray(words) && words.some(word => text.includes(String(word).toLowerCase()))) {
+        const hit = word => String(word) !== '' && text.includes(String(word).toLowerCase());
+        if (ICONS.includes(icon) && Array.isArray(words) && words.some(hit)) {
             return icon;
         }
     }
@@ -208,11 +209,12 @@ function dayOffset(word) {
 
 async function senderOf(request) {
     const user = await getStateAsync(`${CONFIG.telegram}.communicate.requestUserId`);
-    if (!user || user.val === null || user.val === undefined) {
+    const chat = await getStateAsync(`${CONFIG.telegram}.communicate.requestChatId`);
+    if (!user || !chat || user.val === null || user.val === undefined || chat.val === null || chat.val === undefined) {
         return null;
     }
-    const age = request.ts - user.ts;
-    return age >= 0 && age <= SENDER_WINDOW_MS ? String(user.val) : null;
+    const fresh = state => request.ts - state.ts >= 0 && request.ts - state.ts <= SENDER_WINDOW_MS;
+    return fresh(user) && fresh(chat) && String(chat.val) === String(user.val) ? String(user.val) : null;
 }
 
 function allowed(userId) {
@@ -292,14 +294,18 @@ async function start() {
             log(`oepl-meal-plan: symbol ${icon} in CONFIG.icons is not in the template, ignored`, 'warn');
         }
     }
+    if (CONFIG.telegram !== '' && !INSTANCE_PATTERN.test(CONFIG.telegram)) {
+        log('oepl-meal-plan: CONFIG.telegram must look like telegram.0 or be empty, script stopped', 'warn');
+        return;
+    }
+    if (!Array.isArray(CONFIG.allowedUserIds)) {
+        log("oepl-meal-plan: CONFIG.allowedUserIds must be a list like ['123456789'], script stopped", 'warn');
+        return;
+    }
     await createStates();
     on({ id: CONFIG.table, change: 'ne' }, () => queue(update));
     schedule('1 0 * * *', () => queue(update));
     if (CONFIG.telegram !== '') {
-        if (!INSTANCE_PATTERN.test(CONFIG.telegram)) {
-            log('oepl-meal-plan: CONFIG.telegram must look like telegram.0 or be empty, script stopped', 'warn');
-            return;
-        }
         await readAdapterAccess();
         if (acceptsAnybody && CONFIG.allowedUserIds.length === 0) {
             log(

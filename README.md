@@ -143,6 +143,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: examples with scripts in JavaScript and Blockly: meal plan (calendar and Telegram), shopping list Bring, shopping list Alexa, pinboard (Telegram), waste and appointments, countdown, battery watch (device-watcher), device progress (device-reminder); templates "Weather of the day", "Solar power", "Heating by room", "Ventilation hint", "Grill thermometer" and "Server status" without a script; new chapter "Examples" in the user guide
 - (bimmi) new: wrapped texts have the field "Most lines"; a longer text ends with "..."
 - (bimmi) new: second symbol font oepl-mdi-2.ttf for the new templates; upload it to your access points (AP settings, "Fonts and space"), otherwise these layouts go as an image
+- (bimmi) new: user guide section "Backup": what the ioBroker backup contains and what not
 
 ### 0.6.1 (2026-12-13)
 - (bimmi) fix: the layout editor opens with live values; test values stay one click away and still apply to parameters

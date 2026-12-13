@@ -43,68 +43,68 @@
     <variable id="oepl-battery-watch-v41">busy</variable>
     <variable id="oepl-battery-watch-v42">sources</variable>
   </variables>
-  <block type="variables_set" id="oepl-battery-watch-b343" x="20" y="20">
+  <block type="variables_set" id="oepl-battery-watch-b344" x="20" y="20">
     <field name="VAR" id="oepl-battery-watch-v24">instance</field>
     <value name="VALUE">
-      <block type="text" id="oepl-battery-watch-b342">
+      <block type="text" id="oepl-battery-watch-b343">
         <field name="TEXT">device-watcher.0</field>
       </block>
     </value>
     <next>
-      <block type="variables_set" id="oepl-battery-watch-b346">
+      <block type="variables_set" id="oepl-battery-watch-b347">
         <field name="VAR" id="oepl-battery-watch-v38">labels</field>
         <value name="VALUE">
-          <block type="object_new" id="oepl-battery-watch-b345">
+          <block type="object_new" id="oepl-battery-watch-b346">
             <mutation><attribute id="ATTR_0" name="offline"></attribute></mutation>
             <value name="ATTR_0">
-              <block type="text" id="oepl-battery-watch-b344">
+              <block type="text" id="oepl-battery-watch-b345">
                 <field name="TEXT">offline</field>
               </block>
             </value>
           </block>
         </value>
         <next>
-          <block type="variables_set" id="oepl-battery-watch-b348">
+          <block type="variables_set" id="oepl-battery-watch-b349">
             <field name="VAR" id="oepl-battery-watch-v22">folder</field>
             <value name="VALUE">
-              <block type="text" id="oepl-battery-watch-b347">
+              <block type="text" id="oepl-battery-watch-b348">
                 <field name="TEXT">0_userdata.0.oepl.battery_watch</field>
               </block>
             </value>
             <next>
-              <block type="variables_set" id="oepl-battery-watch-b350">
+              <block type="variables_set" id="oepl-battery-watch-b351">
                 <field name="VAR" id="oepl-battery-watch-v39">rows</field>
                 <value name="VALUE">
-                  <block type="math_number" id="oepl-battery-watch-b349">
+                  <block type="math_number" id="oepl-battery-watch-b350">
                     <field name="NUM">12</field>
                   </block>
                 </value>
                 <next>
-                  <block type="variables_set" id="oepl-battery-watch-b352">
+                  <block type="variables_set" id="oepl-battery-watch-b353">
                     <field name="VAR" id="oepl-battery-watch-v31">textLength</field>
                     <value name="VALUE">
-                      <block type="math_number" id="oepl-battery-watch-b351">
+                      <block type="math_number" id="oepl-battery-watch-b352">
                         <field name="NUM">60</field>
                       </block>
                     </value>
                     <next>
-                      <block type="variables_set" id="oepl-battery-watch-b354">
+                      <block type="variables_set" id="oepl-battery-watch-b355">
                         <field name="VAR" id="oepl-battery-watch-v21">rowLimit</field>
                         <value name="VALUE">
-                          <block type="math_number" id="oepl-battery-watch-b353">
+                          <block type="math_number" id="oepl-battery-watch-b354">
                             <field name="NUM">12</field>
                           </block>
                         </value>
                         <next>
-                          <block type="variables_set" id="oepl-battery-watch-b356">
+                          <block type="variables_set" id="oepl-battery-watch-b357">
                             <field name="VAR" id="oepl-battery-watch-v41">busy</field>
                             <value name="VALUE">
-                              <block type="logic_boolean" id="oepl-battery-watch-b355">
+                              <block type="logic_boolean" id="oepl-battery-watch-b356">
                                 <field name="BOOL">FALSE</field>
                               </block>
                             </value>
                             <next>
-                              <block type="procedures_callnoreturn" id="oepl-battery-watch-b357">
+                              <block type="procedures_callnoreturn" id="oepl-battery-watch-b358">
                                 <mutation name="startScript"></mutation>
                               </block>
                             </next>
@@ -781,7 +781,7 @@
             </value>
             <value name="ARG2">
               <block type="text" id="oepl-battery-watch-b132">
-                <field name="TEXT">Number of devices</field>
+                <field name="TEXT">Number of rows</field>
               </block>
             </value>
             <value name="ARG3">
@@ -1615,39 +1615,44 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-battery-watch-b308" x="20" y="7670">
+  <block type="procedures_defcustomnoreturn" id="oepl-battery-watch-b300" x="20" y="7670">
+    <mutation statements="false"></mutation>
+    <field name="NAME">guardedUpdateList</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGF3YWl0IHVwZGF0ZUxpc3QoKTsKfSBjYXRjaCAoZXJyb3IpIHsKICAgIGxvZygnb2VwbC1iYXR0ZXJ5LXdhdGNoOiB1cGRhdGUgZmFpbGVkJywgJ3dhcm4nKTsKfQ==</field>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-battery-watch-b309" x="20" y="7752">
     <mutation></mutation>
     <field name="NAME">refresh</field>
     <statement name="STACK">
-      <block type="controls_whileUntil" id="oepl-battery-watch-b302">
+      <block type="controls_whileUntil" id="oepl-battery-watch-b303">
         <field name="MODE">WHILE</field>
         <value name="BOOL">
-          <block type="variables_get" id="oepl-battery-watch-b300">
+          <block type="variables_get" id="oepl-battery-watch-b301">
             <field name="VAR" id="oepl-battery-watch-v41">busy</field>
           </block>
         </value>
         <statement name="DO">
-          <block type="timeouts_wait" id="oepl-battery-watch-b301">
+          <block type="timeouts_wait" id="oepl-battery-watch-b302">
             <field name="DELAY">10</field>
             <field name="UNIT">ms</field>
           </block>
         </statement>
         <next>
-          <block type="variables_set" id="oepl-battery-watch-b304">
+          <block type="variables_set" id="oepl-battery-watch-b305">
             <field name="VAR" id="oepl-battery-watch-v41">busy</field>
             <value name="VALUE">
-              <block type="logic_boolean" id="oepl-battery-watch-b303">
+              <block type="logic_boolean" id="oepl-battery-watch-b304">
                 <field name="BOOL">TRUE</field>
               </block>
             </value>
             <next>
-              <block type="procedures_callnoreturn" id="oepl-battery-watch-b305">
-                <mutation name="updateList"></mutation>
+              <block type="procedures_callcustomnoreturn" id="oepl-battery-watch-b306">
+                <mutation name="guardedUpdateList"></mutation>
                 <next>
-                  <block type="variables_set" id="oepl-battery-watch-b307">
+                  <block type="variables_set" id="oepl-battery-watch-b308">
                     <field name="VAR" id="oepl-battery-watch-v41">busy</field>
                     <value name="VALUE">
-                      <block type="logic_boolean" id="oepl-battery-watch-b306">
+                      <block type="logic_boolean" id="oepl-battery-watch-b307">
                         <field name="BOOL">FALSE</field>
                       </block>
                     </value>
@@ -1660,18 +1665,18 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-battery-watch-b341" x="20" y="7928">
+  <block type="procedures_defnoreturn" id="oepl-battery-watch-b342" x="20" y="8010">
     <mutation></mutation>
     <field name="NAME">startScript</field>
     <statement name="STACK">
-      <block type="controls_if" id="oepl-battery-watch-b315">
+      <block type="controls_if" id="oepl-battery-watch-b316">
         <value name="IF0">
-          <block type="logic_negate" id="oepl-battery-watch-b311">
+          <block type="logic_negate" id="oepl-battery-watch-b312">
             <value name="BOOL">
-              <block type="procedures_callreturn" id="oepl-battery-watch-b310">
+              <block type="procedures_callreturn" id="oepl-battery-watch-b311">
                 <mutation name="folderValid"><arg name="text"></arg></mutation>
                 <value name="ARG0">
-                  <block type="variables_get" id="oepl-battery-watch-b309">
+                  <block type="variables_get" id="oepl-battery-watch-b310">
                     <field name="VAR" id="oepl-battery-watch-v22">folder</field>
                   </block>
                 </value>
@@ -1680,34 +1685,34 @@
           </block>
         </value>
         <statement name="DO0">
-          <block type="debug" id="oepl-battery-watch-b313">
+          <block type="debug" id="oepl-battery-watch-b314">
             <field name="Severity">warn</field>
             <value name="TEXT">
-              <block type="text" id="oepl-battery-watch-b312">
+              <block type="text" id="oepl-battery-watch-b313">
                 <field name="TEXT">oepl-battery-watch: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
               </block>
             </value>
             <next>
-              <block type="procedures_return" id="oepl-battery-watch-b314">
+              <block type="procedures_return" id="oepl-battery-watch-b315">
                 <mutation value="0"></mutation>
               </block>
             </next>
           </block>
         </statement>
         <next>
-          <block type="controls_if" id="oepl-battery-watch-b323">
+          <block type="controls_if" id="oepl-battery-watch-b324">
             <value name="IF0">
-              <block type="logic_negate" id="oepl-battery-watch-b319">
+              <block type="logic_negate" id="oepl-battery-watch-b320">
                 <value name="BOOL">
-                  <block type="procedures_callreturn" id="oepl-battery-watch-b318">
+                  <block type="procedures_callreturn" id="oepl-battery-watch-b319">
                     <mutation name="instanceValid"><arg name="text"></arg><arg name="adapterName"></arg></mutation>
                     <value name="ARG0">
-                      <block type="variables_get" id="oepl-battery-watch-b316">
+                      <block type="variables_get" id="oepl-battery-watch-b317">
                         <field name="VAR" id="oepl-battery-watch-v24">instance</field>
                       </block>
                     </value>
                     <value name="ARG1">
-                      <block type="text" id="oepl-battery-watch-b317">
+                      <block type="text" id="oepl-battery-watch-b318">
                         <field name="TEXT"></field>
                       </block>
                     </value>
@@ -1716,54 +1721,54 @@
               </block>
             </value>
             <statement name="DO0">
-              <block type="debug" id="oepl-battery-watch-b321">
+              <block type="debug" id="oepl-battery-watch-b322">
                 <field name="Severity">warn</field>
                 <value name="TEXT">
-                  <block type="text" id="oepl-battery-watch-b320">
+                  <block type="text" id="oepl-battery-watch-b321">
                     <field name="TEXT">oepl-battery-watch: CONFIG.instance must look like device-watcher.0, script stopped</field>
                   </block>
                 </value>
                 <next>
-                  <block type="procedures_return" id="oepl-battery-watch-b322">
+                  <block type="procedures_return" id="oepl-battery-watch-b323">
                     <mutation value="0"></mutation>
                   </block>
                 </next>
               </block>
             </statement>
             <next>
-              <block type="procedures_callnoreturn" id="oepl-battery-watch-b324">
+              <block type="procedures_callnoreturn" id="oepl-battery-watch-b325">
                 <mutation name="createStates"></mutation>
                 <next>
-                  <block type="variables_set" id="oepl-battery-watch-b332">
+                  <block type="variables_set" id="oepl-battery-watch-b333">
                     <field name="VAR" id="oepl-battery-watch-v42">sources</field>
                     <value name="VALUE">
-                      <block type="lists_create_with" id="oepl-battery-watch-b331">
+                      <block type="lists_create_with" id="oepl-battery-watch-b332">
                         <mutation items="2"></mutation>
                         <value name="ADD0">
-                          <block type="text_join" id="oepl-battery-watch-b327">
+                          <block type="text_join" id="oepl-battery-watch-b328">
                             <mutation items="2"></mutation>
                             <value name="ADD0">
-                              <block type="variables_get" id="oepl-battery-watch-b325">
+                              <block type="variables_get" id="oepl-battery-watch-b326">
                                 <field name="VAR" id="oepl-battery-watch-v24">instance</field>
                               </block>
                             </value>
                             <value name="ADD1">
-                              <block type="text" id="oepl-battery-watch-b326">
+                              <block type="text" id="oepl-battery-watch-b327">
                                 <field name="TEXT">.devices.lowBatteryList</field>
                               </block>
                             </value>
                           </block>
                         </value>
                         <value name="ADD1">
-                          <block type="text_join" id="oepl-battery-watch-b330">
+                          <block type="text_join" id="oepl-battery-watch-b331">
                             <mutation items="2"></mutation>
                             <value name="ADD0">
-                              <block type="variables_get" id="oepl-battery-watch-b328">
+                              <block type="variables_get" id="oepl-battery-watch-b329">
                                 <field name="VAR" id="oepl-battery-watch-v24">instance</field>
                               </block>
                             </value>
                             <value name="ADD1">
-                              <block type="text" id="oepl-battery-watch-b329">
+                              <block type="text" id="oepl-battery-watch-b330">
                                 <field name="TEXT">.devices.offlineList</field>
                               </block>
                             </value>
@@ -1772,36 +1777,36 @@
                       </block>
                     </value>
                     <next>
-                      <block type="on_ext" id="oepl-battery-watch-b335">
+                      <block type="on_ext" id="oepl-battery-watch-b336">
                         <mutation items="1"></mutation>
                         <field name="CONDITION">ne</field>
                         <field name="ACK_CONDITION"></field>
                         <value name="OID0">
-                          <block type="variables_get" id="oepl-battery-watch-b333">
+                          <block type="variables_get" id="oepl-battery-watch-b334">
                             <field name="VAR" id="oepl-battery-watch-v42">sources</field>
                           </block>
                         </value>
                         <statement name="STATEMENT">
-                          <block type="procedures_callnoreturn" id="oepl-battery-watch-b334">
+                          <block type="procedures_callnoreturn" id="oepl-battery-watch-b335">
                             <mutation name="refresh"></mutation>
                           </block>
                         </statement>
                         <next>
-                          <block type="procedures_callnoreturn" id="oepl-battery-watch-b336">
+                          <block type="procedures_callnoreturn" id="oepl-battery-watch-b337">
                             <mutation name="refresh"></mutation>
                             <next>
-                              <block type="debug" id="oepl-battery-watch-b340">
+                              <block type="debug" id="oepl-battery-watch-b341">
                                 <field name="Severity">info</field>
                                 <value name="TEXT">
-                                  <block type="text_join" id="oepl-battery-watch-b339">
+                                  <block type="text_join" id="oepl-battery-watch-b340">
                                     <mutation items="2"></mutation>
                                     <value name="ADD0">
-                                      <block type="text" id="oepl-battery-watch-b337">
+                                      <block type="text" id="oepl-battery-watch-b338">
                                         <field name="TEXT">oepl-battery-watch: started, states in </field>
                                       </block>
                                     </value>
                                     <value name="ADD1">
-                                      <block type="variables_get" id="oepl-battery-watch-b338">
+                                      <block type="variables_get" id="oepl-battery-watch-b339">
                                         <field name="VAR" id="oepl-battery-watch-v22">folder</field>
                                       </block>
                                     </value>

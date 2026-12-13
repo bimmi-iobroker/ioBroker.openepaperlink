@@ -4,7 +4,7 @@
  * and the time; "Board: -" clears the board. Other messages are ignored. Writes `text`, `sender` and `time` into its
  * own folder. Needs the javascript adapter 7 or newer and the telegram adapter.
  *
- * Who may write: allowedUserIds lists the Telegram user ids allowed to write (state communicate.requestUserId shows the
+ * Who may write: only private messages to the bot count, posts in groups and channels are ignored. allowedUserIds lists the Telegram user ids allowed to write (state communicate.requestUserId shows the
  * id of the last message). An empty list is only taken when "Do not accept new users" is on in the telegram adapter:
  * then every user the adapter knows may write. Otherwise the script takes no message and warns at the start (a
  * password of the telegram adapter is hidden from scripts, so the script cannot rely on it).
@@ -32,6 +32,7 @@ const INSTANCE_PATTERN = /^telegram\.\d+$/;
 const NAME_LENGTH = 30;
 const SENDER_WINDOW_MS = 2000;
 let acceptsAnybody = false;
+let busy = Promise.resolve();
 
 function cleanText(value, max) {
     if (typeof value !== 'string' && typeof value !== 'number') {
@@ -70,11 +71,12 @@ async function readAdapterAccess() {
 
 async function senderOf(request) {
     const user = await getStateAsync(`${CONFIG.telegram}.communicate.requestUserId`);
-    if (!user || user.val === null || user.val === undefined) {
+    const chat = await getStateAsync(`${CONFIG.telegram}.communicate.requestChatId`);
+    if (!user || !chat || user.val === null || user.val === undefined || chat.val === null || chat.val === undefined) {
         return null;
     }
-    const age = request.ts - user.ts;
-    return age >= 0 && age <= SENDER_WINDOW_MS ? String(user.val) : null;
+    const fresh = state => request.ts - state.ts >= 0 && request.ts - state.ts <= SENDER_WINDOW_MS;
+    return fresh(user) && fresh(chat) && String(chat.val) === String(user.val) ? String(user.val) : null;
 }
 
 function allowed(userId) {
@@ -125,6 +127,11 @@ async function onRequest(request) {
     log(`oepl-pinboard: new message, ${text.length} characters`, 'info');
 }
 
+function queue(task) {
+    busy = busy.then(task, task);
+    return busy;
+}
+
 async function start() {
     if (!FOLDER_PATTERN.test(CONFIG.folder)) {
         log('oepl-pinboard: CONFIG.folder must be a folder below 0_userdata.0, script stopped', 'warn');
@@ -132,6 +139,10 @@ async function start() {
     }
     if (!INSTANCE_PATTERN.test(CONFIG.telegram)) {
         log('oepl-pinboard: CONFIG.telegram must look like telegram.0, script stopped', 'warn');
+        return;
+    }
+    if (!Array.isArray(CONFIG.allowedUserIds)) {
+        log("oepl-pinboard: CONFIG.allowedUserIds must be a list like ['123456789'], script stopped", 'warn');
         return;
     }
     await createStates();
@@ -142,7 +153,7 @@ async function start() {
             'warn',
         );
     }
-    on({ id: `${CONFIG.telegram}.communicate.request`, change: 'any', ack: true }, event => onRequest(event.state));
+    on({ id: `${CONFIG.telegram}.communicate.request`, change: 'any', ack: true }, event => queue(() => onRequest(event.state)));
     log(`oepl-pinboard: started, keyword "${CONFIG.keyword}", states in ${CONFIG.folder}`, 'info');
 }
 

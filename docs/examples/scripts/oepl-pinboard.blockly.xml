@@ -23,90 +23,103 @@
     <variable id="oepl-pinboard-v21">senderId</variable>
     <variable id="oepl-pinboard-v22">telegram</variable>
     <variable id="oepl-pinboard-v23">userIdState</variable>
-    <variable id="oepl-pinboard-v24">requestTs</variable>
-    <variable id="oepl-pinboard-v25">senderAge</variable>
-    <variable id="oepl-pinboard-v26">senderWindowMs</variable>
-    <variable id="oepl-pinboard-v27">allowedUserIds</variable>
-    <variable id="oepl-pinboard-v28">allowedFlag</variable>
-    <variable id="oepl-pinboard-v29">allowedItem</variable>
-    <variable id="oepl-pinboard-v30">userId</variable>
-    <variable id="oepl-pinboard-v31">acceptsAnybody</variable>
-    <variable id="oepl-pinboard-v32">requestText</variable>
-    <variable id="oepl-pinboard-v33">bracket</variable>
-    <variable id="oepl-pinboard-v34">messageText</variable>
-    <variable id="oepl-pinboard-v35">keyword</variable>
-    <variable id="oepl-pinboard-v36">folder</variable>
-    <variable id="oepl-pinboard-v37">body</variable>
-    <variable id="oepl-pinboard-v38">textLength</variable>
-    <variable id="oepl-pinboard-v39">pinText</variable>
-    <variable id="oepl-pinboard-v40">nameLength</variable>
+    <variable id="oepl-pinboard-v24">chatIdState</variable>
+    <variable id="oepl-pinboard-v25">requestTs</variable>
+    <variable id="oepl-pinboard-v26">senderAge</variable>
+    <variable id="oepl-pinboard-v27">chatAge</variable>
+    <variable id="oepl-pinboard-v28">senderWindowMs</variable>
+    <variable id="oepl-pinboard-v29">allowedUserIds</variable>
+    <variable id="oepl-pinboard-v30">allowedFlag</variable>
+    <variable id="oepl-pinboard-v31">allowedItem</variable>
+    <variable id="oepl-pinboard-v32">userId</variable>
+    <variable id="oepl-pinboard-v33">acceptsAnybody</variable>
+    <variable id="oepl-pinboard-v34">requestText</variable>
+    <variable id="oepl-pinboard-v35">bracket</variable>
+    <variable id="oepl-pinboard-v36">messageText</variable>
+    <variable id="oepl-pinboard-v37">keyword</variable>
+    <variable id="oepl-pinboard-v38">folder</variable>
+    <variable id="oepl-pinboard-v39">body</variable>
+    <variable id="oepl-pinboard-v40">textLength</variable>
+    <variable id="oepl-pinboard-v41">pinText</variable>
+    <variable id="oepl-pinboard-v42">nameLength</variable>
+    <variable id="oepl-pinboard-v43">busy</variable>
   </variables>
-  <block type="variables_set" id="oepl-pinboard-b364" x="20" y="20">
+  <block type="variables_set" id="oepl-pinboard-b414" x="20" y="20">
     <field name="VAR" id="oepl-pinboard-v22">telegram</field>
     <value name="VALUE">
-      <block type="text" id="oepl-pinboard-b363">
+      <block type="text" id="oepl-pinboard-b413">
         <field name="TEXT">telegram.0</field>
       </block>
     </value>
     <next>
-      <block type="variables_set" id="oepl-pinboard-b366">
-        <field name="VAR" id="oepl-pinboard-v35">keyword</field>
+      <block type="variables_set" id="oepl-pinboard-b416">
+        <field name="VAR" id="oepl-pinboard-v37">keyword</field>
         <value name="VALUE">
-          <block type="text" id="oepl-pinboard-b365">
+          <block type="text" id="oepl-pinboard-b415">
             <field name="TEXT">Board:</field>
           </block>
         </value>
         <next>
-          <block type="variables_set" id="oepl-pinboard-b368">
-            <field name="VAR" id="oepl-pinboard-v27">allowedUserIds</field>
+          <block type="variables_set" id="oepl-pinboard-b418">
+            <field name="VAR" id="oepl-pinboard-v29">allowedUserIds</field>
             <value name="VALUE">
-              <block type="lists_create_with" id="oepl-pinboard-b367">
+              <block type="lists_create_with" id="oepl-pinboard-b417">
                 <mutation items="0"></mutation>
               </block>
             </value>
             <next>
-              <block type="variables_set" id="oepl-pinboard-b370">
-                <field name="VAR" id="oepl-pinboard-v36">folder</field>
+              <block type="variables_set" id="oepl-pinboard-b420">
+                <field name="VAR" id="oepl-pinboard-v38">folder</field>
                 <value name="VALUE">
-                  <block type="text" id="oepl-pinboard-b369">
+                  <block type="text" id="oepl-pinboard-b419">
                     <field name="TEXT">0_userdata.0.oepl.pinboard</field>
                   </block>
                 </value>
                 <next>
-                  <block type="variables_set" id="oepl-pinboard-b372">
-                    <field name="VAR" id="oepl-pinboard-v38">textLength</field>
+                  <block type="variables_set" id="oepl-pinboard-b422">
+                    <field name="VAR" id="oepl-pinboard-v40">textLength</field>
                     <value name="VALUE">
-                      <block type="math_number" id="oepl-pinboard-b371">
+                      <block type="math_number" id="oepl-pinboard-b421">
                         <field name="NUM">200</field>
                       </block>
                     </value>
                     <next>
-                      <block type="variables_set" id="oepl-pinboard-b374">
-                        <field name="VAR" id="oepl-pinboard-v40">nameLength</field>
+                      <block type="variables_set" id="oepl-pinboard-b424">
+                        <field name="VAR" id="oepl-pinboard-v42">nameLength</field>
                         <value name="VALUE">
-                          <block type="math_number" id="oepl-pinboard-b373">
+                          <block type="math_number" id="oepl-pinboard-b423">
                             <field name="NUM">30</field>
                           </block>
                         </value>
                         <next>
-                          <block type="variables_set" id="oepl-pinboard-b376">
-                            <field name="VAR" id="oepl-pinboard-v26">senderWindowMs</field>
+                          <block type="variables_set" id="oepl-pinboard-b426">
+                            <field name="VAR" id="oepl-pinboard-v28">senderWindowMs</field>
                             <value name="VALUE">
-                              <block type="math_number" id="oepl-pinboard-b375">
+                              <block type="math_number" id="oepl-pinboard-b425">
                                 <field name="NUM">2000</field>
                               </block>
                             </value>
                             <next>
-                              <block type="variables_set" id="oepl-pinboard-b378">
-                                <field name="VAR" id="oepl-pinboard-v31">acceptsAnybody</field>
+                              <block type="variables_set" id="oepl-pinboard-b428">
+                                <field name="VAR" id="oepl-pinboard-v33">acceptsAnybody</field>
                                 <value name="VALUE">
-                                  <block type="logic_boolean" id="oepl-pinboard-b377">
+                                  <block type="logic_boolean" id="oepl-pinboard-b427">
                                     <field name="BOOL">FALSE</field>
                                   </block>
                                 </value>
                                 <next>
-                                  <block type="procedures_callnoreturn" id="oepl-pinboard-b379">
-                                    <mutation name="startScript"></mutation>
+                                  <block type="variables_set" id="oepl-pinboard-b430">
+                                    <field name="VAR" id="oepl-pinboard-v43">busy</field>
+                                    <value name="VALUE">
+                                      <block type="logic_boolean" id="oepl-pinboard-b429">
+                                        <field name="BOOL">FALSE</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="procedures_callnoreturn" id="oepl-pinboard-b431">
+                                        <mutation name="startScript"></mutation>
+                                      </block>
+                                    </next>
                                   </block>
                                 </next>
                               </block>
@@ -124,22 +137,22 @@
       </block>
     </next>
   </block>
-  <block type="procedures_defcustomreturn" id="oepl-pinboard-b1" x="20" y="454">
+  <block type="procedures_defcustomreturn" id="oepl-pinboard-b1" x="20" y="498">
     <mutation statements="false"><arg name="value" varid="oepl-pinboard-v1"></arg><arg name="max" varid="oepl-pinboard-v2"></arg></mutation>
     <field name="NAME">cleanText</field>
     <field name="SCRIPT">aWYgKHR5cGVvZiB2YWx1ZSAhPT0gJ3N0cmluZycgJiYgdHlwZW9mIHZhbHVlICE9PSAnbnVtYmVyJykgewogICAgcmV0dXJuICcnOwp9CnJldHVybiBTdHJpbmcodmFsdWUpCiAgICAubm9ybWFsaXplKCdORkMnKQogICAgLnJlcGxhY2UoL1tccHtDY31ccHtabH1ccHtacH1dL2d1LCAnICcpCiAgICAucmVwbGFjZSgvW1xwe0NmfVxwe0NzfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1tcdXsxMDAwMH0tXHV7MTBGRkZGfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1xzKy9ndSwgJyAnKQogICAgLnRyaW0oKQogICAgLnNsaWNlKDAsIG1heCkKICAgIC50cmltKCk7</field>
   </block>
-  <block type="procedures_defcustomreturn" id="oepl-pinboard-b2" x="20" y="536">
+  <block type="procedures_defcustomreturn" id="oepl-pinboard-b2" x="20" y="580">
     <mutation statements="false"><arg name="text" varid="oepl-pinboard-v3"></arg><arg name="shape" varid="oepl-pinboard-v4"></arg></mutation>
     <field name="NAME">parseJson</field>
     <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IHRleHQgIT09IG51bGwgJiYgdHlwZW9mIHRleHQgPT09ICdvYmplY3QnID8gdGV4dCA6IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtcGluYm9hcmQ6IGludmFsaWQgSlNPTiwgbGVuZ3RoICR7dGV4dC5sZW5ndGh9YCwgJ3dhcm4nKTsKICAgIH0KICAgIHJldHVybiBzaGFwZSA9PT0gJ2FycmF5JyA/IFtdIDogbnVsbDsKfQ==</field>
   </block>
-  <block type="procedures_defcustomnoreturn" id="oepl-pinboard-b3" x="20" y="618">
+  <block type="procedures_defcustomnoreturn" id="oepl-pinboard-b3" x="20" y="662">
     <mutation statements="false"><arg name="id" varid="oepl-pinboard-v5"></arg><arg name="initial" varid="oepl-pinboard-v6"></arg><arg name="label" varid="oepl-pinboard-v7"></arg><arg name="kind" varid="oepl-pinboard-v8"></arg><arg name="role" varid="oepl-pinboard-v9"></arg></mutation>
     <field name="NAME">createStateAt</field>
     <field name="SCRIPT">YXdhaXQgbmV3IFByb21pc2UocmVzb2x2ZSA9PiB7CiAgICBjcmVhdGVTdGF0ZShpZCwgaW5pdGlhbCwgeyBuYW1lOiBsYWJlbCwgdHlwZToga2luZCwgcm9sZSwgcmVhZDogdHJ1ZSwgd3JpdGU6IGZhbHNlIH0sIHJlc29sdmUpOwp9KTs=</field>
   </block>
-  <block type="procedures_defreturn" id="oepl-pinboard-b25" x="20" y="700">
+  <block type="procedures_defreturn" id="oepl-pinboard-b25" x="20" y="744">
     <mutation><arg name="text" varid="oepl-pinboard-v3"></arg><arg name="allowed" varid="oepl-pinboard-v11"></arg></mutation>
     <field name="NAME">onlyChars</field>
     <value name="RETURN">
@@ -244,7 +257,7 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defreturn" id="oepl-pinboard-b64" x="20" y="1244">
+  <block type="procedures_defreturn" id="oepl-pinboard-b64" x="20" y="1288">
     <mutation><arg name="text" varid="oepl-pinboard-v3"></arg></mutation>
     <field name="NAME">folderValid</field>
     <value name="RETURN">
@@ -440,7 +453,7 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defreturn" id="oepl-pinboard-b101" x="20" y="2162">
+  <block type="procedures_defreturn" id="oepl-pinboard-b101" x="20" y="2206">
     <mutation><arg name="text" varid="oepl-pinboard-v3"></arg><arg name="adapterName" varid="oepl-pinboard-v18"></arg></mutation>
     <field name="NAME">instanceValid</field>
     <value name="RETURN">
@@ -629,7 +642,7 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-pinboard-b111" x="20" y="3036">
+  <block type="procedures_defnoreturn" id="oepl-pinboard-b111" x="20" y="3080">
     <mutation><arg name="id" varid="oepl-pinboard-v5"></arg><arg name="content" varid="oepl-pinboard-v19"></arg></mutation>
     <field name="NAME">writeChanged</field>
     <statement name="STACK">
@@ -678,148 +691,300 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defcustomreturn" id="oepl-pinboard-b112" x="20" y="3316">
+  <block type="procedures_defcustomreturn" id="oepl-pinboard-b112" x="20" y="3360">
     <mutation statements="false"><arg name="instance" varid="oepl-pinboard-v20"></arg></mutation>
     <field name="NAME">acceptsAnybodyOf</field>
     <field name="SCRIPT">Y29uc3Qgb2JqZWN0ID0gYXdhaXQgZ2V0T2JqZWN0QXN5bmMoYHN5c3RlbS5hZGFwdGVyLiR7aW5zdGFuY2V9YCk7CmNvbnN0IG5hdGl2ZSA9IChvYmplY3QgJiYgb2JqZWN0Lm5hdGl2ZSkgfHwge307CnJldHVybiBuYXRpdmUuZG9Ob3RBY2NlcHROZXdVc2VycyAhPT0gdHJ1ZTs=</field>
   </block>
-  <block type="procedures_defreturn" id="oepl-pinboard-b142" x="20" y="3398">
-    <mutation><arg name="requestTs" varid="oepl-pinboard-v24"></arg></mutation>
+  <block type="procedures_defcustomreturn" id="oepl-pinboard-b113" x="20" y="3442">
+    <mutation statements="false"><arg name="value" varid="oepl-pinboard-v1"></arg></mutation>
+    <field name="NAME">isList</field>
+    <field name="SCRIPT">cmV0dXJuIEFycmF5LmlzQXJyYXkodmFsdWUpOw==</field>
+  </block>
+  <block type="procedures_defreturn" id="oepl-pinboard-b173" x="20" y="3524">
+    <mutation><arg name="requestTs" varid="oepl-pinboard-v25"></arg></mutation>
     <field name="NAME">senderOf</field>
     <value name="RETURN">
-      <block type="variables_get" id="oepl-pinboard-b141">
+      <block type="variables_get" id="oepl-pinboard-b172">
         <field name="VAR" id="oepl-pinboard-v21">senderId</field>
       </block>
     </value>
     <statement name="STACK">
-      <block type="variables_set" id="oepl-pinboard-b114">
+      <block type="variables_set" id="oepl-pinboard-b115">
         <field name="VAR" id="oepl-pinboard-v21">senderId</field>
         <value name="VALUE">
-          <block type="logic_null" id="oepl-pinboard-b113">
+          <block type="logic_null" id="oepl-pinboard-b114">
           </block>
         </value>
         <next>
-          <block type="variables_set" id="oepl-pinboard-b118">
+          <block type="variables_set" id="oepl-pinboard-b119">
             <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
             <value name="VALUE">
-              <block type="text_join" id="oepl-pinboard-b117">
+              <block type="text_join" id="oepl-pinboard-b118">
                 <mutation items="2"></mutation>
                 <value name="ADD0">
-                  <block type="variables_get" id="oepl-pinboard-b115">
+                  <block type="variables_get" id="oepl-pinboard-b116">
                     <field name="VAR" id="oepl-pinboard-v22">telegram</field>
                   </block>
                 </value>
                 <value name="ADD1">
-                  <block type="text" id="oepl-pinboard-b116">
+                  <block type="text" id="oepl-pinboard-b117">
                     <field name="TEXT">.communicate.requestUserId</field>
                   </block>
                 </value>
               </block>
             </value>
             <next>
-              <block type="controls_if" id="oepl-pinboard-b140">
-                <value name="IF0">
-                  <block type="logic_compare" id="oepl-pinboard-b122">
-                    <field name="OP">NEQ</field>
-                    <value name="A">
-                      <block type="get_value_var" id="oepl-pinboard-b120">
-                        <field name="ATTR">val</field>
-                        <value name="OID">
-                          <block type="variables_get" id="oepl-pinboard-b119">
-                            <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
-                          </block>
-                        </value>
+              <block type="variables_set" id="oepl-pinboard-b123">
+                <field name="VAR" id="oepl-pinboard-v24">chatIdState</field>
+                <value name="VALUE">
+                  <block type="text_join" id="oepl-pinboard-b122">
+                    <mutation items="2"></mutation>
+                    <value name="ADD0">
+                      <block type="variables_get" id="oepl-pinboard-b120">
+                        <field name="VAR" id="oepl-pinboard-v22">telegram</field>
                       </block>
                     </value>
-                    <value name="B">
-                      <block type="logic_null" id="oepl-pinboard-b121">
+                    <value name="ADD1">
+                      <block type="text" id="oepl-pinboard-b121">
+                        <field name="TEXT">.communicate.requestChatId</field>
                       </block>
                     </value>
                   </block>
                 </value>
-                <statement name="DO0">
-                  <block type="variables_set" id="oepl-pinboard-b127">
-                    <field name="VAR" id="oepl-pinboard-v25">senderAge</field>
-                    <value name="VALUE">
-                      <block type="math_arithmetic" id="oepl-pinboard-b126">
-                        <field name="OP">MINUS</field>
+                <next>
+                  <block type="controls_if" id="oepl-pinboard-b171">
+                    <value name="IF0">
+                      <block type="logic_operation" id="oepl-pinboard-b132">
+                        <field name="OP">AND</field>
                         <value name="A">
-                          <block type="variables_get" id="oepl-pinboard-b123">
-                            <field name="VAR" id="oepl-pinboard-v24">requestTs</field>
-                          </block>
-                        </value>
-                        <value name="B">
-                          <block type="get_value_var" id="oepl-pinboard-b125">
-                            <field name="ATTR">ts</field>
-                            <value name="OID">
-                              <block type="variables_get" id="oepl-pinboard-b124">
-                                <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
-                              </block>
-                            </value>
-                          </block>
-                        </value>
-                      </block>
-                    </value>
-                    <next>
-                      <block type="controls_if" id="oepl-pinboard-b139">
-                        <value name="IF0">
-                          <block type="logic_operation" id="oepl-pinboard-b134">
-                            <field name="OP">AND</field>
+                          <block type="logic_compare" id="oepl-pinboard-b127">
+                            <field name="OP">NEQ</field>
                             <value name="A">
-                              <block type="logic_compare" id="oepl-pinboard-b130">
-                                <field name="OP">GTE</field>
-                                <value name="A">
-                                  <block type="variables_get" id="oepl-pinboard-b128">
-                                    <field name="VAR" id="oepl-pinboard-v25">senderAge</field>
-                                  </block>
-                                </value>
-                                <value name="B">
-                                  <block type="math_number" id="oepl-pinboard-b129">
-                                    <field name="NUM">0</field>
+                              <block type="get_value_var" id="oepl-pinboard-b125">
+                                <field name="ATTR">val</field>
+                                <value name="OID">
+                                  <block type="variables_get" id="oepl-pinboard-b124">
+                                    <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                             <value name="B">
-                              <block type="logic_compare" id="oepl-pinboard-b133">
-                                <field name="OP">LTE</field>
-                                <value name="A">
-                                  <block type="variables_get" id="oepl-pinboard-b131">
-                                    <field name="VAR" id="oepl-pinboard-v25">senderAge</field>
+                              <block type="logic_null" id="oepl-pinboard-b126">
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_compare" id="oepl-pinboard-b131">
+                            <field name="OP">NEQ</field>
+                            <value name="A">
+                              <block type="get_value_var" id="oepl-pinboard-b129">
+                                <field name="ATTR">val</field>
+                                <value name="OID">
+                                  <block type="variables_get" id="oepl-pinboard-b128">
+                                    <field name="VAR" id="oepl-pinboard-v24">chatIdState</field>
                                   </block>
                                 </value>
-                                <value name="B">
-                                  <block type="variables_get" id="oepl-pinboard-b132">
-                                    <field name="VAR" id="oepl-pinboard-v26">senderWindowMs</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="logic_null" id="oepl-pinboard-b130">
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-pinboard-b137">
+                        <field name="VAR" id="oepl-pinboard-v26">senderAge</field>
+                        <value name="VALUE">
+                          <block type="math_arithmetic" id="oepl-pinboard-b136">
+                            <field name="OP">MINUS</field>
+                            <value name="A">
+                              <block type="variables_get" id="oepl-pinboard-b133">
+                                <field name="VAR" id="oepl-pinboard-v25">requestTs</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="get_value_var" id="oepl-pinboard-b135">
+                                <field name="ATTR">ts</field>
+                                <value name="OID">
+                                  <block type="variables_get" id="oepl-pinboard-b134">
+                                    <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                           </block>
                         </value>
-                        <statement name="DO0">
-                          <block type="variables_set" id="oepl-pinboard-b138">
-                            <field name="VAR" id="oepl-pinboard-v21">senderId</field>
+                        <next>
+                          <block type="variables_set" id="oepl-pinboard-b142">
+                            <field name="VAR" id="oepl-pinboard-v27">chatAge</field>
                             <value name="VALUE">
-                              <block type="convert_tostring" id="oepl-pinboard-b137">
-                                <value name="VALUE">
-                                  <block type="get_value_var" id="oepl-pinboard-b136">
-                                    <field name="ATTR">val</field>
+                              <block type="math_arithmetic" id="oepl-pinboard-b141">
+                                <field name="OP">MINUS</field>
+                                <value name="A">
+                                  <block type="variables_get" id="oepl-pinboard-b138">
+                                    <field name="VAR" id="oepl-pinboard-v25">requestTs</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="get_value_var" id="oepl-pinboard-b140">
+                                    <field name="ATTR">ts</field>
                                     <value name="OID">
-                                      <block type="variables_get" id="oepl-pinboard-b135">
-                                        <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
+                                      <block type="variables_get" id="oepl-pinboard-b139">
+                                        <field name="VAR" id="oepl-pinboard-v24">chatIdState</field>
                                       </block>
                                     </value>
                                   </block>
                                 </value>
                               </block>
                             </value>
+                            <next>
+                              <block type="controls_if" id="oepl-pinboard-b170">
+                                <value name="IF0">
+                                  <block type="logic_operation" id="oepl-pinboard-b165">
+                                    <field name="OP">AND</field>
+                                    <value name="A">
+                                      <block type="logic_operation" id="oepl-pinboard-b157">
+                                        <field name="OP">AND</field>
+                                        <value name="A">
+                                          <block type="logic_operation" id="oepl-pinboard-b149">
+                                            <field name="OP">AND</field>
+                                            <value name="A">
+                                              <block type="logic_compare" id="oepl-pinboard-b145">
+                                                <field name="OP">GTE</field>
+                                                <value name="A">
+                                                  <block type="variables_get" id="oepl-pinboard-b143">
+                                                    <field name="VAR" id="oepl-pinboard-v26">senderAge</field>
+                                                  </block>
+                                                </value>
+                                                <value name="B">
+                                                  <block type="math_number" id="oepl-pinboard-b144">
+                                                    <field name="NUM">0</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="logic_compare" id="oepl-pinboard-b148">
+                                                <field name="OP">LTE</field>
+                                                <value name="A">
+                                                  <block type="variables_get" id="oepl-pinboard-b146">
+                                                    <field name="VAR" id="oepl-pinboard-v26">senderAge</field>
+                                                  </block>
+                                                </value>
+                                                <value name="B">
+                                                  <block type="variables_get" id="oepl-pinboard-b147">
+                                                    <field name="VAR" id="oepl-pinboard-v28">senderWindowMs</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="logic_operation" id="oepl-pinboard-b156">
+                                            <field name="OP">AND</field>
+                                            <value name="A">
+                                              <block type="logic_compare" id="oepl-pinboard-b152">
+                                                <field name="OP">GTE</field>
+                                                <value name="A">
+                                                  <block type="variables_get" id="oepl-pinboard-b150">
+                                                    <field name="VAR" id="oepl-pinboard-v27">chatAge</field>
+                                                  </block>
+                                                </value>
+                                                <value name="B">
+                                                  <block type="math_number" id="oepl-pinboard-b151">
+                                                    <field name="NUM">0</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="logic_compare" id="oepl-pinboard-b155">
+                                                <field name="OP">LTE</field>
+                                                <value name="A">
+                                                  <block type="variables_get" id="oepl-pinboard-b153">
+                                                    <field name="VAR" id="oepl-pinboard-v27">chatAge</field>
+                                                  </block>
+                                                </value>
+                                                <value name="B">
+                                                  <block type="variables_get" id="oepl-pinboard-b154">
+                                                    <field name="VAR" id="oepl-pinboard-v28">senderWindowMs</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="logic_compare" id="oepl-pinboard-b164">
+                                        <field name="OP">EQ</field>
+                                        <value name="A">
+                                          <block type="convert_tostring" id="oepl-pinboard-b160">
+                                            <value name="VALUE">
+                                              <block type="get_value_var" id="oepl-pinboard-b159">
+                                                <field name="ATTR">val</field>
+                                                <value name="OID">
+                                                  <block type="variables_get" id="oepl-pinboard-b158">
+                                                    <field name="VAR" id="oepl-pinboard-v24">chatIdState</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="convert_tostring" id="oepl-pinboard-b163">
+                                            <value name="VALUE">
+                                              <block type="get_value_var" id="oepl-pinboard-b162">
+                                                <field name="ATTR">val</field>
+                                                <value name="OID">
+                                                  <block type="variables_get" id="oepl-pinboard-b161">
+                                                    <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="variables_set" id="oepl-pinboard-b169">
+                                    <field name="VAR" id="oepl-pinboard-v21">senderId</field>
+                                    <value name="VALUE">
+                                      <block type="convert_tostring" id="oepl-pinboard-b168">
+                                        <value name="VALUE">
+                                          <block type="get_value_var" id="oepl-pinboard-b167">
+                                            <field name="ATTR">val</field>
+                                            <value name="OID">
+                                              <block type="variables_get" id="oepl-pinboard-b166">
+                                                <field name="VAR" id="oepl-pinboard-v23">userIdState</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </next>
                           </block>
-                        </statement>
+                        </next>
                       </block>
-                    </next>
+                    </statement>
                   </block>
-                </statement>
+                </next>
               </block>
             </next>
           </block>
@@ -827,78 +992,78 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defreturn" id="oepl-pinboard-b163" x="20" y="4118">
-    <mutation><arg name="userId" varid="oepl-pinboard-v30"></arg></mutation>
+  <block type="procedures_defreturn" id="oepl-pinboard-b194" x="20" y="4904">
+    <mutation><arg name="userId" varid="oepl-pinboard-v32"></arg></mutation>
     <field name="NAME">isAllowed</field>
     <value name="RETURN">
-      <block type="variables_get" id="oepl-pinboard-b162">
-        <field name="VAR" id="oepl-pinboard-v28">allowedFlag</field>
+      <block type="variables_get" id="oepl-pinboard-b193">
+        <field name="VAR" id="oepl-pinboard-v30">allowedFlag</field>
       </block>
     </value>
     <statement name="STACK">
-      <block type="controls_if" id="oepl-pinboard-b161">
+      <block type="controls_if" id="oepl-pinboard-b192">
         <mutation else="1"></mutation>
         <value name="IF0">
-          <block type="logic_compare" id="oepl-pinboard-b146">
+          <block type="logic_compare" id="oepl-pinboard-b177">
             <field name="OP">GT</field>
             <value name="A">
-              <block type="lists_length" id="oepl-pinboard-b144">
+              <block type="lists_length" id="oepl-pinboard-b175">
                 <value name="VALUE">
-                  <block type="variables_get" id="oepl-pinboard-b143">
-                    <field name="VAR" id="oepl-pinboard-v27">allowedUserIds</field>
+                  <block type="variables_get" id="oepl-pinboard-b174">
+                    <field name="VAR" id="oepl-pinboard-v29">allowedUserIds</field>
                   </block>
                 </value>
               </block>
             </value>
             <value name="B">
-              <block type="math_number" id="oepl-pinboard-b145">
+              <block type="math_number" id="oepl-pinboard-b176">
                 <field name="NUM">0</field>
               </block>
             </value>
           </block>
         </value>
         <statement name="DO0">
-          <block type="variables_set" id="oepl-pinboard-b148">
-            <field name="VAR" id="oepl-pinboard-v28">allowedFlag</field>
+          <block type="variables_set" id="oepl-pinboard-b179">
+            <field name="VAR" id="oepl-pinboard-v30">allowedFlag</field>
             <value name="VALUE">
-              <block type="logic_boolean" id="oepl-pinboard-b147">
+              <block type="logic_boolean" id="oepl-pinboard-b178">
                 <field name="BOOL">FALSE</field>
               </block>
             </value>
             <next>
-              <block type="controls_forEach" id="oepl-pinboard-b157">
-                <field name="VAR" id="oepl-pinboard-v29">allowedItem</field>
+              <block type="controls_forEach" id="oepl-pinboard-b188">
+                <field name="VAR" id="oepl-pinboard-v31">allowedItem</field>
                 <value name="LIST">
-                  <block type="variables_get" id="oepl-pinboard-b149">
-                    <field name="VAR" id="oepl-pinboard-v27">allowedUserIds</field>
+                  <block type="variables_get" id="oepl-pinboard-b180">
+                    <field name="VAR" id="oepl-pinboard-v29">allowedUserIds</field>
                   </block>
                 </value>
                 <statement name="DO">
-                  <block type="controls_if" id="oepl-pinboard-b156">
+                  <block type="controls_if" id="oepl-pinboard-b187">
                     <value name="IF0">
-                      <block type="logic_compare" id="oepl-pinboard-b153">
+                      <block type="logic_compare" id="oepl-pinboard-b184">
                         <field name="OP">EQ</field>
                         <value name="A">
-                          <block type="convert_tostring" id="oepl-pinboard-b151">
+                          <block type="convert_tostring" id="oepl-pinboard-b182">
                             <value name="VALUE">
-                              <block type="variables_get" id="oepl-pinboard-b150">
-                                <field name="VAR" id="oepl-pinboard-v29">allowedItem</field>
+                              <block type="variables_get" id="oepl-pinboard-b181">
+                                <field name="VAR" id="oepl-pinboard-v31">allowedItem</field>
                               </block>
                             </value>
                           </block>
                         </value>
                         <value name="B">
-                          <block type="variables_get" id="oepl-pinboard-b152">
-                            <field name="VAR" id="oepl-pinboard-v30">userId</field>
+                          <block type="variables_get" id="oepl-pinboard-b183">
+                            <field name="VAR" id="oepl-pinboard-v32">userId</field>
                           </block>
                         </value>
                       </block>
                     </value>
                     <statement name="DO0">
-                      <block type="variables_set" id="oepl-pinboard-b155">
-                        <field name="VAR" id="oepl-pinboard-v28">allowedFlag</field>
+                      <block type="variables_set" id="oepl-pinboard-b186">
+                        <field name="VAR" id="oepl-pinboard-v30">allowedFlag</field>
                         <value name="VALUE">
-                          <block type="logic_boolean" id="oepl-pinboard-b154">
+                          <block type="logic_boolean" id="oepl-pinboard-b185">
                             <field name="BOOL">TRUE</field>
                           </block>
                         </value>
@@ -911,13 +1076,13 @@
           </block>
         </statement>
         <statement name="ELSE">
-          <block type="variables_set" id="oepl-pinboard-b160">
-            <field name="VAR" id="oepl-pinboard-v28">allowedFlag</field>
+          <block type="variables_set" id="oepl-pinboard-b191">
+            <field name="VAR" id="oepl-pinboard-v30">allowedFlag</field>
             <value name="VALUE">
-              <block type="logic_negate" id="oepl-pinboard-b159">
+              <block type="logic_negate" id="oepl-pinboard-b190">
                 <value name="BOOL">
-                  <block type="variables_get" id="oepl-pinboard-b158">
-                    <field name="VAR" id="oepl-pinboard-v31">acceptsAnybody</field>
+                  <block type="variables_get" id="oepl-pinboard-b189">
+                    <field name="VAR" id="oepl-pinboard-v33">acceptsAnybody</field>
                   </block>
                 </value>
               </block>
@@ -927,119 +1092,119 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-pinboard-b246" x="20" y="4640">
+  <block type="procedures_defnoreturn" id="oepl-pinboard-b277" x="20" y="5426">
     <mutation></mutation>
     <field name="NAME">createStates</field>
     <statement name="STACK">
-      <block type="procedures_callcustomnoreturn" id="oepl-pinboard-b229">
+      <block type="procedures_callcustomnoreturn" id="oepl-pinboard-b260">
         <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
         <value name="ARG0">
-          <block type="text_join" id="oepl-pinboard-b224">
+          <block type="text_join" id="oepl-pinboard-b255">
             <mutation items="2"></mutation>
             <value name="ADD0">
-              <block type="variables_get" id="oepl-pinboard-b222">
-                <field name="VAR" id="oepl-pinboard-v36">folder</field>
+              <block type="variables_get" id="oepl-pinboard-b253">
+                <field name="VAR" id="oepl-pinboard-v38">folder</field>
               </block>
             </value>
             <value name="ADD1">
-              <block type="text" id="oepl-pinboard-b223">
+              <block type="text" id="oepl-pinboard-b254">
                 <field name="TEXT">.text</field>
               </block>
             </value>
           </block>
         </value>
         <value name="ARG1">
-          <block type="text" id="oepl-pinboard-b225">
+          <block type="text" id="oepl-pinboard-b256">
             <field name="TEXT"></field>
           </block>
         </value>
         <value name="ARG2">
-          <block type="text" id="oepl-pinboard-b226">
+          <block type="text" id="oepl-pinboard-b257">
             <field name="TEXT">Message</field>
           </block>
         </value>
         <value name="ARG3">
-          <block type="text" id="oepl-pinboard-b227">
+          <block type="text" id="oepl-pinboard-b258">
             <field name="TEXT">string</field>
           </block>
         </value>
         <value name="ARG4">
-          <block type="text" id="oepl-pinboard-b228">
+          <block type="text" id="oepl-pinboard-b259">
             <field name="TEXT">text</field>
           </block>
         </value>
         <next>
-          <block type="procedures_callcustomnoreturn" id="oepl-pinboard-b237">
+          <block type="procedures_callcustomnoreturn" id="oepl-pinboard-b268">
             <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
             <value name="ARG0">
-              <block type="text_join" id="oepl-pinboard-b232">
+              <block type="text_join" id="oepl-pinboard-b263">
                 <mutation items="2"></mutation>
                 <value name="ADD0">
-                  <block type="variables_get" id="oepl-pinboard-b230">
-                    <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                  <block type="variables_get" id="oepl-pinboard-b261">
+                    <field name="VAR" id="oepl-pinboard-v38">folder</field>
                   </block>
                 </value>
                 <value name="ADD1">
-                  <block type="text" id="oepl-pinboard-b231">
+                  <block type="text" id="oepl-pinboard-b262">
                     <field name="TEXT">.sender</field>
                   </block>
                 </value>
               </block>
             </value>
             <value name="ARG1">
-              <block type="text" id="oepl-pinboard-b233">
+              <block type="text" id="oepl-pinboard-b264">
                 <field name="TEXT"></field>
               </block>
             </value>
             <value name="ARG2">
-              <block type="text" id="oepl-pinboard-b234">
+              <block type="text" id="oepl-pinboard-b265">
                 <field name="TEXT">Sender</field>
               </block>
             </value>
             <value name="ARG3">
-              <block type="text" id="oepl-pinboard-b235">
+              <block type="text" id="oepl-pinboard-b266">
                 <field name="TEXT">string</field>
               </block>
             </value>
             <value name="ARG4">
-              <block type="text" id="oepl-pinboard-b236">
+              <block type="text" id="oepl-pinboard-b267">
                 <field name="TEXT">text</field>
               </block>
             </value>
             <next>
-              <block type="procedures_callcustomnoreturn" id="oepl-pinboard-b245">
+              <block type="procedures_callcustomnoreturn" id="oepl-pinboard-b276">
                 <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
                 <value name="ARG0">
-                  <block type="text_join" id="oepl-pinboard-b240">
+                  <block type="text_join" id="oepl-pinboard-b271">
                     <mutation items="2"></mutation>
                     <value name="ADD0">
-                      <block type="variables_get" id="oepl-pinboard-b238">
-                        <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                      <block type="variables_get" id="oepl-pinboard-b269">
+                        <field name="VAR" id="oepl-pinboard-v38">folder</field>
                       </block>
                     </value>
                     <value name="ADD1">
-                      <block type="text" id="oepl-pinboard-b239">
+                      <block type="text" id="oepl-pinboard-b270">
                         <field name="TEXT">.time</field>
                       </block>
                     </value>
                   </block>
                 </value>
                 <value name="ARG1">
-                  <block type="logic_null" id="oepl-pinboard-b241">
+                  <block type="logic_null" id="oepl-pinboard-b272">
                   </block>
                 </value>
                 <value name="ARG2">
-                  <block type="text" id="oepl-pinboard-b242">
+                  <block type="text" id="oepl-pinboard-b273">
                     <field name="TEXT">Time of the message</field>
                   </block>
                 </value>
                 <value name="ARG3">
-                  <block type="text" id="oepl-pinboard-b243">
+                  <block type="text" id="oepl-pinboard-b274">
                     <field name="TEXT">number</field>
                   </block>
                 </value>
                 <value name="ARG4">
-                  <block type="text" id="oepl-pinboard-b244">
+                  <block type="text" id="oepl-pinboard-b275">
                     <field name="TEXT">date</field>
                   </block>
                 </value>
@@ -1050,89 +1215,89 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-pinboard-b314" x="20" y="5250">
-    <mutation><arg name="requestText" varid="oepl-pinboard-v32"></arg><arg name="requestTs" varid="oepl-pinboard-v24"></arg></mutation>
+  <block type="procedures_defnoreturn" id="oepl-pinboard-b345" x="20" y="6036">
+    <mutation><arg name="requestText" varid="oepl-pinboard-v34"></arg><arg name="requestTs" varid="oepl-pinboard-v25"></arg></mutation>
     <field name="NAME">onRequest</field>
     <statement name="STACK">
-      <block type="controls_if" id="oepl-pinboard-b169">
+      <block type="controls_if" id="oepl-pinboard-b200">
         <value name="IF0">
-          <block type="logic_compare" id="oepl-pinboard-b167">
+          <block type="logic_compare" id="oepl-pinboard-b198">
             <field name="OP">NEQ</field>
             <value name="A">
-              <block type="convert_type" id="oepl-pinboard-b165">
+              <block type="convert_type" id="oepl-pinboard-b196">
                 <value name="ITEM">
-                  <block type="variables_get" id="oepl-pinboard-b164">
-                    <field name="VAR" id="oepl-pinboard-v32">requestText</field>
+                  <block type="variables_get" id="oepl-pinboard-b195">
+                    <field name="VAR" id="oepl-pinboard-v34">requestText</field>
                   </block>
                 </value>
               </block>
             </value>
             <value name="B">
-              <block type="text" id="oepl-pinboard-b166">
+              <block type="text" id="oepl-pinboard-b197">
                 <field name="TEXT">string</field>
               </block>
             </value>
           </block>
         </value>
         <statement name="DO0">
-          <block type="procedures_return" id="oepl-pinboard-b168">
+          <block type="procedures_return" id="oepl-pinboard-b199">
             <mutation value="0"></mutation>
           </block>
         </statement>
         <next>
-          <block type="variables_set" id="oepl-pinboard-b173">
-            <field name="VAR" id="oepl-pinboard-v33">bracket</field>
+          <block type="variables_set" id="oepl-pinboard-b204">
+            <field name="VAR" id="oepl-pinboard-v35">bracket</field>
             <value name="VALUE">
-              <block type="text_indexOf" id="oepl-pinboard-b172">
+              <block type="text_indexOf" id="oepl-pinboard-b203">
                 <field name="END">FIRST</field>
                 <value name="VALUE">
-                  <block type="variables_get" id="oepl-pinboard-b170">
-                    <field name="VAR" id="oepl-pinboard-v32">requestText</field>
+                  <block type="variables_get" id="oepl-pinboard-b201">
+                    <field name="VAR" id="oepl-pinboard-v34">requestText</field>
                   </block>
                 </value>
                 <value name="FIND">
-                  <block type="text" id="oepl-pinboard-b171">
+                  <block type="text" id="oepl-pinboard-b202">
                     <field name="TEXT">]</field>
                   </block>
                 </value>
               </block>
             </value>
             <next>
-              <block type="controls_if" id="oepl-pinboard-b183">
+              <block type="controls_if" id="oepl-pinboard-b214">
                 <value name="IF0">
-                  <block type="logic_operation" id="oepl-pinboard-b181">
+                  <block type="logic_operation" id="oepl-pinboard-b212">
                     <field name="OP">OR</field>
                     <value name="A">
-                      <block type="logic_compare" id="oepl-pinboard-b177">
+                      <block type="logic_compare" id="oepl-pinboard-b208">
                         <field name="OP">NEQ</field>
                         <value name="A">
-                          <block type="text_charAt" id="oepl-pinboard-b175">
+                          <block type="text_charAt" id="oepl-pinboard-b206">
                             <mutation at="false"></mutation>
                             <field name="WHERE">FIRST</field>
                             <value name="VALUE">
-                              <block type="variables_get" id="oepl-pinboard-b174">
-                                <field name="VAR" id="oepl-pinboard-v32">requestText</field>
+                              <block type="variables_get" id="oepl-pinboard-b205">
+                                <field name="VAR" id="oepl-pinboard-v34">requestText</field>
                               </block>
                             </value>
                           </block>
                         </value>
                         <value name="B">
-                          <block type="text" id="oepl-pinboard-b176">
+                          <block type="text" id="oepl-pinboard-b207">
                             <field name="TEXT">[</field>
                           </block>
                         </value>
                       </block>
                     </value>
                     <value name="B">
-                      <block type="logic_compare" id="oepl-pinboard-b180">
+                      <block type="logic_compare" id="oepl-pinboard-b211">
                         <field name="OP">EQ</field>
                         <value name="A">
-                          <block type="variables_get" id="oepl-pinboard-b178">
-                            <field name="VAR" id="oepl-pinboard-v33">bracket</field>
+                          <block type="variables_get" id="oepl-pinboard-b209">
+                            <field name="VAR" id="oepl-pinboard-v35">bracket</field>
                           </block>
                         </value>
                         <value name="B">
-                          <block type="math_number" id="oepl-pinboard-b179">
+                          <block type="math_number" id="oepl-pinboard-b210">
                             <field name="NUM">0</field>
                           </block>
                         </value>
@@ -1141,36 +1306,36 @@
                   </block>
                 </value>
                 <statement name="DO0">
-                  <block type="procedures_return" id="oepl-pinboard-b182">
+                  <block type="procedures_return" id="oepl-pinboard-b213">
                     <mutation value="0"></mutation>
                   </block>
                 </statement>
                 <next>
-                  <block type="variables_set" id="oepl-pinboard-b190">
-                    <field name="VAR" id="oepl-pinboard-v34">messageText</field>
+                  <block type="variables_set" id="oepl-pinboard-b221">
+                    <field name="VAR" id="oepl-pinboard-v36">messageText</field>
                     <value name="VALUE">
-                      <block type="text_trim" id="oepl-pinboard-b189">
+                      <block type="text_trim" id="oepl-pinboard-b220">
                         <field name="MODE">BOTH</field>
                         <value name="TEXT">
-                          <block type="text_getSubstring" id="oepl-pinboard-b188">
+                          <block type="text_getSubstring" id="oepl-pinboard-b219">
                             <mutation at1="true" at2="false"></mutation>
                             <field name="WHERE1">FROM_START</field>
                             <field name="WHERE2">LAST</field>
                             <value name="STRING">
-                              <block type="variables_get" id="oepl-pinboard-b184">
-                                <field name="VAR" id="oepl-pinboard-v32">requestText</field>
+                              <block type="variables_get" id="oepl-pinboard-b215">
+                                <field name="VAR" id="oepl-pinboard-v34">requestText</field>
                               </block>
                             </value>
                             <value name="AT1">
-                              <block type="math_arithmetic" id="oepl-pinboard-b187">
+                              <block type="math_arithmetic" id="oepl-pinboard-b218">
                                 <field name="OP">ADD</field>
                                 <value name="A">
-                                  <block type="variables_get" id="oepl-pinboard-b185">
-                                    <field name="VAR" id="oepl-pinboard-v33">bracket</field>
+                                  <block type="variables_get" id="oepl-pinboard-b216">
+                                    <field name="VAR" id="oepl-pinboard-v35">bracket</field>
                                   </block>
                                 </value>
                                 <value name="B">
-                                  <block type="math_number" id="oepl-pinboard-b186">
+                                  <block type="math_number" id="oepl-pinboard-b217">
                                     <field name="NUM">1</field>
                                   </block>
                                 </value>
@@ -1181,46 +1346,46 @@
                       </block>
                     </value>
                     <next>
-                      <block type="controls_if" id="oepl-pinboard-b204">
+                      <block type="controls_if" id="oepl-pinboard-b235">
                         <value name="IF0">
-                          <block type="logic_operation" id="oepl-pinboard-b202">
+                          <block type="logic_operation" id="oepl-pinboard-b233">
                             <field name="OP">OR</field>
                             <value name="A">
-                              <block type="logic_compare" id="oepl-pinboard-b193">
+                              <block type="logic_compare" id="oepl-pinboard-b224">
                                 <field name="OP">EQ</field>
                                 <value name="A">
-                                  <block type="variables_get" id="oepl-pinboard-b191">
-                                    <field name="VAR" id="oepl-pinboard-v35">keyword</field>
+                                  <block type="variables_get" id="oepl-pinboard-b222">
+                                    <field name="VAR" id="oepl-pinboard-v37">keyword</field>
                                   </block>
                                 </value>
                                 <value name="B">
-                                  <block type="text" id="oepl-pinboard-b192">
+                                  <block type="text" id="oepl-pinboard-b223">
                                     <field name="TEXT"></field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                             <value name="B">
-                              <block type="logic_compare" id="oepl-pinboard-b201">
+                              <block type="logic_compare" id="oepl-pinboard-b232">
                                 <field name="OP">NEQ</field>
                                 <value name="A">
-                                  <block type="text_changeCase" id="oepl-pinboard-b198">
+                                  <block type="text_changeCase" id="oepl-pinboard-b229">
                                     <field name="CASE">LOWERCASE</field>
                                     <value name="TEXT">
-                                      <block type="text_getSubstring" id="oepl-pinboard-b197">
+                                      <block type="text_getSubstring" id="oepl-pinboard-b228">
                                         <mutation at1="false" at2="true"></mutation>
                                         <field name="WHERE1">FIRST</field>
                                         <field name="WHERE2">FROM_START</field>
                                         <value name="STRING">
-                                          <block type="variables_get" id="oepl-pinboard-b194">
-                                            <field name="VAR" id="oepl-pinboard-v34">messageText</field>
+                                          <block type="variables_get" id="oepl-pinboard-b225">
+                                            <field name="VAR" id="oepl-pinboard-v36">messageText</field>
                                           </block>
                                         </value>
                                         <value name="AT2">
-                                          <block type="text_length" id="oepl-pinboard-b196">
+                                          <block type="text_length" id="oepl-pinboard-b227">
                                             <value name="VALUE">
-                                              <block type="variables_get" id="oepl-pinboard-b195">
-                                                <field name="VAR" id="oepl-pinboard-v35">keyword</field>
+                                              <block type="variables_get" id="oepl-pinboard-b226">
+                                                <field name="VAR" id="oepl-pinboard-v37">keyword</field>
                                               </block>
                                             </value>
                                           </block>
@@ -1230,11 +1395,11 @@
                                   </block>
                                 </value>
                                 <value name="B">
-                                  <block type="text_changeCase" id="oepl-pinboard-b200">
+                                  <block type="text_changeCase" id="oepl-pinboard-b231">
                                     <field name="CASE">LOWERCASE</field>
                                     <value name="TEXT">
-                                      <block type="variables_get" id="oepl-pinboard-b199">
-                                        <field name="VAR" id="oepl-pinboard-v35">keyword</field>
+                                      <block type="variables_get" id="oepl-pinboard-b230">
+                                        <field name="VAR" id="oepl-pinboard-v37">keyword</field>
                                       </block>
                                     </value>
                                   </block>
@@ -1244,64 +1409,64 @@
                           </block>
                         </value>
                         <statement name="DO0">
-                          <block type="procedures_return" id="oepl-pinboard-b203">
+                          <block type="procedures_return" id="oepl-pinboard-b234">
                             <mutation value="0"></mutation>
                           </block>
                         </statement>
                         <next>
-                          <block type="variables_set" id="oepl-pinboard-b207">
-                            <field name="VAR" id="oepl-pinboard-v30">userId</field>
+                          <block type="variables_set" id="oepl-pinboard-b238">
+                            <field name="VAR" id="oepl-pinboard-v32">userId</field>
                             <value name="VALUE">
-                              <block type="procedures_callreturn" id="oepl-pinboard-b206">
+                              <block type="procedures_callreturn" id="oepl-pinboard-b237">
                                 <mutation name="senderOf"><arg name="requestTs"></arg></mutation>
                                 <value name="ARG0">
-                                  <block type="variables_get" id="oepl-pinboard-b205">
-                                    <field name="VAR" id="oepl-pinboard-v24">requestTs</field>
+                                  <block type="variables_get" id="oepl-pinboard-b236">
+                                    <field name="VAR" id="oepl-pinboard-v25">requestTs</field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                             <next>
-                              <block type="controls_if" id="oepl-pinboard-b214">
+                              <block type="controls_if" id="oepl-pinboard-b245">
                                 <value name="IF0">
-                                  <block type="logic_compare" id="oepl-pinboard-b210">
+                                  <block type="logic_compare" id="oepl-pinboard-b241">
                                     <field name="OP">EQ</field>
                                     <value name="A">
-                                      <block type="variables_get" id="oepl-pinboard-b208">
-                                        <field name="VAR" id="oepl-pinboard-v30">userId</field>
+                                      <block type="variables_get" id="oepl-pinboard-b239">
+                                        <field name="VAR" id="oepl-pinboard-v32">userId</field>
                                       </block>
                                     </value>
                                     <value name="B">
-                                      <block type="logic_null" id="oepl-pinboard-b209">
+                                      <block type="logic_null" id="oepl-pinboard-b240">
                                       </block>
                                     </value>
                                   </block>
                                 </value>
                                 <statement name="DO0">
-                                  <block type="debug" id="oepl-pinboard-b212">
+                                  <block type="debug" id="oepl-pinboard-b243">
                                     <field name="Severity">info</field>
                                     <value name="TEXT">
-                                      <block type="text" id="oepl-pinboard-b211">
+                                      <block type="text" id="oepl-pinboard-b242">
                                         <field name="TEXT">oepl-pinboard: message ignored, sender unknown</field>
                                       </block>
                                     </value>
                                     <next>
-                                      <block type="procedures_return" id="oepl-pinboard-b213">
+                                      <block type="procedures_return" id="oepl-pinboard-b244">
                                         <mutation value="0"></mutation>
                                       </block>
                                     </next>
                                   </block>
                                 </statement>
                                 <next>
-                                  <block type="controls_if" id="oepl-pinboard-b221">
+                                  <block type="controls_if" id="oepl-pinboard-b252">
                                     <value name="IF0">
-                                      <block type="logic_negate" id="oepl-pinboard-b217">
+                                      <block type="logic_negate" id="oepl-pinboard-b248">
                                         <value name="BOOL">
-                                          <block type="procedures_callreturn" id="oepl-pinboard-b216">
+                                          <block type="procedures_callreturn" id="oepl-pinboard-b247">
                                             <mutation name="isAllowed"><arg name="userId"></arg></mutation>
                                             <value name="ARG0">
-                                              <block type="variables_get" id="oepl-pinboard-b215">
-                                                <field name="VAR" id="oepl-pinboard-v30">userId</field>
+                                              <block type="variables_get" id="oepl-pinboard-b246">
+                                                <field name="VAR" id="oepl-pinboard-v32">userId</field>
                                               </block>
                                             </value>
                                           </block>
@@ -1309,50 +1474,50 @@
                                       </block>
                                     </value>
                                     <statement name="DO0">
-                                      <block type="debug" id="oepl-pinboard-b219">
+                                      <block type="debug" id="oepl-pinboard-b250">
                                         <field name="Severity">info</field>
                                         <value name="TEXT">
-                                          <block type="text" id="oepl-pinboard-b218">
+                                          <block type="text" id="oepl-pinboard-b249">
                                             <field name="TEXT">oepl-pinboard: message ignored, sender not allowed</field>
                                           </block>
                                         </value>
                                         <next>
-                                          <block type="procedures_return" id="oepl-pinboard-b220">
+                                          <block type="procedures_return" id="oepl-pinboard-b251">
                                             <mutation value="0"></mutation>
                                           </block>
                                         </next>
                                       </block>
                                     </statement>
                                     <next>
-                                      <block type="variables_set" id="oepl-pinboard-b254">
-                                        <field name="VAR" id="oepl-pinboard-v37">body</field>
+                                      <block type="variables_set" id="oepl-pinboard-b285">
+                                        <field name="VAR" id="oepl-pinboard-v39">body</field>
                                         <value name="VALUE">
-                                          <block type="text_trim" id="oepl-pinboard-b253">
+                                          <block type="text_trim" id="oepl-pinboard-b284">
                                             <field name="MODE">BOTH</field>
                                             <value name="TEXT">
-                                              <block type="text_getSubstring" id="oepl-pinboard-b252">
+                                              <block type="text_getSubstring" id="oepl-pinboard-b283">
                                                 <mutation at1="true" at2="false"></mutation>
                                                 <field name="WHERE1">FROM_START</field>
                                                 <field name="WHERE2">LAST</field>
                                                 <value name="STRING">
-                                                  <block type="variables_get" id="oepl-pinboard-b247">
-                                                    <field name="VAR" id="oepl-pinboard-v34">messageText</field>
+                                                  <block type="variables_get" id="oepl-pinboard-b278">
+                                                    <field name="VAR" id="oepl-pinboard-v36">messageText</field>
                                                   </block>
                                                 </value>
                                                 <value name="AT1">
-                                                  <block type="math_arithmetic" id="oepl-pinboard-b251">
+                                                  <block type="math_arithmetic" id="oepl-pinboard-b282">
                                                     <field name="OP">ADD</field>
                                                     <value name="A">
-                                                      <block type="text_length" id="oepl-pinboard-b249">
+                                                      <block type="text_length" id="oepl-pinboard-b280">
                                                         <value name="VALUE">
-                                                          <block type="variables_get" id="oepl-pinboard-b248">
-                                                            <field name="VAR" id="oepl-pinboard-v35">keyword</field>
+                                                          <block type="variables_get" id="oepl-pinboard-b279">
+                                                            <field name="VAR" id="oepl-pinboard-v37">keyword</field>
                                                           </block>
                                                         </value>
                                                       </block>
                                                     </value>
                                                     <value name="B">
-                                                      <block type="math_number" id="oepl-pinboard-b250">
+                                                      <block type="math_number" id="oepl-pinboard-b281">
                                                         <field name="NUM">1</field>
                                                       </block>
                                                     </value>
@@ -1363,100 +1528,100 @@
                                           </block>
                                         </value>
                                         <next>
-                                          <block type="controls_if" id="oepl-pinboard-b276">
+                                          <block type="controls_if" id="oepl-pinboard-b307">
                                             <value name="IF0">
-                                              <block type="logic_compare" id="oepl-pinboard-b257">
+                                              <block type="logic_compare" id="oepl-pinboard-b288">
                                                 <field name="OP">EQ</field>
                                                 <value name="A">
-                                                  <block type="variables_get" id="oepl-pinboard-b255">
-                                                    <field name="VAR" id="oepl-pinboard-v37">body</field>
+                                                  <block type="variables_get" id="oepl-pinboard-b286">
+                                                    <field name="VAR" id="oepl-pinboard-v39">body</field>
                                                   </block>
                                                 </value>
                                                 <value name="B">
-                                                  <block type="text" id="oepl-pinboard-b256">
+                                                  <block type="text" id="oepl-pinboard-b287">
                                                     <field name="TEXT">-</field>
                                                   </block>
                                                 </value>
                                               </block>
                                             </value>
                                             <statement name="DO0">
-                                              <block type="procedures_callnoreturn" id="oepl-pinboard-b262">
+                                              <block type="procedures_callnoreturn" id="oepl-pinboard-b293">
                                                 <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                 <value name="ARG0">
-                                                  <block type="text_join" id="oepl-pinboard-b260">
+                                                  <block type="text_join" id="oepl-pinboard-b291">
                                                     <mutation items="2"></mutation>
                                                     <value name="ADD0">
-                                                      <block type="variables_get" id="oepl-pinboard-b258">
-                                                        <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                                                      <block type="variables_get" id="oepl-pinboard-b289">
+                                                        <field name="VAR" id="oepl-pinboard-v38">folder</field>
                                                       </block>
                                                     </value>
                                                     <value name="ADD1">
-                                                      <block type="text" id="oepl-pinboard-b259">
+                                                      <block type="text" id="oepl-pinboard-b290">
                                                         <field name="TEXT">.text</field>
                                                       </block>
                                                     </value>
                                                   </block>
                                                 </value>
                                                 <value name="ARG1">
-                                                  <block type="text" id="oepl-pinboard-b261">
+                                                  <block type="text" id="oepl-pinboard-b292">
                                                     <field name="TEXT"></field>
                                                   </block>
                                                 </value>
                                                 <next>
-                                                  <block type="procedures_callnoreturn" id="oepl-pinboard-b267">
+                                                  <block type="procedures_callnoreturn" id="oepl-pinboard-b298">
                                                     <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                     <value name="ARG0">
-                                                      <block type="text_join" id="oepl-pinboard-b265">
+                                                      <block type="text_join" id="oepl-pinboard-b296">
                                                         <mutation items="2"></mutation>
                                                         <value name="ADD0">
-                                                          <block type="variables_get" id="oepl-pinboard-b263">
-                                                            <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                                                          <block type="variables_get" id="oepl-pinboard-b294">
+                                                            <field name="VAR" id="oepl-pinboard-v38">folder</field>
                                                           </block>
                                                         </value>
                                                         <value name="ADD1">
-                                                          <block type="text" id="oepl-pinboard-b264">
+                                                          <block type="text" id="oepl-pinboard-b295">
                                                             <field name="TEXT">.sender</field>
                                                           </block>
                                                         </value>
                                                       </block>
                                                     </value>
                                                     <value name="ARG1">
-                                                      <block type="text" id="oepl-pinboard-b266">
+                                                      <block type="text" id="oepl-pinboard-b297">
                                                         <field name="TEXT"></field>
                                                       </block>
                                                     </value>
                                                     <next>
-                                                      <block type="procedures_callnoreturn" id="oepl-pinboard-b272">
+                                                      <block type="procedures_callnoreturn" id="oepl-pinboard-b303">
                                                         <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                         <value name="ARG0">
-                                                          <block type="text_join" id="oepl-pinboard-b270">
+                                                          <block type="text_join" id="oepl-pinboard-b301">
                                                             <mutation items="2"></mutation>
                                                             <value name="ADD0">
-                                                              <block type="variables_get" id="oepl-pinboard-b268">
-                                                                <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                                                              <block type="variables_get" id="oepl-pinboard-b299">
+                                                                <field name="VAR" id="oepl-pinboard-v38">folder</field>
                                                               </block>
                                                             </value>
                                                             <value name="ADD1">
-                                                              <block type="text" id="oepl-pinboard-b269">
+                                                              <block type="text" id="oepl-pinboard-b300">
                                                                 <field name="TEXT">.time</field>
                                                               </block>
                                                             </value>
                                                           </block>
                                                         </value>
                                                         <value name="ARG1">
-                                                          <block type="logic_null" id="oepl-pinboard-b271">
+                                                          <block type="logic_null" id="oepl-pinboard-b302">
                                                           </block>
                                                         </value>
                                                         <next>
-                                                          <block type="debug" id="oepl-pinboard-b274">
+                                                          <block type="debug" id="oepl-pinboard-b305">
                                                             <field name="Severity">info</field>
                                                             <value name="TEXT">
-                                                              <block type="text" id="oepl-pinboard-b273">
+                                                              <block type="text" id="oepl-pinboard-b304">
                                                                 <field name="TEXT">oepl-pinboard: board cleared</field>
                                                               </block>
                                                             </value>
                                                             <next>
-                                                              <block type="procedures_return" id="oepl-pinboard-b275">
+                                                              <block type="procedures_return" id="oepl-pinboard-b306">
                                                                 <mutation value="0"></mutation>
                                                               </block>
                                                             </next>
@@ -1469,114 +1634,114 @@
                                               </block>
                                             </statement>
                                             <next>
-                                              <block type="variables_set" id="oepl-pinboard-b280">
-                                                <field name="VAR" id="oepl-pinboard-v39">pinText</field>
+                                              <block type="variables_set" id="oepl-pinboard-b311">
+                                                <field name="VAR" id="oepl-pinboard-v41">pinText</field>
                                                 <value name="VALUE">
-                                                  <block type="procedures_callcustomreturn" id="oepl-pinboard-b279">
+                                                  <block type="procedures_callcustomreturn" id="oepl-pinboard-b310">
                                                     <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
                                                     <value name="ARG0">
-                                                      <block type="variables_get" id="oepl-pinboard-b277">
-                                                        <field name="VAR" id="oepl-pinboard-v37">body</field>
+                                                      <block type="variables_get" id="oepl-pinboard-b308">
+                                                        <field name="VAR" id="oepl-pinboard-v39">body</field>
                                                       </block>
                                                     </value>
                                                     <value name="ARG1">
-                                                      <block type="variables_get" id="oepl-pinboard-b278">
-                                                        <field name="VAR" id="oepl-pinboard-v38">textLength</field>
+                                                      <block type="variables_get" id="oepl-pinboard-b309">
+                                                        <field name="VAR" id="oepl-pinboard-v40">textLength</field>
                                                       </block>
                                                     </value>
                                                   </block>
                                                 </value>
                                                 <next>
-                                                  <block type="controls_if" id="oepl-pinboard-b285">
+                                                  <block type="controls_if" id="oepl-pinboard-b316">
                                                     <value name="IF0">
-                                                      <block type="logic_compare" id="oepl-pinboard-b283">
+                                                      <block type="logic_compare" id="oepl-pinboard-b314">
                                                         <field name="OP">EQ</field>
                                                         <value name="A">
-                                                          <block type="variables_get" id="oepl-pinboard-b281">
-                                                            <field name="VAR" id="oepl-pinboard-v39">pinText</field>
+                                                          <block type="variables_get" id="oepl-pinboard-b312">
+                                                            <field name="VAR" id="oepl-pinboard-v41">pinText</field>
                                                           </block>
                                                         </value>
                                                         <value name="B">
-                                                          <block type="text" id="oepl-pinboard-b282">
+                                                          <block type="text" id="oepl-pinboard-b313">
                                                             <field name="TEXT"></field>
                                                           </block>
                                                         </value>
                                                       </block>
                                                     </value>
                                                     <statement name="DO0">
-                                                      <block type="procedures_return" id="oepl-pinboard-b284">
+                                                      <block type="procedures_return" id="oepl-pinboard-b315">
                                                         <mutation value="0"></mutation>
                                                       </block>
                                                     </statement>
                                                     <next>
-                                                      <block type="procedures_callnoreturn" id="oepl-pinboard-b290">
+                                                      <block type="procedures_callnoreturn" id="oepl-pinboard-b321">
                                                         <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                         <value name="ARG0">
-                                                          <block type="text_join" id="oepl-pinboard-b288">
+                                                          <block type="text_join" id="oepl-pinboard-b319">
                                                             <mutation items="2"></mutation>
                                                             <value name="ADD0">
-                                                              <block type="variables_get" id="oepl-pinboard-b286">
-                                                                <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                                                              <block type="variables_get" id="oepl-pinboard-b317">
+                                                                <field name="VAR" id="oepl-pinboard-v38">folder</field>
                                                               </block>
                                                             </value>
                                                             <value name="ADD1">
-                                                              <block type="text" id="oepl-pinboard-b287">
+                                                              <block type="text" id="oepl-pinboard-b318">
                                                                 <field name="TEXT">.text</field>
                                                               </block>
                                                             </value>
                                                           </block>
                                                         </value>
                                                         <value name="ARG1">
-                                                          <block type="variables_get" id="oepl-pinboard-b289">
-                                                            <field name="VAR" id="oepl-pinboard-v39">pinText</field>
+                                                          <block type="variables_get" id="oepl-pinboard-b320">
+                                                            <field name="VAR" id="oepl-pinboard-v41">pinText</field>
                                                           </block>
                                                         </value>
                                                         <next>
-                                                          <block type="procedures_callnoreturn" id="oepl-pinboard-b302">
+                                                          <block type="procedures_callnoreturn" id="oepl-pinboard-b333">
                                                             <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                             <value name="ARG0">
-                                                              <block type="text_join" id="oepl-pinboard-b293">
+                                                              <block type="text_join" id="oepl-pinboard-b324">
                                                                 <mutation items="2"></mutation>
                                                                 <value name="ADD0">
-                                                                  <block type="variables_get" id="oepl-pinboard-b291">
-                                                                    <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                                                                  <block type="variables_get" id="oepl-pinboard-b322">
+                                                                    <field name="VAR" id="oepl-pinboard-v38">folder</field>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ADD1">
-                                                                  <block type="text" id="oepl-pinboard-b292">
+                                                                  <block type="text" id="oepl-pinboard-b323">
                                                                     <field name="TEXT">.sender</field>
                                                                   </block>
                                                                 </value>
                                                               </block>
                                                             </value>
                                                             <value name="ARG1">
-                                                              <block type="procedures_callcustomreturn" id="oepl-pinboard-b301">
+                                                              <block type="procedures_callcustomreturn" id="oepl-pinboard-b332">
                                                                 <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
                                                                 <value name="ARG0">
-                                                                  <block type="text_getSubstring" id="oepl-pinboard-b299">
+                                                                  <block type="text_getSubstring" id="oepl-pinboard-b330">
                                                                     <mutation at1="true" at2="true"></mutation>
                                                                     <field name="WHERE1">FROM_START</field>
                                                                     <field name="WHERE2">FROM_START</field>
                                                                     <value name="STRING">
-                                                                      <block type="variables_get" id="oepl-pinboard-b294">
-                                                                        <field name="VAR" id="oepl-pinboard-v32">requestText</field>
+                                                                      <block type="variables_get" id="oepl-pinboard-b325">
+                                                                        <field name="VAR" id="oepl-pinboard-v34">requestText</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="AT1">
-                                                                      <block type="math_number" id="oepl-pinboard-b295">
+                                                                      <block type="math_number" id="oepl-pinboard-b326">
                                                                         <field name="NUM">2</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="AT2">
-                                                                      <block type="math_arithmetic" id="oepl-pinboard-b298">
+                                                                      <block type="math_arithmetic" id="oepl-pinboard-b329">
                                                                         <field name="OP">MINUS</field>
                                                                         <value name="A">
-                                                                          <block type="variables_get" id="oepl-pinboard-b296">
-                                                                            <field name="VAR" id="oepl-pinboard-v33">bracket</field>
+                                                                          <block type="variables_get" id="oepl-pinboard-b327">
+                                                                            <field name="VAR" id="oepl-pinboard-v35">bracket</field>
                                                                           </block>
                                                                         </value>
                                                                         <value name="B">
-                                                                          <block type="math_number" id="oepl-pinboard-b297">
+                                                                          <block type="math_number" id="oepl-pinboard-b328">
                                                                             <field name="NUM">1</field>
                                                                           </block>
                                                                         </value>
@@ -1585,57 +1750,57 @@
                                                                   </block>
                                                                 </value>
                                                                 <value name="ARG1">
-                                                                  <block type="variables_get" id="oepl-pinboard-b300">
-                                                                    <field name="VAR" id="oepl-pinboard-v40">nameLength</field>
+                                                                  <block type="variables_get" id="oepl-pinboard-b331">
+                                                                    <field name="VAR" id="oepl-pinboard-v42">nameLength</field>
                                                                   </block>
                                                                 </value>
                                                               </block>
                                                             </value>
                                                             <next>
-                                                              <block type="procedures_callnoreturn" id="oepl-pinboard-b307">
+                                                              <block type="procedures_callnoreturn" id="oepl-pinboard-b338">
                                                                 <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
                                                                 <value name="ARG0">
-                                                                  <block type="text_join" id="oepl-pinboard-b305">
+                                                                  <block type="text_join" id="oepl-pinboard-b336">
                                                                     <mutation items="2"></mutation>
                                                                     <value name="ADD0">
-                                                                      <block type="variables_get" id="oepl-pinboard-b303">
-                                                                        <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                                                                      <block type="variables_get" id="oepl-pinboard-b334">
+                                                                        <field name="VAR" id="oepl-pinboard-v38">folder</field>
                                                                       </block>
                                                                     </value>
                                                                     <value name="ADD1">
-                                                                      <block type="text" id="oepl-pinboard-b304">
+                                                                      <block type="text" id="oepl-pinboard-b335">
                                                                         <field name="TEXT">.time</field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ARG1">
-                                                                  <block type="variables_get" id="oepl-pinboard-b306">
-                                                                    <field name="VAR" id="oepl-pinboard-v24">requestTs</field>
+                                                                  <block type="variables_get" id="oepl-pinboard-b337">
+                                                                    <field name="VAR" id="oepl-pinboard-v25">requestTs</field>
                                                                   </block>
                                                                 </value>
                                                                 <next>
-                                                                  <block type="debug" id="oepl-pinboard-b313">
+                                                                  <block type="debug" id="oepl-pinboard-b344">
                                                                     <field name="Severity">info</field>
                                                                     <value name="TEXT">
-                                                                      <block type="text_join" id="oepl-pinboard-b312">
+                                                                      <block type="text_join" id="oepl-pinboard-b343">
                                                                         <mutation items="3"></mutation>
                                                                         <value name="ADD0">
-                                                                          <block type="text" id="oepl-pinboard-b308">
+                                                                          <block type="text" id="oepl-pinboard-b339">
                                                                             <field name="TEXT">oepl-pinboard: new message, </field>
                                                                           </block>
                                                                         </value>
                                                                         <value name="ADD1">
-                                                                          <block type="text_length" id="oepl-pinboard-b310">
+                                                                          <block type="text_length" id="oepl-pinboard-b341">
                                                                             <value name="VALUE">
-                                                                              <block type="variables_get" id="oepl-pinboard-b309">
-                                                                                <field name="VAR" id="oepl-pinboard-v39">pinText</field>
+                                                                              <block type="variables_get" id="oepl-pinboard-b340">
+                                                                                <field name="VAR" id="oepl-pinboard-v41">pinText</field>
                                                                               </block>
                                                                             </value>
                                                                           </block>
                                                                         </value>
                                                                         <value name="ADD2">
-                                                                          <block type="text" id="oepl-pinboard-b311">
+                                                                          <block type="text" id="oepl-pinboard-b342">
                                                                             <field name="TEXT"> characters</field>
                                                                           </block>
                                                                         </value>
@@ -1674,19 +1839,79 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-pinboard-b362" x="20" y="8082">
+  <block type="procedures_defcustomnoreturn" id="oepl-pinboard-b346" x="20" y="8868">
+    <mutation statements="false"><arg name="requestText" varid="oepl-pinboard-v34"></arg><arg name="requestTs" varid="oepl-pinboard-v25"></arg></mutation>
+    <field name="NAME">guardedOnRequest</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGF3YWl0IG9uUmVxdWVzdChyZXF1ZXN0VGV4dCwgcmVxdWVzdFRzKTsKfSBjYXRjaCAoZXJyb3IpIHsKICAgIGxvZygnb2VwbC1waW5ib2FyZDogdXBkYXRlIGZhaWxlZCcsICd3YXJuJyk7Cn0=</field>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-pinboard-b357" x="20" y="8950">
+    <mutation><arg name="requestText" varid="oepl-pinboard-v34"></arg><arg name="requestTs" varid="oepl-pinboard-v25"></arg></mutation>
+    <field name="NAME">handleRequest</field>
+    <statement name="STACK">
+      <block type="controls_whileUntil" id="oepl-pinboard-b349">
+        <field name="MODE">WHILE</field>
+        <value name="BOOL">
+          <block type="variables_get" id="oepl-pinboard-b347">
+            <field name="VAR" id="oepl-pinboard-v43">busy</field>
+          </block>
+        </value>
+        <statement name="DO">
+          <block type="timeouts_wait" id="oepl-pinboard-b348">
+            <field name="DELAY">10</field>
+            <field name="UNIT">ms</field>
+          </block>
+        </statement>
+        <next>
+          <block type="variables_set" id="oepl-pinboard-b351">
+            <field name="VAR" id="oepl-pinboard-v43">busy</field>
+            <value name="VALUE">
+              <block type="logic_boolean" id="oepl-pinboard-b350">
+                <field name="BOOL">TRUE</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_callcustomnoreturn" id="oepl-pinboard-b354">
+                <mutation name="guardedOnRequest"><arg name="requestText"></arg><arg name="requestTs"></arg></mutation>
+                <value name="ARG0">
+                  <block type="variables_get" id="oepl-pinboard-b352">
+                    <field name="VAR" id="oepl-pinboard-v34">requestText</field>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="variables_get" id="oepl-pinboard-b353">
+                    <field name="VAR" id="oepl-pinboard-v25">requestTs</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-pinboard-b356">
+                    <field name="VAR" id="oepl-pinboard-v43">busy</field>
+                    <value name="VALUE">
+                      <block type="logic_boolean" id="oepl-pinboard-b355">
+                        <field name="BOOL">FALSE</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-pinboard-b412" x="20" y="9252">
     <mutation></mutation>
     <field name="NAME">startScript</field>
     <statement name="STACK">
-      <block type="controls_if" id="oepl-pinboard-b321">
+      <block type="controls_if" id="oepl-pinboard-b364">
         <value name="IF0">
-          <block type="logic_negate" id="oepl-pinboard-b317">
+          <block type="logic_negate" id="oepl-pinboard-b360">
             <value name="BOOL">
-              <block type="procedures_callreturn" id="oepl-pinboard-b316">
+              <block type="procedures_callreturn" id="oepl-pinboard-b359">
                 <mutation name="folderValid"><arg name="text"></arg></mutation>
                 <value name="ARG0">
-                  <block type="variables_get" id="oepl-pinboard-b315">
-                    <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                  <block type="variables_get" id="oepl-pinboard-b358">
+                    <field name="VAR" id="oepl-pinboard-v38">folder</field>
                   </block>
                 </value>
               </block>
@@ -1694,34 +1919,34 @@
           </block>
         </value>
         <statement name="DO0">
-          <block type="debug" id="oepl-pinboard-b319">
+          <block type="debug" id="oepl-pinboard-b362">
             <field name="Severity">warn</field>
             <value name="TEXT">
-              <block type="text" id="oepl-pinboard-b318">
+              <block type="text" id="oepl-pinboard-b361">
                 <field name="TEXT">oepl-pinboard: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
               </block>
             </value>
             <next>
-              <block type="procedures_return" id="oepl-pinboard-b320">
+              <block type="procedures_return" id="oepl-pinboard-b363">
                 <mutation value="0"></mutation>
               </block>
             </next>
           </block>
         </statement>
         <next>
-          <block type="controls_if" id="oepl-pinboard-b329">
+          <block type="controls_if" id="oepl-pinboard-b372">
             <value name="IF0">
-              <block type="logic_negate" id="oepl-pinboard-b325">
+              <block type="logic_negate" id="oepl-pinboard-b368">
                 <value name="BOOL">
-                  <block type="procedures_callreturn" id="oepl-pinboard-b324">
+                  <block type="procedures_callreturn" id="oepl-pinboard-b367">
                     <mutation name="instanceValid"><arg name="text"></arg><arg name="adapterName"></arg></mutation>
                     <value name="ARG0">
-                      <block type="variables_get" id="oepl-pinboard-b322">
+                      <block type="variables_get" id="oepl-pinboard-b365">
                         <field name="VAR" id="oepl-pinboard-v22">telegram</field>
                       </block>
                     </value>
                     <value name="ARG1">
-                      <block type="text" id="oepl-pinboard-b323">
+                      <block type="text" id="oepl-pinboard-b366">
                         <field name="TEXT">telegram</field>
                       </block>
                     </value>
@@ -1730,136 +1955,117 @@
               </block>
             </value>
             <statement name="DO0">
-              <block type="debug" id="oepl-pinboard-b327">
+              <block type="debug" id="oepl-pinboard-b370">
                 <field name="Severity">warn</field>
                 <value name="TEXT">
-                  <block type="text" id="oepl-pinboard-b326">
+                  <block type="text" id="oepl-pinboard-b369">
                     <field name="TEXT">oepl-pinboard: CONFIG.telegram must look like telegram.0, script stopped</field>
                   </block>
                 </value>
                 <next>
-                  <block type="procedures_return" id="oepl-pinboard-b328">
+                  <block type="procedures_return" id="oepl-pinboard-b371">
                     <mutation value="0"></mutation>
                   </block>
                 </next>
               </block>
             </statement>
             <next>
-              <block type="procedures_callnoreturn" id="oepl-pinboard-b330">
-                <mutation name="createStates"></mutation>
-                <next>
-                  <block type="variables_set" id="oepl-pinboard-b333">
-                    <field name="VAR" id="oepl-pinboard-v31">acceptsAnybody</field>
-                    <value name="VALUE">
-                      <block type="procedures_callcustomreturn" id="oepl-pinboard-b332">
-                        <mutation name="acceptsAnybodyOf"><arg name="instance"></arg></mutation>
+              <block type="controls_if" id="oepl-pinboard-b379">
+                <value name="IF0">
+                  <block type="logic_negate" id="oepl-pinboard-b375">
+                    <value name="BOOL">
+                      <block type="procedures_callcustomreturn" id="oepl-pinboard-b374">
+                        <mutation name="isList"><arg name="value"></arg></mutation>
                         <value name="ARG0">
-                          <block type="variables_get" id="oepl-pinboard-b331">
-                            <field name="VAR" id="oepl-pinboard-v22">telegram</field>
+                          <block type="variables_get" id="oepl-pinboard-b373">
+                            <field name="VAR" id="oepl-pinboard-v29">allowedUserIds</field>
                           </block>
                         </value>
                       </block>
                     </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="debug" id="oepl-pinboard-b377">
+                    <field name="Severity">warn</field>
+                    <value name="TEXT">
+                      <block type="text" id="oepl-pinboard-b376">
+                        <field name="TEXT">oepl-pinboard: CONFIG.allowedUserIds must be a list like ['123456789'], script stopped</field>
+                      </block>
+                    </value>
                     <next>
-                      <block type="controls_if" id="oepl-pinboard-b345">
-                        <value name="IF0">
-                          <block type="logic_operation" id="oepl-pinboard-b339">
-                            <field name="OP">AND</field>
-                            <value name="A">
-                              <block type="variables_get" id="oepl-pinboard-b334">
-                                <field name="VAR" id="oepl-pinboard-v31">acceptsAnybody</field>
-                              </block>
-                            </value>
-                            <value name="B">
-                              <block type="logic_compare" id="oepl-pinboard-b338">
-                                <field name="OP">EQ</field>
-                                <value name="A">
-                                  <block type="lists_length" id="oepl-pinboard-b336">
-                                    <value name="VALUE">
-                                      <block type="variables_get" id="oepl-pinboard-b335">
-                                        <field name="VAR" id="oepl-pinboard-v27">allowedUserIds</field>
-                                      </block>
-                                    </value>
-                                  </block>
-                                </value>
-                                <value name="B">
-                                  <block type="math_number" id="oepl-pinboard-b337">
-                                    <field name="NUM">0</field>
-                                  </block>
-                                </value>
+                      <block type="procedures_return" id="oepl-pinboard-b378">
+                        <mutation value="0"></mutation>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="procedures_callnoreturn" id="oepl-pinboard-b380">
+                    <mutation name="createStates"></mutation>
+                    <next>
+                      <block type="variables_set" id="oepl-pinboard-b383">
+                        <field name="VAR" id="oepl-pinboard-v33">acceptsAnybody</field>
+                        <value name="VALUE">
+                          <block type="procedures_callcustomreturn" id="oepl-pinboard-b382">
+                            <mutation name="acceptsAnybodyOf"><arg name="instance"></arg></mutation>
+                            <value name="ARG0">
+                              <block type="variables_get" id="oepl-pinboard-b381">
+                                <field name="VAR" id="oepl-pinboard-v22">telegram</field>
                               </block>
                             </value>
                           </block>
                         </value>
-                        <statement name="DO0">
-                          <block type="debug" id="oepl-pinboard-b344">
-                            <field name="Severity">warn</field>
-                            <value name="TEXT">
-                              <block type="text_join" id="oepl-pinboard-b343">
-                                <mutation items="3"></mutation>
-                                <value name="ADD0">
-                                  <block type="text" id="oepl-pinboard-b340">
-                                    <field name="TEXT">oepl-pinboard: </field>
-                                  </block>
-                                </value>
-                                <value name="ADD1">
-                                  <block type="variables_get" id="oepl-pinboard-b341">
-                                    <field name="VAR" id="oepl-pinboard-v22">telegram</field>
-                                  </block>
-                                </value>
-                                <value name="ADD2">
-                                  <block type="text" id="oepl-pinboard-b342">
-                                    <field name="TEXT"> accepts new users and allowedUserIds is empty, no message is taken</field>
-                                  </block>
-                                </value>
-                              </block>
-                            </value>
-                          </block>
-                        </statement>
                         <next>
-                          <block type="on_ext" id="oepl-pinboard-b355">
-                            <mutation items="1"></mutation>
-                            <field name="CONDITION">any</field>
-                            <field name="ACK_CONDITION">true</field>
-                            <value name="OID0">
-                              <block type="text_join" id="oepl-pinboard-b348">
-                                <mutation items="2"></mutation>
-                                <value name="ADD0">
-                                  <block type="variables_get" id="oepl-pinboard-b346">
-                                    <field name="VAR" id="oepl-pinboard-v22">telegram</field>
+                          <block type="controls_if" id="oepl-pinboard-b395">
+                            <value name="IF0">
+                              <block type="logic_operation" id="oepl-pinboard-b389">
+                                <field name="OP">AND</field>
+                                <value name="A">
+                                  <block type="variables_get" id="oepl-pinboard-b384">
+                                    <field name="VAR" id="oepl-pinboard-v33">acceptsAnybody</field>
                                   </block>
                                 </value>
-                                <value name="ADD1">
-                                  <block type="text" id="oepl-pinboard-b347">
-                                    <field name="TEXT">.communicate.request</field>
+                                <value name="B">
+                                  <block type="logic_compare" id="oepl-pinboard-b388">
+                                    <field name="OP">EQ</field>
+                                    <value name="A">
+                                      <block type="lists_length" id="oepl-pinboard-b386">
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="oepl-pinboard-b385">
+                                            <field name="VAR" id="oepl-pinboard-v29">allowedUserIds</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="oepl-pinboard-b387">
+                                        <field name="NUM">0</field>
+                                      </block>
+                                    </value>
                                   </block>
                                 </value>
                               </block>
                             </value>
-                            <statement name="STATEMENT">
-                              <block type="procedures_callnoreturn" id="oepl-pinboard-b354">
-                                <mutation name="onRequest"><arg name="requestText"></arg><arg name="requestTs"></arg></mutation>
-                                <value name="ARG0">
-                                  <block type="variables_get" id="oepl-pinboard-b349">
-                                    <field name="VAR" id="oepl-pinboard-v1">value</field>
-                                  </block>
-                                </value>
-                                <value name="ARG1">
-                                  <block type="get_value_var" id="oepl-pinboard-b353">
-                                    <field name="ATTR">ts</field>
-                                    <value name="OID">
-                                      <block type="text_join" id="oepl-pinboard-b352">
-                                        <mutation items="2"></mutation>
-                                        <value name="ADD0">
-                                          <block type="variables_get" id="oepl-pinboard-b350">
-                                            <field name="VAR" id="oepl-pinboard-v22">telegram</field>
-                                          </block>
-                                        </value>
-                                        <value name="ADD1">
-                                          <block type="text" id="oepl-pinboard-b351">
-                                            <field name="TEXT">.communicate.request</field>
-                                          </block>
-                                        </value>
+                            <statement name="DO0">
+                              <block type="debug" id="oepl-pinboard-b394">
+                                <field name="Severity">warn</field>
+                                <value name="TEXT">
+                                  <block type="text_join" id="oepl-pinboard-b393">
+                                    <mutation items="3"></mutation>
+                                    <value name="ADD0">
+                                      <block type="text" id="oepl-pinboard-b390">
+                                        <field name="TEXT">oepl-pinboard: </field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="variables_get" id="oepl-pinboard-b391">
+                                        <field name="VAR" id="oepl-pinboard-v22">telegram</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD2">
+                                      <block type="text" id="oepl-pinboard-b392">
+                                        <field name="TEXT"> accepts new users and allowedUserIds is empty, no message is taken</field>
                                       </block>
                                     </value>
                                   </block>
@@ -1867,33 +2073,85 @@
                               </block>
                             </statement>
                             <next>
-                              <block type="debug" id="oepl-pinboard-b361">
-                                <field name="Severity">info</field>
-                                <value name="TEXT">
-                                  <block type="text_join" id="oepl-pinboard-b360">
-                                    <mutation items="4"></mutation>
+                              <block type="on_ext" id="oepl-pinboard-b405">
+                                <mutation items="1"></mutation>
+                                <field name="CONDITION">any</field>
+                                <field name="ACK_CONDITION">true</field>
+                                <value name="OID0">
+                                  <block type="text_join" id="oepl-pinboard-b398">
+                                    <mutation items="2"></mutation>
                                     <value name="ADD0">
-                                      <block type="text" id="oepl-pinboard-b356">
-                                        <field name="TEXT">oepl-pinboard: started, keyword &quot;</field>
+                                      <block type="variables_get" id="oepl-pinboard-b396">
+                                        <field name="VAR" id="oepl-pinboard-v22">telegram</field>
                                       </block>
                                     </value>
                                     <value name="ADD1">
-                                      <block type="variables_get" id="oepl-pinboard-b357">
-                                        <field name="VAR" id="oepl-pinboard-v35">keyword</field>
-                                      </block>
-                                    </value>
-                                    <value name="ADD2">
-                                      <block type="text" id="oepl-pinboard-b358">
-                                        <field name="TEXT">&quot;, states in </field>
-                                      </block>
-                                    </value>
-                                    <value name="ADD3">
-                                      <block type="variables_get" id="oepl-pinboard-b359">
-                                        <field name="VAR" id="oepl-pinboard-v36">folder</field>
+                                      <block type="text" id="oepl-pinboard-b397">
+                                        <field name="TEXT">.communicate.request</field>
                                       </block>
                                     </value>
                                   </block>
                                 </value>
+                                <statement name="STATEMENT">
+                                  <block type="procedures_callnoreturn" id="oepl-pinboard-b404">
+                                    <mutation name="handleRequest"><arg name="requestText"></arg><arg name="requestTs"></arg></mutation>
+                                    <value name="ARG0">
+                                      <block type="variables_get" id="oepl-pinboard-b399">
+                                        <field name="VAR" id="oepl-pinboard-v1">value</field>
+                                      </block>
+                                    </value>
+                                    <value name="ARG1">
+                                      <block type="get_value_var" id="oepl-pinboard-b403">
+                                        <field name="ATTR">ts</field>
+                                        <value name="OID">
+                                          <block type="text_join" id="oepl-pinboard-b402">
+                                            <mutation items="2"></mutation>
+                                            <value name="ADD0">
+                                              <block type="variables_get" id="oepl-pinboard-b400">
+                                                <field name="VAR" id="oepl-pinboard-v22">telegram</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text" id="oepl-pinboard-b401">
+                                                <field name="TEXT">.communicate.request</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                                <next>
+                                  <block type="debug" id="oepl-pinboard-b411">
+                                    <field name="Severity">info</field>
+                                    <value name="TEXT">
+                                      <block type="text_join" id="oepl-pinboard-b410">
+                                        <mutation items="4"></mutation>
+                                        <value name="ADD0">
+                                          <block type="text" id="oepl-pinboard-b406">
+                                            <field name="TEXT">oepl-pinboard: started, keyword &quot;</field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD1">
+                                          <block type="variables_get" id="oepl-pinboard-b407">
+                                            <field name="VAR" id="oepl-pinboard-v37">keyword</field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD2">
+                                          <block type="text" id="oepl-pinboard-b408">
+                                            <field name="TEXT">&quot;, states in </field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD3">
+                                          <block type="variables_get" id="oepl-pinboard-b409">
+                                            <field name="VAR" id="oepl-pinboard-v38">folder</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </next>
                               </block>
                             </next>
                           </block>

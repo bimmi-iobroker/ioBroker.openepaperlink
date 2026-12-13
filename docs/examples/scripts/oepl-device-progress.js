@@ -4,7 +4,7 @@
  * the script compares the current run with the last one: progress in steps of 25 %, time left rounded up to 10
  * minutes, so that the tag is not sent on every reading. After a run the tag shows "Done" until the next start or
  * until `doneHours` have passed. Writes `status`, `progress` and `remaining` into its own folder; bind the parameters
- * status, progress and remaining of the template to them. Needs the javascript adapter 7 or newer.
+ * status, progress and remaining of the template to them. `doneAt` keeps the end of the last run for the script. Needs the javascript adapter 7 or newer.
  *
  * Settings in CONFIG:
  * - device: the device below device-reminder.<n>, as instance and name of the device

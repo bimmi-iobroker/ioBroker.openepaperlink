@@ -1,15 +1,18 @@
 /**
  * oepl-waste-agenda: waste collection tomorrow, public and school holidays and today's and tomorrow's appointments on
  * an OpenEPaperLink tag (library template "Waste and appointments"). Reads the calendars of the ical adapter
- * (state data.table) and, if installed, the adapters feiertage and schoolfree. An appointment whose title contains
- * one of the waste words counts as waste collection. Writes `wasteTomorrow`, `dayInfo`, the rows `item1` to `item12`
+ * (state data.table) and, if installed, the adapters feiertage and schoolfree. An appointment from one of the waste
+ * calendars or whose title contains one of the waste words counts as waste collection. An appointment over several days
+ * shows on each of its days. Writes `wasteTomorrow`, `dayInfo`, the rows `item1` to `item12`
  * and the number of appointments `count` into its own folder. Needs the javascript adapter 7 or newer.
  *
  * Settings in CONFIG:
  * - table: state data.table of the ical instance
  * - calendars: names of the calendars to show (as in the ical settings); empty: all
  * - excludeCalendars: calendars never shown, e.g. the meal plan
- * - wasteWords: words of waste appointments (case is ignored)
+ * - wasteCalendars: calendars whose appointments all count as waste collection, e.g. the waste calendar of your town
+ * - wasteWords: words of waste appointments; case is ignored and a part of a word counts too ('tonne' also finds
+ *   'Biotonne'), so choose words that are in no other title
  * - holidays: instance of the feiertage adapter, '' without
  * - schoolHolidays: instance of the schoolfree adapter, '' without
  * - labels: texts on the tag
@@ -21,7 +24,8 @@ const CONFIG = {
     table: 'ical.0.data.table',
     calendars: [],
     excludeCalendars: ['Meal plan'],
-    wasteWords: ['bin', 'waste', 'garbage', 'recycling'],
+    wasteCalendars: [],
+    wasteWords: ['waste', 'garbage', 'recycling', 'trash'],
     holidays: 'feiertage.0',
     schoolHolidays: 'schoolfree.0',
     labels: { tomorrow: 'Tomorrow', schoolHolidays: 'School holidays' },
@@ -86,7 +90,10 @@ function rowCount() {
     return rows >= 1 && rows <= ROWS ? rows : ROWS;
 }
 
-function isWaste(title) {
+function isWaste(title, calendar) {
+    if (CONFIG.wasteCalendars.includes(calendar)) {
+        return true;
+    }
     const text = title.toLowerCase();
     return CONFIG.wasteWords.some(word => String(word) !== '' && text.includes(String(word).toLowerCase()));
 }
@@ -147,6 +154,8 @@ async function update() {
     tomorrowDate.setHours(12, 0, 0, 0);
     tomorrowDate.setDate(tomorrowDate.getDate() + 1);
     const tomorrow = dayKey(tomorrowDate);
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
     const waste = [];
     const appointments = [];
     for (const entry of Array.isArray(table) ? table : []) {
@@ -160,14 +169,16 @@ async function update() {
             continue;
         }
         const day = dayKey(start);
-        if (isWaste(title)) {
+        if (isWaste(title, entry._calName)) {
             if (day === tomorrow && !waste.includes(title)) {
                 waste.push(title);
             }
             continue;
         }
         const allDay = entry._allDay === true;
-        if (day === today && (allDay || isNaN(end.getTime()) || end > now)) {
+        if (start < startOfToday && end > now) {
+            appointments.push({ start, text: title });
+        } else if (day === today && (allDay || isNaN(end.getTime()) || end > now)) {
             appointments.push({ start, text: allDay ? title : `${clock(start)} ${title}` });
         } else if (day === tomorrow) {
             const label = CONFIG.labels.tomorrow;

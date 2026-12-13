@@ -35,70 +35,70 @@
     <variable id="oepl-device-progress-v34">configured</variable>
     <variable id="oepl-device-progress-v35">sources</variable>
   </variables>
-  <block type="variables_set" id="oepl-device-progress-b374" x="20" y="20">
+  <block type="variables_set" id="oepl-device-progress-b375" x="20" y="20">
     <field name="VAR" id="oepl-device-progress-v21">device</field>
     <value name="VALUE">
-      <block type="text" id="oepl-device-progress-b373">
+      <block type="text" id="oepl-device-progress-b374">
         <field name="TEXT">device-reminder.0.Washing machine</field>
       </block>
     </value>
     <next>
-      <block type="variables_set" id="oepl-device-progress-b379">
+      <block type="variables_set" id="oepl-device-progress-b380">
         <field name="VAR" id="oepl-device-progress-v27">labels</field>
         <value name="VALUE">
-          <block type="object_new" id="oepl-device-progress-b378">
+          <block type="object_new" id="oepl-device-progress-b379">
             <mutation><attribute id="ATTR_0" name="running"></attribute><attribute id="ATTR_1" name="done"></attribute><attribute id="ATTR_2" name="off"></attribute></mutation>
             <value name="ATTR_0">
-              <block type="text" id="oepl-device-progress-b375">
+              <block type="text" id="oepl-device-progress-b376">
                 <field name="TEXT">Running</field>
               </block>
             </value>
             <value name="ATTR_1">
-              <block type="text" id="oepl-device-progress-b376">
+              <block type="text" id="oepl-device-progress-b377">
                 <field name="TEXT">Done</field>
               </block>
             </value>
             <value name="ATTR_2">
-              <block type="text" id="oepl-device-progress-b377">
+              <block type="text" id="oepl-device-progress-b378">
                 <field name="TEXT">Off</field>
               </block>
             </value>
           </block>
         </value>
         <next>
-          <block type="variables_set" id="oepl-device-progress-b381">
+          <block type="variables_set" id="oepl-device-progress-b382">
             <field name="VAR" id="oepl-device-progress-v32">doneHours</field>
             <value name="VALUE">
-              <block type="math_number" id="oepl-device-progress-b380">
+              <block type="math_number" id="oepl-device-progress-b381">
                 <field name="NUM">12</field>
               </block>
             </value>
             <next>
-              <block type="variables_set" id="oepl-device-progress-b383">
+              <block type="variables_set" id="oepl-device-progress-b384">
                 <field name="VAR" id="oepl-device-progress-v20">folder</field>
                 <value name="VALUE">
-                  <block type="text" id="oepl-device-progress-b382">
+                  <block type="text" id="oepl-device-progress-b383">
                     <field name="TEXT">0_userdata.0.oepl.device_progress</field>
                   </block>
                 </value>
                 <next>
-                  <block type="variables_set" id="oepl-device-progress-b385">
+                  <block type="variables_set" id="oepl-device-progress-b386">
                     <field name="VAR" id="oepl-device-progress-v24">runningText</field>
                     <value name="VALUE">
-                      <block type="text" id="oepl-device-progress-b384">
+                      <block type="text" id="oepl-device-progress-b385">
                         <field name="TEXT">in action</field>
                       </block>
                     </value>
                     <next>
-                      <block type="variables_set" id="oepl-device-progress-b387">
+                      <block type="variables_set" id="oepl-device-progress-b388">
                         <field name="VAR" id="oepl-device-progress-v33">busy</field>
                         <value name="VALUE">
-                          <block type="logic_boolean" id="oepl-device-progress-b386">
+                          <block type="logic_boolean" id="oepl-device-progress-b387">
                             <field name="BOOL">FALSE</field>
                           </block>
                         </value>
                         <next>
-                          <block type="procedures_callnoreturn" id="oepl-device-progress-b388">
+                          <block type="procedures_callnoreturn" id="oepl-device-progress-b389">
                             <mutation name="startScript"></mutation>
                           </block>
                         </next>
@@ -1610,39 +1610,44 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-device-progress-b315" x="20" y="7840">
+  <block type="procedures_defcustomnoreturn" id="oepl-device-progress-b307" x="20" y="7840">
+    <mutation statements="false"></mutation>
+    <field name="NAME">guardedUpdateProgress</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGF3YWl0IHVwZGF0ZVByb2dyZXNzKCk7Cn0gY2F0Y2ggKGVycm9yKSB7CiAgICBsb2coJ29lcGwtZGV2aWNlLXByb2dyZXNzOiB1cGRhdGUgZmFpbGVkJywgJ3dhcm4nKTsKfQ==</field>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-device-progress-b316" x="20" y="7922">
     <mutation></mutation>
     <field name="NAME">refresh</field>
     <statement name="STACK">
-      <block type="controls_whileUntil" id="oepl-device-progress-b309">
+      <block type="controls_whileUntil" id="oepl-device-progress-b310">
         <field name="MODE">WHILE</field>
         <value name="BOOL">
-          <block type="variables_get" id="oepl-device-progress-b307">
+          <block type="variables_get" id="oepl-device-progress-b308">
             <field name="VAR" id="oepl-device-progress-v33">busy</field>
           </block>
         </value>
         <statement name="DO">
-          <block type="timeouts_wait" id="oepl-device-progress-b308">
+          <block type="timeouts_wait" id="oepl-device-progress-b309">
             <field name="DELAY">10</field>
             <field name="UNIT">ms</field>
           </block>
         </statement>
         <next>
-          <block type="variables_set" id="oepl-device-progress-b311">
+          <block type="variables_set" id="oepl-device-progress-b312">
             <field name="VAR" id="oepl-device-progress-v33">busy</field>
             <value name="VALUE">
-              <block type="logic_boolean" id="oepl-device-progress-b310">
+              <block type="logic_boolean" id="oepl-device-progress-b311">
                 <field name="BOOL">TRUE</field>
               </block>
             </value>
             <next>
-              <block type="procedures_callnoreturn" id="oepl-device-progress-b312">
-                <mutation name="updateProgress"></mutation>
+              <block type="procedures_callcustomnoreturn" id="oepl-device-progress-b313">
+                <mutation name="guardedUpdateProgress"></mutation>
                 <next>
-                  <block type="variables_set" id="oepl-device-progress-b314">
+                  <block type="variables_set" id="oepl-device-progress-b315">
                     <field name="VAR" id="oepl-device-progress-v33">busy</field>
                     <value name="VALUE">
-                      <block type="logic_boolean" id="oepl-device-progress-b313">
+                      <block type="logic_boolean" id="oepl-device-progress-b314">
                         <field name="BOOL">FALSE</field>
                       </block>
                     </value>
@@ -1655,18 +1660,18 @@
       </block>
     </statement>
   </block>
-  <block type="procedures_defnoreturn" id="oepl-device-progress-b372" x="20" y="8098">
+  <block type="procedures_defnoreturn" id="oepl-device-progress-b373" x="20" y="8180">
     <mutation></mutation>
     <field name="NAME">startScript</field>
     <statement name="STACK">
-      <block type="controls_if" id="oepl-device-progress-b322">
+      <block type="controls_if" id="oepl-device-progress-b323">
         <value name="IF0">
-          <block type="logic_negate" id="oepl-device-progress-b318">
+          <block type="logic_negate" id="oepl-device-progress-b319">
             <value name="BOOL">
-              <block type="procedures_callreturn" id="oepl-device-progress-b317">
+              <block type="procedures_callreturn" id="oepl-device-progress-b318">
                 <mutation name="folderValid"><arg name="text"></arg></mutation>
                 <value name="ARG0">
-                  <block type="variables_get" id="oepl-device-progress-b316">
+                  <block type="variables_get" id="oepl-device-progress-b317">
                     <field name="VAR" id="oepl-device-progress-v20">folder</field>
                   </block>
                 </value>
@@ -1675,29 +1680,29 @@
           </block>
         </value>
         <statement name="DO0">
-          <block type="debug" id="oepl-device-progress-b320">
+          <block type="debug" id="oepl-device-progress-b321">
             <field name="Severity">warn</field>
             <value name="TEXT">
-              <block type="text" id="oepl-device-progress-b319">
+              <block type="text" id="oepl-device-progress-b320">
                 <field name="TEXT">oepl-device-progress: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
               </block>
             </value>
             <next>
-              <block type="procedures_return" id="oepl-device-progress-b321">
+              <block type="procedures_return" id="oepl-device-progress-b322">
                 <mutation value="0"></mutation>
               </block>
             </next>
           </block>
         </statement>
         <next>
-          <block type="controls_if" id="oepl-device-progress-b329">
+          <block type="controls_if" id="oepl-device-progress-b330">
             <value name="IF0">
-              <block type="logic_negate" id="oepl-device-progress-b325">
+              <block type="logic_negate" id="oepl-device-progress-b326">
                 <value name="BOOL">
-                  <block type="procedures_callcustomreturn" id="oepl-device-progress-b324">
+                  <block type="procedures_callcustomreturn" id="oepl-device-progress-b325">
                     <mutation name="deviceValid"><arg name="text"></arg></mutation>
                     <value name="ARG0">
-                      <block type="variables_get" id="oepl-device-progress-b323">
+                      <block type="variables_get" id="oepl-device-progress-b324">
                         <field name="VAR" id="oepl-device-progress-v21">device</field>
                       </block>
                     </value>
@@ -1706,60 +1711,60 @@
               </block>
             </value>
             <statement name="DO0">
-              <block type="debug" id="oepl-device-progress-b327">
+              <block type="debug" id="oepl-device-progress-b328">
                 <field name="Severity">warn</field>
                 <value name="TEXT">
-                  <block type="text" id="oepl-device-progress-b326">
+                  <block type="text" id="oepl-device-progress-b327">
                     <field name="TEXT">oepl-device-progress: CONFIG.device must look like device-reminder.0.&lt;device&gt;, script stopped</field>
                   </block>
                 </value>
                 <next>
-                  <block type="procedures_return" id="oepl-device-progress-b328">
+                  <block type="procedures_return" id="oepl-device-progress-b329">
                     <mutation value="0"></mutation>
                   </block>
                 </next>
               </block>
             </statement>
             <next>
-              <block type="variables_set" id="oepl-device-progress-b338">
+              <block type="variables_set" id="oepl-device-progress-b339">
                 <field name="VAR" id="oepl-device-progress-v34">configured</field>
                 <value name="VALUE">
-                  <block type="procedures_callcustomreturn" id="oepl-device-progress-b337">
+                  <block type="procedures_callcustomreturn" id="oepl-device-progress-b338">
                     <mutation name="configuredAction"><arg name="instance"></arg></mutation>
                     <value name="ARG0">
-                      <block type="lists_split" id="oepl-device-progress-b336">
+                      <block type="lists_split" id="oepl-device-progress-b337">
                         <mutation mode="JOIN"></mutation>
                         <field name="MODE">JOIN</field>
                         <value name="INPUT">
-                          <block type="lists_getSublist" id="oepl-device-progress-b334">
+                          <block type="lists_getSublist" id="oepl-device-progress-b335">
                             <mutation at1="false" at2="true"></mutation>
                             <field name="WHERE1">FIRST</field>
                             <field name="WHERE2">FROM_START</field>
                             <value name="LIST">
-                              <block type="lists_split" id="oepl-device-progress-b332">
+                              <block type="lists_split" id="oepl-device-progress-b333">
                                 <mutation mode="SPLIT"></mutation>
                                 <field name="MODE">SPLIT</field>
                                 <value name="INPUT">
-                                  <block type="variables_get" id="oepl-device-progress-b330">
+                                  <block type="variables_get" id="oepl-device-progress-b331">
                                     <field name="VAR" id="oepl-device-progress-v21">device</field>
                                   </block>
                                 </value>
                                 <value name="DELIM">
-                                  <block type="text" id="oepl-device-progress-b331">
+                                  <block type="text" id="oepl-device-progress-b332">
                                     <field name="TEXT">.</field>
                                   </block>
                                 </value>
                               </block>
                             </value>
                             <value name="AT2">
-                              <block type="math_number" id="oepl-device-progress-b333">
+                              <block type="math_number" id="oepl-device-progress-b334">
                                 <field name="NUM">2</field>
                               </block>
                             </value>
                           </block>
                         </value>
                         <value name="DELIM">
-                          <block type="text" id="oepl-device-progress-b335">
+                          <block type="text" id="oepl-device-progress-b336">
                             <field name="TEXT">.</field>
                           </block>
                         </value>
@@ -1768,47 +1773,47 @@
                   </block>
                 </value>
                 <next>
-                  <block type="controls_if" id="oepl-device-progress-b344">
+                  <block type="controls_if" id="oepl-device-progress-b345">
                     <value name="IF0">
-                      <block type="logic_compare" id="oepl-device-progress-b341">
+                      <block type="logic_compare" id="oepl-device-progress-b342">
                         <field name="OP">NEQ</field>
                         <value name="A">
-                          <block type="variables_get" id="oepl-device-progress-b339">
+                          <block type="variables_get" id="oepl-device-progress-b340">
                             <field name="VAR" id="oepl-device-progress-v34">configured</field>
                           </block>
                         </value>
                         <value name="B">
-                          <block type="logic_null" id="oepl-device-progress-b340">
+                          <block type="logic_null" id="oepl-device-progress-b341">
                           </block>
                         </value>
                       </block>
                     </value>
                     <statement name="DO0">
-                      <block type="variables_set" id="oepl-device-progress-b343">
+                      <block type="variables_set" id="oepl-device-progress-b344">
                         <field name="VAR" id="oepl-device-progress-v24">runningText</field>
                         <value name="VALUE">
-                          <block type="variables_get" id="oepl-device-progress-b342">
+                          <block type="variables_get" id="oepl-device-progress-b343">
                             <field name="VAR" id="oepl-device-progress-v34">configured</field>
                           </block>
                         </value>
                       </block>
                     </statement>
                     <next>
-                      <block type="controls_if" id="oepl-device-progress-b352">
+                      <block type="controls_if" id="oepl-device-progress-b353">
                         <value name="IF0">
-                          <block type="logic_negate" id="oepl-device-progress-b349">
+                          <block type="logic_negate" id="oepl-device-progress-b350">
                             <value name="BOOL">
-                              <block type="state_exists_var" id="oepl-device-progress-b348">
+                              <block type="state_exists_var" id="oepl-device-progress-b349">
                                 <value name="OID">
-                                  <block type="text_join" id="oepl-device-progress-b347">
+                                  <block type="text_join" id="oepl-device-progress-b348">
                                     <mutation items="2"></mutation>
                                     <value name="ADD0">
-                                      <block type="variables_get" id="oepl-device-progress-b345">
+                                      <block type="variables_get" id="oepl-device-progress-b346">
                                         <field name="VAR" id="oepl-device-progress-v21">device</field>
                                       </block>
                                     </value>
                                     <value name="ADD1">
-                                      <block type="text" id="oepl-device-progress-b346">
+                                      <block type="text" id="oepl-device-progress-b347">
                                         <field name="TEXT">.Status</field>
                                       </block>
                                     </value>
@@ -1819,49 +1824,49 @@
                           </block>
                         </value>
                         <statement name="DO0">
-                          <block type="debug" id="oepl-device-progress-b351">
+                          <block type="debug" id="oepl-device-progress-b352">
                             <field name="Severity">warn</field>
                             <value name="TEXT">
-                              <block type="text" id="oepl-device-progress-b350">
+                              <block type="text" id="oepl-device-progress-b351">
                                 <field name="TEXT">oepl-device-progress: CONFIG.device has no state Status, check the name of the device</field>
                               </block>
                             </value>
                           </block>
                         </statement>
                         <next>
-                          <block type="procedures_callnoreturn" id="oepl-device-progress-b353">
+                          <block type="procedures_callnoreturn" id="oepl-device-progress-b354">
                             <mutation name="createStates"></mutation>
                             <next>
-                              <block type="variables_set" id="oepl-device-progress-b361">
+                              <block type="variables_set" id="oepl-device-progress-b362">
                                 <field name="VAR" id="oepl-device-progress-v35">sources</field>
                                 <value name="VALUE">
-                                  <block type="lists_create_with" id="oepl-device-progress-b360">
+                                  <block type="lists_create_with" id="oepl-device-progress-b361">
                                     <mutation items="2"></mutation>
                                     <value name="ADD0">
-                                      <block type="text_join" id="oepl-device-progress-b356">
+                                      <block type="text_join" id="oepl-device-progress-b357">
                                         <mutation items="2"></mutation>
                                         <value name="ADD0">
-                                          <block type="variables_get" id="oepl-device-progress-b354">
+                                          <block type="variables_get" id="oepl-device-progress-b355">
                                             <field name="VAR" id="oepl-device-progress-v21">device</field>
                                           </block>
                                         </value>
                                         <value name="ADD1">
-                                          <block type="text" id="oepl-device-progress-b355">
+                                          <block type="text" id="oepl-device-progress-b356">
                                             <field name="TEXT">.Status</field>
                                           </block>
                                         </value>
                                       </block>
                                     </value>
                                     <value name="ADD1">
-                                      <block type="text_join" id="oepl-device-progress-b359">
+                                      <block type="text_join" id="oepl-device-progress-b360">
                                         <mutation items="2"></mutation>
                                         <value name="ADD0">
-                                          <block type="variables_get" id="oepl-device-progress-b357">
+                                          <block type="variables_get" id="oepl-device-progress-b358">
                                             <field name="VAR" id="oepl-device-progress-v21">device</field>
                                           </block>
                                         </value>
                                         <value name="ADD1">
-                                          <block type="text" id="oepl-device-progress-b358">
+                                          <block type="text" id="oepl-device-progress-b359">
                                             <field name="TEXT">.runtime in ms</field>
                                           </block>
                                         </value>
@@ -1870,44 +1875,44 @@
                                   </block>
                                 </value>
                                 <next>
-                                  <block type="on_ext" id="oepl-device-progress-b364">
+                                  <block type="on_ext" id="oepl-device-progress-b365">
                                     <mutation items="1"></mutation>
                                     <field name="CONDITION">ne</field>
                                     <field name="ACK_CONDITION"></field>
                                     <value name="OID0">
-                                      <block type="variables_get" id="oepl-device-progress-b362">
+                                      <block type="variables_get" id="oepl-device-progress-b363">
                                         <field name="VAR" id="oepl-device-progress-v35">sources</field>
                                       </block>
                                     </value>
                                     <statement name="STATEMENT">
-                                      <block type="procedures_callnoreturn" id="oepl-device-progress-b363">
+                                      <block type="procedures_callnoreturn" id="oepl-device-progress-b364">
                                         <mutation name="refresh"></mutation>
                                       </block>
                                     </statement>
                                     <next>
-                                      <block type="schedule" id="oepl-device-progress-b366">
+                                      <block type="schedule" id="oepl-device-progress-b367">
                                         <field name="SCHEDULE">*/5 * * * *</field>
                                         <statement name="STATEMENT">
-                                          <block type="procedures_callnoreturn" id="oepl-device-progress-b365">
+                                          <block type="procedures_callnoreturn" id="oepl-device-progress-b366">
                                             <mutation name="refresh"></mutation>
                                           </block>
                                         </statement>
                                         <next>
-                                          <block type="procedures_callnoreturn" id="oepl-device-progress-b367">
+                                          <block type="procedures_callnoreturn" id="oepl-device-progress-b368">
                                             <mutation name="refresh"></mutation>
                                             <next>
-                                              <block type="debug" id="oepl-device-progress-b371">
+                                              <block type="debug" id="oepl-device-progress-b372">
                                                 <field name="Severity">info</field>
                                                 <value name="TEXT">
-                                                  <block type="text_join" id="oepl-device-progress-b370">
+                                                  <block type="text_join" id="oepl-device-progress-b371">
                                                     <mutation items="2"></mutation>
                                                     <value name="ADD0">
-                                                      <block type="text" id="oepl-device-progress-b368">
+                                                      <block type="text" id="oepl-device-progress-b369">
                                                         <field name="TEXT">oepl-device-progress: started, states in </field>
                                                       </block>
                                                     </value>
                                                     <value name="ADD1">
-                                                      <block type="variables_get" id="oepl-device-progress-b369">
+                                                      <block type="variables_get" id="oepl-device-progress-b370">
                                                         <field name="VAR" id="oepl-device-progress-v20">folder</field>
                                                       </block>
                                                     </value>
