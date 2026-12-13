@@ -1,0 +1,1825 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="oepl-battery-watch-v1">value</variable>
+    <variable id="oepl-battery-watch-v2">max</variable>
+    <variable id="oepl-battery-watch-v3">text</variable>
+    <variable id="oepl-battery-watch-v4">shape</variable>
+    <variable id="oepl-battery-watch-v5">id</variable>
+    <variable id="oepl-battery-watch-v6">initial</variable>
+    <variable id="oepl-battery-watch-v7">label</variable>
+    <variable id="oepl-battery-watch-v8">kind</variable>
+    <variable id="oepl-battery-watch-v9">role</variable>
+    <variable id="oepl-battery-watch-v10">charsOk</variable>
+    <variable id="oepl-battery-watch-v11">allowed</variable>
+    <variable id="oepl-battery-watch-v12">pos</variable>
+    <variable id="oepl-battery-watch-v13">partList</variable>
+    <variable id="oepl-battery-watch-v14">folderOk</variable>
+    <variable id="oepl-battery-watch-v15">partNo</variable>
+    <variable id="oepl-battery-watch-v16">instanceParts</variable>
+    <variable id="oepl-battery-watch-v17">instanceOk</variable>
+    <variable id="oepl-battery-watch-v18">adapterName</variable>
+    <variable id="oepl-battery-watch-v19">content</variable>
+    <variable id="oepl-battery-watch-v20">entry</variable>
+    <variable id="oepl-battery-watch-v21">rowLimit</variable>
+    <variable id="oepl-battery-watch-v22">folder</variable>
+    <variable id="oepl-battery-watch-v23">n</variable>
+    <variable id="oepl-battery-watch-v24">instance</variable>
+    <variable id="oepl-battery-watch-v25">listName</variable>
+    <variable id="oepl-battery-watch-v26">listId</variable>
+    <variable id="oepl-battery-watch-v27">listRaw</variable>
+    <variable id="oepl-battery-watch-v28">listEntries</variable>
+    <variable id="oepl-battery-watch-v29">listResult</variable>
+    <variable id="oepl-battery-watch-v30">listEntry</variable>
+    <variable id="oepl-battery-watch-v31">textLength</variable>
+    <variable id="oepl-battery-watch-v32">listParts</variable>
+    <variable id="oepl-battery-watch-v33">lowList</variable>
+    <variable id="oepl-battery-watch-v34">offlineList</variable>
+    <variable id="oepl-battery-watch-v35">rowList</variable>
+    <variable id="oepl-battery-watch-v36">lowItem</variable>
+    <variable id="oepl-battery-watch-v37">offlineItem</variable>
+    <variable id="oepl-battery-watch-v38">labels</variable>
+    <variable id="oepl-battery-watch-v39">rows</variable>
+    <variable id="oepl-battery-watch-v40">shown</variable>
+    <variable id="oepl-battery-watch-v41">busy</variable>
+    <variable id="oepl-battery-watch-v42">sources</variable>
+  </variables>
+  <block type="variables_set" id="oepl-battery-watch-b343" x="20" y="20">
+    <field name="VAR" id="oepl-battery-watch-v24">instance</field>
+    <value name="VALUE">
+      <block type="text" id="oepl-battery-watch-b342">
+        <field name="TEXT">device-watcher.0</field>
+      </block>
+    </value>
+    <next>
+      <block type="variables_set" id="oepl-battery-watch-b346">
+        <field name="VAR" id="oepl-battery-watch-v38">labels</field>
+        <value name="VALUE">
+          <block type="object_new" id="oepl-battery-watch-b345">
+            <mutation><attribute id="ATTR_0" name="offline"></attribute></mutation>
+            <value name="ATTR_0">
+              <block type="text" id="oepl-battery-watch-b344">
+                <field name="TEXT">offline</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-battery-watch-b348">
+            <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+            <value name="VALUE">
+              <block type="text" id="oepl-battery-watch-b347">
+                <field name="TEXT">0_userdata.0.oepl.battery_watch</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-battery-watch-b350">
+                <field name="VAR" id="oepl-battery-watch-v39">rows</field>
+                <value name="VALUE">
+                  <block type="math_number" id="oepl-battery-watch-b349">
+                    <field name="NUM">12</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-battery-watch-b352">
+                    <field name="VAR" id="oepl-battery-watch-v31">textLength</field>
+                    <value name="VALUE">
+                      <block type="math_number" id="oepl-battery-watch-b351">
+                        <field name="NUM">60</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="oepl-battery-watch-b354">
+                        <field name="VAR" id="oepl-battery-watch-v21">rowLimit</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="oepl-battery-watch-b353">
+                            <field name="NUM">12</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="oepl-battery-watch-b356">
+                            <field name="VAR" id="oepl-battery-watch-v41">busy</field>
+                            <value name="VALUE">
+                              <block type="logic_boolean" id="oepl-battery-watch-b355">
+                                <field name="BOOL">FALSE</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="procedures_callnoreturn" id="oepl-battery-watch-b357">
+                                <mutation name="startScript"></mutation>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-battery-watch-b1" x="20" y="432">
+    <mutation statements="false"><arg name="value" varid="oepl-battery-watch-v1"></arg><arg name="max" varid="oepl-battery-watch-v2"></arg></mutation>
+    <field name="NAME">cleanText</field>
+    <field name="SCRIPT">aWYgKHR5cGVvZiB2YWx1ZSAhPT0gJ3N0cmluZycgJiYgdHlwZW9mIHZhbHVlICE9PSAnbnVtYmVyJykgewogICAgcmV0dXJuICcnOwp9CnJldHVybiBTdHJpbmcodmFsdWUpCiAgICAubm9ybWFsaXplKCdORkMnKQogICAgLnJlcGxhY2UoL1tccHtDY31ccHtabH1ccHtacH1dL2d1LCAnICcpCiAgICAucmVwbGFjZSgvW1xwe0NmfVxwe0NzfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1tcdXsxMDAwMH0tXHV7MTBGRkZGfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1xzKy9ndSwgJyAnKQogICAgLnRyaW0oKQogICAgLnNsaWNlKDAsIG1heCkKICAgIC50cmltKCk7</field>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-battery-watch-b2" x="20" y="514">
+    <mutation statements="false"><arg name="text" varid="oepl-battery-watch-v3"></arg><arg name="shape" varid="oepl-battery-watch-v4"></arg></mutation>
+    <field name="NAME">parseJson</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IHRleHQgIT09IG51bGwgJiYgdHlwZW9mIHRleHQgPT09ICdvYmplY3QnID8gdGV4dCA6IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtYmF0dGVyeS13YXRjaDogaW52YWxpZCBKU09OIGluIGEgZGV2aWNlLXdhdGNoZXIgbGlzdCwgbGVuZ3RoICR7dGV4dC5sZW5ndGh9YCwgJ3dhcm4nKTsKICAgIH0KICAgIHJldHVybiBzaGFwZSA9PT0gJ2FycmF5JyA/IFtdIDogbnVsbDsKfQ==</field>
+  </block>
+  <block type="procedures_defcustomnoreturn" id="oepl-battery-watch-b3" x="20" y="596">
+    <mutation statements="false"><arg name="id" varid="oepl-battery-watch-v5"></arg><arg name="initial" varid="oepl-battery-watch-v6"></arg><arg name="label" varid="oepl-battery-watch-v7"></arg><arg name="kind" varid="oepl-battery-watch-v8"></arg><arg name="role" varid="oepl-battery-watch-v9"></arg></mutation>
+    <field name="NAME">createStateAt</field>
+    <field name="SCRIPT">YXdhaXQgbmV3IFByb21pc2UocmVzb2x2ZSA9PiB7CiAgICBjcmVhdGVTdGF0ZShpZCwgaW5pdGlhbCwgeyBuYW1lOiBsYWJlbCwgdHlwZToga2luZCwgcm9sZSwgcmVhZDogdHJ1ZSwgd3JpdGU6IGZhbHNlIH0sIHJlc29sdmUpOwp9KTs=</field>
+  </block>
+  <block type="procedures_defreturn" id="oepl-battery-watch-b25" x="20" y="678">
+    <mutation><arg name="text" varid="oepl-battery-watch-v3"></arg><arg name="allowed" varid="oepl-battery-watch-v11"></arg></mutation>
+    <field name="NAME">onlyChars</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-battery-watch-b24">
+        <field name="VAR" id="oepl-battery-watch-v10">charsOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-battery-watch-b7">
+        <field name="VAR" id="oepl-battery-watch-v10">charsOk</field>
+        <value name="VALUE">
+          <block type="logic_compare" id="oepl-battery-watch-b6">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="variables_get" id="oepl-battery-watch-b4">
+                <field name="VAR" id="oepl-battery-watch-v3">text</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="text" id="oepl-battery-watch-b5">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="oepl-battery-watch-b23">
+            <value name="IF0">
+              <block type="variables_get" id="oepl-battery-watch-b8">
+                <field name="VAR" id="oepl-battery-watch-v10">charsOk</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="controls_for" id="oepl-battery-watch-b22">
+                <field name="VAR" id="oepl-battery-watch-v12">pos</field>
+                <value name="FROM">
+                  <block type="math_number" id="oepl-battery-watch-b9">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <value name="TO">
+                  <block type="text_length" id="oepl-battery-watch-b11">
+                    <value name="VALUE">
+                      <block type="variables_get" id="oepl-battery-watch-b10">
+                        <field name="VAR" id="oepl-battery-watch-v3">text</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="BY">
+                  <block type="math_number" id="oepl-battery-watch-b12">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <statement name="DO">
+                  <block type="controls_if" id="oepl-battery-watch-b21">
+                    <value name="IF0">
+                      <block type="logic_negate" id="oepl-battery-watch-b18">
+                        <value name="BOOL">
+                          <block type="text_contains" id="oepl-battery-watch-b17">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-battery-watch-b13">
+                                <field name="VAR" id="oepl-battery-watch-v11">allowed</field>
+                              </block>
+                            </value>
+                            <value name="FIND">
+                              <block type="text_charAt" id="oepl-battery-watch-b16">
+                                <mutation at="true"></mutation>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-battery-watch-b14">
+                                    <field name="VAR" id="oepl-battery-watch-v3">text</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="variables_get" id="oepl-battery-watch-b15">
+                                    <field name="VAR" id="oepl-battery-watch-v12">pos</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-battery-watch-b20">
+                        <field name="VAR" id="oepl-battery-watch-v10">charsOk</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="oepl-battery-watch-b19">
+                            <field name="BOOL">FALSE</field>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-battery-watch-b64" x="20" y="1222">
+    <mutation><arg name="text" varid="oepl-battery-watch-v3"></arg></mutation>
+    <field name="NAME">folderValid</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-battery-watch-b63">
+        <field name="VAR" id="oepl-battery-watch-v14">folderOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-battery-watch-b29">
+        <field name="VAR" id="oepl-battery-watch-v13">partList</field>
+        <value name="VALUE">
+          <block type="lists_split" id="oepl-battery-watch-b28">
+            <mutation mode="SPLIT"></mutation>
+            <field name="MODE">SPLIT</field>
+            <value name="INPUT">
+              <block type="variables_get" id="oepl-battery-watch-b26">
+                <field name="VAR" id="oepl-battery-watch-v3">text</field>
+              </block>
+            </value>
+            <value name="DELIM">
+              <block type="text" id="oepl-battery-watch-b27">
+                <field name="TEXT">.</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-battery-watch-b46">
+            <field name="VAR" id="oepl-battery-watch-v14">folderOk</field>
+            <value name="VALUE">
+              <block type="logic_operation" id="oepl-battery-watch-b45">
+                <field name="OP">AND</field>
+                <value name="A">
+                  <block type="logic_operation" id="oepl-battery-watch-b39">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_compare" id="oepl-battery-watch-b33">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="lists_length" id="oepl-battery-watch-b31">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-battery-watch-b30">
+                                <field name="VAR" id="oepl-battery-watch-v13">partList</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="oepl-battery-watch-b32">
+                            <field name="NUM">3</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="oepl-battery-watch-b38">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="lists_getIndex" id="oepl-battery-watch-b36">
+                            <mutation statement="false" at="true"></mutation>
+                            <field name="MODE">GET</field>
+                            <field name="WHERE">FROM_START</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-battery-watch-b34">
+                                <field name="VAR" id="oepl-battery-watch-v13">partList</field>
+                              </block>
+                            </value>
+                            <value name="AT">
+                              <block type="math_number" id="oepl-battery-watch-b35">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-battery-watch-b37">
+                            <field name="TEXT">0_userdata</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_compare" id="oepl-battery-watch-b44">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="lists_getIndex" id="oepl-battery-watch-b42">
+                        <mutation statement="false" at="true"></mutation>
+                        <field name="MODE">GET</field>
+                        <field name="WHERE">FROM_START</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-battery-watch-b40">
+                            <field name="VAR" id="oepl-battery-watch-v13">partList</field>
+                          </block>
+                        </value>
+                        <value name="AT">
+                          <block type="math_number" id="oepl-battery-watch-b41">
+                            <field name="NUM">2</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-battery-watch-b43">
+                        <field name="TEXT">0</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="oepl-battery-watch-b62">
+                <value name="IF0">
+                  <block type="variables_get" id="oepl-battery-watch-b47">
+                    <field name="VAR" id="oepl-battery-watch-v14">folderOk</field>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_for" id="oepl-battery-watch-b61">
+                    <field name="VAR" id="oepl-battery-watch-v15">partNo</field>
+                    <value name="FROM">
+                      <block type="math_number" id="oepl-battery-watch-b48">
+                        <field name="NUM">3</field>
+                      </block>
+                    </value>
+                    <value name="TO">
+                      <block type="lists_length" id="oepl-battery-watch-b50">
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-battery-watch-b49">
+                            <field name="VAR" id="oepl-battery-watch-v13">partList</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="BY">
+                      <block type="math_number" id="oepl-battery-watch-b51">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                    <statement name="DO">
+                      <block type="controls_if" id="oepl-battery-watch-b60">
+                        <value name="IF0">
+                          <block type="logic_negate" id="oepl-battery-watch-b57">
+                            <value name="BOOL">
+                              <block type="procedures_callreturn" id="oepl-battery-watch-b56">
+                                <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="lists_getIndex" id="oepl-battery-watch-b54">
+                                    <mutation statement="false" at="true"></mutation>
+                                    <field name="MODE">GET</field>
+                                    <field name="WHERE">FROM_START</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-battery-watch-b52">
+                                        <field name="VAR" id="oepl-battery-watch-v13">partList</field>
+                                      </block>
+                                    </value>
+                                    <value name="AT">
+                                      <block type="variables_get" id="oepl-battery-watch-b53">
+                                        <field name="VAR" id="oepl-battery-watch-v15">partNo</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="text" id="oepl-battery-watch-b55">
+                                    <field name="TEXT">ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-battery-watch-b59">
+                            <field name="VAR" id="oepl-battery-watch-v14">folderOk</field>
+                            <value name="VALUE">
+                              <block type="logic_boolean" id="oepl-battery-watch-b58">
+                                <field name="BOOL">FALSE</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-battery-watch-b101" x="20" y="2140">
+    <mutation><arg name="text" varid="oepl-battery-watch-v3"></arg><arg name="adapterName" varid="oepl-battery-watch-v18"></arg></mutation>
+    <field name="NAME">instanceValid</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-battery-watch-b100">
+        <field name="VAR" id="oepl-battery-watch-v17">instanceOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-battery-watch-b68">
+        <field name="VAR" id="oepl-battery-watch-v16">instanceParts</field>
+        <value name="VALUE">
+          <block type="lists_split" id="oepl-battery-watch-b67">
+            <mutation mode="SPLIT"></mutation>
+            <field name="MODE">SPLIT</field>
+            <value name="INPUT">
+              <block type="variables_get" id="oepl-battery-watch-b65">
+                <field name="VAR" id="oepl-battery-watch-v3">text</field>
+              </block>
+            </value>
+            <value name="DELIM">
+              <block type="text" id="oepl-battery-watch-b66">
+                <field name="TEXT">.</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-battery-watch-b73">
+            <field name="VAR" id="oepl-battery-watch-v17">instanceOk</field>
+            <value name="VALUE">
+              <block type="logic_compare" id="oepl-battery-watch-b72">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="lists_length" id="oepl-battery-watch-b70">
+                    <value name="VALUE">
+                      <block type="variables_get" id="oepl-battery-watch-b69">
+                        <field name="VAR" id="oepl-battery-watch-v16">instanceParts</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="oepl-battery-watch-b71">
+                    <field name="NUM">2</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="oepl-battery-watch-b99">
+                <value name="IF0">
+                  <block type="variables_get" id="oepl-battery-watch-b74">
+                    <field name="VAR" id="oepl-battery-watch-v17">instanceOk</field>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_if" id="oepl-battery-watch-b90">
+                    <mutation else="1"></mutation>
+                    <value name="IF0">
+                      <block type="logic_compare" id="oepl-battery-watch-b77">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="oepl-battery-watch-b75">
+                            <field name="VAR" id="oepl-battery-watch-v18">adapterName</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-battery-watch-b76">
+                            <field name="TEXT"></field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-battery-watch-b83">
+                        <field name="VAR" id="oepl-battery-watch-v17">instanceOk</field>
+                        <value name="VALUE">
+                          <block type="procedures_callreturn" id="oepl-battery-watch-b82">
+                            <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                            <value name="ARG0">
+                              <block type="lists_getIndex" id="oepl-battery-watch-b80">
+                                <mutation statement="false" at="true"></mutation>
+                                <field name="MODE">GET</field>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-battery-watch-b78">
+                                    <field name="VAR" id="oepl-battery-watch-v16">instanceParts</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="math_number" id="oepl-battery-watch-b79">
+                                    <field name="NUM">1</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="ARG1">
+                              <block type="text" id="oepl-battery-watch-b81">
+                                <field name="TEXT">abcdefghijklmnopqrstuvwxyz0123456789-</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                    <statement name="ELSE">
+                      <block type="variables_set" id="oepl-battery-watch-b89">
+                        <field name="VAR" id="oepl-battery-watch-v17">instanceOk</field>
+                        <value name="VALUE">
+                          <block type="logic_compare" id="oepl-battery-watch-b88">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="lists_getIndex" id="oepl-battery-watch-b86">
+                                <mutation statement="false" at="true"></mutation>
+                                <field name="MODE">GET</field>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-battery-watch-b84">
+                                    <field name="VAR" id="oepl-battery-watch-v16">instanceParts</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="math_number" id="oepl-battery-watch-b85">
+                                    <field name="NUM">1</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="variables_get" id="oepl-battery-watch-b87">
+                                <field name="VAR" id="oepl-battery-watch-v18">adapterName</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="variables_set" id="oepl-battery-watch-b98">
+                        <field name="VAR" id="oepl-battery-watch-v17">instanceOk</field>
+                        <value name="VALUE">
+                          <block type="logic_operation" id="oepl-battery-watch-b97">
+                            <field name="OP">AND</field>
+                            <value name="A">
+                              <block type="variables_get" id="oepl-battery-watch-b91">
+                                <field name="VAR" id="oepl-battery-watch-v17">instanceOk</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="procedures_callreturn" id="oepl-battery-watch-b96">
+                                <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="lists_getIndex" id="oepl-battery-watch-b94">
+                                    <mutation statement="false" at="true"></mutation>
+                                    <field name="MODE">GET</field>
+                                    <field name="WHERE">FROM_START</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-battery-watch-b92">
+                                        <field name="VAR" id="oepl-battery-watch-v16">instanceParts</field>
+                                      </block>
+                                    </value>
+                                    <value name="AT">
+                                      <block type="math_number" id="oepl-battery-watch-b93">
+                                        <field name="NUM">2</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="text" id="oepl-battery-watch-b95">
+                                    <field name="TEXT">0123456789</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-battery-watch-b111" x="20" y="3014">
+    <mutation><arg name="id" varid="oepl-battery-watch-v5"></arg><arg name="content" varid="oepl-battery-watch-v19"></arg></mutation>
+    <field name="NAME">writeChanged</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-battery-watch-b110">
+        <value name="IF0">
+          <block type="logic_compare" id="oepl-battery-watch-b105">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="get_value_var" id="oepl-battery-watch-b103">
+                <field name="ATTR">val</field>
+                <value name="OID">
+                  <block type="variables_get" id="oepl-battery-watch-b102">
+                    <field name="VAR" id="oepl-battery-watch-v5">id</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="variables_get" id="oepl-battery-watch-b104">
+                <field name="VAR" id="oepl-battery-watch-v19">content</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="control_ex" id="oepl-battery-watch-b109">
+            <field name="TYPE">true</field>
+            <field name="CLEAR_RUNNING">FALSE</field>
+            <value name="OID">
+              <block type="variables_get" id="oepl-battery-watch-b106">
+                <field name="VAR" id="oepl-battery-watch-v5">id</field>
+              </block>
+            </value>
+            <value name="VALUE">
+              <block type="variables_get" id="oepl-battery-watch-b107">
+                <field name="VAR" id="oepl-battery-watch-v19">content</field>
+              </block>
+            </value>
+            <value name="DELAY_MS">
+              <block type="math_number" id="oepl-battery-watch-b108">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-battery-watch-b112" x="20" y="3294">
+    <mutation statements="false"><arg name="entry" varid="oepl-battery-watch-v20"></arg><arg name="max" varid="oepl-battery-watch-v2"></arg></mutation>
+    <field name="NAME">entryParts</field>
+    <field name="SCRIPT">aWYgKCFlbnRyeSB8fCB0eXBlb2YgZW50cnkgIT09ICdvYmplY3QnIHx8IEFycmF5LmlzQXJyYXkoZW50cnkpKSB7CiAgICByZXR1cm4gbnVsbDsKfQpjb25zdCB2YWx1ZXMgPSBPYmplY3QudmFsdWVzKGVudHJ5KTsKY29uc3QgbmFtZSA9IHR5cGVvZiB2YWx1ZXNbMF0gPT09ICdzdHJpbmcnID8gYXdhaXQgY2xlYW5UZXh0KHZhbHVlc1swXSwgbWF4KSA6ICcnOwppZiAobmFtZSA9PT0gJycpIHsKICAgIHJldHVybiBudWxsOwp9CnJldHVybiBbbmFtZSwgdmFsdWVzLmxlbmd0aCA+IDEgPyBhd2FpdCBjbGVhblRleHQodmFsdWVzW3ZhbHVlcy5sZW5ndGggLSAxXSwgMjApIDogJyddOw==</field>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-battery-watch-b152" x="20" y="3376">
+    <mutation></mutation>
+    <field name="NAME">createStates</field>
+    <statement name="STACK">
+      <block type="controls_for" id="oepl-battery-watch-b127">
+        <field name="VAR" id="oepl-battery-watch-v23">n</field>
+        <value name="FROM">
+          <block type="math_number" id="oepl-battery-watch-b113">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <value name="TO">
+          <block type="variables_get" id="oepl-battery-watch-b114">
+            <field name="VAR" id="oepl-battery-watch-v21">rowLimit</field>
+          </block>
+        </value>
+        <value name="BY">
+          <block type="math_number" id="oepl-battery-watch-b115">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <statement name="DO">
+          <block type="procedures_callcustomnoreturn" id="oepl-battery-watch-b126">
+            <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+            <value name="ARG0">
+              <block type="text_join" id="oepl-battery-watch-b119">
+                <mutation items="3"></mutation>
+                <value name="ADD0">
+                  <block type="variables_get" id="oepl-battery-watch-b116">
+                    <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="oepl-battery-watch-b117">
+                    <field name="TEXT">.item</field>
+                  </block>
+                </value>
+                <value name="ADD2">
+                  <block type="variables_get" id="oepl-battery-watch-b118">
+                    <field name="VAR" id="oepl-battery-watch-v23">n</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="text" id="oepl-battery-watch-b120">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+            <value name="ARG2">
+              <block type="text_join" id="oepl-battery-watch-b123">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="text" id="oepl-battery-watch-b121">
+                    <field name="TEXT">Row </field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="variables_get" id="oepl-battery-watch-b122">
+                    <field name="VAR" id="oepl-battery-watch-v23">n</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG3">
+              <block type="text" id="oepl-battery-watch-b124">
+                <field name="TEXT">string</field>
+              </block>
+            </value>
+            <value name="ARG4">
+              <block type="text" id="oepl-battery-watch-b125">
+                <field name="TEXT">text</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+        <next>
+          <block type="procedures_callcustomnoreturn" id="oepl-battery-watch-b135">
+            <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+            <value name="ARG0">
+              <block type="text_join" id="oepl-battery-watch-b130">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="variables_get" id="oepl-battery-watch-b128">
+                    <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="oepl-battery-watch-b129">
+                    <field name="TEXT">.count</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="math_number" id="oepl-battery-watch-b131">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+            <value name="ARG2">
+              <block type="text" id="oepl-battery-watch-b132">
+                <field name="TEXT">Number of devices</field>
+              </block>
+            </value>
+            <value name="ARG3">
+              <block type="text" id="oepl-battery-watch-b133">
+                <field name="TEXT">number</field>
+              </block>
+            </value>
+            <value name="ARG4">
+              <block type="text" id="oepl-battery-watch-b134">
+                <field name="TEXT">value</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_callcustomnoreturn" id="oepl-battery-watch-b143">
+                <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+                <value name="ARG0">
+                  <block type="text_join" id="oepl-battery-watch-b138">
+                    <mutation items="2"></mutation>
+                    <value name="ADD0">
+                      <block type="variables_get" id="oepl-battery-watch-b136">
+                        <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                      </block>
+                    </value>
+                    <value name="ADD1">
+                      <block type="text" id="oepl-battery-watch-b137">
+                        <field name="TEXT">.lowCount</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="math_number" id="oepl-battery-watch-b139">
+                    <field name="NUM">0</field>
+                  </block>
+                </value>
+                <value name="ARG2">
+                  <block type="text" id="oepl-battery-watch-b140">
+                    <field name="TEXT">Devices with a low battery</field>
+                  </block>
+                </value>
+                <value name="ARG3">
+                  <block type="text" id="oepl-battery-watch-b141">
+                    <field name="TEXT">number</field>
+                  </block>
+                </value>
+                <value name="ARG4">
+                  <block type="text" id="oepl-battery-watch-b142">
+                    <field name="TEXT">value</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="procedures_callcustomnoreturn" id="oepl-battery-watch-b151">
+                    <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+                    <value name="ARG0">
+                      <block type="text_join" id="oepl-battery-watch-b146">
+                        <mutation items="2"></mutation>
+                        <value name="ADD0">
+                          <block type="variables_get" id="oepl-battery-watch-b144">
+                            <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                          </block>
+                        </value>
+                        <value name="ADD1">
+                          <block type="text" id="oepl-battery-watch-b145">
+                            <field name="TEXT">.offlineCount</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="ARG1">
+                      <block type="math_number" id="oepl-battery-watch-b147">
+                        <field name="NUM">0</field>
+                      </block>
+                    </value>
+                    <value name="ARG2">
+                      <block type="text" id="oepl-battery-watch-b148">
+                        <field name="TEXT">Devices offline</field>
+                      </block>
+                    </value>
+                    <value name="ARG3">
+                      <block type="text" id="oepl-battery-watch-b149">
+                        <field name="TEXT">number</field>
+                      </block>
+                    </value>
+                    <value name="ARG4">
+                      <block type="text" id="oepl-battery-watch-b150">
+                        <field name="TEXT">value</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-battery-watch-b195" x="20" y="4316">
+    <mutation><arg name="listName" varid="oepl-battery-watch-v25"></arg></mutation>
+    <field name="NAME">readList</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-battery-watch-b194">
+        <field name="VAR" id="oepl-battery-watch-v29">listResult</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-battery-watch-b157">
+        <field name="VAR" id="oepl-battery-watch-v26">listId</field>
+        <value name="VALUE">
+          <block type="text_join" id="oepl-battery-watch-b156">
+            <mutation items="3"></mutation>
+            <value name="ADD0">
+              <block type="variables_get" id="oepl-battery-watch-b153">
+                <field name="VAR" id="oepl-battery-watch-v24">instance</field>
+              </block>
+            </value>
+            <value name="ADD1">
+              <block type="text" id="oepl-battery-watch-b154">
+                <field name="TEXT">.devices.</field>
+              </block>
+            </value>
+            <value name="ADD2">
+              <block type="variables_get" id="oepl-battery-watch-b155">
+                <field name="VAR" id="oepl-battery-watch-v25">listName</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-battery-watch-b164">
+            <field name="VAR" id="oepl-battery-watch-v27">listRaw</field>
+            <value name="VALUE">
+              <block type="logic_ternary" id="oepl-battery-watch-b163">
+                <value name="IF">
+                  <block type="state_exists_var" id="oepl-battery-watch-b159">
+                    <value name="OID">
+                      <block type="variables_get" id="oepl-battery-watch-b158">
+                        <field name="VAR" id="oepl-battery-watch-v26">listId</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="THEN">
+                  <block type="get_value_var" id="oepl-battery-watch-b161">
+                    <field name="ATTR">val</field>
+                    <value name="OID">
+                      <block type="variables_get" id="oepl-battery-watch-b160">
+                        <field name="VAR" id="oepl-battery-watch-v26">listId</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ELSE">
+                  <block type="logic_null" id="oepl-battery-watch-b162">
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="oepl-battery-watch-b178">
+                <mutation else="1"></mutation>
+                <value name="IF0">
+                  <block type="logic_operation" id="oepl-battery-watch-b171">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_compare" id="oepl-battery-watch-b167">
+                        <field name="OP">NEQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="oepl-battery-watch-b165">
+                            <field name="VAR" id="oepl-battery-watch-v27">listRaw</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_null" id="oepl-battery-watch-b166">
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="oepl-battery-watch-b170">
+                        <field name="OP">NEQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="oepl-battery-watch-b168">
+                            <field name="VAR" id="oepl-battery-watch-v27">listRaw</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-battery-watch-b169">
+                            <field name="TEXT"></field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="variables_set" id="oepl-battery-watch-b175">
+                    <field name="VAR" id="oepl-battery-watch-v28">listEntries</field>
+                    <value name="VALUE">
+                      <block type="procedures_callcustomreturn" id="oepl-battery-watch-b174">
+                        <mutation name="parseJson"><arg name="text"></arg><arg name="shape"></arg></mutation>
+                        <value name="ARG0">
+                          <block type="variables_get" id="oepl-battery-watch-b172">
+                            <field name="VAR" id="oepl-battery-watch-v27">listRaw</field>
+                          </block>
+                        </value>
+                        <value name="ARG1">
+                          <block type="text" id="oepl-battery-watch-b173">
+                            <field name="TEXT">array</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </statement>
+                <statement name="ELSE">
+                  <block type="variables_set" id="oepl-battery-watch-b177">
+                    <field name="VAR" id="oepl-battery-watch-v28">listEntries</field>
+                    <value name="VALUE">
+                      <block type="lists_create_with" id="oepl-battery-watch-b176">
+                        <mutation items="0"></mutation>
+                      </block>
+                    </value>
+                  </block>
+                </statement>
+                <next>
+                  <block type="variables_set" id="oepl-battery-watch-b180">
+                    <field name="VAR" id="oepl-battery-watch-v29">listResult</field>
+                    <value name="VALUE">
+                      <block type="lists_create_with" id="oepl-battery-watch-b179">
+                        <mutation items="0"></mutation>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="controls_forEach" id="oepl-battery-watch-b193">
+                        <field name="VAR" id="oepl-battery-watch-v30">listEntry</field>
+                        <value name="LIST">
+                          <block type="variables_get" id="oepl-battery-watch-b181">
+                            <field name="VAR" id="oepl-battery-watch-v28">listEntries</field>
+                          </block>
+                        </value>
+                        <statement name="DO">
+                          <block type="variables_set" id="oepl-battery-watch-b185">
+                            <field name="VAR" id="oepl-battery-watch-v32">listParts</field>
+                            <value name="VALUE">
+                              <block type="procedures_callcustomreturn" id="oepl-battery-watch-b184">
+                                <mutation name="entryParts"><arg name="entry"></arg><arg name="max"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="variables_get" id="oepl-battery-watch-b182">
+                                    <field name="VAR" id="oepl-battery-watch-v30">listEntry</field>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="variables_get" id="oepl-battery-watch-b183">
+                                    <field name="VAR" id="oepl-battery-watch-v31">textLength</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="controls_if" id="oepl-battery-watch-b192">
+                                <value name="IF0">
+                                  <block type="logic_compare" id="oepl-battery-watch-b188">
+                                    <field name="OP">NEQ</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="oepl-battery-watch-b186">
+                                        <field name="VAR" id="oepl-battery-watch-v32">listParts</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="logic_null" id="oepl-battery-watch-b187">
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="lists_setIndex" id="oepl-battery-watch-b191">
+                                    <mutation at="false"></mutation>
+                                    <field name="MODE">INSERT</field>
+                                    <field name="WHERE">LAST</field>
+                                    <value name="LIST">
+                                      <block type="variables_get" id="oepl-battery-watch-b189">
+                                        <field name="VAR" id="oepl-battery-watch-v29">listResult</field>
+                                      </block>
+                                    </value>
+                                    <value name="TO">
+                                      <block type="variables_get" id="oepl-battery-watch-b190">
+                                        <field name="VAR" id="oepl-battery-watch-v32">listParts</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-battery-watch-b299" x="20" y="5322">
+    <mutation></mutation>
+    <field name="NAME">updateList</field>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-battery-watch-b198">
+        <field name="VAR" id="oepl-battery-watch-v33">lowList</field>
+        <value name="VALUE">
+          <block type="procedures_callreturn" id="oepl-battery-watch-b197">
+            <mutation name="readList"><arg name="listName"></arg></mutation>
+            <value name="ARG0">
+              <block type="text" id="oepl-battery-watch-b196">
+                <field name="TEXT">lowBatteryList</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-battery-watch-b201">
+            <field name="VAR" id="oepl-battery-watch-v34">offlineList</field>
+            <value name="VALUE">
+              <block type="procedures_callreturn" id="oepl-battery-watch-b200">
+                <mutation name="readList"><arg name="listName"></arg></mutation>
+                <value name="ARG0">
+                  <block type="text" id="oepl-battery-watch-b199">
+                    <field name="TEXT">offlineList</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-battery-watch-b203">
+                <field name="VAR" id="oepl-battery-watch-v35">rowList</field>
+                <value name="VALUE">
+                  <block type="lists_create_with" id="oepl-battery-watch-b202">
+                    <mutation items="0"></mutation>
+                  </block>
+                </value>
+                <next>
+                  <block type="controls_forEach" id="oepl-battery-watch-b229">
+                    <field name="VAR" id="oepl-battery-watch-v36">lowItem</field>
+                    <value name="LIST">
+                      <block type="variables_get" id="oepl-battery-watch-b204">
+                        <field name="VAR" id="oepl-battery-watch-v33">lowList</field>
+                      </block>
+                    </value>
+                    <statement name="DO">
+                      <block type="lists_setIndex" id="oepl-battery-watch-b228">
+                        <mutation at="false"></mutation>
+                        <field name="MODE">INSERT</field>
+                        <field name="WHERE">LAST</field>
+                        <value name="LIST">
+                          <block type="variables_get" id="oepl-battery-watch-b205">
+                            <field name="VAR" id="oepl-battery-watch-v35">rowList</field>
+                          </block>
+                        </value>
+                        <value name="TO">
+                          <block type="logic_ternary" id="oepl-battery-watch-b227">
+                            <value name="IF">
+                              <block type="lists_getIndex" id="oepl-battery-watch-b208">
+                                <mutation statement="false" at="true"></mutation>
+                                <field name="MODE">GET</field>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-battery-watch-b206">
+                                    <field name="VAR" id="oepl-battery-watch-v36">lowItem</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="math_number" id="oepl-battery-watch-b207">
+                                    <field name="NUM">2</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="THEN">
+                              <block type="procedures_callcustomreturn" id="oepl-battery-watch-b219">
+                                <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-battery-watch-b217">
+                                    <mutation items="2"></mutation>
+                                    <value name="ADD0">
+                                      <block type="lists_getIndex" id="oepl-battery-watch-b211">
+                                        <mutation statement="false" at="true"></mutation>
+                                        <field name="MODE">GET</field>
+                                        <field name="WHERE">FROM_START</field>
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="oepl-battery-watch-b209">
+                                            <field name="VAR" id="oepl-battery-watch-v36">lowItem</field>
+                                          </block>
+                                        </value>
+                                        <value name="AT">
+                                          <block type="math_number" id="oepl-battery-watch-b210">
+                                            <field name="NUM">1</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text_join" id="oepl-battery-watch-b216">
+                                        <mutation items="2"></mutation>
+                                        <value name="ADD0">
+                                          <block type="text" id="oepl-battery-watch-b212">
+                                            <field name="TEXT"> </field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD1">
+                                          <block type="lists_getIndex" id="oepl-battery-watch-b215">
+                                            <mutation statement="false" at="true"></mutation>
+                                            <field name="MODE">GET</field>
+                                            <field name="WHERE">FROM_START</field>
+                                            <value name="VALUE">
+                                              <block type="variables_get" id="oepl-battery-watch-b213">
+                                                <field name="VAR" id="oepl-battery-watch-v36">lowItem</field>
+                                              </block>
+                                            </value>
+                                            <value name="AT">
+                                              <block type="math_number" id="oepl-battery-watch-b214">
+                                                <field name="NUM">2</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="variables_get" id="oepl-battery-watch-b218">
+                                    <field name="VAR" id="oepl-battery-watch-v31">textLength</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="ELSE">
+                              <block type="procedures_callcustomreturn" id="oepl-battery-watch-b226">
+                                <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-battery-watch-b224">
+                                    <mutation items="2"></mutation>
+                                    <value name="ADD0">
+                                      <block type="lists_getIndex" id="oepl-battery-watch-b222">
+                                        <mutation statement="false" at="true"></mutation>
+                                        <field name="MODE">GET</field>
+                                        <field name="WHERE">FROM_START</field>
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="oepl-battery-watch-b220">
+                                            <field name="VAR" id="oepl-battery-watch-v36">lowItem</field>
+                                          </block>
+                                        </value>
+                                        <value name="AT">
+                                          <block type="math_number" id="oepl-battery-watch-b221">
+                                            <field name="NUM">1</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text" id="oepl-battery-watch-b223">
+                                        <field name="TEXT"></field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="variables_get" id="oepl-battery-watch-b225">
+                                    <field name="VAR" id="oepl-battery-watch-v31">textLength</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="controls_forEach" id="oepl-battery-watch-b244">
+                        <field name="VAR" id="oepl-battery-watch-v37">offlineItem</field>
+                        <value name="LIST">
+                          <block type="variables_get" id="oepl-battery-watch-b230">
+                            <field name="VAR" id="oepl-battery-watch-v34">offlineList</field>
+                          </block>
+                        </value>
+                        <statement name="DO">
+                          <block type="lists_setIndex" id="oepl-battery-watch-b243">
+                            <mutation at="false"></mutation>
+                            <field name="MODE">INSERT</field>
+                            <field name="WHERE">LAST</field>
+                            <value name="LIST">
+                              <block type="variables_get" id="oepl-battery-watch-b231">
+                                <field name="VAR" id="oepl-battery-watch-v35">rowList</field>
+                              </block>
+                            </value>
+                            <value name="TO">
+                              <block type="procedures_callcustomreturn" id="oepl-battery-watch-b242">
+                                <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-battery-watch-b240">
+                                    <mutation items="2"></mutation>
+                                    <value name="ADD0">
+                                      <block type="lists_getIndex" id="oepl-battery-watch-b234">
+                                        <mutation statement="false" at="true"></mutation>
+                                        <field name="MODE">GET</field>
+                                        <field name="WHERE">FROM_START</field>
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="oepl-battery-watch-b232">
+                                            <field name="VAR" id="oepl-battery-watch-v37">offlineItem</field>
+                                          </block>
+                                        </value>
+                                        <value name="AT">
+                                          <block type="math_number" id="oepl-battery-watch-b233">
+                                            <field name="NUM">1</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text_join" id="oepl-battery-watch-b239">
+                                        <mutation items="2"></mutation>
+                                        <value name="ADD0">
+                                          <block type="text" id="oepl-battery-watch-b235">
+                                            <field name="TEXT">: </field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD1">
+                                          <block type="get_attr" id="oepl-battery-watch-b238">
+                                            <value name="PATH">
+                                              <block type="text" id="oepl-battery-watch-b237">
+                                                <field name="TEXT">offline</field>
+                                              </block>
+                                            </value>
+                                            <value name="OBJECT">
+                                              <block type="variables_get" id="oepl-battery-watch-b236">
+                                                <field name="VAR" id="oepl-battery-watch-v38">labels</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="variables_get" id="oepl-battery-watch-b241">
+                                    <field name="VAR" id="oepl-battery-watch-v31">textLength</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="variables_set" id="oepl-battery-watch-b247">
+                            <field name="VAR" id="oepl-battery-watch-v40">shown</field>
+                            <value name="VALUE">
+                              <block type="math_round" id="oepl-battery-watch-b246">
+                                <field name="OP">ROUNDDOWN</field>
+                                <value name="NUM">
+                                  <block type="variables_get" id="oepl-battery-watch-b245">
+                                    <field name="VAR" id="oepl-battery-watch-v39">rows</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="controls_if" id="oepl-battery-watch-b258">
+                                <value name="IF0">
+                                  <block type="logic_negate" id="oepl-battery-watch-b255">
+                                    <value name="BOOL">
+                                      <block type="logic_operation" id="oepl-battery-watch-b254">
+                                        <field name="OP">AND</field>
+                                        <value name="A">
+                                          <block type="logic_compare" id="oepl-battery-watch-b250">
+                                            <field name="OP">GTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-battery-watch-b248">
+                                                <field name="VAR" id="oepl-battery-watch-v40">shown</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="math_number" id="oepl-battery-watch-b249">
+                                                <field name="NUM">1</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="logic_compare" id="oepl-battery-watch-b253">
+                                            <field name="OP">LTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-battery-watch-b251">
+                                                <field name="VAR" id="oepl-battery-watch-v40">shown</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="variables_get" id="oepl-battery-watch-b252">
+                                                <field name="VAR" id="oepl-battery-watch-v21">rowLimit</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="variables_set" id="oepl-battery-watch-b257">
+                                    <field name="VAR" id="oepl-battery-watch-v40">shown</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-battery-watch-b256">
+                                        <field name="VAR" id="oepl-battery-watch-v21">rowLimit</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                                <next>
+                                  <block type="controls_for" id="oepl-battery-watch-b280">
+                                    <field name="VAR" id="oepl-battery-watch-v23">n</field>
+                                    <value name="FROM">
+                                      <block type="math_number" id="oepl-battery-watch-b259">
+                                        <field name="NUM">1</field>
+                                      </block>
+                                    </value>
+                                    <value name="TO">
+                                      <block type="variables_get" id="oepl-battery-watch-b260">
+                                        <field name="VAR" id="oepl-battery-watch-v21">rowLimit</field>
+                                      </block>
+                                    </value>
+                                    <value name="BY">
+                                      <block type="math_number" id="oepl-battery-watch-b261">
+                                        <field name="NUM">1</field>
+                                      </block>
+                                    </value>
+                                    <statement name="DO">
+                                      <block type="procedures_callnoreturn" id="oepl-battery-watch-b279">
+                                        <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                        <value name="ARG0">
+                                          <block type="text_join" id="oepl-battery-watch-b265">
+                                            <mutation items="3"></mutation>
+                                            <value name="ADD0">
+                                              <block type="variables_get" id="oepl-battery-watch-b262">
+                                                <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text" id="oepl-battery-watch-b263">
+                                                <field name="TEXT">.item</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD2">
+                                              <block type="variables_get" id="oepl-battery-watch-b264">
+                                                <field name="VAR" id="oepl-battery-watch-v23">n</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="ARG1">
+                                          <block type="logic_ternary" id="oepl-battery-watch-b278">
+                                            <value name="IF">
+                                              <block type="logic_operation" id="oepl-battery-watch-b273">
+                                                <field name="OP">AND</field>
+                                                <value name="A">
+                                                  <block type="logic_compare" id="oepl-battery-watch-b268">
+                                                    <field name="OP">LTE</field>
+                                                    <value name="A">
+                                                      <block type="variables_get" id="oepl-battery-watch-b266">
+                                                        <field name="VAR" id="oepl-battery-watch-v23">n</field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="B">
+                                                      <block type="variables_get" id="oepl-battery-watch-b267">
+                                                        <field name="VAR" id="oepl-battery-watch-v40">shown</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <value name="B">
+                                                  <block type="logic_compare" id="oepl-battery-watch-b272">
+                                                    <field name="OP">LTE</field>
+                                                    <value name="A">
+                                                      <block type="variables_get" id="oepl-battery-watch-b269">
+                                                        <field name="VAR" id="oepl-battery-watch-v23">n</field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="B">
+                                                      <block type="lists_length" id="oepl-battery-watch-b271">
+                                                        <value name="VALUE">
+                                                          <block type="variables_get" id="oepl-battery-watch-b270">
+                                                            <field name="VAR" id="oepl-battery-watch-v35">rowList</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="THEN">
+                                              <block type="lists_getIndex" id="oepl-battery-watch-b276">
+                                                <mutation statement="false" at="true"></mutation>
+                                                <field name="MODE">GET</field>
+                                                <field name="WHERE">FROM_START</field>
+                                                <value name="VALUE">
+                                                  <block type="variables_get" id="oepl-battery-watch-b274">
+                                                    <field name="VAR" id="oepl-battery-watch-v35">rowList</field>
+                                                  </block>
+                                                </value>
+                                                <value name="AT">
+                                                  <block type="variables_get" id="oepl-battery-watch-b275">
+                                                    <field name="VAR" id="oepl-battery-watch-v23">n</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="ELSE">
+                                              <block type="text" id="oepl-battery-watch-b277">
+                                                <field name="TEXT"></field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </statement>
+                                    <next>
+                                      <block type="procedures_callnoreturn" id="oepl-battery-watch-b286">
+                                        <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                        <value name="ARG0">
+                                          <block type="text_join" id="oepl-battery-watch-b283">
+                                            <mutation items="2"></mutation>
+                                            <value name="ADD0">
+                                              <block type="variables_get" id="oepl-battery-watch-b281">
+                                                <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text" id="oepl-battery-watch-b282">
+                                                <field name="TEXT">.count</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="ARG1">
+                                          <block type="lists_length" id="oepl-battery-watch-b285">
+                                            <value name="VALUE">
+                                              <block type="variables_get" id="oepl-battery-watch-b284">
+                                                <field name="VAR" id="oepl-battery-watch-v35">rowList</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="procedures_callnoreturn" id="oepl-battery-watch-b292">
+                                            <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                            <value name="ARG0">
+                                              <block type="text_join" id="oepl-battery-watch-b289">
+                                                <mutation items="2"></mutation>
+                                                <value name="ADD0">
+                                                  <block type="variables_get" id="oepl-battery-watch-b287">
+                                                    <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                                                  </block>
+                                                </value>
+                                                <value name="ADD1">
+                                                  <block type="text" id="oepl-battery-watch-b288">
+                                                    <field name="TEXT">.lowCount</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="ARG1">
+                                              <block type="lists_length" id="oepl-battery-watch-b291">
+                                                <value name="VALUE">
+                                                  <block type="variables_get" id="oepl-battery-watch-b290">
+                                                    <field name="VAR" id="oepl-battery-watch-v33">lowList</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="procedures_callnoreturn" id="oepl-battery-watch-b298">
+                                                <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                                <value name="ARG0">
+                                                  <block type="text_join" id="oepl-battery-watch-b295">
+                                                    <mutation items="2"></mutation>
+                                                    <value name="ADD0">
+                                                      <block type="variables_get" id="oepl-battery-watch-b293">
+                                                        <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="ADD1">
+                                                      <block type="text" id="oepl-battery-watch-b294">
+                                                        <field name="TEXT">.offlineCount</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <value name="ARG1">
+                                                  <block type="lists_length" id="oepl-battery-watch-b297">
+                                                    <value name="VALUE">
+                                                      <block type="variables_get" id="oepl-battery-watch-b296">
+                                                        <field name="VAR" id="oepl-battery-watch-v34">offlineList</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-battery-watch-b308" x="20" y="7670">
+    <mutation></mutation>
+    <field name="NAME">refresh</field>
+    <statement name="STACK">
+      <block type="controls_whileUntil" id="oepl-battery-watch-b302">
+        <field name="MODE">WHILE</field>
+        <value name="BOOL">
+          <block type="variables_get" id="oepl-battery-watch-b300">
+            <field name="VAR" id="oepl-battery-watch-v41">busy</field>
+          </block>
+        </value>
+        <statement name="DO">
+          <block type="timeouts_wait" id="oepl-battery-watch-b301">
+            <field name="DELAY">10</field>
+            <field name="UNIT">ms</field>
+          </block>
+        </statement>
+        <next>
+          <block type="variables_set" id="oepl-battery-watch-b304">
+            <field name="VAR" id="oepl-battery-watch-v41">busy</field>
+            <value name="VALUE">
+              <block type="logic_boolean" id="oepl-battery-watch-b303">
+                <field name="BOOL">TRUE</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_callnoreturn" id="oepl-battery-watch-b305">
+                <mutation name="updateList"></mutation>
+                <next>
+                  <block type="variables_set" id="oepl-battery-watch-b307">
+                    <field name="VAR" id="oepl-battery-watch-v41">busy</field>
+                    <value name="VALUE">
+                      <block type="logic_boolean" id="oepl-battery-watch-b306">
+                        <field name="BOOL">FALSE</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-battery-watch-b341" x="20" y="7928">
+    <mutation></mutation>
+    <field name="NAME">startScript</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-battery-watch-b315">
+        <value name="IF0">
+          <block type="logic_negate" id="oepl-battery-watch-b311">
+            <value name="BOOL">
+              <block type="procedures_callreturn" id="oepl-battery-watch-b310">
+                <mutation name="folderValid"><arg name="text"></arg></mutation>
+                <value name="ARG0">
+                  <block type="variables_get" id="oepl-battery-watch-b309">
+                    <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="debug" id="oepl-battery-watch-b313">
+            <field name="Severity">warn</field>
+            <value name="TEXT">
+              <block type="text" id="oepl-battery-watch-b312">
+                <field name="TEXT">oepl-battery-watch: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_return" id="oepl-battery-watch-b314">
+                <mutation value="0"></mutation>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <next>
+          <block type="controls_if" id="oepl-battery-watch-b323">
+            <value name="IF0">
+              <block type="logic_negate" id="oepl-battery-watch-b319">
+                <value name="BOOL">
+                  <block type="procedures_callreturn" id="oepl-battery-watch-b318">
+                    <mutation name="instanceValid"><arg name="text"></arg><arg name="adapterName"></arg></mutation>
+                    <value name="ARG0">
+                      <block type="variables_get" id="oepl-battery-watch-b316">
+                        <field name="VAR" id="oepl-battery-watch-v24">instance</field>
+                      </block>
+                    </value>
+                    <value name="ARG1">
+                      <block type="text" id="oepl-battery-watch-b317">
+                        <field name="TEXT"></field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="debug" id="oepl-battery-watch-b321">
+                <field name="Severity">warn</field>
+                <value name="TEXT">
+                  <block type="text" id="oepl-battery-watch-b320">
+                    <field name="TEXT">oepl-battery-watch: CONFIG.instance must look like device-watcher.0, script stopped</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="procedures_return" id="oepl-battery-watch-b322">
+                    <mutation value="0"></mutation>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <next>
+              <block type="procedures_callnoreturn" id="oepl-battery-watch-b324">
+                <mutation name="createStates"></mutation>
+                <next>
+                  <block type="variables_set" id="oepl-battery-watch-b332">
+                    <field name="VAR" id="oepl-battery-watch-v42">sources</field>
+                    <value name="VALUE">
+                      <block type="lists_create_with" id="oepl-battery-watch-b331">
+                        <mutation items="2"></mutation>
+                        <value name="ADD0">
+                          <block type="text_join" id="oepl-battery-watch-b327">
+                            <mutation items="2"></mutation>
+                            <value name="ADD0">
+                              <block type="variables_get" id="oepl-battery-watch-b325">
+                                <field name="VAR" id="oepl-battery-watch-v24">instance</field>
+                              </block>
+                            </value>
+                            <value name="ADD1">
+                              <block type="text" id="oepl-battery-watch-b326">
+                                <field name="TEXT">.devices.lowBatteryList</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD1">
+                          <block type="text_join" id="oepl-battery-watch-b330">
+                            <mutation items="2"></mutation>
+                            <value name="ADD0">
+                              <block type="variables_get" id="oepl-battery-watch-b328">
+                                <field name="VAR" id="oepl-battery-watch-v24">instance</field>
+                              </block>
+                            </value>
+                            <value name="ADD1">
+                              <block type="text" id="oepl-battery-watch-b329">
+                                <field name="TEXT">.devices.offlineList</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="on_ext" id="oepl-battery-watch-b335">
+                        <mutation items="1"></mutation>
+                        <field name="CONDITION">ne</field>
+                        <field name="ACK_CONDITION"></field>
+                        <value name="OID0">
+                          <block type="variables_get" id="oepl-battery-watch-b333">
+                            <field name="VAR" id="oepl-battery-watch-v42">sources</field>
+                          </block>
+                        </value>
+                        <statement name="STATEMENT">
+                          <block type="procedures_callnoreturn" id="oepl-battery-watch-b334">
+                            <mutation name="refresh"></mutation>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="procedures_callnoreturn" id="oepl-battery-watch-b336">
+                            <mutation name="refresh"></mutation>
+                            <next>
+                              <block type="debug" id="oepl-battery-watch-b340">
+                                <field name="Severity">info</field>
+                                <value name="TEXT">
+                                  <block type="text_join" id="oepl-battery-watch-b339">
+                                    <mutation items="2"></mutation>
+                                    <value name="ADD0">
+                                      <block type="text" id="oepl-battery-watch-b337">
+                                        <field name="TEXT">oepl-battery-watch: started, states in </field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="variables_get" id="oepl-battery-watch-b338">
+                                        <field name="VAR" id="oepl-battery-watch-v22">folder</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+</xml>

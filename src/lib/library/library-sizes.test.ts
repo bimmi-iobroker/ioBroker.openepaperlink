@@ -35,7 +35,7 @@ const EXTRA_SIZES: (LibrarySize & { palettes: TagPalette[] })[] = [
     { w: 100, h: 250, palettes: [BWR] },
 ];
 /** Templates that do not fit a size (decision E2; the extra sizes do not count against its limit). */
-const GAPS: readonly string[] = ['plantCare 100x250'];
+const GAPS: readonly string[] = ['plantCare 100x250', 'heatingRooms 100x250'];
 const E2_SIZES = new Set(['160x80', '128x128']);
 const E2_KINDS = new Set<LibraryKind>(['field4', 'plantCare', 'greeting', 'deviceStatus']);
 const ENGINES: TextEngine[] = ['classic', 'tinyttf'];
@@ -54,6 +54,8 @@ const LIST_KINDS = new Set<LibraryKind>([
     'mealPlan',
     'pinboard',
     'weatherDay',
+    'batteryWatch',
+    'heatingRooms',
 ]);
 const LIST_LIMIT = /^estimated render time \d+(\.\d+)? s, limit 4\.8 s$/;
 

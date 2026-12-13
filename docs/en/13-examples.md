@@ -2,7 +2,8 @@
 
 [Back to the overview](README.md) | Previous: [Troubleshooting](12-troubleshooting.md)
 
-The examples connect a library template with data from other adapters: shopping lists, calendars, Telegram, weather. Where the
+The examples connect a library template with data from other adapters: shopping lists, calendars, Telegram, weather,
+solar power, heating and devices. Where the
 data does not come in a suitable form, a small script prepares it and writes it into its own folder below
 `0_userdata.0`. The template reads this folder. Every script comes as JavaScript and as Blockly with the same effect.
 
@@ -15,6 +16,11 @@ data does not come in a suitable form, a small script prepares it and writes it 
 | [Waste and appointments](#waste-and-appointments) | Waste and appointments | calendar (`ical`), `feiertage`, `schoolfree` | `oepl-waste-agenda` |
 | [Weather of the day](#weather-of-the-day) | Weather of the day | weather adapter, optionally `iceroad` | no script |
 | [Countdown](#countdown) | Countdown | own events, optionally `schoolfree` | `oepl-countdown` |
+| [Solar power](#solar-power) | Solar power | inverter, history | no script |
+| [Heating by room](#heating-by-room) | Heating by room | thermostats, window contacts | no script |
+| [Ventilation hint](#ventilation-hint) | Ventilation hint | humidity sensor | no script |
+| [Battery watch](#battery-watch) | Battery watch | `device-watcher` | `oepl-battery-watch` |
+| [Device status](#device-status-with-device-reminder) | Device status | `device-reminder` | `oepl-device-progress` |
 
 The scripts are in the repository under
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):
@@ -230,5 +236,141 @@ year; the next school holidays come from `schoolfree` if wanted.
 
 **Script:** [`oepl-countdown.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.js),
 [`oepl-countdown.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.blockly.xml)
+
+## Solar power
+
+![Solar power in 296x128, 400x300 and 640x384](../../docs/images/examples/pv-board.png)
+
+**What for:** current power in large, below it the yield of today and the forecast for tomorrow, at the bottom the
+power of the last 24 hours as a chart.
+
+**Adapters:** an adapter of the inverter, for example `opendtu`, optionally `pvforecast` for the forecast, and a history
+adapter (`history`, `influxdb` or `sql`) for the chart. No script is needed.
+
+**Steps:**
+
+1. Log the state of the power in the history adapter (tab **Objects**, gear at the state). Without a history the
+   chart stays empty.
+2. Copy the template "Solar power".
+3. Set the parameters in the tag dialog:
+   - **power**: power in W, for example `opendtu.0.<serial number>.power` or `opendtu.0.total.power`
+   - **yieldToday**: yield of today in Wh, for example `opendtu.0.total.yieldday`
+   - **forecastTomorrow**: forecast for tomorrow in Wh, for example `pvforecast.0.summary.energy.tomorrow`
+   - **powerUnit**, **energyUnit**: units, default ` W` and ` kWh`
+
+The template converts yield and forecast from Wh to kWh (factor 0.001). If an adapter already gives kWh, set the
+**Factor** of the values `yieldToday` and `forecastTomorrow` to 1 in the editor. Without a forecast delete the value
+`forecastTomorrow` and the parameter **forecastTomorrow**.
+
+**Trigger:** In an interval, **Schedule** "Every n minutes" with **Interval (min)** 30, **Quiet time** 21:00 to 06:00,
+**At most per day** 30.
+
+## Heating by room
+
+![Heating by room in 296x128, 400x300 and 640x384](../../docs/images/examples/heating-rooms.png)
+
+**What for:** up to four rooms with actual and target temperature. If a window is open, the symbol shows an open window
+and the symbol and the actual temperature appear in the accent colour.
+
+**Adapters:** the thermostats and window contacts, from any adapter. No script is needed.
+
+**Steps:**
+
+1. Copy the template "Heating by room" in the size of the tag. Small tags show fewer rooms, very small ones leave out
+   the target value; the template then has only the parameters of the rooms shown.
+2. Set the parameters of each room in the tag dialog:
+   - **label1** to **label4**: name of the room
+   - **actual1** to **actual4**: actual temperature
+   - **target1** to **target4**: target temperature
+   - **window1** to **window4**: window contact that is `true` when the window is open
+3. For fewer rooms delete the rows of the other rooms in the editor (symbol, name, actual and target), then their
+   parameters. For a room without a window contact create an own state with `false`, or delete its symbol and the
+   parameter **window**.
+
+**Trigger:** On change, **Triggering states** the window contacts and target values, **Minimum interval** 15 min,
+**At most per day** 24. The actual temperature changes often and therefore does not trigger; it comes along with the
+next sending.
+
+## Ventilation hint
+
+![Ventilation hint in 296x128, 400x300 and 640x384](../../docs/images/examples/ventilate.png)
+
+**What for:** humidity of a room. From the limit on, "VENTILATE" and a drop with an exclamation mark appear in the
+accent colour.
+
+**Adapters:** a humidity sensor, from any adapter. No script is needed.
+
+**Steps:**
+
+1. Copy the template "Ventilation hint".
+2. Set the parameters in the tag dialog:
+   - **label**: name of the room
+   - **humidity**: humidity in percent
+   - **limit**: from this value on the hint (default 65)
+3. Change the text "VENTILATE" in the editor if you like.
+
+The limit compares numbers. If the sensor gives the humidity as text, it does not work reliably.
+
+**Trigger:** On change, **Triggering states** the humidity sensor, **Minimum interval** 30 min, **Quiet time** 22:00
+to 06:00, **At most per day** 24.
+
+## Battery watch
+
+![Battery watch in 296x128, 400x300 and 640x384](../../docs/images/examples/battery-watch.png)
+
+**What for:** devices with a low battery and devices without a connection, at the top the two counters (from 1 in the
+accent colour), below them the devices.
+
+**Adapters:** `device-watcher`. It collects the devices of many adapters in the lists `devices.lowBatteryList` and
+`devices.offlineList`.
+
+**Steps:**
+
+1. Select the adapters of the devices in the adapter `device-watcher`.
+2. Create the script `oepl-battery-watch`. In `CONFIG`:
+   - `instance`: instance of `device-watcher`
+   - `labels`: `{ offline: 'offline' }`, text after a device without a connection
+   - `rows`: rows 1 to 12
+3. Start the script. It reads both lists at the start and on every change. The columns of the lists have different names
+   depending on the language of `device-watcher`; the script takes the first text as the device name and the last value
+   as the battery level.
+4. Copy the template "Battery watch".
+
+**Trigger:** On change, **Triggering states** `0_userdata.0.oepl.battery_watch.lowCount` and
+`0_userdata.0.oepl.battery_watch.offlineCount`, **Minimum interval** 60 min, **At most per day** 12. If only a battery
+level changes, it comes along with the next sending.
+
+**Script:** [`oepl-battery-watch.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.js),
+[`oepl-battery-watch.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.blockly.xml)
+
+## Device status with device-reminder
+
+![Device status in 384x168](../../docs/images/examples/device-status-384x168.png)
+
+**What for:** washing machine, dryer or dishwasher: status, progress as a bar and time left. After the end "Done"
+stays until the next start, at most 12 hours.
+
+**Adapters:** `device-reminder`. It detects start and end from the power consumption, but knows neither progress nor
+time left. The script estimates both from the length of the last run: progress in steps of 25 %, time left rounded up
+to 10 minutes. So the tag does not send on every reading.
+
+**Steps:**
+
+1. Create the device in `device-reminder` and let it run once. Only then is there a last run time; during the first run
+   the time left stays `--`.
+2. Create the script `oepl-device-progress`. In `CONFIG`:
+   - `device`: the device, for example `device-reminder.0.Washing machine`
+   - `labels`: `{ running: 'Running', done: 'Done', off: 'Off' }`
+   - `doneHours`: how long "Done" stays
+3. Start the script. It reads the text for "running" from the settings of `device-reminder` and calculates on every
+   change and every 5 minutes.
+4. Copy the template "Device status" and set **status**, **progress** and **remaining** in the tag dialog to
+   `0_userdata.0.oepl.device_progress.status`, `.progress` and `.remaining`. The text " min left" is changed in the
+   editor at the value `remaining` (field **Unit**).
+
+**Trigger:** On change, **Minimum interval** 10 min, **At most per day** 30.
+
+**Script:** [`oepl-device-progress.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.js),
+[`oepl-device-progress.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.blockly.xml)
 
 The pictures are drawn by the renderer of the adapter with invented test values of the templates.

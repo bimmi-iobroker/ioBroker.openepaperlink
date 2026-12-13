@@ -62,11 +62,28 @@ const EXAMPLES = new Set([
 ]);
 const AI_PICTURES = new Set(['aiWeather']);
 /** Examples fed by a script (0.7.0): states as `{{param.folder}}.<name>`, symbols of both MDI subsets. */
-const SCRIPT_EXAMPLES = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda', 'countdown']);
+const SCRIPT_EXAMPLES = new Set([
+    'mealPlan',
+    'shoppingBring',
+    'shoppingAlexa',
+    'pinboard',
+    'wasteAgenda',
+    'countdown',
+    'batteryWatch',
+]);
 /** Examples of 0.7.0 bound to states by parameters, with symbols of both MDI subsets. */
-const STATE_EXAMPLES = new Set(['weatherDay']);
+const STATE_EXAMPLES = new Set(['weatherDay', 'pvBoard', 'heatingRooms', 'ventilate']);
 /** Script examples that go the image way when their rows or wrapped texts need more than eight text lines. */
-const LONG_TEXTS = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda', 'weatherDay']);
+const LONG_TEXTS = new Set([
+    'mealPlan',
+    'shoppingBring',
+    'shoppingAlexa',
+    'pinboard',
+    'wasteAgenda',
+    'weatherDay',
+    'batteryWatch',
+    'heatingRooms',
+]);
 const BWR: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
 
 function fakeHost(): LibraryHost & { files: Map<string, string> } {
@@ -311,6 +328,110 @@ describe('library template "Countdown"', () => {
     });
 });
 
+type Condition = Parameters<typeof evaluateCondition>[0];
+const at = (values: Record<string, unknown>): { states: Record<string, StateSnapshot> } => ({
+    states: Object.fromEntries(Object.entries(values).map(([id, val]) => [id, { val } as StateSnapshot])),
+});
+const elementOf = (layout: Layout, id: string): Record<string, unknown> =>
+    layout.elements.find(element => element.id === id) as unknown as Record<string, unknown>;
+const accentWhen = (element: Record<string, unknown>): Condition =>
+    (element.colorIf as { when: Condition; color: string }[]).find(rule => rule.color === 'accent')!.when;
+
+describe('library template "Ventilation hint"', () => {
+    it('shows the hint and the alert drop from the limit on, also with an own limit', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'ventilate')) {
+            for (const [limit, below, from] of [
+                [undefined, 64, 65],
+                [80, 79, 80],
+            ] as const) {
+                const ids = { humidity: '0_userdata.0.bath.humidity' };
+                const layout = instantiate(template(entry), limit === undefined ? ids : { ...ids, limit });
+                const when = elementOf(layout, 'advice').visibleIf as Condition;
+                expect(evaluateCondition(when, at({ [ids.humidity]: below })), `${entry.id} ${below}`).to.equal(false);
+                expect(evaluateCondition(when, at({ [ids.humidity]: from })), `${entry.id} ${from}`).to.equal(true);
+                expect(elementOf(layout, 'advice').color).to.equal('accent');
+                const icon = elementOf(layout, 'icon');
+                if (icon) {
+                    const variant = (icon.variants as { when: Condition; symbol: string }[])[0];
+                    expect(variant.symbol).to.equal('water-percent-alert');
+                    expect(evaluateCondition(variant.when, at({ [ids.humidity]: from }))).to.equal(true);
+                }
+            }
+        }
+    });
+});
+
+describe('library template "Heating by room"', () => {
+    it('marks a room with an open window and keeps only the parameters of the rooms shown', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'heatingRooms')) {
+            const layout = template(entry);
+            const keys = (layout.params ?? []).map(param => param.key);
+            expect(keys, entry.id).to.include.members(['label1', 'actual1', 'window1']);
+            for (let n = 1; n <= 4; n++) {
+                const shown = layout.elements.some(element => element.id === `label${n}`);
+                expect(keys.includes(`label${n}`), `${entry.id} room ${n}`).to.equal(shown);
+                if (!shown) {
+                    continue;
+                }
+                const ids = Object.fromEntries(
+                    (layout.params ?? [])
+                        .filter(param => param.type === 'state')
+                        .map(param => [param.key, `0_userdata.0.room${param.key.slice(-1)}.${param.key.slice(0, -1)}`]),
+                );
+                const bound = instantiate(layout, ids);
+                const when = accentWhen(elementOf(bound, `actual${n}`));
+                const open = at({ [`0_userdata.0.room${n}.window`]: true });
+                const closed = at({ [`0_userdata.0.room${n}.window`]: false });
+                expect(evaluateCondition(when, open), `${entry.id} ${n}`).to.equal(true);
+                expect(evaluateCondition(when, closed), `${entry.id} ${n}`).to.equal(false);
+            }
+        }
+        const small = buildTemplate('heatingRooms', { w: 128, h: 64 });
+        const large = buildTemplate('heatingRooms', { w: 640, h: 384 });
+        expect(small.available && large.available).to.equal(true);
+        if (small.available && large.available) {
+            expect(small.layout.params!.length).to.be.below(large.layout.params!.length);
+            expect(large.layout.params!.map(param => param.key)).to.include('window4');
+        }
+    });
+});
+
+describe('library template "Battery watch"', () => {
+    it('shows the counters in the accent colour from 1 on', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'batteryWatch')) {
+            const folder = '0_userdata.0.oepl.battery_watch';
+            const layout = instantiate(template(entry), { folder });
+            for (const id of ['lowCount', 'offlineCount']) {
+                const element = elementOf(layout, id);
+                if (!element) {
+                    continue;
+                }
+                const when = accentWhen(element);
+                expect(evaluateCondition(when, at({ [`${folder}.${id}`]: 0 })), `${entry.id} ${id}`).to.equal(false);
+                expect(evaluateCondition(when, at({ [`${folder}.${id}`]: 1 })), `${entry.id} ${id}`).to.equal(true);
+            }
+        }
+    });
+});
+
+describe('library template "Solar power"', () => {
+    it('shows yield and forecast in kWh from Wh and draws the chart from 0', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'pvBoard')) {
+            const layout = template(entry);
+            for (const id of ['yieldToday', 'forecastTomorrow']) {
+                const element = elementOf(layout, id);
+                if (element) {
+                    expect((element.format as { factor: number }).factor, `${entry.id} ${id}`).to.equal(0.001);
+                }
+            }
+            const chart = elementOf(layout, 'chart');
+            if (chart) {
+                expect(chart.min, entry.id).to.equal(0);
+            }
+        }
+    });
+});
+
 describe('library template "AI weather picture with temperature"', () => {
     it('has the AI picture over the whole label with the weather template and reuse off, the temperature bottom right', () => {
         for (const entry of INDEX.filter(item => item.kind === 'aiWeather')) {
@@ -375,7 +496,7 @@ describe('library commands', () => {
         const tall = await handleLibraryMessage('getLibrary', { size: { w: 100, h: 250 } }, fakeHost());
         expect(tall).to.deep.include({ ok: true, offered: true, tested: false });
         const gaps = (tall?.items as LibraryItem[]).filter(item => !item.available).map(item => item.kind);
-        expect(gaps).to.deep.equal(['plantCare']);
+        expect(gaps).to.deep.equal(['plantCare', 'heatingRooms']);
         expect((tall?.items as LibraryItem[]).find(item => item.kind === 'plantCare')).to.include({
             reason: 'not available in this size',
         });

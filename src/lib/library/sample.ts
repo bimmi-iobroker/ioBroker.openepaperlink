@@ -47,10 +47,20 @@ export interface SampleOptions {
     root?: string;
 }
 
-function chartSeries(): ChartPoint[][] {
+/**
+ * Sample points of the last 24 hours: a temperature curve, or a day curve up to the value from 100 on (power).
+ *
+ * @param current - sample value of the first series
+ */
+function chartSeries(current: unknown): ChartPoint[][] {
+    const peak = typeof current === 'number' && current >= 100 ? current : undefined;
     const points: ChartPoint[] = [];
     for (let i = 0; i <= 48; i++) {
-        points.push({ ts: EXAMPLE_DATE - (48 - i) * 30 * 60_000, val: 18 + 3 * Math.sin(i / 6) + i / 24 });
+        const val =
+            peak === undefined
+                ? 18 + 3 * Math.sin(i / 6) + i / 24
+                : Math.round(peak * Math.max(0, Math.sin((Math.PI * (i - 24)) / 40)));
+        points.push({ ts: EXAMPLE_DATE - (48 - i) * 30 * 60_000, val });
     }
     return [points];
 }
@@ -134,7 +144,9 @@ export function sampleOf(template: Layout, options: SampleOptions): Sample {
             images[`${element.adapter}/${element.path}`] = greyPicture(element.w, element.h);
         }
         if (element.type === 'chart') {
-            series[element.id ?? 'chart'] = chartSeries();
+            const source = element.series[0]?.source;
+            const current = source && 'state' in source ? states[source.state]?.val : undefined;
+            series[element.id ?? 'chart'] = chartSeries(current);
         }
     }
     return {

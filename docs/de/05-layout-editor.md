@@ -133,11 +133,12 @@ dasselbe Layout mit eigenen Werten.
 
 ![Dialog "Vorlage aus der Bibliothek"](../../docs/images/de/library.png)
 
-**Aus Bibliothek** öffnet 22 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
+**Aus Bibliothek** öffnet 26 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
 Kurve, Hinweis), vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
 Gerätestatus, Gerade läuft), das KI-Wetterbild mit Temperatur und Vorlagen für die [Beispiele](13-examples.md) mit
-Skripten (Essensplan, Einkaufsliste Bring und Alexa, Pinnwand, Müll und Termine, Wetter des Tages, Countdown). Es gibt
-sie in allen 44 Größen der OpenEPaperLink-Etiketten.
+Skripten (Essensplan, Einkaufsliste Bring und Alexa, Pinnwand, Müll und Termine, Wetter des Tages, Countdown,
+Solarstrom, Heizung nach Räumen, Lüftungshinweis, Batterie-Wächter). Es gibt sie in allen 44 Größen der
+OpenEPaperLink-Etiketten.
 
 - **Größe zuerst:** Ist im Editor ein Ziel-Etikett gewählt, steht oben dessen Größe mit dem Hinweis "Größe des gewählten
   Etiketts", und die Liste zeigt die Vorlagen in dieser Größe. Ohne Etikett wählst du die Größe selbst ("Größe des

@@ -3,7 +3,7 @@
 [Zurück zur Übersicht](README.md) | Zurück: [Fehlerbehebung](12-troubleshooting.md)
 
 Die Beispiele verbinden eine Vorlage der Bibliothek mit Daten aus anderen Adaptern: Einkaufslisten, Kalender, Telegram,
-Wetter.
+Wetter, Solarstrom, Heizung und Geräte.
 Wo die Daten nicht passend vorliegen, bereitet ein kleines Skript sie auf und schreibt sie in einen eigenen Ordner unter
 `0_userdata.0`. Die Vorlage liest diesen Ordner. Jedes Skript gibt es als JavaScript und als Blockly mit gleicher Wirkung.
 
@@ -16,6 +16,11 @@ Wo die Daten nicht passend vorliegen, bereitet ein kleines Skript sie auf und sc
 | Müll und Termine | Müll und Termine | Kalender (`ical`), `feiertage`, `schoolfree` | `oepl-waste-agenda` |
 | Wetter des Tages | Wetter des Tages | Wetter-Adapter, wahlweise `iceroad` | kein Skript |
 | Countdown | Countdown | eigene Termine, wahlweise `schoolfree` | `oepl-countdown` |
+| Solarstrom | Solarstrom | Wechselrichter, Verlauf | kein Skript |
+| Heizung nach Räumen | Heizung nach Räumen | Thermostate, Fensterkontakte | kein Skript |
+| Lüftungshinweis | Lüftungshinweis | Feuchtesensor | kein Skript |
+| Batterie-Wächter | Batterie-Wächter | `device-watcher` | `oepl-battery-watch` |
+| Gerätestatus | Gerätestatus | `device-reminder` | `oepl-device-progress` |
 
 Die Skripte liegen im Repository unter
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):
@@ -238,5 +243,141 @@ jedes Jahr; die nächsten Ferien kommen wahlweise aus `schoolfree`.
 
 **Skript:** [`oepl-countdown.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.js),
 [`oepl-countdown.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.blockly.xml)
+
+## Solarstrom
+
+![Solarstrom in 296x128, 400x300 und 640x384](../../docs/images/examples/pv-board.png)
+
+**Wofür:** aktuelle Leistung groß, darunter Ertrag heute und Prognose für morgen, unten die Leistung der letzten 24
+Stunden als Kurve.
+
+**Adapter:** ein Adapter des Wechselrichters, zum Beispiel `opendtu`, wahlweise `pvforecast` für die Prognose, dazu ein
+Verlaufs-Adapter (`history`, `influxdb` oder `sql`) für die Kurve. Ein Skript braucht es nicht.
+
+**Schritte:**
+
+1. Den Datenpunkt der Leistung im Verlaufs-Adapter protokollieren (Reiter **Objekte**, Zahnrad am Datenpunkt). Ohne
+   Verlauf bleibt die Kurve leer.
+2. Vorlage "Solarstrom" kopieren.
+3. Im Etikett-Dialog die Parameter setzen:
+   - **power**: Leistung in W, zum Beispiel `opendtu.0.<Seriennummer>.power` oder `opendtu.0.total.power`
+   - **yieldToday**: Ertrag heute in Wh, zum Beispiel `opendtu.0.total.yieldday`
+   - **forecastTomorrow**: Prognose für morgen in Wh, zum Beispiel `pvforecast.0.summary.energy.tomorrow`
+   - **powerUnit**, **energyUnit**: Einheiten, Vorgabe ` W` und ` kWh`
+
+Die Vorlage rechnet Ertrag und Prognose von Wh in kWh um (Faktor 0,001). Liefert ein Adapter schon kWh, im Editor bei
+den Werten `yieldToday` und `forecastTomorrow` den **Faktor** auf 1 setzen. Ohne Prognose den Wert `forecastTomorrow`
+und den Parameter **forecastTomorrow** löschen.
+
+**Auslöser:** Im Takt, **Zeitplan** "Alle n Minuten" mit **Takt (min)** 30, **Ruhezeit** 21:00 bis 06:00,
+**Höchstens pro Tag** 30.
+
+## Heizung nach Räumen
+
+![Heizung nach Räumen in 296x128, 400x300 und 640x384](../../docs/images/examples/heating-rooms.png)
+
+**Wofür:** bis zu vier Räume mit Ist- und Solltemperatur. Ist ein Fenster offen, zeigt das Symbol ein offenes Fenster
+und Symbol und Isttemperatur erscheinen in der Farbe Akzent.
+
+**Adapter:** die Thermostate und Fensterkontakte, gleich aus welchem Adapter. Ein Skript braucht es nicht.
+
+**Schritte:**
+
+1. Vorlage "Heizung nach Räumen" in der Größe des Etiketts kopieren. Kleine Etiketten zeigen weniger Räume, sehr kleine
+   lassen den Sollwert weg; die Vorlage hat dann nur die Parameter der gezeigten Räume.
+2. Im Etikett-Dialog je Raum die Parameter setzen:
+   - **label1** bis **label4**: Name des Raums
+   - **actual1** bis **actual4**: Isttemperatur
+   - **target1** bis **target4**: Solltemperatur
+   - **window1** bis **window4**: Fensterkontakt mit `true` bei offenem Fenster
+3. Für weniger Räume im Editor die Zeilen der übrigen Räume löschen (Symbol, Name, Ist und Soll), dann ihre Parameter.
+   Ein Raum ohne Fensterkontakt bekommt einen eigenen Datenpunkt mit `false`, oder du löschst sein Symbol und den
+   Parameter **window**.
+
+**Auslöser:** Bei Änderung, **Auslösende Datenpunkte** die Fensterkontakte und Sollwerte, **Mindestabstand** 15 min,
+**Höchstens pro Tag** 24. Die Isttemperatur ändert sich oft und löst deshalb nicht aus; sie kommt bei der nächsten
+Sendung mit.
+
+## Lüftungshinweis
+
+![Lüftungshinweis in 296x128, 400x300 und 640x384](../../docs/images/examples/ventilate.png)
+
+**Wofür:** Luftfeuchte eines Raums. Ab der Schwelle erscheinen "VENTILATE" und ein Tropfen mit Ausrufezeichen in der
+Farbe Akzent.
+
+**Adapter:** ein Feuchtesensor, gleich aus welchem Adapter. Ein Skript braucht es nicht.
+
+**Schritte:**
+
+1. Vorlage "Lüftungshinweis" kopieren.
+2. Im Etikett-Dialog die Parameter setzen:
+   - **label**: Name des Raums
+   - **humidity**: Luftfeuchte in Prozent
+   - **limit**: ab diesem Wert der Hinweis (Vorgabe 65)
+3. Den Text "VENTILATE" im Editor nach Wunsch ändern, zum Beispiel in "LÜFTEN".
+
+Die Schwelle vergleicht Zahlen. Liefert der Sensor die Feuchte als Text, greift sie nicht zuverlässig.
+
+**Auslöser:** Bei Änderung, **Auslösende Datenpunkte** der Feuchtesensor, **Mindestabstand** 30 min, **Ruhezeit**
+22:00 bis 06:00, **Höchstens pro Tag** 24.
+
+## Batterie-Wächter
+
+![Batterie-Wächter in 296x128, 400x300 und 640x384](../../docs/images/examples/battery-watch.png)
+
+**Wofür:** Geräte mit schwacher Batterie und Geräte ohne Verbindung, oben die beiden Zähler (ab 1 in der Farbe Akzent),
+darunter die Geräte.
+
+**Adapter:** `device-watcher`. Er sammelt die Geräte vieler Adapter in den Listen `devices.lowBatteryList` und
+`devices.offlineList`.
+
+**Schritte:**
+
+1. Im Adapter `device-watcher` die Adapter der Geräte auswählen.
+2. Skript `oepl-battery-watch` anlegen. In `CONFIG`:
+   - `instance`: Instanz von `device-watcher`
+   - `labels`: `{ offline: 'offline' }`, Text hinter einem Gerät ohne Verbindung
+   - `rows`: Zeilen 1 bis 12
+3. Skript starten. Es liest beide Listen beim Start und bei jeder Änderung. Die Spalten der Listen heißen je nach Sprache
+   von `device-watcher` anders; das Skript nimmt den ersten Text als Gerätenamen und den letzten Wert als
+   Batteriestand.
+4. Vorlage "Batterie-Wächter" kopieren.
+
+**Auslöser:** Bei Änderung, **Auslösende Datenpunkte** `0_userdata.0.oepl.battery_watch.lowCount` und
+`0_userdata.0.oepl.battery_watch.offlineCount`, **Mindestabstand** 60 min, **Höchstens pro Tag** 12. Ändert sich nur ein
+Batteriestand, kommt er bei der nächsten Sendung mit.
+
+**Skript:** [`oepl-battery-watch.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.js),
+[`oepl-battery-watch.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.blockly.xml)
+
+## Gerätestatus mit device-reminder
+
+![Gerätestatus in 384x168](../../docs/images/examples/device-status-384x168.png)
+
+**Wofür:** Waschmaschine, Trockner oder Spülmaschine: Status, Fortschritt als Balken und Restzeit. Nach dem Ende steht
+"Done" bis zum nächsten Start, höchstens 12 Stunden.
+
+**Adapter:** `device-reminder`. Er erkennt Start und Ende am Stromverbrauch, kennt aber weder Fortschritt noch Restzeit.
+Das Skript schätzt beide aus der Dauer des letzten Laufs: Fortschritt in Stufen von 25 %, Restzeit auf 10 Minuten
+aufgerundet. So sendet das Etikett nicht bei jeder Messung.
+
+**Schritte:**
+
+1. Das Gerät in `device-reminder` anlegen und einmal laufen lassen. Erst danach gibt es eine letzte Laufzeit; beim
+   ersten Lauf bleibt die Restzeit `--`.
+2. Skript `oepl-device-progress` anlegen. In `CONFIG`:
+   - `device`: das Gerät, zum Beispiel `device-reminder.0.Washing machine`
+   - `labels`: `{ running: 'Läuft', done: 'Fertig', off: 'Aus' }`
+   - `doneHours`: wie lange "Fertig" stehen bleibt
+3. Skript starten. Es liest den Text für "läuft" aus den Einstellungen von `device-reminder`, rechnet bei jeder Änderung
+   und alle 5 Minuten.
+4. Vorlage "Gerätestatus" kopieren und im Etikett-Dialog **status**, **progress** und **remaining** auf
+   `0_userdata.0.oepl.device_progress.status`, `.progress` und `.remaining` setzen. Den Text " min left" ändert der
+   Editor beim Wert `remaining` (Feld **Einheit**).
+
+**Auslöser:** Bei Änderung, **Mindestabstand** 10 min, **Höchstens pro Tag** 30.
+
+**Skript:** [`oepl-device-progress.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.js),
+[`oepl-device-progress.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-device-progress.blockly.xml)
 
 Die Bilder zeichnet der Renderer des Adapters mit erfundenen Testwerten der Vorlagen.

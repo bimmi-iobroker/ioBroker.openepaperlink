@@ -42,7 +42,11 @@ export type LibraryKind =
     | 'pinboard'
     | 'wasteAgenda'
     | 'weatherDay'
-    | 'countdown';
+    | 'countdown'
+    | 'pvBoard'
+    | 'heatingRooms'
+    | 'ventilate'
+    | 'batteryWatch';
 
 /** Example values of a template: keys like `{{param.value}}`. */
 export type TestValues = Record<string, ioBrokerLikeValue>;
@@ -59,6 +63,8 @@ export interface TemplateSpec {
     body?: Node;
     /** Border around the template. */
     frame?: boolean;
+    /** Leave out parameters that no element uses after parts were dropped for the size (templates of 0.7.0). */
+    pruneParams?: boolean;
     /** Elements placed without the engine (the AI picture). */
     custom?: (frame: Frame, measure: Measure) => LayoutElement[];
 }
@@ -1151,6 +1157,252 @@ function countdown(code: (name: string, font?: string) => number): TemplateSpec 
     };
 }
 
+function pvBoard(code: (name: string) => number): TemplateSpec {
+    const energy = (id: string, prefix: string): Node =>
+        value({
+            id,
+            weight: 1,
+            group: 'energy',
+            source: state(id),
+            format: { decimals: 1, factor: 0.001, unit: param('energyUnit') },
+            prefix,
+            fallback: '--',
+            alts: words(`${prefix}888.8 kWh`),
+        });
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'SOLAR POWER' },
+            { key: 'power', type: 'state' },
+            { key: 'yieldToday', type: 'state' },
+            { key: 'forecastTomorrow', type: 'state' },
+            { key: 'powerUnit', type: 'string', default: ' W' },
+            { key: 'energyUnit', type: 'string', default: ' kWh' },
+        ],
+        testValues: {
+            [param('power')]: 1240,
+            [param('yieldToday')]: 6400,
+            [param('forecastTomorrow')]: 9100,
+        },
+        worstValues: {
+            [param('power')]: 88888,
+            [param('yieldToday')]: 888800,
+            [param('forecastTomorrow')]: 888800,
+        },
+        header: header('title', 'SOLAR POWER', 'SOLAR'),
+        body: column([
+            row(
+                [
+                    symbol('icon', 'solar-power', code('solar-power'), { rank: 3, weight: 1 }),
+                    value({
+                        id: 'power',
+                        weight: 3,
+                        align: 'center',
+                        source: state('power'),
+                        format: { decimals: 0, unit: param('powerUnit') },
+                        fallback: '--',
+                        alts: words('88888 W'),
+                    }),
+                ],
+                { weight: 3, arrange: 'row' },
+            ),
+            row([energy('yieldToday', 'Today '), energy('forecastTomorrow', 'Tomorrow ')], {
+                rank: 2,
+                weight: 1.5,
+                arrange: 'row',
+            }),
+            chart(
+                {
+                    id: 'chart',
+                    type: 'chart',
+                    series: [{ source: state('power'), width: 1, style: 'line' }],
+                    hours: 24,
+                    aggregate: 'average',
+                    min: 0,
+                    grid: { lines: 2, color: 'black' },
+                    labels: { font: TEMPLATE_FONT, size: 10, color: 'black', decimals: 0 },
+                },
+                { rank: 3, weight: 3 },
+            ),
+        ]),
+    };
+}
+
+const ROOMS = ['Living room', 'Kitchen', 'Bedroom', 'Bathroom'];
+
+function heatingRooms(code: (name: string) => number): TemplateSpec {
+    const room = (n: number): Node => {
+        const open = isTrue(`window${n}`);
+        return row(
+            [
+                symbol(`window-icon${n}`, 'window-closed', code('window-closed'), {
+                    rank: 2,
+                    weight: 1,
+                    variants: [{ when: open, symbol: 'window-open', code: code('window-open') }],
+                    colorIf: [{ prop: 'color', when: open, color: 'accent' }],
+                }),
+                text(param(`label${n}`), {
+                    id: `label${n}`,
+                    weight: 4,
+                    group: 'rooms',
+                    ellipsis: true,
+                    alts: choices(`label${n}`, ROOMS[n - 1]),
+                }),
+                value({
+                    id: `actual${n}`,
+                    weight: 2,
+                    align: 'right',
+                    group: 'rooms',
+                    source: state(`actual${n}`),
+                    format: { decimals: 1, unit: '°' },
+                    fallback: '--',
+                    colorIf: [{ prop: 'color', when: open, color: 'accent' }],
+                    alts: words('-88.8°'),
+                }),
+                value({
+                    id: `target${n}`,
+                    rank: 3,
+                    weight: 2,
+                    align: 'right',
+                    group: 'rooms',
+                    source: state(`target${n}`),
+                    format: { decimals: 0, unit: '°' },
+                    prefix: '/ ',
+                    fallback: '',
+                    alts: [{ sample: '/ 88°' }, { sample: '88°', props: { prefix: '' } }],
+                }),
+            ],
+            { rank: n === 1 ? 1 : n === 2 ? 2 : 3, arrange: 'row' },
+        );
+    };
+    const params: ParamDef[] = [{ key: 'title', type: 'string', default: 'HEATING' }];
+    const testValues: TestValues = {};
+    const worstValues: TestValues = {};
+    for (let n = 1; n <= 4; n++) {
+        params.push(
+            { key: `label${n}`, type: 'string', default: ROOMS[n - 1] },
+            { key: `actual${n}`, type: 'state' },
+            { key: `target${n}`, type: 'state' },
+            { key: `window${n}`, type: 'state' },
+        );
+        testValues[param(`actual${n}`)] = [21.4, 20.8, 18.2, 22.6][n - 1];
+        testValues[param(`target${n}`)] = [21, 21, 18, 23][n - 1];
+        testValues[param(`window${n}`)] = n === 2;
+        worstValues[param(`actual${n}`)] = -88.8;
+        worstValues[param(`target${n}`)] = 88;
+        worstValues[param(`window${n}`)] = true;
+    }
+    return {
+        params,
+        pruneParams: true,
+        testValues,
+        worstValues,
+        header: header('title', 'HEATING', 'ROOMS'),
+        body: column([1, 2, 3, 4].map(room), { dividers: true }),
+    };
+}
+
+function ventilate(code: (name: string, font?: string) => number): TemplateSpec {
+    const humid: Condition = { source: state('humidity'), op: '>=', value: param('limit') };
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'VENTILATION' },
+            { key: 'label', type: 'string', default: 'Bathroom' },
+            { key: 'humidity', type: 'state' },
+            { key: 'limit', type: 'number', default: 65 },
+        ],
+        testValues: { [param('humidity')]: 71 },
+        worstValues: { [param('humidity')]: 100 },
+        header: header('title', 'VENTILATION', 'AIR'),
+        body: column([
+            text(param('label'), {
+                id: 'label',
+                rank: 2,
+                weight: 1,
+                align: 'center',
+                alts: choices('label', 'Bathroom'),
+            }),
+            row(
+                [
+                    symbol('icon', 'water-percent', code('water-percent', MDI2), {
+                        rank: 2,
+                        weight: 1,
+                        font: MDI2,
+                        variants: [
+                            { when: humid, symbol: 'water-percent-alert', code: code('water-percent-alert', MDI2) },
+                        ],
+                        colorIf: [{ prop: 'color', when: humid, color: 'accent' }],
+                    }),
+                    value({
+                        id: 'humidity',
+                        weight: 2,
+                        align: 'center',
+                        source: state('humidity'),
+                        format: { decimals: 0, unit: ' %' },
+                        fallback: '--',
+                        colorIf: [{ prop: 'color', when: humid, color: 'accent' }],
+                        alts: words('100 %'),
+                    }),
+                ],
+                { weight: 3, arrange: 'row' },
+            ),
+            text('VENTILATE', {
+                id: 'advice',
+                rank: 2,
+                weight: 1.5,
+                align: 'center',
+                color: 'accent',
+                visibleIf: humid,
+                alts: words('VENTILATE'),
+            }),
+        ]),
+    };
+}
+
+function batteryWatch(code: (name: string) => number): TemplateSpec {
+    const counter = (id: string, prefix: string, short: string): Node => {
+        const alarm: Condition = { source: fromFolder(id), op: '>=', value: 1 };
+        return value({
+            id,
+            weight: 1,
+            group: 'counter',
+            source: fromFolder(id),
+            format: { decimals: 0 },
+            prefix,
+            fallback: '--',
+            colorIf: [{ prop: 'color', when: alarm, color: 'accent' }],
+            alts: [{ sample: `${prefix}99` }, { sample: `${short}99`, props: { prefix: short } }],
+        });
+    };
+    return {
+        params: [{ key: 'title', type: 'string', default: 'BATTERIES' }, folderParam('battery_watch')],
+        testValues: {
+            [folder('lowCount')]: 2,
+            [folder('offlineCount')]: 1,
+            ...listTestValues(['Hall motion sensor 15%', 'Bathroom window 20%', 'Garden socket: offline']),
+        },
+        worstValues: {
+            [folder('lowCount')]: 99,
+            [folder('offlineCount')]: 99,
+            ...rowValues(12, LONG_ROW),
+        },
+        header: headerWithSymbol({
+            title: param('title'),
+            alts: choices('title', 'BATTERIES', 'DEVICES'),
+            symbol: { name: 'battery-alert', code: code('battery-alert') },
+            count: fromFolder('count'),
+            countSample: '99',
+        }),
+        body: column([
+            row([counter('lowCount', 'Low battery: ', 'Low: '), counter('offlineCount', 'Offline: ', 'Off: ')], {
+                rank: 2,
+                weight: 1,
+                arrange: 'row',
+            }),
+            list({ id: 'item', source: folder('item<n>'), sample: LIST_SAMPLE, growSample: LIST_GROW, weight: 4 }),
+        ]),
+    };
+}
+
 /**
  * Fresh description of a template (parts keep state while a size is built).
  *
@@ -1203,5 +1455,13 @@ export function templateSpec(kind: LibraryKind, code: (name: string, font?: stri
             return weatherDay(code);
         case 'countdown':
             return countdown(code);
+        case 'pvBoard':
+            return pvBoard(code);
+        case 'heatingRooms':
+            return heatingRooms(code);
+        case 'ventilate':
+            return ventilate(code);
+        case 'batteryWatch':
+            return batteryWatch(code);
     }
 }

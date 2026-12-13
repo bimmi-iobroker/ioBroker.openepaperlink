@@ -1,5 +1,6 @@
 import type { Layout, LayoutElement, ParamDef } from '../../../packages/render/src/model';
 import { MAX_SIDE } from '../ui/layout-api';
+import { placeholderKeys } from '../../../packages/render/src/params';
 import { allNodes, finish, frameOf, type Build, type Frame, type Node } from './blocks';
 import { libraryMeasure, MIN_FONT, symbolCode, type Measure } from './frame';
 import { TAG_SIZES } from './sizes';
@@ -59,6 +60,10 @@ const NAMES: Record<LibraryKind, string> = {
     wasteAgenda: 'Waste and appointments',
     weatherDay: 'Weather of the day',
     countdown: 'Countdown',
+    pvBoard: 'Solar power',
+    heatingRooms: 'Heating by room',
+    ventilate: 'Ventilation hint',
+    batteryWatch: 'Battery watch',
 };
 
 /** All kinds of the library in their fixed order. */
@@ -238,9 +243,12 @@ export function buildTemplate(kind: LibraryKind, size: LibrarySize, measure?: Me
     if (!attempt) {
         result = { available: false, reason: REASON_TOO_SMALL, params: spec.params, testValues: spec.testValues };
     } else {
-        const params = spec.params.map(param =>
-            attempt.params[param.key] !== undefined ? { ...param, default: attempt.params[param.key] } : param,
-        );
+        const used = spec.pruneParams ? new Set(placeholderKeys({ elements: attempt.elements } as Layout)) : undefined;
+        const params = spec.params
+            .filter(param => !used || used.has(param.key))
+            .map(param =>
+                attempt.params[param.key] !== undefined ? { ...param, default: attempt.params[param.key] } : param,
+            );
         const layout: Layout = {
             schema: 1,
             id: `${info.slug}-${size.w}x${size.h}`,

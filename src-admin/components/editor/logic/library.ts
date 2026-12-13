@@ -65,6 +65,10 @@ export const LIBRARY_LABELS: Readonly<Record<string, string>> = {
     library_waste_agenda: 'Waste and appointments',
     library_weather_day: 'Weather of the day',
     library_countdown: 'Countdown',
+    library_pv_board: 'Solar power',
+    library_heating_rooms: 'Heating by room',
+    library_ventilate: 'Ventilation hint',
+    library_battery_watch: 'Battery watch',
 };
 
 const MSG_INVALID_JSON = 'The file is not valid JSON';
