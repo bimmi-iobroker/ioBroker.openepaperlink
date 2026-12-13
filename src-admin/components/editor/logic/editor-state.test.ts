@@ -58,7 +58,7 @@ const noSnap = (): EditorState => createEditorState(baseLayout(), { snap: false 
 describe('editor state: setup and load', () => {
     it('starts clean with defaults', () => {
         const state = createEditorState(baseLayout());
-        expect(state).to.include({ zoom: 1, view: 'embedded', valueMode: 'test', grid: 4, snap: true, dirty: false });
+        expect(state).to.include({ zoom: 1, view: 'embedded', valueMode: 'live', grid: 4, snap: true, dirty: false });
         expect(state.selection).to.deep.equal([]);
         expect(state.labelSize).to.deep.equal({ w: 296, h: 128 });
     });
@@ -71,10 +71,15 @@ describe('editor state: setup and load', () => {
             version: 7,
             elements: [{ type: 'box', x: 0, y: 0, w: 1, h: 1 }],
         };
-        let state = run(noSnap(), { type: 'setView', view: 'fullscreen' }, { type: 'setZoom', zoom: 3 });
+        let state = run(
+            noSnap(),
+            { type: 'setView', view: 'fullscreen' },
+            { type: 'setZoom', zoom: 3 },
+            { type: 'setValueMode', mode: 'test' },
+        );
         state = editorReducer(state, { type: 'load', layout });
         expect(state.layout.elements[0].id).to.equal('box_1');
-        expect(state).to.include({ dirty: false, view: 'fullscreen', zoom: 3, savedVersion: 7 });
+        expect(state).to.include({ dirty: false, view: 'fullscreen', zoom: 3, valueMode: 'test', savedVersion: 7 });
         expect(state.history.past).to.have.length(0);
         expect(editorReducer(state, { type: 'load', layout, version: 9 }).savedVersion).to.equal(9);
     });
@@ -284,11 +289,11 @@ describe('editor state: selection and view', () => {
         expect(run(noSnap(), { type: 'setZoom', zoom: Number.NaN }).zoom).to.equal(1);
         const state = run(
             noSnap(),
-            { type: 'setValueMode', mode: 'live' },
+            { type: 'setValueMode', mode: 'test' },
             { type: 'setGrid', grid: 8 },
             { type: 'setSnap', snap: true },
         );
-        expect(state).to.include({ valueMode: 'live', grid: 8, snap: true, dirty: false });
+        expect(state).to.include({ valueMode: 'test', grid: 8, snap: true, dirty: false });
     });
 
     it('uses the layout size before the tag size', () => {

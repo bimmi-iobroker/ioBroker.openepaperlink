@@ -189,7 +189,7 @@ export function createEditorState(layout: Layout, options: EditorOptions = {}): 
         selection: [],
         zoom: clampZoom(options.zoom ?? ZOOM_MIN),
         view: options.view ?? 'embedded',
-        valueMode: options.valueMode ?? 'test',
+        valueMode: options.valueMode ?? 'live',
         grid: Math.max(0, Math.round(options.grid ?? DEFAULT_GRID)),
         snap: options.snap ?? true,
         labelSize: sizeOf(prepared, options.labelSize ?? DEFAULT_LABEL_SIZE),

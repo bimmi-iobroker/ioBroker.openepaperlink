@@ -222,7 +222,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
             const current = stateRef.current;
             const draft = editorDrafts.get(inst, id);
             if (draft?.dirty) {
-                dispatch({ type: 'restore', state: { ...draft, view: current.view } });
+                dispatch({ type: 'restore', state: { ...draft, view: current.view, valueMode: current.valueMode } });
                 setOpenId(id);
                 lastOpened.set(inst, id);
                 return;

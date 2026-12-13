@@ -369,9 +369,9 @@ def choose_target(admin: Admin, tags: list[dict], layout: str, live: bool) -> No
     time.sleep(1)
     admin.page.get_by_role("option").filter(has_text=alias).first.click()
     time.sleep(2)
-    if live:
-        admin.page.locator('[data-testid="editor-values-live"]').click()
-        time.sleep(3)
+    mode = "live" if live else "test"
+    admin.page.locator(f'[data-testid="editor-values-{mode}"]').click()
+    time.sleep(3)
 
 
 def scroll_to(admin: Admin, selector: str) -> None:
@@ -382,8 +382,6 @@ def scroll_to(admin: Admin, selector: str) -> None:
 def motif_editor(admin: Admin, tags: list[dict]) -> None:
     admin.open_editor("doors-windows")
     choose_target(admin, tags, "doors-windows", live=False)
-    admin.page.locator('[data-testid="editor-values-test"]').click()
-    time.sleep(2)
     select_layer(admin, "open-text2")
     admin.shot("editor")
 
@@ -410,8 +408,6 @@ def motif_image_upload(admin: Admin, tags: list[dict]) -> None:
 def motif_ai_element(admin: Admin, tags: list[dict]) -> None:
     admin.open_editor("ai-weather")
     choose_target(admin, tags, ASSIGNED_SMALL[0], live=False)
-    admin.page.locator('[data-testid="editor-values-test"]').click()
-    time.sleep(2)
     select_layer(admin, "picture")
     scroll_to(admin, '[data-testid="editor-ai"]')
     admin.shot("ai-element")

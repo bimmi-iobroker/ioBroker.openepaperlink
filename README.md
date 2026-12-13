@@ -133,6 +133,11 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) fix: the layout editor opens with live values; test values stay one click away and still apply to parameters
+- (bimmi) fix: user guide: start of the editor with live values, where the layout files are shown in the admin, and the message for an assigned layout that no longer exists
+- (bimmi) fix: new contact address of the author
+
 ### 0.6.0 (2026-12-12)
 - (bimmi) new: states `aps.<key>.info.unreachable` and `tags.<MAC>.status.unreachable` with role `indicator.maintenance.unreach`, always the opposite of `info.online` and `status.available` (both unchanged); existing tags and access points get them at the start of the instance
 - (bimmi) change: the link "Guide: AI picture" in the instance settings opens the chapter of the user guide; the short section in the README is gone
@@ -162,7 +167,7 @@ Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 ## License
 MIT License
 
-Copyright (c) 2026 bimmi <bimmi0815@googlemail.com>
+Copyright (c) 2026 bimmi <github@bsigned.de>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
