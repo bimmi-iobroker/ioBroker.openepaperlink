@@ -131,11 +131,11 @@ own values.
 
 ![Dialog "Template from the library"](../../docs/images/en/library.png)
 
-**From library** opens 20 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
+**From library** opens 22 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
 level, chart, notice), complete examples (Water level, Plant care, Greeting with reminder, Quote of the day, Doors and
 windows, Device status, Now playing), the AI weather picture with temperature and templates for the
-[examples](13-examples.md) with scripts (Meal plan, Shopping list Bring and Alexa, Pinboard, Waste and appointments). They come in all 44 sizes of the
-OpenEPaperLink tags.
+[examples](13-examples.md) with scripts (Meal plan, Shopping list Bring and Alexa, Pinboard, Waste and appointments,
+Weather of the day, Countdown). They come in all 44 sizes of the OpenEPaperLink tags.
 
 - **Size first:** When a target tag is selected in the editor, its size is shown at the top with the hint "Size of the
   selected tag", and the list shows the templates in this size. Without a tag you choose the size yourself ("Choose the

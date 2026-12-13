@@ -2,7 +2,8 @@
 
 [Zurück zur Übersicht](README.md) | Zurück: [Fehlerbehebung](12-troubleshooting.md)
 
-Die Beispiele verbinden eine Vorlage der Bibliothek mit Daten aus anderen Adaptern: Einkaufslisten, Kalender, Telegram.
+Die Beispiele verbinden eine Vorlage der Bibliothek mit Daten aus anderen Adaptern: Einkaufslisten, Kalender, Telegram,
+Wetter.
 Wo die Daten nicht passend vorliegen, bereitet ein kleines Skript sie auf und schreibt sie in einen eigenen Ordner unter
 `0_userdata.0`. Die Vorlage liest diesen Ordner. Jedes Skript gibt es als JavaScript und als Blockly mit gleicher Wirkung.
 
@@ -13,6 +14,8 @@ Wo die Daten nicht passend vorliegen, bereitet ein kleines Skript sie auf und sc
 | Einkaufsliste Alexa | Einkaufsliste Alexa | `alexa2` | `oepl-shopping-alexa` |
 | Pinnwand | Pinnwand | Telegram | `oepl-pinboard` |
 | Müll und Termine | Müll und Termine | Kalender (`ical`), `feiertage`, `schoolfree` | `oepl-waste-agenda` |
+| Wetter des Tages | Wetter des Tages | Wetter-Adapter, wahlweise `iceroad` | kein Skript |
+| Countdown | Countdown | eigene Termine, wahlweise `schoolfree` | `oepl-countdown` |
 
 Die Skripte liegen im Repository unter
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):
@@ -179,5 +182,61 @@ morgen.
 
 **Skript:** [`oepl-waste-agenda.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-waste-agenda.js),
 [`oepl-waste-agenda.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-waste-agenda.blockly.xml)
+
+## Wetter des Tages
+
+![Wetter des Tages in 296x128, 400x300 und 640x384](../../docs/images/examples/weather-day.png)
+
+**Wofür:** Höchst- und Tiefstwert, Beschreibung und Regenwahrscheinlichkeit des Tages. Ab der Regenschwelle zeigt das
+Symbol Regen. Droht Glätte, erscheint unten "Ice" mit Warnsymbol in der Farbe Akzent.
+
+**Adapter:** ein Wetter-Adapter mit Tagesvorhersage, zum Beispiel `daswetter` (Datenpunkte unter
+`daswetter.0.location_1.ForecastDaily.Day_1`), wahlweise `iceroad` für die Glätte. Ein Skript braucht es nicht: die
+Vorlage liest die Datenpunkte direkt.
+
+**Schritte:**
+
+1. Vorlage "Wetter des Tages" kopieren.
+2. Im Etikett-Dialog die Parameter setzen:
+   - **max**, **min**: Höchst- und Tiefstwert (bei `daswetter` `Temperature_Max`, `Temperature_Min`)
+   - **description**: Beschreibung (`symbol_description`)
+   - **rain**: Regenwahrscheinlichkeit in Prozent (`Rain_Probability`), **rainLimit**: ab diesem Wert das
+     Regensymbol (Vorgabe 50)
+   - **ice**: Datenpunkt mit `true` bei Glätte, zum Beispiel `iceroad.0.<n>.forecastIsIce`
+   - **unit**: Einheit, Vorgabe ` °C`
+3. Ohne `iceroad`: im Editor das Symbol `ice-icon`, den Text `ice-text` und den Parameter **ice** löschen. Jeder
+   Parameter ist Pflicht, solange das Layout ihn nutzt.
+
+Die Regenschwelle vergleicht Zahlen. Liefert der Wetter-Adapter die Wahrscheinlichkeit als Text, greift sie nicht
+zuverlässig.
+
+**Auslöser:** Im Takt, **Zeitplan** "Cron-Ausdruck" `0 5,11,16 * * *`, **Höchstens pro Tag** 3.
+
+## Countdown
+
+![Countdown in 296x128, 400x300 und 640x384](../../docs/images/examples/countdown.png)
+
+**Wofür:** Tage bis zum nächsten Anlass, groß in der Mitte, darunter Anlass und Datum. Geburtstage wiederholen sich
+jedes Jahr; die nächsten Ferien kommen wahlweise aus `schoolfree`.
+
+**Adapter:** keiner nötig, wahlweise `schoolfree`.
+
+**Schritte:**
+
+1. Skript `oepl-countdown` anlegen. In `CONFIG`:
+   - `events`: Liste der Anlässe, zum Beispiel `[{ title: 'Sommerfest', date: '2027-07-18' }, { title: 'Geburtstag Alex', date: '03-21' }]`.
+     `JJJJ-MM-TT` gilt einmal, `MM-TT` jedes Jahr (der 29. Februar in anderen Jahren am 1. März). In Blockly ist jeder
+     Anlass eine Liste aus Titel und Datum: `[['Sommerfest', '2027-07-18'], ['Geburtstag Alex', '03-21']]`.
+   - `schoolHolidays`: Instanz von `schoolfree`, `''` ohne
+   - `labels`: `{ days: 'Tage bis', day: 'Tag bis', today: 'heute', schoolHolidays: 'Ferien' }`
+2. Skript starten. Es rechnet beim Start, jeden Tag um 00:01 und wenn `schoolfree` die nächsten Ferien ändert. Ein
+   Anlass ohne gültiges Datum steht mit seiner Nummer als Warnung im Log.
+3. Vorlage "Countdown" kopieren. Ohne kommenden Anlass schreibt das Skript `days` -1; die Vorlage zeigt dann nur den
+   Titel.
+
+**Auslöser:** Bei Änderung, **Höchstens pro Tag** 2.
+
+**Skript:** [`oepl-countdown.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.js),
+[`oepl-countdown.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.blockly.xml)
 
 Die Bilder zeichnet der Renderer des Adapters mit erfundenen Testwerten der Vorlagen.

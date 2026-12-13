@@ -2,7 +2,7 @@
 
 [Back to the overview](README.md) | Previous: [Troubleshooting](12-troubleshooting.md)
 
-The examples connect a library template with data from other adapters: shopping lists, calendars, Telegram. Where the
+The examples connect a library template with data from other adapters: shopping lists, calendars, Telegram, weather. Where the
 data does not come in a suitable form, a small script prepares it and writes it into its own folder below
 `0_userdata.0`. The template reads this folder. Every script comes as JavaScript and as Blockly with the same effect.
 
@@ -13,6 +13,8 @@ data does not come in a suitable form, a small script prepares it and writes it 
 | [Shopping list Alexa](#shopping-lists-bring-and-alexa) | Shopping list Alexa | `alexa2` | `oepl-shopping-alexa` |
 | [Pinboard](#pinboard) | Pinboard | Telegram | `oepl-pinboard` |
 | [Waste and appointments](#waste-and-appointments) | Waste and appointments | calendar (`ical`), `feiertage`, `schoolfree` | `oepl-waste-agenda` |
+| [Weather of the day](#weather-of-the-day) | Weather of the day | weather adapter, optionally `iceroad` | no script |
+| [Countdown](#countdown) | Countdown | own events, optionally `schoolfree` | `oepl-countdown` |
 
 The scripts are in the repository under
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):
@@ -173,5 +175,60 @@ tomorrow's appointments.
 
 **Script:** [`oepl-waste-agenda.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-waste-agenda.js),
 [`oepl-waste-agenda.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-waste-agenda.blockly.xml)
+
+## Weather of the day
+
+![Weather of the day in 296x128, 400x300 and 640x384](../../docs/images/examples/weather-day.png)
+
+**What for:** Highest and lowest value, description and chance of rain of the day. From the rain limit on the symbol
+shows rain. If there is a risk of ice, "Ice" with a warning symbol appears at the bottom in the colour accent.
+
+**Adapters:** a weather adapter with a daily forecast, for example `daswetter` (states below
+`daswetter.0.location_1.ForecastDaily.Day_1`), optionally `iceroad` for ice. No script is needed: the template reads
+the states directly.
+
+**Steps:**
+
+1. Copy the template "Weather of the day".
+2. Set the parameters in the tag dialog:
+   - **max**, **min**: highest and lowest value (with `daswetter` `Temperature_Max`, `Temperature_Min`)
+   - **description**: description (`symbol_description`)
+   - **rain**: chance of rain in percent (`Rain_Probability`), **rainLimit**: from this value on the rain symbol
+     (default 50)
+   - **ice**: state that is `true` with ice, for example `iceroad.0.<n>.forecastIsIce`
+   - **unit**: unit, default ` °C`
+3. Without `iceroad`: delete the symbol `ice-icon`, the text `ice-text` and the parameter **ice** in the editor. Every
+   parameter is required as long as the layout uses it.
+
+The rain limit compares numbers. If the weather adapter gives the chance as text, it does not work reliably.
+
+**Trigger:** In an interval, **Schedule** "Cron expression" `0 5,11,16 * * *`, **At most per day** 3.
+
+## Countdown
+
+![Countdown in 296x128, 400x300 and 640x384](../../docs/images/examples/countdown.png)
+
+**What for:** Days until the next event, large in the middle, below the event and the date. Birthdays repeat every
+year; the next school holidays come from `schoolfree` if wanted.
+
+**Adapters:** none needed, optionally `schoolfree`.
+
+**Steps:**
+
+1. Create the script `oepl-countdown`. In `CONFIG`:
+   - `events`: list of events, for example `[{ title: 'Summer party', date: '2027-07-18' }, { title: 'Birthday Alex', date: '03-21' }]`.
+     `YYYY-MM-DD` counts once, `MM-DD` every year (29 February on 1 March in other years). In Blockly each event is a
+     list of title and date: `[['Summer party', '2027-07-18'], ['Birthday Alex', '03-21']]`.
+   - `schoolHolidays`: instance of `schoolfree`, `''` without
+   - `labels`: texts on the tag
+2. Start the script. It calculates at the start, every day at 00:01 and when `schoolfree` changes the next holidays. An
+   event without a valid date is named by its number in a warning in the log.
+3. Copy the template "Countdown". Without an upcoming event the script writes `days` -1; the template then shows only
+   the title.
+
+**Trigger:** On change, **At most per day** 2.
+
+**Script:** [`oepl-countdown.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.js),
+[`oepl-countdown.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-countdown.blockly.xml)
 
 The pictures are drawn by the renderer of the adapter with invented test values of the templates.

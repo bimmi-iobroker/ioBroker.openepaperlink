@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Rgb } from '../../../packages/render/src/colors';
 import { compileLayout } from '../../../packages/render/src/compiler';
+import { evaluateCondition } from '../../../packages/render/src/conditions';
 import { EXPORT_FORMAT, exportLayout } from '../../../packages/render/src/exchange';
 import { AI_WEATHER_RULES } from '../../../packages/render/src/ai-prompt';
 import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
@@ -61,9 +62,11 @@ const EXAMPLES = new Set([
 ]);
 const AI_PICTURES = new Set(['aiWeather']);
 /** Examples fed by a script (0.7.0): states as `{{param.folder}}.<name>`, symbols of both MDI subsets. */
-const SCRIPT_EXAMPLES = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda']);
+const SCRIPT_EXAMPLES = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda', 'countdown']);
+/** Examples of 0.7.0 bound to states by parameters, with symbols of both MDI subsets. */
+const STATE_EXAMPLES = new Set(['weatherDay']);
 /** Script examples that go the image way when their rows or wrapped texts need more than eight text lines. */
-const LONG_TEXTS = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda']);
+const LONG_TEXTS = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda', 'weatherDay']);
 const BWR: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
 
 function fakeHost(): LibraryHost & { files: Map<string, string> } {
@@ -108,12 +111,13 @@ function strings(value: unknown, key = '', found: [string, string][] = []): [str
 }
 
 describe('template library in the sizes up to 0.6.1', () => {
-    it('has 7 building blocks, 7 examples, 1 AI picture and the script examples in 296x128 and 384x168 with unique ids and translation keys', () => {
-        const count = 2 * (BUILDING_BLOCKS.size + EXAMPLES.size + AI_PICTURES.size + SCRIPT_EXAMPLES.size);
+    it('has 7 building blocks, 7 examples, 1 AI picture and the examples of 0.7.0 in 296x128 and 384x168 with unique ids and translation keys', () => {
+        const count =
+            2 * (BUILDING_BLOCKS.size + EXAMPLES.size + AI_PICTURES.size + SCRIPT_EXAMPLES.size + STATE_EXAMPLES.size);
         expect(INDEX).to.have.length(count);
         expect(new Set(INDEX.map(item => item.id)).size).to.equal(count);
         expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(
-            new Set([...BUILDING_BLOCKS, ...EXAMPLES, ...AI_PICTURES, ...SCRIPT_EXAMPLES]),
+            new Set([...BUILDING_BLOCKS, ...EXAMPLES, ...AI_PICTURES, ...SCRIPT_EXAMPLES, ...STATE_EXAMPLES]),
         );
         expect(LIBRARY_KINDS.slice(0, 15).map(info => info.kind)).to.deep.equal([
             ...BUILDING_BLOCKS,
@@ -162,11 +166,12 @@ describe('template library in the sizes up to 0.6.1', () => {
                     /^0_userdata\.0\.oepl\.[a-z_]+$/,
                 );
             }
-            const allowed = SCRIPT_EXAMPLES.has(entry.kind)
-                ? [LIBRARY_FONT, SYMBOL_FONT, SYMBOL_FONT_2]
-                : EXAMPLES.has(entry.kind)
-                  ? [LIBRARY_FONT, SYMBOL_FONT]
-                  : [LIBRARY_FONT];
+            const allowed =
+                SCRIPT_EXAMPLES.has(entry.kind) || STATE_EXAMPLES.has(entry.kind)
+                    ? [LIBRARY_FONT, SYMBOL_FONT, SYMBOL_FONT_2]
+                    : EXAMPLES.has(entry.kind)
+                      ? [LIBRARY_FONT, SYMBOL_FONT]
+                      : [LIBRARY_FONT];
             for (const [, font] of found.filter(([key]) => key === 'font')) {
                 expect(allowed, `${entry.id}: ${font}`).to.include(font);
             }
@@ -218,8 +223,14 @@ describe('template library in the sizes up to 0.6.1', () => {
                     fonts: {
                         [FALLBACK_FONT]: SIGNIKA,
                         [PREFERRED_FONT]: BARLOW,
-                        ...(EXAMPLES.has(entry.kind) || SCRIPT_EXAMPLES.has(entry.kind) ? { [SYMBOL_FONT]: MDI } : {}),
-                        ...(SCRIPT_EXAMPLES.has(entry.kind) ? { [SYMBOL_FONT_2]: MDI2 } : {}),
+                        ...(EXAMPLES.has(entry.kind) ||
+                        SCRIPT_EXAMPLES.has(entry.kind) ||
+                        STATE_EXAMPLES.has(entry.kind)
+                            ? { [SYMBOL_FONT]: MDI }
+                            : {}),
+                        ...(SCRIPT_EXAMPLES.has(entry.kind) || STATE_EXAMPLES.has(entry.kind)
+                            ? { [SYMBOL_FONT_2]: MDI2 }
+                            : {}),
                     },
                     states,
                 });
@@ -235,6 +246,68 @@ describe('template library in the sizes up to 0.6.1', () => {
             }
         }
         expect([...new Set(overLimit)]).to.deep.equal([]);
+    });
+});
+
+describe('library template "Weather of the day"', () => {
+    const ids = {
+        max: '0_userdata.0.weather.max',
+        min: '0_userdata.0.weather.min',
+        description: '0_userdata.0.weather.text',
+        rain: '0_userdata.0.weather.rain',
+        ice: '0_userdata.0.weather.ice',
+    };
+    const states = (rain: number, ice: boolean): { states: Record<string, StateSnapshot> } => ({
+        states: { [ids.rain]: { val: rain }, [ids.ice]: { val: ice } },
+    });
+
+    it('shows the rain symbol from the rain limit on and the ice line only with ice', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'weatherDay')) {
+            for (const [limit, below, at] of [
+                [undefined, 49, 50],
+                [70, 69, 70],
+            ] as const) {
+                const layout = instantiate(template(entry), limit === undefined ? ids : { ...ids, rainLimit: limit });
+                const byId = (id: string): Record<string, unknown> =>
+                    layout.elements.find(element => element.id === id) as unknown as Record<string, unknown>;
+                const variants = byId('icon').variants as {
+                    when: Parameters<typeof evaluateCondition>[0];
+                    symbol: string;
+                }[];
+                expect(
+                    variants.map(variant => variant.symbol),
+                    entry.id,
+                ).to.deep.equal(['weather-rainy']);
+                expect(evaluateCondition(variants[0].when, states(below, false)), `${entry.id} ${below}`).to.equal(
+                    false,
+                );
+                expect(evaluateCondition(variants[0].when, states(at, false)), `${entry.id} ${at}`).to.equal(true);
+                for (const id of ['ice-icon', 'ice-text']) {
+                    const when = byId(id).visibleIf as Parameters<typeof evaluateCondition>[0];
+                    expect(byId(id).color, `${entry.id} ${id}`).to.equal('accent');
+                    expect(evaluateCondition(when, states(at, true)), `${entry.id} ${id}`).to.equal(true);
+                    expect(evaluateCondition(when, states(at, false)), `${entry.id} ${id}`).to.equal(false);
+                }
+            }
+        }
+    });
+});
+
+describe('library template "Countdown"', () => {
+    it('hides number and date while the script has no event (days -1)', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'countdown')) {
+            const layout = instantiate(template(entry), { folder: '0_userdata.0.oepl.countdown' });
+            for (const id of ['days', 'date']) {
+                const element = layout.elements.find(item => item.id === id) as unknown as Record<string, unknown>;
+                const when = element.visibleIf as Parameters<typeof evaluateCondition>[0];
+                const at = (days: number): { states: Record<string, StateSnapshot> } => ({
+                    states: { '0_userdata.0.oepl.countdown.days': { val: days } },
+                });
+                expect(evaluateCondition(when, at(-1)), `${entry.id} ${id}`).to.equal(false);
+                expect(evaluateCondition(when, at(0)), `${entry.id} ${id}`).to.equal(true);
+                expect(evaluateCondition(when, at(12)), `${entry.id} ${id}`).to.equal(true);
+            }
+        }
     });
 });
 

@@ -57,6 +57,8 @@ const NAMES: Record<LibraryKind, string> = {
     shoppingAlexa: 'Shopping list Alexa',
     pinboard: 'Pinboard',
     wasteAgenda: 'Waste and appointments',
+    weatherDay: 'Weather of the day',
+    countdown: 'Countdown',
 };
 
 /** All kinds of the library in their fixed order. */

@@ -40,7 +40,9 @@ export type LibraryKind =
     | 'shoppingBring'
     | 'shoppingAlexa'
     | 'pinboard'
-    | 'wasteAgenda';
+    | 'wasteAgenda'
+    | 'weatherDay'
+    | 'countdown';
 
 /** Example values of a template: keys like `{{param.value}}`. */
 export type TestValues = Record<string, ioBrokerLikeValue>;
@@ -974,6 +976,181 @@ function wasteAgenda(code: (name: string) => number): TemplateSpec {
     };
 }
 
+function weatherDay(code: (name: string, font?: string) => number): TemplateSpec {
+    const rainy: Condition = { source: state('rain'), op: '>=', value: param('rainLimit') };
+    const ice = isTrue('ice');
+    const temperature = (id: 'max' | 'min', prefix: string, rank: 1 | 2, weight: number): Node =>
+        value({
+            id,
+            rank,
+            weight,
+            align: 'center',
+            group: id,
+            source: state(id),
+            format: { decimals: 0, unit: param('unit') },
+            prefix,
+            fallback: '--',
+            alts: [{ sample: `${prefix}-88 °C` }, { sample: '-88 °C', props: { prefix: '' } }],
+        });
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'WEATHER TODAY' },
+            { key: 'max', type: 'state' },
+            { key: 'min', type: 'state' },
+            { key: 'description', type: 'state' },
+            { key: 'rain', type: 'state' },
+            { key: 'rainLimit', type: 'number', default: 50 },
+            { key: 'ice', type: 'state' },
+            { key: 'unit', type: 'string', default: ' °C' },
+        ],
+        testValues: {
+            [param('max')]: 6,
+            [param('min')]: -1,
+            [param('description')]: 'Cloudy with light rain',
+            [param('rain')]: 70,
+            [param('ice')]: false,
+        },
+        worstValues: {
+            [param('max')]: -88,
+            [param('min')]: -88,
+            [param('description')]: 'Heavy rain showers and thunderstorms in the afternoon, strong wind from the west',
+            [param('rain')]: 100,
+            [param('ice')]: true,
+        },
+        header: header('title', 'WEATHER TODAY', 'WEATHER'),
+        body: column([
+            row(
+                [
+                    symbol('icon', 'weather-partly-cloudy', code('weather-partly-cloudy'), {
+                        rank: 2,
+                        weight: 2,
+                        variants: [{ when: rainy, symbol: 'weather-rainy', code: code('weather-rainy') }],
+                    }),
+                    column([temperature('max', '', 1, 3), temperature('min', 'min ', 2, 2)], { weight: 3, gap: 0 }),
+                ],
+                { weight: 3, arrange: 'row' },
+            ),
+            value({
+                id: 'description',
+                rank: 2,
+                weight: 2,
+                align: 'center',
+                wrap: true,
+                fill: true,
+                fallback: '',
+                source: state('description'),
+                alts: words('Cloudy with light rain'),
+            }),
+            row(
+                [
+                    symbol('rain-icon', 'umbrella', code('umbrella'), { rank: 3, weight: 1 }),
+                    value({
+                        id: 'rain',
+                        weight: 2,
+                        group: 'footer',
+                        source: state('rain'),
+                        format: { decimals: 0, unit: ' %' },
+                        fallback: '--',
+                        alts: words('100 %'),
+                    }),
+                    symbol('ice-icon', 'snowflake-alert', code('snowflake-alert', MDI2), {
+                        rank: 3,
+                        weight: 1,
+                        font: MDI2,
+                        color: 'accent',
+                        visibleIf: ice,
+                    }),
+                    text('Ice', {
+                        id: 'ice-text',
+                        weight: 2,
+                        group: 'footer',
+                        color: 'accent',
+                        visibleIf: ice,
+                        alts: words('Ice'),
+                    }),
+                ],
+                { rank: 2, weight: 1.5, arrange: 'row' },
+            ),
+        ]),
+    };
+}
+
+function countdown(code: (name: string, font?: string) => number): TemplateSpec {
+    const shown: Condition = { source: fromFolder('days'), op: '>=', value: 0 };
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'COUNTDOWN' },
+            { key: 'dateFormat', type: 'string', default: 'DD.MM.YYYY' },
+            folderParam('countdown'),
+        ],
+        testValues: {
+            [folder('days')]: 12,
+            [folder('label')]: 'days until',
+            [folder('title')]: 'Summer party',
+            [folder('date')]: Date.UTC(2026, 0, 27, 0, 0),
+        },
+        worstValues: {
+            [folder('days')]: 365,
+            [folder('label')]: 'days until',
+            [folder('title')]: 'Grandma and grandpa: golden wedding anniversary',
+            [folder('date')]: Date.UTC(2026, 11, 28, 0, 0),
+        },
+        header: headerWithSymbol({
+            title: param('title'),
+            alts: choices('title', 'COUNTDOWN', 'DAYS'),
+            symbol: { name: 'timer-sand', code: code('timer-sand') },
+        }),
+        body: column([
+            value({
+                id: 'days',
+                rank: 1,
+                weight: 4,
+                align: 'center',
+                source: fromFolder('days'),
+                format: { decimals: 0 },
+                fallback: '',
+                visibleIf: shown,
+                alts: words('365'),
+            }),
+            value({
+                id: 'label',
+                rank: 2,
+                weight: 1,
+                align: 'center',
+                group: 'text',
+                fallback: '',
+                source: fromFolder('label'),
+                alts: words('days until'),
+            }),
+            value({
+                id: 'event',
+                rank: 2,
+                weight: 1.5,
+                align: 'center',
+                group: 'text',
+                ellipsis: true,
+                fallback: '',
+                source: fromFolder('title'),
+                alts: words('Summer party'),
+            }),
+            value({
+                id: 'date',
+                rank: 3,
+                weight: 1,
+                align: 'center',
+                fallback: '',
+                visibleIf: shown,
+                source: fromFolder('date'),
+                format: { date: param('dateFormat') },
+                alts: [
+                    { sample: '28.12.2026', params: { dateFormat: 'DD.MM.YYYY' } },
+                    { sample: '28.12.', params: { dateFormat: 'DD.MM.' } },
+                ],
+            }),
+        ]),
+    };
+}
+
 /**
  * Fresh description of a template (parts keep state while a size is built).
  *
@@ -1022,5 +1199,9 @@ export function templateSpec(kind: LibraryKind, code: (name: string, font?: stri
             return pinboard(code);
         case 'wasteAgenda':
             return wasteAgenda(code);
+        case 'weatherDay':
+            return weatherDay(code);
+        case 'countdown':
+            return countdown(code);
     }
 }

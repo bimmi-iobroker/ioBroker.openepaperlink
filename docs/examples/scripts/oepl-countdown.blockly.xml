@@ -1,0 +1,2185 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="oepl-countdown-v1">value</variable>
+    <variable id="oepl-countdown-v2">max</variable>
+    <variable id="oepl-countdown-v3">text</variable>
+    <variable id="oepl-countdown-v5">id</variable>
+    <variable id="oepl-countdown-v6">initial</variable>
+    <variable id="oepl-countdown-v7">label</variable>
+    <variable id="oepl-countdown-v8">kind</variable>
+    <variable id="oepl-countdown-v9">role</variable>
+    <variable id="oepl-countdown-v10">charsOk</variable>
+    <variable id="oepl-countdown-v11">allowed</variable>
+    <variable id="oepl-countdown-v12">pos</variable>
+    <variable id="oepl-countdown-v13">partList</variable>
+    <variable id="oepl-countdown-v14">folderOk</variable>
+    <variable id="oepl-countdown-v15">partNo</variable>
+    <variable id="oepl-countdown-v16">instanceParts</variable>
+    <variable id="oepl-countdown-v17">instanceOk</variable>
+    <variable id="oepl-countdown-v18">adapterName</variable>
+    <variable id="oepl-countdown-v19">content</variable>
+    <variable id="oepl-countdown-v20">dayText</variable>
+    <variable id="oepl-countdown-v21">fromMs</variable>
+    <variable id="oepl-countdown-v22">toMs</variable>
+    <variable id="oepl-countdown-v23">folder</variable>
+    <variable id="oepl-countdown-v24">bestMs</variable>
+    <variable id="oepl-countdown-v25">newMs</variable>
+    <variable id="oepl-countdown-v26">newTitle</variable>
+    <variable id="oepl-countdown-v27">bestTitle</variable>
+    <variable id="oepl-countdown-v28">todayMs</variable>
+    <variable id="oepl-countdown-v29">events</variable>
+    <variable id="oepl-countdown-v30">eventItem</variable>
+    <variable id="oepl-countdown-v31">textLength</variable>
+    <variable id="oepl-countdown-v32">candidateTitle</variable>
+    <variable id="oepl-countdown-v33">candidateMs</variable>
+    <variable id="oepl-countdown-v34">schoolHolidays</variable>
+    <variable id="oepl-countdown-v35">schoolName</variable>
+    <variable id="oepl-countdown-v36">labels</variable>
+    <variable id="oepl-countdown-v37">days</variable>
+    <variable id="oepl-countdown-v38">busy</variable>
+    <variable id="oepl-countdown-v39">invalidEvents</variable>
+    <variable id="oepl-countdown-v40">eventNo</variable>
+    <variable id="oepl-countdown-v41">sources</variable>
+  </variables>
+  <block type="variables_set" id="oepl-countdown-b420" x="20" y="20">
+    <field name="VAR" id="oepl-countdown-v29">events</field>
+    <value name="VALUE">
+      <block type="lists_create_with" id="oepl-countdown-b419">
+        <mutation items="2"></mutation>
+        <value name="ADD0">
+          <block type="lists_create_with" id="oepl-countdown-b415">
+            <mutation items="2"></mutation>
+            <value name="ADD0">
+              <block type="text" id="oepl-countdown-b413">
+                <field name="TEXT">Summer party</field>
+              </block>
+            </value>
+            <value name="ADD1">
+              <block type="text" id="oepl-countdown-b414">
+                <field name="TEXT">2026-07-18</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <value name="ADD1">
+          <block type="lists_create_with" id="oepl-countdown-b418">
+            <mutation items="2"></mutation>
+            <value name="ADD0">
+              <block type="text" id="oepl-countdown-b416">
+                <field name="TEXT">Birthday Alex</field>
+              </block>
+            </value>
+            <value name="ADD1">
+              <block type="text" id="oepl-countdown-b417">
+                <field name="TEXT">03-21</field>
+              </block>
+            </value>
+          </block>
+        </value>
+      </block>
+    </value>
+    <next>
+      <block type="variables_set" id="oepl-countdown-b422">
+        <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+        <value name="VALUE">
+          <block type="text" id="oepl-countdown-b421">
+            <field name="TEXT">schoolfree.0</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-countdown-b428">
+            <field name="VAR" id="oepl-countdown-v36">labels</field>
+            <value name="VALUE">
+              <block type="object_new" id="oepl-countdown-b427">
+                <mutation><attribute id="ATTR_0" name="days"></attribute><attribute id="ATTR_1" name="day"></attribute><attribute id="ATTR_2" name="today"></attribute><attribute id="ATTR_3" name="schoolHolidays"></attribute></mutation>
+                <value name="ATTR_0">
+                  <block type="text" id="oepl-countdown-b423">
+                    <field name="TEXT">days until</field>
+                  </block>
+                </value>
+                <value name="ATTR_1">
+                  <block type="text" id="oepl-countdown-b424">
+                    <field name="TEXT">day until</field>
+                  </block>
+                </value>
+                <value name="ATTR_2">
+                  <block type="text" id="oepl-countdown-b425">
+                    <field name="TEXT">today</field>
+                  </block>
+                </value>
+                <value name="ATTR_3">
+                  <block type="text" id="oepl-countdown-b426">
+                    <field name="TEXT">Holidays</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-countdown-b430">
+                <field name="VAR" id="oepl-countdown-v23">folder</field>
+                <value name="VALUE">
+                  <block type="text" id="oepl-countdown-b429">
+                    <field name="TEXT">0_userdata.0.oepl.countdown</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-countdown-b432">
+                    <field name="VAR" id="oepl-countdown-v31">textLength</field>
+                    <value name="VALUE">
+                      <block type="math_number" id="oepl-countdown-b431">
+                        <field name="NUM">40</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="oepl-countdown-b434">
+                        <field name="VAR" id="oepl-countdown-v38">busy</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="oepl-countdown-b433">
+                            <field name="BOOL">FALSE</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="procedures_callnoreturn" id="oepl-countdown-b435">
+                            <mutation name="startScript"></mutation>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-countdown-b1" x="20" y="586">
+    <mutation statements="false"><arg name="value" varid="oepl-countdown-v1"></arg><arg name="max" varid="oepl-countdown-v2"></arg></mutation>
+    <field name="NAME">cleanText</field>
+    <field name="SCRIPT">aWYgKHR5cGVvZiB2YWx1ZSAhPT0gJ3N0cmluZycgJiYgdHlwZW9mIHZhbHVlICE9PSAnbnVtYmVyJykgewogICAgcmV0dXJuICcnOwp9CnJldHVybiBTdHJpbmcodmFsdWUpCiAgICAubm9ybWFsaXplKCdORkMnKQogICAgLnJlcGxhY2UoL1tccHtDY31ccHtabH1ccHtacH1dL2d1LCAnICcpCiAgICAucmVwbGFjZSgvW1xwe0NmfVxwe0NzfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1tcdXsxMDAwMH0tXHV7MTBGRkZGfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1xzKy9ndSwgJyAnKQogICAgLnRyaW0oKQogICAgLnNsaWNlKDAsIG1heCkKICAgIC50cmltKCk7</field>
+  </block>
+  <block type="procedures_defcustomnoreturn" id="oepl-countdown-b3" x="20" y="668">
+    <mutation statements="false"><arg name="id" varid="oepl-countdown-v5"></arg><arg name="initial" varid="oepl-countdown-v6"></arg><arg name="label" varid="oepl-countdown-v7"></arg><arg name="kind" varid="oepl-countdown-v8"></arg><arg name="role" varid="oepl-countdown-v9"></arg></mutation>
+    <field name="NAME">createStateAt</field>
+    <field name="SCRIPT">YXdhaXQgbmV3IFByb21pc2UocmVzb2x2ZSA9PiB7CiAgICBjcmVhdGVTdGF0ZShpZCwgaW5pdGlhbCwgeyBuYW1lOiBsYWJlbCwgdHlwZToga2luZCwgcm9sZSwgcmVhZDogdHJ1ZSwgd3JpdGU6IGZhbHNlIH0sIHJlc29sdmUpOwp9KTs=</field>
+  </block>
+  <block type="procedures_defreturn" id="oepl-countdown-b25" x="20" y="750">
+    <mutation><arg name="text" varid="oepl-countdown-v3"></arg><arg name="allowed" varid="oepl-countdown-v11"></arg></mutation>
+    <field name="NAME">onlyChars</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-countdown-b24">
+        <field name="VAR" id="oepl-countdown-v10">charsOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-countdown-b7">
+        <field name="VAR" id="oepl-countdown-v10">charsOk</field>
+        <value name="VALUE">
+          <block type="logic_compare" id="oepl-countdown-b6">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="variables_get" id="oepl-countdown-b4">
+                <field name="VAR" id="oepl-countdown-v3">text</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="text" id="oepl-countdown-b5">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="oepl-countdown-b23">
+            <value name="IF0">
+              <block type="variables_get" id="oepl-countdown-b8">
+                <field name="VAR" id="oepl-countdown-v10">charsOk</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="controls_for" id="oepl-countdown-b22">
+                <field name="VAR" id="oepl-countdown-v12">pos</field>
+                <value name="FROM">
+                  <block type="math_number" id="oepl-countdown-b9">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <value name="TO">
+                  <block type="text_length" id="oepl-countdown-b11">
+                    <value name="VALUE">
+                      <block type="variables_get" id="oepl-countdown-b10">
+                        <field name="VAR" id="oepl-countdown-v3">text</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="BY">
+                  <block type="math_number" id="oepl-countdown-b12">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <statement name="DO">
+                  <block type="controls_if" id="oepl-countdown-b21">
+                    <value name="IF0">
+                      <block type="logic_negate" id="oepl-countdown-b18">
+                        <value name="BOOL">
+                          <block type="text_contains" id="oepl-countdown-b17">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-countdown-b13">
+                                <field name="VAR" id="oepl-countdown-v11">allowed</field>
+                              </block>
+                            </value>
+                            <value name="FIND">
+                              <block type="text_charAt" id="oepl-countdown-b16">
+                                <mutation at="true"></mutation>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-countdown-b14">
+                                    <field name="VAR" id="oepl-countdown-v3">text</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="variables_get" id="oepl-countdown-b15">
+                                    <field name="VAR" id="oepl-countdown-v12">pos</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-countdown-b20">
+                        <field name="VAR" id="oepl-countdown-v10">charsOk</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="oepl-countdown-b19">
+                            <field name="BOOL">FALSE</field>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-countdown-b64" x="20" y="1294">
+    <mutation><arg name="text" varid="oepl-countdown-v3"></arg></mutation>
+    <field name="NAME">folderValid</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-countdown-b63">
+        <field name="VAR" id="oepl-countdown-v14">folderOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-countdown-b29">
+        <field name="VAR" id="oepl-countdown-v13">partList</field>
+        <value name="VALUE">
+          <block type="lists_split" id="oepl-countdown-b28">
+            <mutation mode="SPLIT"></mutation>
+            <field name="MODE">SPLIT</field>
+            <value name="INPUT">
+              <block type="variables_get" id="oepl-countdown-b26">
+                <field name="VAR" id="oepl-countdown-v3">text</field>
+              </block>
+            </value>
+            <value name="DELIM">
+              <block type="text" id="oepl-countdown-b27">
+                <field name="TEXT">.</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-countdown-b46">
+            <field name="VAR" id="oepl-countdown-v14">folderOk</field>
+            <value name="VALUE">
+              <block type="logic_operation" id="oepl-countdown-b45">
+                <field name="OP">AND</field>
+                <value name="A">
+                  <block type="logic_operation" id="oepl-countdown-b39">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_compare" id="oepl-countdown-b33">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="lists_length" id="oepl-countdown-b31">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-countdown-b30">
+                                <field name="VAR" id="oepl-countdown-v13">partList</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="oepl-countdown-b32">
+                            <field name="NUM">3</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="oepl-countdown-b38">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="lists_getIndex" id="oepl-countdown-b36">
+                            <mutation statement="false" at="true"></mutation>
+                            <field name="MODE">GET</field>
+                            <field name="WHERE">FROM_START</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-countdown-b34">
+                                <field name="VAR" id="oepl-countdown-v13">partList</field>
+                              </block>
+                            </value>
+                            <value name="AT">
+                              <block type="math_number" id="oepl-countdown-b35">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-countdown-b37">
+                            <field name="TEXT">0_userdata</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_compare" id="oepl-countdown-b44">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="lists_getIndex" id="oepl-countdown-b42">
+                        <mutation statement="false" at="true"></mutation>
+                        <field name="MODE">GET</field>
+                        <field name="WHERE">FROM_START</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-countdown-b40">
+                            <field name="VAR" id="oepl-countdown-v13">partList</field>
+                          </block>
+                        </value>
+                        <value name="AT">
+                          <block type="math_number" id="oepl-countdown-b41">
+                            <field name="NUM">2</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-countdown-b43">
+                        <field name="TEXT">0</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="oepl-countdown-b62">
+                <value name="IF0">
+                  <block type="variables_get" id="oepl-countdown-b47">
+                    <field name="VAR" id="oepl-countdown-v14">folderOk</field>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_for" id="oepl-countdown-b61">
+                    <field name="VAR" id="oepl-countdown-v15">partNo</field>
+                    <value name="FROM">
+                      <block type="math_number" id="oepl-countdown-b48">
+                        <field name="NUM">3</field>
+                      </block>
+                    </value>
+                    <value name="TO">
+                      <block type="lists_length" id="oepl-countdown-b50">
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-countdown-b49">
+                            <field name="VAR" id="oepl-countdown-v13">partList</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="BY">
+                      <block type="math_number" id="oepl-countdown-b51">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                    <statement name="DO">
+                      <block type="controls_if" id="oepl-countdown-b60">
+                        <value name="IF0">
+                          <block type="logic_negate" id="oepl-countdown-b57">
+                            <value name="BOOL">
+                              <block type="procedures_callreturn" id="oepl-countdown-b56">
+                                <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="lists_getIndex" id="oepl-countdown-b54">
+                                    <mutation statement="false" at="true"></mutation>
+                                    <field name="MODE">GET</field>
+                                    <field name="WHERE">FROM_START</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-countdown-b52">
+                                        <field name="VAR" id="oepl-countdown-v13">partList</field>
+                                      </block>
+                                    </value>
+                                    <value name="AT">
+                                      <block type="variables_get" id="oepl-countdown-b53">
+                                        <field name="VAR" id="oepl-countdown-v15">partNo</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="text" id="oepl-countdown-b55">
+                                    <field name="TEXT">ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-countdown-b59">
+                            <field name="VAR" id="oepl-countdown-v14">folderOk</field>
+                            <value name="VALUE">
+                              <block type="logic_boolean" id="oepl-countdown-b58">
+                                <field name="BOOL">FALSE</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-countdown-b101" x="20" y="2212">
+    <mutation><arg name="text" varid="oepl-countdown-v3"></arg><arg name="adapterName" varid="oepl-countdown-v18"></arg></mutation>
+    <field name="NAME">instanceValid</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-countdown-b100">
+        <field name="VAR" id="oepl-countdown-v17">instanceOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-countdown-b68">
+        <field name="VAR" id="oepl-countdown-v16">instanceParts</field>
+        <value name="VALUE">
+          <block type="lists_split" id="oepl-countdown-b67">
+            <mutation mode="SPLIT"></mutation>
+            <field name="MODE">SPLIT</field>
+            <value name="INPUT">
+              <block type="variables_get" id="oepl-countdown-b65">
+                <field name="VAR" id="oepl-countdown-v3">text</field>
+              </block>
+            </value>
+            <value name="DELIM">
+              <block type="text" id="oepl-countdown-b66">
+                <field name="TEXT">.</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-countdown-b73">
+            <field name="VAR" id="oepl-countdown-v17">instanceOk</field>
+            <value name="VALUE">
+              <block type="logic_compare" id="oepl-countdown-b72">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="lists_length" id="oepl-countdown-b70">
+                    <value name="VALUE">
+                      <block type="variables_get" id="oepl-countdown-b69">
+                        <field name="VAR" id="oepl-countdown-v16">instanceParts</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="oepl-countdown-b71">
+                    <field name="NUM">2</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="oepl-countdown-b99">
+                <value name="IF0">
+                  <block type="variables_get" id="oepl-countdown-b74">
+                    <field name="VAR" id="oepl-countdown-v17">instanceOk</field>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_if" id="oepl-countdown-b90">
+                    <mutation else="1"></mutation>
+                    <value name="IF0">
+                      <block type="logic_compare" id="oepl-countdown-b77">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="oepl-countdown-b75">
+                            <field name="VAR" id="oepl-countdown-v18">adapterName</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-countdown-b76">
+                            <field name="TEXT"></field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-countdown-b83">
+                        <field name="VAR" id="oepl-countdown-v17">instanceOk</field>
+                        <value name="VALUE">
+                          <block type="procedures_callreturn" id="oepl-countdown-b82">
+                            <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                            <value name="ARG0">
+                              <block type="lists_getIndex" id="oepl-countdown-b80">
+                                <mutation statement="false" at="true"></mutation>
+                                <field name="MODE">GET</field>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-countdown-b78">
+                                    <field name="VAR" id="oepl-countdown-v16">instanceParts</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="math_number" id="oepl-countdown-b79">
+                                    <field name="NUM">1</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="ARG1">
+                              <block type="text" id="oepl-countdown-b81">
+                                <field name="TEXT">abcdefghijklmnopqrstuvwxyz0123456789-</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                    <statement name="ELSE">
+                      <block type="variables_set" id="oepl-countdown-b89">
+                        <field name="VAR" id="oepl-countdown-v17">instanceOk</field>
+                        <value name="VALUE">
+                          <block type="logic_compare" id="oepl-countdown-b88">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="lists_getIndex" id="oepl-countdown-b86">
+                                <mutation statement="false" at="true"></mutation>
+                                <field name="MODE">GET</field>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-countdown-b84">
+                                    <field name="VAR" id="oepl-countdown-v16">instanceParts</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="math_number" id="oepl-countdown-b85">
+                                    <field name="NUM">1</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="variables_get" id="oepl-countdown-b87">
+                                <field name="VAR" id="oepl-countdown-v18">adapterName</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="variables_set" id="oepl-countdown-b98">
+                        <field name="VAR" id="oepl-countdown-v17">instanceOk</field>
+                        <value name="VALUE">
+                          <block type="logic_operation" id="oepl-countdown-b97">
+                            <field name="OP">AND</field>
+                            <value name="A">
+                              <block type="variables_get" id="oepl-countdown-b91">
+                                <field name="VAR" id="oepl-countdown-v17">instanceOk</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="procedures_callreturn" id="oepl-countdown-b96">
+                                <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="lists_getIndex" id="oepl-countdown-b94">
+                                    <mutation statement="false" at="true"></mutation>
+                                    <field name="MODE">GET</field>
+                                    <field name="WHERE">FROM_START</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-countdown-b92">
+                                        <field name="VAR" id="oepl-countdown-v16">instanceParts</field>
+                                      </block>
+                                    </value>
+                                    <value name="AT">
+                                      <block type="math_number" id="oepl-countdown-b93">
+                                        <field name="NUM">2</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="text" id="oepl-countdown-b95">
+                                    <field name="TEXT">0123456789</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-countdown-b111" x="20" y="3086">
+    <mutation><arg name="id" varid="oepl-countdown-v5"></arg><arg name="content" varid="oepl-countdown-v19"></arg></mutation>
+    <field name="NAME">writeChanged</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-countdown-b110">
+        <value name="IF0">
+          <block type="logic_compare" id="oepl-countdown-b105">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="get_value_var" id="oepl-countdown-b103">
+                <field name="ATTR">val</field>
+                <value name="OID">
+                  <block type="variables_get" id="oepl-countdown-b102">
+                    <field name="VAR" id="oepl-countdown-v5">id</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="variables_get" id="oepl-countdown-b104">
+                <field name="VAR" id="oepl-countdown-v19">content</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="control_ex" id="oepl-countdown-b109">
+            <field name="TYPE">true</field>
+            <field name="CLEAR_RUNNING">FALSE</field>
+            <value name="OID">
+              <block type="variables_get" id="oepl-countdown-b106">
+                <field name="VAR" id="oepl-countdown-v5">id</field>
+              </block>
+            </value>
+            <value name="VALUE">
+              <block type="variables_get" id="oepl-countdown-b107">
+                <field name="VAR" id="oepl-countdown-v19">content</field>
+              </block>
+            </value>
+            <value name="DELAY_MS">
+              <block type="math_number" id="oepl-countdown-b108">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-countdown-b112" x="20" y="3366">
+    <mutation statements="false"></mutation>
+    <field name="NAME">todayStart</field>
+    <field name="SCRIPT">Y29uc3Qgbm93ID0gbmV3IERhdGUoKTsKcmV0dXJuIG5ldyBEYXRlKG5vdy5nZXRGdWxsWWVhcigpLCBub3cuZ2V0TW9udGgoKSwgbm93LmdldERhdGUoKSkuZ2V0VGltZSgpOw==</field>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-countdown-b113" x="20" y="3448">
+    <mutation statements="false"><arg name="dayText" varid="oepl-countdown-v20"></arg><arg name="fromMs" varid="oepl-countdown-v21"></arg></mutation>
+    <field name="NAME">nextDayMs</field>
+    <field name="SCRIPT">Y29uc3QgdmFsaWREYXkgPSAoeWVhciwgbW9udGgsIGRheSkgPT4gewogICAgY29uc3QgZGF0ZSA9IG5ldyBEYXRlKHllYXIsIG1vbnRoIC0gMSwgZGF5KTsKICAgIHJldHVybiBkYXRlLmdldEZ1bGxZZWFyKCkgPT09IHllYXIgJiYgZGF0ZS5nZXRNb250aCgpID09PSBtb250aCAtIDEgJiYgZGF0ZS5nZXREYXRlKCkgPT09IGRheSA/IGRhdGUuZ2V0VGltZSgpIDogbnVsbDsKfTsKY29uc3QgdmFsdWUgPSBTdHJpbmcoZGF5VGV4dCA/PyAnJykudHJpbSgpOwpsZXQgbWF0Y2ggPSAvXihcZHs0fSktKFxkezJ9KS0oXGR7Mn0pJC8uZXhlYyh2YWx1ZSk7CmlmIChtYXRjaCkgewogICAgcmV0dXJuIHZhbGlkRGF5KE51bWJlcihtYXRjaFsxXSksIE51bWJlcihtYXRjaFsyXSksIE51bWJlcihtYXRjaFszXSkpOwp9Cm1hdGNoID0gL14oXGR7MSwyfSlcLihcZHsxLDJ9KVwuKFxkezR9KSQvLmV4ZWModmFsdWUpOwppZiAobWF0Y2gpIHsKICAgIHJldHVybiB2YWxpZERheShOdW1iZXIobWF0Y2hbM10pLCBOdW1iZXIobWF0Y2hbMl0pLCBOdW1iZXIobWF0Y2hbMV0pKTsKfQptYXRjaCA9IC9eKFxkezJ9KS0oXGR7Mn0pJC8uZXhlYyh2YWx1ZSk7CmlmIChtYXRjaCkgewogICAgY29uc3QgbW9udGggPSBOdW1iZXIobWF0Y2hbMV0pOwogICAgY29uc3QgZGF5ID0gTnVtYmVyKG1hdGNoWzJdKTsKICAgIGxldCB5ZWFyID0gbmV3IERhdGUoZnJvbU1zKS5nZXRGdWxsWWVhcigpOwogICAgbGV0IGRhdGUgPSB2YWxpZERheSh5ZWFyLCBtb250aCwgZGF5KTsKICAgIGlmIChkYXRlID09PSBudWxsICYmIG1vbnRoID09PSAyICYmIGRheSA9PT0gMjkpIHsKICAgICAgICBkYXRlID0gdmFsaWREYXkoeWVhciwgMywgMSk7CiAgICB9CiAgICB3aGlsZSAoZGF0ZSAhPT0gbnVsbCAmJiBkYXRlIDwgZnJvbU1zKSB7CiAgICAgICAgeWVhciArPSAxOwogICAgICAgIGRhdGUgPSB2YWxpZERheSh5ZWFyLCBtb250aCwgZGF5KSA/PyAobW9udGggPT09IDIgJiYgZGF5ID09PSAyOSA/IHZhbGlkRGF5KHllYXIsIDMsIDEpIDogbnVsbCk7CiAgICB9CiAgICByZXR1cm4gZGF0ZTsKfQpyZXR1cm4gbnVsbDs=</field>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-countdown-b114" x="20" y="3530">
+    <mutation statements="false"><arg name="fromMs" varid="oepl-countdown-v21"></arg><arg name="toMs" varid="oepl-countdown-v22"></arg></mutation>
+    <field name="NAME">daysBetween</field>
+    <field name="SCRIPT">cmV0dXJuIE1hdGgucm91bmQoKHRvTXMgLSBmcm9tTXMpIC8gKDI0ICogMzYwMCAqIDEwMDApKTs=</field>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-countdown-b147" x="20" y="3612">
+    <mutation></mutation>
+    <field name="NAME">createStates</field>
+    <statement name="STACK">
+      <block type="procedures_callcustomnoreturn" id="oepl-countdown-b122">
+        <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+        <value name="ARG0">
+          <block type="text_join" id="oepl-countdown-b117">
+            <mutation items="2"></mutation>
+            <value name="ADD0">
+              <block type="variables_get" id="oepl-countdown-b115">
+                <field name="VAR" id="oepl-countdown-v23">folder</field>
+              </block>
+            </value>
+            <value name="ADD1">
+              <block type="text" id="oepl-countdown-b116">
+                <field name="TEXT">.days</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <value name="ARG1">
+          <block type="math_number" id="oepl-countdown-b118">
+            <field name="NUM">-1</field>
+          </block>
+        </value>
+        <value name="ARG2">
+          <block type="text" id="oepl-countdown-b119">
+            <field name="TEXT">Days until the event</field>
+          </block>
+        </value>
+        <value name="ARG3">
+          <block type="text" id="oepl-countdown-b120">
+            <field name="TEXT">number</field>
+          </block>
+        </value>
+        <value name="ARG4">
+          <block type="text" id="oepl-countdown-b121">
+            <field name="TEXT">value</field>
+          </block>
+        </value>
+        <next>
+          <block type="procedures_callcustomnoreturn" id="oepl-countdown-b130">
+            <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+            <value name="ARG0">
+              <block type="text_join" id="oepl-countdown-b125">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="variables_get" id="oepl-countdown-b123">
+                    <field name="VAR" id="oepl-countdown-v23">folder</field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="oepl-countdown-b124">
+                    <field name="TEXT">.label</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="text" id="oepl-countdown-b126">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+            <value name="ARG2">
+              <block type="text" id="oepl-countdown-b127">
+                <field name="TEXT">Text under the days</field>
+              </block>
+            </value>
+            <value name="ARG3">
+              <block type="text" id="oepl-countdown-b128">
+                <field name="TEXT">string</field>
+              </block>
+            </value>
+            <value name="ARG4">
+              <block type="text" id="oepl-countdown-b129">
+                <field name="TEXT">text</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_callcustomnoreturn" id="oepl-countdown-b138">
+                <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+                <value name="ARG0">
+                  <block type="text_join" id="oepl-countdown-b133">
+                    <mutation items="2"></mutation>
+                    <value name="ADD0">
+                      <block type="variables_get" id="oepl-countdown-b131">
+                        <field name="VAR" id="oepl-countdown-v23">folder</field>
+                      </block>
+                    </value>
+                    <value name="ADD1">
+                      <block type="text" id="oepl-countdown-b132">
+                        <field name="TEXT">.title</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="text" id="oepl-countdown-b134">
+                    <field name="TEXT"></field>
+                  </block>
+                </value>
+                <value name="ARG2">
+                  <block type="text" id="oepl-countdown-b135">
+                    <field name="TEXT">Event</field>
+                  </block>
+                </value>
+                <value name="ARG3">
+                  <block type="text" id="oepl-countdown-b136">
+                    <field name="TEXT">string</field>
+                  </block>
+                </value>
+                <value name="ARG4">
+                  <block type="text" id="oepl-countdown-b137">
+                    <field name="TEXT">text</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="procedures_callcustomnoreturn" id="oepl-countdown-b146">
+                    <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+                    <value name="ARG0">
+                      <block type="text_join" id="oepl-countdown-b141">
+                        <mutation items="2"></mutation>
+                        <value name="ADD0">
+                          <block type="variables_get" id="oepl-countdown-b139">
+                            <field name="VAR" id="oepl-countdown-v23">folder</field>
+                          </block>
+                        </value>
+                        <value name="ADD1">
+                          <block type="text" id="oepl-countdown-b140">
+                            <field name="TEXT">.date</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="ARG1">
+                      <block type="math_number" id="oepl-countdown-b142">
+                        <field name="NUM">0</field>
+                      </block>
+                    </value>
+                    <value name="ARG2">
+                      <block type="text" id="oepl-countdown-b143">
+                        <field name="TEXT">Day of the event</field>
+                      </block>
+                    </value>
+                    <value name="ARG3">
+                      <block type="text" id="oepl-countdown-b144">
+                        <field name="TEXT">number</field>
+                      </block>
+                    </value>
+                    <value name="ARG4">
+                      <block type="text" id="oepl-countdown-b145">
+                        <field name="TEXT">date</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-countdown-b160" x="20" y="4398">
+    <mutation><arg name="newTitle" varid="oepl-countdown-v26"></arg><arg name="newMs" varid="oepl-countdown-v25"></arg></mutation>
+    <field name="NAME">consider</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-countdown-b159">
+        <value name="IF0">
+          <block type="logic_operation" id="oepl-countdown-b154">
+            <field name="OP">OR</field>
+            <value name="A">
+              <block type="logic_compare" id="oepl-countdown-b150">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="oepl-countdown-b148">
+                    <field name="VAR" id="oepl-countdown-v24">bestMs</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_null" id="oepl-countdown-b149">
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="logic_compare" id="oepl-countdown-b153">
+                <field name="OP">LT</field>
+                <value name="A">
+                  <block type="variables_get" id="oepl-countdown-b151">
+                    <field name="VAR" id="oepl-countdown-v25">newMs</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="variables_get" id="oepl-countdown-b152">
+                    <field name="VAR" id="oepl-countdown-v24">bestMs</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="variables_set" id="oepl-countdown-b156">
+            <field name="VAR" id="oepl-countdown-v24">bestMs</field>
+            <value name="VALUE">
+              <block type="variables_get" id="oepl-countdown-b155">
+                <field name="VAR" id="oepl-countdown-v25">newMs</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-countdown-b158">
+                <field name="VAR" id="oepl-countdown-v27">bestTitle</field>
+                <value name="VALUE">
+                  <block type="variables_get" id="oepl-countdown-b157">
+                    <field name="VAR" id="oepl-countdown-v26">newTitle</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-countdown-b321" x="20" y="4744">
+    <mutation></mutation>
+    <field name="NAME">updateCountdown</field>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-countdown-b162">
+        <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+        <value name="VALUE">
+          <block type="procedures_callcustomreturn" id="oepl-countdown-b161">
+            <mutation name="todayStart"></mutation>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-countdown-b164">
+            <field name="VAR" id="oepl-countdown-v24">bestMs</field>
+            <value name="VALUE">
+              <block type="logic_null" id="oepl-countdown-b163">
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-countdown-b166">
+                <field name="VAR" id="oepl-countdown-v27">bestTitle</field>
+                <value name="VALUE">
+                  <block type="text" id="oepl-countdown-b165">
+                    <field name="TEXT"></field>
+                  </block>
+                </value>
+                <next>
+                  <block type="controls_forEach" id="oepl-countdown-b195">
+                    <field name="VAR" id="oepl-countdown-v30">eventItem</field>
+                    <value name="LIST">
+                      <block type="variables_get" id="oepl-countdown-b167">
+                        <field name="VAR" id="oepl-countdown-v29">events</field>
+                      </block>
+                    </value>
+                    <statement name="DO">
+                      <block type="variables_set" id="oepl-countdown-b173">
+                        <field name="VAR" id="oepl-countdown-v32">candidateTitle</field>
+                        <value name="VALUE">
+                          <block type="procedures_callcustomreturn" id="oepl-countdown-b172">
+                            <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                            <value name="ARG0">
+                              <block type="lists_getIndex" id="oepl-countdown-b170">
+                                <mutation statement="false" at="true"></mutation>
+                                <field name="MODE">GET</field>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-countdown-b168">
+                                    <field name="VAR" id="oepl-countdown-v30">eventItem</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="math_number" id="oepl-countdown-b169">
+                                    <field name="NUM">1</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="ARG1">
+                              <block type="variables_get" id="oepl-countdown-b171">
+                                <field name="VAR" id="oepl-countdown-v31">textLength</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="oepl-countdown-b179">
+                            <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                            <value name="VALUE">
+                              <block type="procedures_callcustomreturn" id="oepl-countdown-b178">
+                                <mutation name="nextDayMs"><arg name="dayText"></arg><arg name="fromMs"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="lists_getIndex" id="oepl-countdown-b176">
+                                    <mutation statement="false" at="true"></mutation>
+                                    <field name="MODE">GET</field>
+                                    <field name="WHERE">FROM_START</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-countdown-b174">
+                                        <field name="VAR" id="oepl-countdown-v30">eventItem</field>
+                                      </block>
+                                    </value>
+                                    <value name="AT">
+                                      <block type="math_number" id="oepl-countdown-b175">
+                                        <field name="NUM">2</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="variables_get" id="oepl-countdown-b177">
+                                    <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="controls_if" id="oepl-countdown-b194">
+                                <value name="IF0">
+                                  <block type="logic_operation" id="oepl-countdown-b190">
+                                    <field name="OP">AND</field>
+                                    <value name="A">
+                                      <block type="logic_compare" id="oepl-countdown-b182">
+                                        <field name="OP">NEQ</field>
+                                        <value name="A">
+                                          <block type="variables_get" id="oepl-countdown-b180">
+                                            <field name="VAR" id="oepl-countdown-v32">candidateTitle</field>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="text" id="oepl-countdown-b181">
+                                            <field name="TEXT"></field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="logic_operation" id="oepl-countdown-b189">
+                                        <field name="OP">AND</field>
+                                        <value name="A">
+                                          <block type="logic_compare" id="oepl-countdown-b185">
+                                            <field name="OP">NEQ</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-countdown-b183">
+                                                <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="logic_null" id="oepl-countdown-b184">
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="logic_compare" id="oepl-countdown-b188">
+                                            <field name="OP">GTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-countdown-b186">
+                                                <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="variables_get" id="oepl-countdown-b187">
+                                                <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="procedures_callnoreturn" id="oepl-countdown-b193">
+                                    <mutation name="consider"><arg name="newTitle"></arg><arg name="newMs"></arg></mutation>
+                                    <value name="ARG0">
+                                      <block type="variables_get" id="oepl-countdown-b191">
+                                        <field name="VAR" id="oepl-countdown-v32">candidateTitle</field>
+                                      </block>
+                                    </value>
+                                    <value name="ARG1">
+                                      <block type="variables_get" id="oepl-countdown-b192">
+                                        <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="controls_if" id="oepl-countdown-b254">
+                        <value name="IF0">
+                          <block type="logic_compare" id="oepl-countdown-b198">
+                            <field name="OP">NEQ</field>
+                            <value name="A">
+                              <block type="variables_get" id="oepl-countdown-b196">
+                                <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="text" id="oepl-countdown-b197">
+                                <field name="TEXT"></field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-countdown-b211">
+                            <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                            <value name="VALUE">
+                              <block type="procedures_callcustomreturn" id="oepl-countdown-b210">
+                                <mutation name="nextDayMs"><arg name="dayText"></arg><arg name="fromMs"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="logic_ternary" id="oepl-countdown-b208">
+                                    <value name="IF">
+                                      <block type="state_exists_var" id="oepl-countdown-b202">
+                                        <value name="OID">
+                                          <block type="text_join" id="oepl-countdown-b201">
+                                            <mutation items="2"></mutation>
+                                            <value name="ADD0">
+                                              <block type="variables_get" id="oepl-countdown-b199">
+                                                <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text" id="oepl-countdown-b200">
+                                                <field name="TEXT">.info.next.start</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="THEN">
+                                      <block type="get_value_var" id="oepl-countdown-b206">
+                                        <field name="ATTR">val</field>
+                                        <value name="OID">
+                                          <block type="text_join" id="oepl-countdown-b205">
+                                            <mutation items="2"></mutation>
+                                            <value name="ADD0">
+                                              <block type="variables_get" id="oepl-countdown-b203">
+                                                <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text" id="oepl-countdown-b204">
+                                                <field name="TEXT">.info.next.start</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ELSE">
+                                      <block type="logic_null" id="oepl-countdown-b207">
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="variables_get" id="oepl-countdown-b209">
+                                    <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="oepl-countdown-b224">
+                                <field name="VAR" id="oepl-countdown-v35">schoolName</field>
+                                <value name="VALUE">
+                                  <block type="procedures_callcustomreturn" id="oepl-countdown-b223">
+                                    <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                                    <value name="ARG0">
+                                      <block type="logic_ternary" id="oepl-countdown-b221">
+                                        <value name="IF">
+                                          <block type="state_exists_var" id="oepl-countdown-b215">
+                                            <value name="OID">
+                                              <block type="text_join" id="oepl-countdown-b214">
+                                                <mutation items="2"></mutation>
+                                                <value name="ADD0">
+                                                  <block type="variables_get" id="oepl-countdown-b212">
+                                                    <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                                                  </block>
+                                                </value>
+                                                <value name="ADD1">
+                                                  <block type="text" id="oepl-countdown-b213">
+                                                    <field name="TEXT">.info.next.name</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="THEN">
+                                          <block type="get_value_var" id="oepl-countdown-b219">
+                                            <field name="ATTR">val</field>
+                                            <value name="OID">
+                                              <block type="text_join" id="oepl-countdown-b218">
+                                                <mutation items="2"></mutation>
+                                                <value name="ADD0">
+                                                  <block type="variables_get" id="oepl-countdown-b216">
+                                                    <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                                                  </block>
+                                                </value>
+                                                <value name="ADD1">
+                                                  <block type="text" id="oepl-countdown-b217">
+                                                    <field name="TEXT">.info.next.name</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="ELSE">
+                                          <block type="logic_null" id="oepl-countdown-b220">
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ARG1">
+                                      <block type="variables_get" id="oepl-countdown-b222">
+                                        <field name="VAR" id="oepl-countdown-v31">textLength</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="controls_if" id="oepl-countdown-b253">
+                                    <value name="IF0">
+                                      <block type="logic_operation" id="oepl-countdown-b231">
+                                        <field name="OP">AND</field>
+                                        <value name="A">
+                                          <block type="logic_compare" id="oepl-countdown-b227">
+                                            <field name="OP">NEQ</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-countdown-b225">
+                                                <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="logic_null" id="oepl-countdown-b226">
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="logic_compare" id="oepl-countdown-b230">
+                                            <field name="OP">GTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-countdown-b228">
+                                                <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="variables_get" id="oepl-countdown-b229">
+                                                <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <statement name="DO0">
+                                      <block type="procedures_callnoreturn" id="oepl-countdown-b252">
+                                        <mutation name="consider"><arg name="newTitle"></arg><arg name="newMs"></arg></mutation>
+                                        <value name="ARG0">
+                                          <block type="procedures_callcustomreturn" id="oepl-countdown-b250">
+                                            <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                                            <value name="ARG0">
+                                              <block type="logic_ternary" id="oepl-countdown-b248">
+                                                <value name="IF">
+                                                  <block type="logic_operation" id="oepl-countdown-b238">
+                                                    <field name="OP">AND</field>
+                                                    <value name="A">
+                                                      <block type="logic_compare" id="oepl-countdown-b234">
+                                                        <field name="OP">NEQ</field>
+                                                        <value name="A">
+                                                          <block type="variables_get" id="oepl-countdown-b232">
+                                                            <field name="VAR" id="oepl-countdown-v35">schoolName</field>
+                                                          </block>
+                                                        </value>
+                                                        <value name="B">
+                                                          <block type="text" id="oepl-countdown-b233">
+                                                            <field name="TEXT"></field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                    <value name="B">
+                                                      <block type="logic_compare" id="oepl-countdown-b237">
+                                                        <field name="OP">NEQ</field>
+                                                        <value name="A">
+                                                          <block type="variables_get" id="oepl-countdown-b235">
+                                                            <field name="VAR" id="oepl-countdown-v35">schoolName</field>
+                                                          </block>
+                                                        </value>
+                                                        <value name="B">
+                                                          <block type="text" id="oepl-countdown-b236">
+                                                            <field name="TEXT">none</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <value name="THEN">
+                                                  <block type="text_join" id="oepl-countdown-b244">
+                                                    <mutation items="3"></mutation>
+                                                    <value name="ADD0">
+                                                      <block type="get_attr" id="oepl-countdown-b241">
+                                                        <value name="PATH">
+                                                          <block type="text" id="oepl-countdown-b240">
+                                                            <field name="TEXT">schoolHolidays</field>
+                                                          </block>
+                                                        </value>
+                                                        <value name="OBJECT">
+                                                          <block type="variables_get" id="oepl-countdown-b239">
+                                                            <field name="VAR" id="oepl-countdown-v36">labels</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                    <value name="ADD1">
+                                                      <block type="text" id="oepl-countdown-b242">
+                                                        <field name="TEXT">: </field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="ADD2">
+                                                      <block type="variables_get" id="oepl-countdown-b243">
+                                                        <field name="VAR" id="oepl-countdown-v35">schoolName</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <value name="ELSE">
+                                                  <block type="get_attr" id="oepl-countdown-b247">
+                                                    <value name="PATH">
+                                                      <block type="text" id="oepl-countdown-b246">
+                                                        <field name="TEXT">schoolHolidays</field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="OBJECT">
+                                                      <block type="variables_get" id="oepl-countdown-b245">
+                                                        <field name="VAR" id="oepl-countdown-v36">labels</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="ARG1">
+                                              <block type="variables_get" id="oepl-countdown-b249">
+                                                <field name="VAR" id="oepl-countdown-v31">textLength</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="ARG1">
+                                          <block type="variables_get" id="oepl-countdown-b251">
+                                            <field name="VAR" id="oepl-countdown-v33">candidateMs</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </statement>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="controls_if" id="oepl-countdown-b320">
+                            <mutation else="1"></mutation>
+                            <value name="IF0">
+                              <block type="logic_compare" id="oepl-countdown-b257">
+                                <field name="OP">EQ</field>
+                                <value name="A">
+                                  <block type="variables_get" id="oepl-countdown-b255">
+                                    <field name="VAR" id="oepl-countdown-v24">bestMs</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="logic_null" id="oepl-countdown-b256">
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <statement name="DO0">
+                              <block type="procedures_callnoreturn" id="oepl-countdown-b262">
+                                <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-countdown-b260">
+                                    <mutation items="2"></mutation>
+                                    <value name="ADD0">
+                                      <block type="variables_get" id="oepl-countdown-b258">
+                                        <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text" id="oepl-countdown-b259">
+                                        <field name="TEXT">.days</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="math_number" id="oepl-countdown-b261">
+                                    <field name="NUM">-1</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="procedures_callnoreturn" id="oepl-countdown-b267">
+                                    <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                    <value name="ARG0">
+                                      <block type="text_join" id="oepl-countdown-b265">
+                                        <mutation items="2"></mutation>
+                                        <value name="ADD0">
+                                          <block type="variables_get" id="oepl-countdown-b263">
+                                            <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD1">
+                                          <block type="text" id="oepl-countdown-b264">
+                                            <field name="TEXT">.label</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ARG1">
+                                      <block type="text" id="oepl-countdown-b266">
+                                        <field name="TEXT"></field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="procedures_callnoreturn" id="oepl-countdown-b272">
+                                        <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                        <value name="ARG0">
+                                          <block type="text_join" id="oepl-countdown-b270">
+                                            <mutation items="2"></mutation>
+                                            <value name="ADD0">
+                                              <block type="variables_get" id="oepl-countdown-b268">
+                                                <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text" id="oepl-countdown-b269">
+                                                <field name="TEXT">.title</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="ARG1">
+                                          <block type="text" id="oepl-countdown-b271">
+                                            <field name="TEXT"></field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="procedures_callnoreturn" id="oepl-countdown-b277">
+                                            <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                            <value name="ARG0">
+                                              <block type="text_join" id="oepl-countdown-b275">
+                                                <mutation items="2"></mutation>
+                                                <value name="ADD0">
+                                                  <block type="variables_get" id="oepl-countdown-b273">
+                                                    <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                                  </block>
+                                                </value>
+                                                <value name="ADD1">
+                                                  <block type="text" id="oepl-countdown-b274">
+                                                    <field name="TEXT">.date</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="ARG1">
+                                              <block type="math_number" id="oepl-countdown-b276">
+                                                <field name="NUM">0</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </statement>
+                            <statement name="ELSE">
+                              <block type="variables_set" id="oepl-countdown-b281">
+                                <field name="VAR" id="oepl-countdown-v37">days</field>
+                                <value name="VALUE">
+                                  <block type="procedures_callcustomreturn" id="oepl-countdown-b280">
+                                    <mutation name="daysBetween"><arg name="fromMs"></arg><arg name="toMs"></arg></mutation>
+                                    <value name="ARG0">
+                                      <block type="variables_get" id="oepl-countdown-b278">
+                                        <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+                                      </block>
+                                    </value>
+                                    <value name="ARG1">
+                                      <block type="variables_get" id="oepl-countdown-b279">
+                                        <field name="VAR" id="oepl-countdown-v24">bestMs</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="procedures_callnoreturn" id="oepl-countdown-b286">
+                                    <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                    <value name="ARG0">
+                                      <block type="text_join" id="oepl-countdown-b284">
+                                        <mutation items="2"></mutation>
+                                        <value name="ADD0">
+                                          <block type="variables_get" id="oepl-countdown-b282">
+                                            <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD1">
+                                          <block type="text" id="oepl-countdown-b283">
+                                            <field name="TEXT">.days</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ARG1">
+                                      <block type="variables_get" id="oepl-countdown-b285">
+                                        <field name="VAR" id="oepl-countdown-v37">days</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="procedures_callnoreturn" id="oepl-countdown-b309">
+                                        <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                        <value name="ARG0">
+                                          <block type="text_join" id="oepl-countdown-b289">
+                                            <mutation items="2"></mutation>
+                                            <value name="ADD0">
+                                              <block type="variables_get" id="oepl-countdown-b287">
+                                                <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text" id="oepl-countdown-b288">
+                                                <field name="TEXT">.label</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="ARG1">
+                                          <block type="procedures_callcustomreturn" id="oepl-countdown-b308">
+                                            <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                                            <value name="ARG0">
+                                              <block type="logic_ternary" id="oepl-countdown-b306">
+                                                <value name="IF">
+                                                  <block type="logic_compare" id="oepl-countdown-b292">
+                                                    <field name="OP">EQ</field>
+                                                    <value name="A">
+                                                      <block type="variables_get" id="oepl-countdown-b290">
+                                                        <field name="VAR" id="oepl-countdown-v37">days</field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="B">
+                                                      <block type="math_number" id="oepl-countdown-b291">
+                                                        <field name="NUM">0</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <value name="THEN">
+                                                  <block type="get_attr" id="oepl-countdown-b295">
+                                                    <value name="PATH">
+                                                      <block type="text" id="oepl-countdown-b294">
+                                                        <field name="TEXT">today</field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="OBJECT">
+                                                      <block type="variables_get" id="oepl-countdown-b293">
+                                                        <field name="VAR" id="oepl-countdown-v36">labels</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <value name="ELSE">
+                                                  <block type="logic_ternary" id="oepl-countdown-b305">
+                                                    <value name="IF">
+                                                      <block type="logic_compare" id="oepl-countdown-b298">
+                                                        <field name="OP">EQ</field>
+                                                        <value name="A">
+                                                          <block type="variables_get" id="oepl-countdown-b296">
+                                                            <field name="VAR" id="oepl-countdown-v37">days</field>
+                                                          </block>
+                                                        </value>
+                                                        <value name="B">
+                                                          <block type="math_number" id="oepl-countdown-b297">
+                                                            <field name="NUM">1</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                    <value name="THEN">
+                                                      <block type="get_attr" id="oepl-countdown-b301">
+                                                        <value name="PATH">
+                                                          <block type="text" id="oepl-countdown-b300">
+                                                            <field name="TEXT">day</field>
+                                                          </block>
+                                                        </value>
+                                                        <value name="OBJECT">
+                                                          <block type="variables_get" id="oepl-countdown-b299">
+                                                            <field name="VAR" id="oepl-countdown-v36">labels</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                    <value name="ELSE">
+                                                      <block type="get_attr" id="oepl-countdown-b304">
+                                                        <value name="PATH">
+                                                          <block type="text" id="oepl-countdown-b303">
+                                                            <field name="TEXT">days</field>
+                                                          </block>
+                                                        </value>
+                                                        <value name="OBJECT">
+                                                          <block type="variables_get" id="oepl-countdown-b302">
+                                                            <field name="VAR" id="oepl-countdown-v36">labels</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="ARG1">
+                                              <block type="variables_get" id="oepl-countdown-b307">
+                                                <field name="VAR" id="oepl-countdown-v31">textLength</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="procedures_callnoreturn" id="oepl-countdown-b314">
+                                            <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                            <value name="ARG0">
+                                              <block type="text_join" id="oepl-countdown-b312">
+                                                <mutation items="2"></mutation>
+                                                <value name="ADD0">
+                                                  <block type="variables_get" id="oepl-countdown-b310">
+                                                    <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                                  </block>
+                                                </value>
+                                                <value name="ADD1">
+                                                  <block type="text" id="oepl-countdown-b311">
+                                                    <field name="TEXT">.title</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="ARG1">
+                                              <block type="variables_get" id="oepl-countdown-b313">
+                                                <field name="VAR" id="oepl-countdown-v27">bestTitle</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="procedures_callnoreturn" id="oepl-countdown-b319">
+                                                <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                                <value name="ARG0">
+                                                  <block type="text_join" id="oepl-countdown-b317">
+                                                    <mutation items="2"></mutation>
+                                                    <value name="ADD0">
+                                                      <block type="variables_get" id="oepl-countdown-b315">
+                                                        <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="ADD1">
+                                                      <block type="text" id="oepl-countdown-b316">
+                                                        <field name="TEXT">.date</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <value name="ARG1">
+                                                  <block type="variables_get" id="oepl-countdown-b318">
+                                                    <field name="VAR" id="oepl-countdown-v24">bestMs</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </statement>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-countdown-b330" x="20" y="8346">
+    <mutation></mutation>
+    <field name="NAME">refresh</field>
+    <statement name="STACK">
+      <block type="controls_whileUntil" id="oepl-countdown-b324">
+        <field name="MODE">WHILE</field>
+        <value name="BOOL">
+          <block type="variables_get" id="oepl-countdown-b322">
+            <field name="VAR" id="oepl-countdown-v38">busy</field>
+          </block>
+        </value>
+        <statement name="DO">
+          <block type="timeouts_wait" id="oepl-countdown-b323">
+            <field name="DELAY">10</field>
+            <field name="UNIT">ms</field>
+          </block>
+        </statement>
+        <next>
+          <block type="variables_set" id="oepl-countdown-b326">
+            <field name="VAR" id="oepl-countdown-v38">busy</field>
+            <value name="VALUE">
+              <block type="logic_boolean" id="oepl-countdown-b325">
+                <field name="BOOL">TRUE</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_callnoreturn" id="oepl-countdown-b327">
+                <mutation name="updateCountdown"></mutation>
+                <next>
+                  <block type="variables_set" id="oepl-countdown-b329">
+                    <field name="VAR" id="oepl-countdown-v38">busy</field>
+                    <value name="VALUE">
+                      <block type="logic_boolean" id="oepl-countdown-b328">
+                        <field name="BOOL">FALSE</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-countdown-b412" x="20" y="8604">
+    <mutation></mutation>
+    <field name="NAME">startScript</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-countdown-b337">
+        <value name="IF0">
+          <block type="logic_negate" id="oepl-countdown-b333">
+            <value name="BOOL">
+              <block type="procedures_callreturn" id="oepl-countdown-b332">
+                <mutation name="folderValid"><arg name="text"></arg></mutation>
+                <value name="ARG0">
+                  <block type="variables_get" id="oepl-countdown-b331">
+                    <field name="VAR" id="oepl-countdown-v23">folder</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="debug" id="oepl-countdown-b335">
+            <field name="Severity">warn</field>
+            <value name="TEXT">
+              <block type="text" id="oepl-countdown-b334">
+                <field name="TEXT">oepl-countdown: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_return" id="oepl-countdown-b336">
+                <mutation value="0"></mutation>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <next>
+          <block type="controls_if" id="oepl-countdown-b349">
+            <value name="IF0">
+              <block type="logic_operation" id="oepl-countdown-b345">
+                <field name="OP">AND</field>
+                <value name="A">
+                  <block type="logic_compare" id="oepl-countdown-b340">
+                    <field name="OP">NEQ</field>
+                    <value name="A">
+                      <block type="variables_get" id="oepl-countdown-b338">
+                        <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-countdown-b339">
+                        <field name="TEXT"></field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_negate" id="oepl-countdown-b344">
+                    <value name="BOOL">
+                      <block type="procedures_callreturn" id="oepl-countdown-b343">
+                        <mutation name="instanceValid"><arg name="text"></arg><arg name="adapterName"></arg></mutation>
+                        <value name="ARG0">
+                          <block type="variables_get" id="oepl-countdown-b341">
+                            <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                          </block>
+                        </value>
+                        <value name="ARG1">
+                          <block type="text" id="oepl-countdown-b342">
+                            <field name="TEXT"></field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="debug" id="oepl-countdown-b347">
+                <field name="Severity">warn</field>
+                <value name="TEXT">
+                  <block type="text" id="oepl-countdown-b346">
+                    <field name="TEXT">oepl-countdown: CONFIG.schoolHolidays must look like schoolfree.0 or be empty, script stopped</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="procedures_return" id="oepl-countdown-b348">
+                    <mutation value="0"></mutation>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <next>
+              <block type="variables_set" id="oepl-countdown-b351">
+                <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+                <value name="VALUE">
+                  <block type="procedures_callcustomreturn" id="oepl-countdown-b350">
+                    <mutation name="todayStart"></mutation>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-countdown-b353">
+                    <field name="VAR" id="oepl-countdown-v39">invalidEvents</field>
+                    <value name="VALUE">
+                      <block type="lists_create_with" id="oepl-countdown-b352">
+                        <mutation items="0"></mutation>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="controls_if" id="oepl-countdown-b376">
+                        <value name="IF0">
+                          <block type="logic_compare" id="oepl-countdown-b357">
+                            <field name="OP">GT</field>
+                            <value name="A">
+                              <block type="lists_length" id="oepl-countdown-b355">
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-countdown-b354">
+                                    <field name="VAR" id="oepl-countdown-v29">events</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_number" id="oepl-countdown-b356">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="controls_for" id="oepl-countdown-b375">
+                            <field name="VAR" id="oepl-countdown-v40">eventNo</field>
+                            <value name="FROM">
+                              <block type="math_number" id="oepl-countdown-b358">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <value name="TO">
+                              <block type="lists_length" id="oepl-countdown-b360">
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-countdown-b359">
+                                    <field name="VAR" id="oepl-countdown-v29">events</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="BY">
+                              <block type="math_number" id="oepl-countdown-b361">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <statement name="DO">
+                              <block type="controls_if" id="oepl-countdown-b374">
+                                <value name="IF0">
+                                  <block type="logic_compare" id="oepl-countdown-b370">
+                                    <field name="OP">EQ</field>
+                                    <value name="A">
+                                      <block type="procedures_callcustomreturn" id="oepl-countdown-b368">
+                                        <mutation name="nextDayMs"><arg name="dayText"></arg><arg name="fromMs"></arg></mutation>
+                                        <value name="ARG0">
+                                          <block type="lists_getIndex" id="oepl-countdown-b366">
+                                            <mutation statement="false" at="true"></mutation>
+                                            <field name="MODE">GET</field>
+                                            <field name="WHERE">FROM_START</field>
+                                            <value name="VALUE">
+                                              <block type="lists_getIndex" id="oepl-countdown-b364">
+                                                <mutation statement="false" at="true"></mutation>
+                                                <field name="MODE">GET</field>
+                                                <field name="WHERE">FROM_START</field>
+                                                <value name="VALUE">
+                                                  <block type="variables_get" id="oepl-countdown-b362">
+                                                    <field name="VAR" id="oepl-countdown-v29">events</field>
+                                                  </block>
+                                                </value>
+                                                <value name="AT">
+                                                  <block type="variables_get" id="oepl-countdown-b363">
+                                                    <field name="VAR" id="oepl-countdown-v40">eventNo</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="AT">
+                                              <block type="math_number" id="oepl-countdown-b365">
+                                                <field name="NUM">2</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="ARG1">
+                                          <block type="variables_get" id="oepl-countdown-b367">
+                                            <field name="VAR" id="oepl-countdown-v28">todayMs</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="logic_null" id="oepl-countdown-b369">
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="lists_setIndex" id="oepl-countdown-b373">
+                                    <mutation at="false"></mutation>
+                                    <field name="MODE">INSERT</field>
+                                    <field name="WHERE">LAST</field>
+                                    <value name="LIST">
+                                      <block type="variables_get" id="oepl-countdown-b371">
+                                        <field name="VAR" id="oepl-countdown-v39">invalidEvents</field>
+                                      </block>
+                                    </value>
+                                    <value name="TO">
+                                      <block type="variables_get" id="oepl-countdown-b372">
+                                        <field name="VAR" id="oepl-countdown-v40">eventNo</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </statement>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="controls_if" id="oepl-countdown-b388">
+                            <value name="IF0">
+                              <block type="logic_compare" id="oepl-countdown-b380">
+                                <field name="OP">GT</field>
+                                <value name="A">
+                                  <block type="lists_length" id="oepl-countdown-b378">
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-countdown-b377">
+                                        <field name="VAR" id="oepl-countdown-v39">invalidEvents</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="oepl-countdown-b379">
+                                    <field name="NUM">0</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <statement name="DO0">
+                              <block type="debug" id="oepl-countdown-b387">
+                                <field name="Severity">warn</field>
+                                <value name="TEXT">
+                                  <block type="text_join" id="oepl-countdown-b386">
+                                    <mutation items="3"></mutation>
+                                    <value name="ADD0">
+                                      <block type="text" id="oepl-countdown-b381">
+                                        <field name="TEXT">oepl-countdown: events </field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="lists_split" id="oepl-countdown-b384">
+                                        <mutation mode="JOIN"></mutation>
+                                        <field name="MODE">JOIN</field>
+                                        <value name="INPUT">
+                                          <block type="variables_get" id="oepl-countdown-b382">
+                                            <field name="VAR" id="oepl-countdown-v39">invalidEvents</field>
+                                          </block>
+                                        </value>
+                                        <value name="DELIM">
+                                          <block type="text" id="oepl-countdown-b383">
+                                            <field name="TEXT">, </field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ADD2">
+                                      <block type="text" id="oepl-countdown-b385">
+                                        <field name="TEXT"> have no valid date (YYYY-MM-DD or MM-DD)</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </statement>
+                            <next>
+                              <block type="procedures_callnoreturn" id="oepl-countdown-b389">
+                                <mutation name="createStates"></mutation>
+                                <next>
+                                  <block type="controls_if" id="oepl-countdown-b404">
+                                    <value name="IF0">
+                                      <block type="logic_compare" id="oepl-countdown-b392">
+                                        <field name="OP">NEQ</field>
+                                        <value name="A">
+                                          <block type="variables_get" id="oepl-countdown-b390">
+                                            <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="text" id="oepl-countdown-b391">
+                                            <field name="TEXT"></field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <statement name="DO0">
+                                      <block type="variables_set" id="oepl-countdown-b400">
+                                        <field name="VAR" id="oepl-countdown-v41">sources</field>
+                                        <value name="VALUE">
+                                          <block type="lists_create_with" id="oepl-countdown-b399">
+                                            <mutation items="2"></mutation>
+                                            <value name="ADD0">
+                                              <block type="text_join" id="oepl-countdown-b395">
+                                                <mutation items="2"></mutation>
+                                                <value name="ADD0">
+                                                  <block type="variables_get" id="oepl-countdown-b393">
+                                                    <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                                                  </block>
+                                                </value>
+                                                <value name="ADD1">
+                                                  <block type="text" id="oepl-countdown-b394">
+                                                    <field name="TEXT">.info.next.start</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="ADD1">
+                                              <block type="text_join" id="oepl-countdown-b398">
+                                                <mutation items="2"></mutation>
+                                                <value name="ADD0">
+                                                  <block type="variables_get" id="oepl-countdown-b396">
+                                                    <field name="VAR" id="oepl-countdown-v34">schoolHolidays</field>
+                                                  </block>
+                                                </value>
+                                                <value name="ADD1">
+                                                  <block type="text" id="oepl-countdown-b397">
+                                                    <field name="TEXT">.info.next.name</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="on_ext" id="oepl-countdown-b403">
+                                            <mutation items="1"></mutation>
+                                            <field name="CONDITION">ne</field>
+                                            <field name="ACK_CONDITION"></field>
+                                            <value name="OID0">
+                                              <block type="variables_get" id="oepl-countdown-b401">
+                                                <field name="VAR" id="oepl-countdown-v41">sources</field>
+                                              </block>
+                                            </value>
+                                            <statement name="STATEMENT">
+                                              <block type="procedures_callnoreturn" id="oepl-countdown-b402">
+                                                <mutation name="refresh"></mutation>
+                                              </block>
+                                            </statement>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </statement>
+                                    <next>
+                                      <block type="schedule" id="oepl-countdown-b406">
+                                        <field name="SCHEDULE">1 0 * * *</field>
+                                        <statement name="STATEMENT">
+                                          <block type="procedures_callnoreturn" id="oepl-countdown-b405">
+                                            <mutation name="refresh"></mutation>
+                                          </block>
+                                        </statement>
+                                        <next>
+                                          <block type="procedures_callnoreturn" id="oepl-countdown-b407">
+                                            <mutation name="refresh"></mutation>
+                                            <next>
+                                              <block type="debug" id="oepl-countdown-b411">
+                                                <field name="Severity">info</field>
+                                                <value name="TEXT">
+                                                  <block type="text_join" id="oepl-countdown-b410">
+                                                    <mutation items="2"></mutation>
+                                                    <value name="ADD0">
+                                                      <block type="text" id="oepl-countdown-b408">
+                                                        <field name="TEXT">oepl-countdown: started, states in </field>
+                                                      </block>
+                                                    </value>
+                                                    <value name="ADD1">
+                                                      <block type="variables_get" id="oepl-countdown-b409">
+                                                        <field name="VAR" id="oepl-countdown-v23">folder</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+</xml>

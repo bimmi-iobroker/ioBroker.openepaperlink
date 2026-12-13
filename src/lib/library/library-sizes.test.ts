@@ -47,7 +47,14 @@ const ALL_OPEN_LIMIT = /^estimated render time 5\.5 s, limit 4\.8 s$/;
  * Templates with list rows or wrapped texts of the user: more than eight text lines send the layout the image way
  * (render time of the AP).
  */
-const LIST_KINDS = new Set<LibraryKind>(['shoppingBring', 'shoppingAlexa', 'wasteAgenda', 'mealPlan', 'pinboard']);
+const LIST_KINDS = new Set<LibraryKind>([
+    'shoppingBring',
+    'shoppingAlexa',
+    'wasteAgenda',
+    'mealPlan',
+    'pinboard',
+    'weatherDay',
+]);
 const LIST_LIMIT = /^estimated render time \d+(\.\d+)? s, limit 4\.8 s$/;
 
 interface Box {
@@ -403,6 +410,16 @@ describe('Library in every tag size', function () {
                 byId(elements, 'waste-icon').y = byId(elements, 'day-info').y;
             }).join(),
         ).to.include('waste-icon and day-info overlap');
+        expect(
+            run('weatherDay', small, elements => {
+                byId(elements, 'ice-text').x = byId(elements, 'rain').x;
+            }).join(),
+        ).to.match(/texts (rain and ice-text|ice-text and rain) overlap/);
+        expect(
+            run('countdown', small, elements => {
+                byId(elements, 'event').y = byId(elements, 'label').y;
+            }).join(),
+        ).to.match(/texts (label and event|event and label) overlap/);
         const limit = (kind: LibraryKind): string[] => {
             const built = buildTemplate(kind, { w: 640, h: 384 });
             return built.available

@@ -44,7 +44,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 - Error reporting of crashes and unexpected program errors through Sentry, without personal data and switchable off.
 - AI picture: a picture from Google Gemini or OpenAI (experimental, not tested), chosen by rules from a state value
   and drawn in the colours of the tag, with daily limit, cost estimate and reuse of stored pictures.
-- Templates with parameters and a library of 20 ready layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, export and import
+- Templates with parameters and a library of 22 ready layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
 - Script interface by `sendTo`.
@@ -140,7 +140,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: colour "Accent": red on tags with red, yellow on tags with yellow, black otherwise; "Doors and windows" uses it for open contacts
 - (bimmi) change: layouts and tags may be up to 2048 pixels per side (before 1024), for the 1360x480 tags
 - (bimmi) change: the templates are built when the library is opened; the folder lib/library is gone from the package
-- (bimmi) new: examples with scripts in JavaScript and Blockly: meal plan (calendar and Telegram), shopping list Bring, shopping list Alexa, pinboard (Telegram), waste and appointments; new chapter "Examples" in the user guide
+- (bimmi) new: examples with scripts in JavaScript and Blockly: meal plan (calendar and Telegram), shopping list Bring, shopping list Alexa, pinboard (Telegram), waste and appointments, countdown; template "Weather of the day" for a weather adapter; new chapter "Examples" in the user guide
 - (bimmi) new: wrapped texts have the field "Most lines"; a longer text ends with "..."
 - (bimmi) new: second symbol font oepl-mdi-2.ttf for the new templates; upload it to your access points (AP settings, "Fonts and space"), otherwise these layouts go as an image
 
