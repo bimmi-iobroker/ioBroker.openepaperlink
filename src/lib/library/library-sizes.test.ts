@@ -17,7 +17,7 @@ import {
     isTestedSize,
     LIBRARY_KINDS,
     parseLibraryId,
-    REASON_SIZE_TOO_SMALL,
+    REASON_SIZE_OUTSIDE,
     REASON_TOO_SMALL,
     worstValues,
     type LibraryKind,
@@ -35,7 +35,7 @@ const EXTRA_SIZES: (LibrarySize & { palettes: TagPalette[] })[] = [
     { w: 100, h: 250, palettes: [BWR] },
 ];
 /** Templates that do not fit a size (decision E2; the extra sizes do not count against its limit). */
-const GAPS: readonly string[] = ['plantCare 100x250', 'nowPlaying 100x250'];
+const GAPS: readonly string[] = ['plantCare 100x250'];
 const E2_SIZES = new Set(['160x80', '128x128']);
 const E2_KINDS = new Set<LibraryKind>(['field4', 'plantCare', 'greeting', 'deviceStatus']);
 const ENGINES: TextEngine[] = ['classic', 'tinyttf'];
@@ -264,6 +264,22 @@ describe('Library in every tag size', function () {
         }
     });
 
+    it('hands out its own copy of a built template', () => {
+        for (const size of [
+            { w: 296, h: 128 },
+            { w: 300, h: 200 },
+        ]) {
+            const first = buildTemplate('date', size);
+            const second = buildTemplate('date', size);
+            expect(first.available && second.available).to.equal(true);
+            if (first.available && second.available) {
+                expect(second.layout).to.not.equal(first.layout);
+                first.layout.elements.length = 0;
+                expect(buildTemplate('date', size)).to.deep.equal(second);
+            }
+        }
+    });
+
     it('lists 44 graphic sizes of 113 tag types', () => {
         expect(TAG_SIZES).to.have.length(44);
         expect(TAG_SIZES.reduce((sum, size) => sum + size.types, 0)).to.equal(113);
@@ -305,7 +321,7 @@ describe('Library in every tag size', function () {
             for (const { kind } of LIBRARY_KINDS) {
                 const built = buildTemplate(kind, size);
                 expect(built.available, `${kind} ${sizeKey(size)}`).to.equal(false);
-                expect(built.available ? '' : built.reason).to.equal(REASON_SIZE_TOO_SMALL);
+                expect(built.available ? '' : built.reason).to.equal(REASON_SIZE_OUTSIDE);
             }
         }
         expect(buildTemplate('date', { w: 64, h: 128 }).available).to.equal(true);

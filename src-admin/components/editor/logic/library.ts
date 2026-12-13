@@ -35,6 +35,7 @@ export const LIBRARY_SIZE_TEXTS = {
     types: 'Types: %s',
     notAvailable: 'Not available in this size',
     untested: 'Size not in the tested list',
+    notOffered: 'No templates for tags smaller than 128x64',
 } as const;
 
 /** Value of `format` in an exported layout file. */

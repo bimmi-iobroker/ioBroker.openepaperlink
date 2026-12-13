@@ -29,11 +29,11 @@ export type BuiltTemplate =
 
 /** Reason of a template that does not fit a size. */
 export const REASON_TOO_SMALL = 'not available in this size';
-/** Reason of a size below the smallest size the library offers. */
-export const REASON_SIZE_TOO_SMALL = 'size too small for the library';
+/** Reason of a size outside the sizes the library offers (see {@link isLibrarySize}). */
+export const REASON_SIZE_OUTSIDE = 'size outside the library sizes (128x64 up to 2048 pixels per side)';
 /** Smallest long and short side the library offers templates for. */
 export const LIBRARY_MIN_SIZE: Readonly<LibrarySize> = { w: 128, h: 64 };
-/** Size of the templates when a command names none (the size of the library up to 0.6.1). */
+/** Size of the list of `getLibrary` when the command names none (the size of the library up to 0.6.1). */
 export const DEFAULT_LIBRARY_SIZE: Readonly<LibrarySize> = { w: 296, h: 128 };
 
 const NAMES: Record<LibraryKind, string> = {
@@ -172,54 +172,83 @@ function arrange(spec: TemplateSpec, frame: Frame, measure: Measure): Attempt | 
     }
 }
 
-const cache = new Map<string, BuiltTemplate>();
+const RECENT_SIZES = 16;
+const testedCache = new Map<string, BuiltTemplate>();
+const recentCache = new Map<string, Map<LibraryKind, BuiltTemplate>>();
+
+function cached(kind: LibraryKind, size: LibrarySize): BuiltTemplate | undefined {
+    const key = `${size.w}x${size.h}`;
+    if (isTestedSize(size)) {
+        return testedCache.get(`${kind}-${key}`);
+    }
+    const entry = recentCache.get(key);
+    if (entry) {
+        recentCache.delete(key);
+        recentCache.set(key, entry);
+    }
+    return entry?.get(kind);
+}
+
+function remember(kind: LibraryKind, size: LibrarySize, result: BuiltTemplate): void {
+    const key = `${size.w}x${size.h}`;
+    if (isTestedSize(size)) {
+        testedCache.set(`${kind}-${key}`, result);
+        return;
+    }
+    const entry = recentCache.get(key) ?? new Map<LibraryKind, BuiltTemplate>();
+    entry.set(kind, result);
+    recentCache.delete(key);
+    recentCache.set(key, entry);
+    while (recentCache.size > RECENT_SIZES) {
+        recentCache.delete(recentCache.keys().next().value as string);
+    }
+}
 
 /**
- * Builds a library template in a size (kept in memory per kind and size): the layout with the placeholder font
- * `@default`, or the reason why the template does not fit.
+ * Builds a library template in a size: the layout with the placeholder font `@default`, or the reason why the template
+ * does not fit. Results of the tested sizes stay in memory, of other sizes only for the last 16; every call returns its
+ * own copy.
  *
  * @param kind - template kind
  * @param size - tag size
  * @param measure - text measure (default: the library fonts of the package)
  */
 export function buildTemplate(kind: LibraryKind, size: LibrarySize, measure?: Measure): BuiltTemplate {
-    const key = `${kind}-${size.w}x${size.h}`;
-    const known = measure ? undefined : cache.get(key);
-    if (known) {
-        return known;
-    }
     const info = LIBRARY_KINDS.find(entry => entry.kind === kind);
     if (!info) {
         throw new Error(`unknown library kind ${kind}`);
     }
     const spec = templateSpec(kind, name => symbolCode(name));
-    let result: BuiltTemplate;
     if (!isLibrarySize(size)) {
-        result = { available: false, reason: REASON_SIZE_TOO_SMALL, params: spec.params, testValues: spec.testValues };
+        return { available: false, reason: REASON_SIZE_OUTSIDE, params: spec.params, testValues: spec.testValues };
+    }
+    const known = measure ? undefined : cached(kind, size);
+    if (known) {
+        return structuredClone(known);
+    }
+    const attempt = arrange(spec, frameOf(size), measure ?? libraryMeasure());
+    let result: BuiltTemplate;
+    if (!attempt) {
+        result = { available: false, reason: REASON_TOO_SMALL, params: spec.params, testValues: spec.testValues };
     } else {
-        const attempt = arrange(spec, frameOf(size), measure ?? libraryMeasure());
-        if (!attempt) {
-            result = { available: false, reason: REASON_TOO_SMALL, params: spec.params, testValues: spec.testValues };
-        } else {
-            const params = spec.params.map(param =>
-                attempt.params[param.key] !== undefined ? { ...param, default: attempt.params[param.key] } : param,
-            );
-            const layout: Layout = {
-                schema: 1,
-                id: `${info.slug}-${size.w}x${size.h}`,
-                name: `${info.name} ${size.w}x${size.h}`,
-                size: { w: size.w, h: size.h },
-                params,
-                elements: attempt.elements,
-            };
-            if (Object.keys(spec.testValues).length > 0) {
-                layout.testValues = spec.testValues;
-            }
-            result = { available: true, layout };
+        const params = spec.params.map(param =>
+            attempt.params[param.key] !== undefined ? { ...param, default: attempt.params[param.key] } : param,
+        );
+        const layout: Layout = {
+            schema: 1,
+            id: `${info.slug}-${size.w}x${size.h}`,
+            name: `${info.name} ${size.w}x${size.h}`,
+            size: { w: size.w, h: size.h },
+            params,
+            elements: attempt.elements,
+        };
+        if (Object.keys(spec.testValues).length > 0) {
+            layout.testValues = spec.testValues;
         }
+        result = { available: true, layout };
     }
     if (!measure) {
-        cache.set(key, result);
+        remember(kind, size, structuredClone(result));
     }
     return result;
 }

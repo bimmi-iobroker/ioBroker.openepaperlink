@@ -147,7 +147,7 @@ OpenEPaperLink tags.
   dialog. A copy is a layout of its own: an update of the adapter does not change it.
 
 **Colour Accent:** "Doors and windows" shows open contacts in the colour **Accent**: red on tags with red, yellow on tags
-with yellow, black otherwise. Accent can be chosen in every colour field. Adapter versions up to 0.6.1 do not know Accent:
+with yellow, black otherwise. Accent can be chosen in every colour field of the editor. Adapter versions up to 0.6.1 do not know Accent:
 they send such a layout as an image and draw Accent black.
 
 ![Templates in several sizes, Doors and windows with red and with yellow](../../docs/images/library-sizes.png)

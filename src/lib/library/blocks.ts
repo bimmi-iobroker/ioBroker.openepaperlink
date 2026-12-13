@@ -175,7 +175,7 @@ export class TextNode extends Node {
     }
 
     private sample(alt: Alt): string {
-        return this.value && !this.options.wrap ? `${alt.sample}${VALUE_RESERVE}` : alt.sample;
+        return this.value?.format && !this.options.wrap ? `${alt.sample}${VALUE_RESERVE}` : alt.sample;
     }
 
     private ruleSpace(build: Build): number {
@@ -201,12 +201,9 @@ export class TextNode extends Node {
         if (!fits) {
             return Number.POSITIVE_INFINITY;
         }
-        const lines = this.options.wrap
-            ? Math.max(...this.options.alts.map(alt => build.measure.lines(alt.sample, MIN_FONT, inner)))
-            : 1;
         const shortest = this.options.wrap
             ? Math.min(...this.options.alts.map(alt => build.measure.lines(alt.sample, MIN_FONT, inner)))
-            : lines;
+            : 1;
         return Math.ceil(textHeight(MIN_FONT, shortest)) + 2 * this.inset() + this.ruleSpace(build);
     }
 

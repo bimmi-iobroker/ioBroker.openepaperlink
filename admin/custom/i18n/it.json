@@ -438,7 +438,6 @@
     "The layout has no parameters.": "Il layout non ha parametri.",
     "The layout is not an object": "Il layout non è un oggetto",
     "The layout uses no states or parameters.": "Il layout non usa punti dati né parametri.",
-    "The library is empty.": "La libreria è vuota.",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "Il layout salvato \"%s\" viene ora renderizzato e inviato a %s. Questo usa uno degli invii del giorno.",
     "The stored version of \"%s\" is copied.": "Viene copiata la versione salvata di \"%s\".",
     "The tags keep their current picture but cannot be rendered again.": "Le etichette mantengono l'immagine attuale ma non possono essere renderizzate di nuovo.",
@@ -775,5 +774,6 @@
     "Not available in this size": "Non disponibile in questa dimensione",
     "Size not in the tested list": "Dimensione non presente nell'elenco testato",
     "Accent": "Accento",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accento: rosso sulle etichette con rosso, giallo sulle etichette con giallo, altrimenti nero"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accento: rosso sulle etichette con rosso, giallo sulle etichette con giallo, altrimenti nero",
+    "No templates for tags smaller than 128x64": "Nessun modello per etichette più piccole di 128x64"
 }

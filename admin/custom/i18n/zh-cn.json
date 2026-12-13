@@ -438,7 +438,6 @@
     "The layout has no parameters.": "该布局没有参数。",
     "The layout is not an object": "该布局不是对象",
     "The layout uses no states or parameters.": "该布局未使用数据点或参数。",
-    "The library is empty.": "库为空。",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "已保存的布局\"%s\"现在将被渲染并发送到 %s。这会占用当天的一次发送。",
     "The stored version of \"%s\" is copied.": "将复制\"%s\"的已保存版本。",
     "The tags keep their current picture but cannot be rendered again.": "价签保留当前图像，但无法再重新渲染。",
@@ -775,5 +774,6 @@
     "Not available in this size": "此尺寸下不可用",
     "Size not in the tested list": "尺寸不在已测试列表中",
     "Accent": "强调色",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "强调色：带红色的价签用红色，带黄色的价签用黄色，其余用黑色"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "强调色：带红色的价签用红色，带黄色的价签用黄色，其余用黑色",
+    "No templates for tags smaller than 128x64": "没有适用于小于 128x64 的价签的模板"
 }

@@ -438,7 +438,6 @@
     "The layout has no parameters.": "У макета нет параметров.",
     "The layout is not an object": "Макет не является объектом",
     "The layout uses no states or parameters.": "Макет не использует точки данных и параметры.",
-    "The library is empty.": "Библиотека пуста.",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "Сохранённый макет \"%s\" сейчас отрисовывается и отправляется на %s. Это расходует одну из отправок дня.",
     "The stored version of \"%s\" is copied.": "Копируется сохранённая версия \"%s\".",
     "The tags keep their current picture but cannot be rendered again.": "Метки сохраняют текущее изображение, но не могут быть перерисованы.",
@@ -775,5 +774,6 @@
     "Not available in this size": "Недоступно в этом размере",
     "Size not in the tested list": "Размер не входит в проверенный список",
     "Accent": "Акцент",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Акцент: красный на метках с красным, жёлтый на метках с жёлтым, иначе чёрный"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Акцент: красный на метках с красным, жёлтый на метках с жёлтым, иначе чёрный",
+    "No templates for tags smaller than 128x64": "Нет шаблонов для меток меньше 128x64"
 }

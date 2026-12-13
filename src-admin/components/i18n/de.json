@@ -438,7 +438,6 @@
     "The layout has no parameters.": "Das Layout hat keine Parameter.",
     "The layout is not an object": "Das Layout ist kein Objekt",
     "The layout uses no states or parameters.": "Das Layout benutzt keine Datenpunkte und keine Parameter.",
-    "The library is empty.": "Die Bibliothek ist leer.",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "Das gespeicherte Layout \"%s\" wird jetzt gerendert und an %s gesendet. Das zählt als eine der Sendungen des Tages.",
     "The stored version of \"%s\" is copied.": "Kopiert wird die gespeicherte Fassung von \"%s\".",
     "The tags keep their current picture but cannot be rendered again.": "Die Etiketten behalten ihr aktuelles Bild, lassen sich aber nicht mehr neu rendern.",
@@ -775,5 +774,6 @@
     "Not available in this size": "In dieser Größe nicht verfügbar",
     "Size not in the tested list": "Größe nicht in der getesteten Liste",
     "Accent": "Akzent",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Akzent: Rot bei Etiketten mit Rot, Gelb bei Etiketten mit Gelb, sonst Schwarz"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Akzent: Rot bei Etiketten mit Rot, Gelb bei Etiketten mit Gelb, sonst Schwarz",
+    "No templates for tags smaller than 128x64": "Keine Vorlagen für Etiketten kleiner als 128x64"
 }

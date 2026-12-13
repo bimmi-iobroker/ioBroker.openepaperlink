@@ -438,7 +438,6 @@
     "The layout has no parameters.": "Макет не має параметрів.",
     "The layout is not an object": "Макет не є об'єктом",
     "The layout uses no states or parameters.": "Макет не використовує точки даних і параметри.",
-    "The library is empty.": "Бібліотека порожня.",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "Збережений макет \"%s\" зараз буде відрендерено й надіслано на %s. Це використовує одне з денних надсилань.",
     "The stored version of \"%s\" is copied.": "Копіюється збережена версія \"%s\".",
     "The tags keep their current picture but cannot be rendered again.": "Мітки зберігають поточне зображення, але їх не можна відрендерити знову.",
@@ -775,5 +774,6 @@
     "Not available in this size": "Недоступно в цьому розмірі",
     "Size not in the tested list": "Розмір не входить до перевіреного списку",
     "Accent": "Акцент",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Акцент: червоний на мітках із червоним, жовтий на мітках із жовтим, інакше чорний"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Акцент: червоний на мітках із червоним, жовтий на мітках із жовтим, інакше чорний",
+    "No templates for tags smaller than 128x64": "Немає шаблонів для міток, менших за 128x64"
 }

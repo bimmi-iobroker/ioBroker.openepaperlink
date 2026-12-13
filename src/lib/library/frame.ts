@@ -11,8 +11,15 @@ export const INK = 1.24;
 /** Line distance of wrapped texts relative to the size. */
 export const LINE = 1.15;
 
-/** Font files a copied template can get (see `libraryFont`), relative to the `fonts` folder. */
-export const MEASURE_FONTS: readonly string[] = ['signika/Signika-SB.ttf', 'barlow/Barlow-SemiBold.ttf'];
+/** Preferred font of copied templates when it is on all APs and approved. */
+export const PREFERRED_FONT = 'Barlow-SemiBold.ttf';
+/** Font of copied templates otherwise (part of the AP firmware). */
+export const FALLBACK_FONT = 'Signika-SB.ttf';
+/** Files of the fonts a copied template can get (see `libraryFont`) by name, relative to the `fonts` folder. */
+export const LIBRARY_FONT_FILES: Readonly<Record<string, string>> = {
+    [FALLBACK_FONT]: 'signika/Signika-SB.ttf',
+    [PREFERRED_FONT]: 'barlow/Barlow-SemiBold.ttf',
+};
 
 /** Measures texts the way the widest of the library fonts and text engines draws them. */
 export class Measure {
@@ -89,7 +96,9 @@ let shared: Measure | undefined;
  */
 export function libraryMeasure(root: string = packageRoot()): Measure {
     if (!shared) {
-        shared = new Measure(MEASURE_FONTS.map(file => readFontMetrics(readFileSync(join(root, 'fonts', file)))));
+        shared = new Measure(
+            Object.values(LIBRARY_FONT_FILES).map(file => readFontMetrics(readFileSync(join(root, 'fonts', file)))),
+        );
     }
     return shared;
 }

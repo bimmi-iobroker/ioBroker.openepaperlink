@@ -438,7 +438,6 @@
     "The layout has no parameters.": "Le layout n'a pas de paramètres.",
     "The layout is not an object": "Le layout n'est pas un objet",
     "The layout uses no states or parameters.": "Le layout n'utilise ni points de données ni paramètres.",
-    "The library is empty.": "La bibliothèque est vide.",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "Le layout enregistré \"%s\" est rendu et envoyé maintenant à %s. Cela consomme un des envois du jour.",
     "The stored version of \"%s\" is copied.": "La version enregistrée de \"%s\" est copiée.",
     "The tags keep their current picture but cannot be rendered again.": "Les étiquettes conservent leur image actuelle mais ne peuvent plus être rendues.",
@@ -775,5 +774,6 @@
     "Not available in this size": "Non disponible dans cette taille",
     "Size not in the tested list": "Taille absente de la liste testée",
     "Accent": "Accent",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent : rouge sur les étiquettes avec rouge, jaune sur les étiquettes avec jaune, sinon noir"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent : rouge sur les étiquettes avec rouge, jaune sur les étiquettes avec jaune, sinon noir",
+    "No templates for tags smaller than 128x64": "Aucun modèle pour les étiquettes de moins de 128x64"
 }

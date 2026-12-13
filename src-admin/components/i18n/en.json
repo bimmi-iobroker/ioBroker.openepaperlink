@@ -438,7 +438,6 @@
     "The layout has no parameters.": "The layout has no parameters.",
     "The layout is not an object": "The layout is not an object",
     "The layout uses no states or parameters.": "The layout uses no states or parameters.",
-    "The library is empty.": "The library is empty.",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.",
     "The stored version of \"%s\" is copied.": "The stored version of \"%s\" is copied.",
     "The tags keep their current picture but cannot be rendered again.": "The tags keep their current picture but cannot be rendered again.",
@@ -775,5 +774,6 @@
     "Not available in this size": "Not available in this size",
     "Size not in the tested list": "Size not in the tested list",
     "Accent": "Accent",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: red on tags with red, yellow on tags with yellow, black otherwise"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: red on tags with red, yellow on tags with yellow, black otherwise",
+    "No templates for tags smaller than 128x64": "No templates for tags smaller than 128x64"
 }

@@ -87,6 +87,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         sizes: LibrarySizeEntry[];
         size: string;
         tested: boolean;
+        offered: boolean;
         loading: boolean;
         error: string;
         chosen: string;
@@ -105,19 +106,24 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
 
     const loadLibrary = async (key: string): Promise<void> => {
         const size = parseSizeKey(key);
-        const answer = await call<{ items?: LibraryEntry[]; sizes?: LibrarySizeEntry[]; tested?: boolean }>(
-            ctx,
-            'getLibrary',
-            size ? { size } : {},
-        );
+        const answer = await call<{
+            items?: LibraryEntry[];
+            sizes?: LibrarySizeEntry[];
+            tested?: boolean;
+            offered?: boolean;
+        }>(ctx, 'getLibrary', size ? { size } : {});
         setLibrary(prev =>
-            prev
+            prev && prev.size === key
                 ? {
                       ...prev,
                       loading: false,
                       sizes: answer.ok ? (answer.sizes ?? prev.sizes) : prev.sizes,
-                      items: answer.ok && size ? sortLibrary(answer.items ?? [], size, text => ctx.t(text)) : [],
+                      items:
+                          answer.ok && size && answer.offered !== false
+                              ? sortLibrary(answer.items ?? [], size, text => ctx.t(text))
+                              : [],
                       tested: answer.tested !== false,
+                      offered: answer.offered !== false,
                       error: answer.ok ? '' : (answer.error ?? ctx.t('Unknown error')),
                   }
                 : prev,
@@ -132,6 +138,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             sizes: [],
             size: key,
             tested: true,
+            offered: true,
             loading: true,
             error: '',
             chosen: '',
@@ -146,9 +153,12 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         await loadLibrary(key);
     };
 
-    const sizeHint = (key: string, tested: boolean): string => {
+    const sizeHint = (key: string, tested: boolean, offered: boolean): string => {
         if (!key) {
             return ctx.t(LIBRARY_SIZE_TEXTS.choose);
+        }
+        if (!offered) {
+            return ctx.t(LIBRARY_SIZE_TEXTS.notOffered);
         }
         if (!tested) {
             return ctx.t(LIBRARY_SIZE_TEXTS.untested);
@@ -207,7 +217,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             return;
         }
         setWorking(true);
-        const message: Record<string, unknown> = { libraryId: library.chosen };
+        const message: Record<string, unknown> = { libraryId: libraryKindId({ id: library.chosen }) };
         const size = parseSizeKey(library.size);
         if (size) {
             message.size = size;
@@ -365,7 +375,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                             sx={{ mt: 1 }}
                             label={ctx.t(LIBRARY_SIZE_TEXTS.label)}
                             value={library.size}
-                            helperText={sizeHint(library.size, library.tested)}
+                            helperText={sizeHint(library.size, library.tested, library.offered)}
                             slotProps={{
                                 htmlInput: { 'data-testid': 'editor-library-size' },
                                 select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 360 } } } } },

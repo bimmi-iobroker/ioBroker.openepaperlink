@@ -264,7 +264,7 @@ describe('library commands', () => {
         const tall = await handleLibraryMessage('getLibrary', { size: { w: 100, h: 250 } }, fakeHost());
         expect(tall).to.deep.include({ ok: true, offered: true, tested: false });
         const gaps = (tall?.items as LibraryItem[]).filter(item => !item.available).map(item => item.kind);
-        expect(gaps).to.deep.equal(['plantCare', 'nowPlaying']);
+        expect(gaps).to.deep.equal(['plantCare']);
         expect((tall?.items as LibraryItem[]).find(item => item.kind === 'plantCare')).to.include({
             reason: 'not available in this size',
         });
@@ -292,9 +292,25 @@ describe('library commands', () => {
             { libraryId: 'plant-care', size: { w: 100, h: 250 } },
             host,
         );
-        expect(gap).to.deep.include({ ok: false, code: 'notFound' });
+        expect(gap).to.deep.include({
+            ok: false,
+            code: 'notAvailable',
+            error: 'library template plant-care: not available in this size',
+        });
         const noSize = await handleLibraryMessage('copyFromLibrary', { libraryId: 'plant-care' }, host);
-        expect(noSize).to.deep.include({ ok: false, code: 'notFound' });
+        expect(noSize).to.deep.include({ ok: false, code: 'invalid' });
+        const badSize = await handleLibraryMessage(
+            'copyFromLibrary',
+            { libraryId: 'plant-care', size: { w: 3000, h: 1000 } },
+            host,
+        );
+        expect(badSize).to.deep.include({ ok: false, code: 'invalid' });
+        const tooSmall = await handleLibraryMessage(
+            'copyFromLibrary',
+            { libraryId: 'plant-care', size: { w: 100, h: 60 } },
+            host,
+        );
+        expect(tooSmall).to.deep.include({ ok: false, code: 'notAvailable' });
     });
 
     it('copies a template as new layout with the resolved font and never overwrites', async () => {

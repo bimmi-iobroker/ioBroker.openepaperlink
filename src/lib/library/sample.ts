@@ -11,13 +11,11 @@ import type { TextEngine } from '../../../packages/render/src/ttf';
 import { packageRoot } from '../content/render-input';
 import { replaceLibraryFont } from '../ui/library-api';
 import { SYMBOL_FONT } from './blocks';
+import { LIBRARY_FONT_FILES } from './frame';
 import { EXAMPLE_DATE } from './templates';
 
 /** Font files of copied templates (see `libraryFont`) by name. */
-export const SAMPLE_FONTS: Readonly<Record<string, string>> = {
-    'Signika-SB.ttf': 'signika/Signika-SB.ttf',
-    'Barlow-SemiBold.ttf': 'barlow/Barlow-SemiBold.ttf',
-};
+export const SAMPLE_FONTS = LIBRARY_FONT_FILES;
 
 const ADAPTER = 'openepaperlink.0';
 const loaded = new Map<string, RenderFont>();

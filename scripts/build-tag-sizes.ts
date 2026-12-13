@@ -51,7 +51,13 @@ function main(): void {
     for (const row of rows) {
         for (const text of row.palettes.values()) {
             if (!names.has(text)) {
-                names.set(text, paletteName(text));
+                const base = paletteName(text);
+                const taken = new Set(names.values());
+                let name = base;
+                for (let n = 2; taken.has(name); n++) {
+                    name = `${base}_${n}`;
+                }
+                names.set(text, name);
             }
         }
     }
@@ -106,6 +112,7 @@ ${paletteLines.join('\n')}
 };
 `,
     );
+    execFileSync('npx', ['prettier', '--write', OUT, OUT_PALETTES], { stdio: 'ignore' });
     console.log(
         `tag sizes: ${rows.length} sizes and ${names.size} colour tables written next to ${path.relative(process.cwd(), OUT)}`,
     );

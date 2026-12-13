@@ -829,8 +829,8 @@ Optional: Taste blättert die Seiten (3.13). Inhaltsart 26 des AP wird nicht ben
   Parameter**. Ein Parameter ohne `default` ist Pflicht. Exportformat `{format: "openepaperlink-layout", schema: 1,
   layout}`: jede feste Datenpunkt-Bindung wird ein Parameter vom Typ `state` ohne Vorgabe, Bildpfade werden Parameter,
   `instance`, Testwerte und Versionszähler entfallen; der Import vergibt bei Namensgleichheit eine neue ID und überschreibt
-  nie. Die Bibliothek (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve, Hinweis) entsteht seit dem Auftrag
-  "alle Größen" (nach 0.6.1) beim Öffnen aus einem Generator (`src/lib/library/`) in allen 44 Größen der
+  nie. Die Bibliothek (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand, Kurve, Hinweis) entsteht seit der Version
+  nach 0.6.1 beim Öffnen aus einem Generator (`src/lib/library/`) in allen 44 Größen der
   OpenEPaperLink-Tagtypes (`sizes.ts`, erneuert mit `scripts/build-tag-sizes.ts`); bis 0.6.1 lag sie als Dateien unter
   `lib/library/` (je 296x128 und 384x168). Die Schrift wird beim Kopieren nach 3.8 gewählt. Farbe `accent`: rot bei
   Paletten mit Rot, sonst gelb bei Paletten mit Gelb, sonst schwarz (bei `bpp` 1 immer schwarz).

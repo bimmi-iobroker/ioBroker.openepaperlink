@@ -10,16 +10,15 @@ import {
     type LibraryKind,
     type LibrarySize,
 } from '../library/catalog';
+import { TEMPLATE_FONT } from '../library/blocks';
+import { FALLBACK_FONT, PREFERRED_FONT } from '../library/frame';
 import { TAG_SIZES } from '../library/sizes';
-import { LayoutApi, type LayoutHost } from './layout-api';
+import { LayoutApi, MAX_SIDE, type LayoutHost } from './layout-api';
 import { errors } from '../report/reporter';
 
 /** Placeholder font name in library templates, replaced when a template is copied (see {@link libraryFont}). */
-export const LIBRARY_FONT = '@default';
-/** Preferred font of copied templates when it is on all APs and approved. */
-export const PREFERRED_FONT = 'Barlow-SemiBold.ttf';
-/** Font of copied templates otherwise (part of the AP firmware). */
-export const FALLBACK_FONT = 'Signika-SB.ttf';
+export const LIBRARY_FONT = TEMPLATE_FONT;
+export { FALLBACK_FONT, PREFERRED_FONT };
 
 const ID_PATTERN = /^[a-z0-9_-]{1,40}$/;
 const MAX_ID_LENGTH = 40;
@@ -113,10 +112,14 @@ function sizeOf(value: unknown): LibrarySize | undefined {
         Number.isInteger(w) &&
         Number.isInteger(h) &&
         w >= 0 &&
-        h >= 0
+        h >= 0 &&
+        w <= MAX_SIDE &&
+        h <= MAX_SIDE
         ? { w, h }
         : undefined;
 }
+
+type LookupResult = { ok: true; layout: Layout } | { ok: false; code: string; error: string };
 
 function withSuffix(id: string, n: number): string {
     if (n < 2) {
@@ -183,13 +186,23 @@ export class LibraryApi {
      * @param size - tag size (needed with the kind, ignored with an id that names a size)
      */
     public template(id: string, size?: unknown): Layout | undefined {
+        const found = this.lookup(id, size);
+        return found.ok ? found.layout : undefined;
+    }
+
+    private lookup(id: string, size: unknown): LookupResult {
         const parsed = parseLibraryId(id);
-        const wanted = parsed?.size ?? sizeOf(size);
-        if (!parsed || !wanted) {
-            return undefined;
+        if (!parsed) {
+            return { ok: false, code: 'notFound', error: `library template ${id} not found` };
+        }
+        const wanted = parsed.size ?? sizeOf(size);
+        if (!wanted) {
+            return { ok: false, code: 'invalid', error: 'size missing or invalid' };
         }
         const built = buildTemplate(parsed.info.kind, wanted);
-        return built.available ? built.layout : undefined;
+        return built.available
+            ? { ok: true, layout: built.layout }
+            : { ok: false, code: 'notAvailable', error: `library template ${id}: ${built.reason}` };
     }
 
     private getLibrary(given: unknown): Answer {
@@ -256,10 +269,11 @@ export class LibraryApi {
 
     private async copyFromLibrary(message: Record<string, unknown>): Promise<Answer> {
         const libraryId = typeof message.libraryId === 'string' ? message.libraryId : '';
-        const template = this.template(libraryId, message.size);
-        if (!template) {
-            return { ok: false, code: 'notFound', error: `library template ${libraryId} not found` };
+        const found = this.lookup(libraryId, message.size);
+        if (!found.ok) {
+            return found;
         }
+        const template = found.layout;
         const wanted = message.id;
         if (wanted !== undefined && (typeof wanted !== 'string' || !ID_PATTERN.test(wanted))) {
             return { ok: false, code: 'invalid', error: 'invalid layout id' };

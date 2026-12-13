@@ -150,7 +150,7 @@ OpenEPaperLink-Etiketten.
   Parameter im Etikett-Dialog. Eine Kopie ist ein eigenes Layout: Ein Update des Adapters ändert sie nicht.
 
 **Farbe Akzent:** "Türen und Fenster" zeigt offene Kontakte in der Farbe **Akzent**: rot auf Etiketten mit Rot, gelb auf
-Etiketten mit Gelb, sonst schwarz. Akzent steht in jedem Farbfeld zur Wahl. Adapter bis 0.6.1 kennen Akzent nicht: Sie
+Etiketten mit Gelb, sonst schwarz. Akzent steht in jedem Farbfeld des Editors zur Wahl. Adapter bis 0.6.1 kennen Akzent nicht: Sie
 senden ein solches Layout als Bild und zeichnen Akzent schwarz.
 
 ![Vorlagen in mehreren Größen, Türen und Fenster mit Rot und mit Gelb](../../docs/images/library-sizes.png)

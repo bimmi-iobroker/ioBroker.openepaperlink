@@ -438,7 +438,6 @@
     "The layout has no parameters.": "De layout heeft geen parameters.",
     "The layout is not an object": "De layout is geen object",
     "The layout uses no states or parameters.": "De layout gebruikt geen datapunten of parameters.",
-    "The library is empty.": "De bibliotheek is leeg.",
     "The stored layout \"%s\" is rendered and sent to %s now. This uses one of the sends of the day.": "De opgeslagen layout \"%s\" wordt nu gerenderd en naar %s verzonden. Dit kost een van de verzendingen van de dag.",
     "The stored version of \"%s\" is copied.": "De opgeslagen versie van \"%s\" wordt gekopieerd.",
     "The tags keep their current picture but cannot be rendered again.": "De labels behouden hun huidige afbeelding, maar kunnen niet opnieuw worden gerenderd.",
@@ -775,5 +774,6 @@
     "Not available in this size": "Niet beschikbaar in deze grootte",
     "Size not in the tested list": "Grootte niet in de geteste lijst",
     "Accent": "Accent",
-    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: rood bij labels met rood, geel bij labels met geel, anders zwart"
+    "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: rood bij labels met rood, geel bij labels met geel, anders zwart",
+    "No templates for tags smaller than 128x64": "Geen sjablonen voor labels kleiner dan 128x64"
 }
