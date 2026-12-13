@@ -21,6 +21,8 @@ Wo die Daten nicht passend vorliegen, bereitet ein kleines Skript sie auf und sc
 | Lüftungshinweis | Lüftungshinweis | Feuchtesensor | kein Skript |
 | Batterie-Wächter | Batterie-Wächter | `device-watcher` | `oepl-battery-watch` |
 | Gerätestatus | Gerätestatus | `device-reminder` | `oepl-device-progress` |
+| Grillthermometer | Grillthermometer | Fühler, z. B. über `mqtt` | kein Skript |
+| Serverstatus | Serverstatus | z. B. `proxmox` | kein Skript |
 
 Die Skripte liegen im Repository unter
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):
@@ -349,6 +351,49 @@ Batteriestand, kommt er bei der nächsten Sendung mit.
 
 **Skript:** [`oepl-battery-watch.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.js),
 [`oepl-battery-watch.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.blockly.xml)
+
+## Grillthermometer
+
+![Grillthermometer in 296x128, 400x300 und 640x384](../../docs/images/examples/grill.png)
+
+**Wofür:** bis zu zwei Fühler mit Temperatur und Zielwert. Ab dem Zielwert erscheint die Temperatur in der Farbe Akzent.
+
+**Adapter:** das Grillthermometer, zum Beispiel über `mqtt` oder einen eigenen Adapter. Ein Skript braucht es nicht.
+
+**Schritte:**
+
+1. Vorlage "Grillthermometer" kopieren. Kleine Etiketten zeigen nur den ersten Fühler; die Vorlage hat dann nur seine
+   Parameter.
+2. Im Etikett-Dialog die Parameter setzen:
+   - **name1**, **name2**: Name des Fühlers, zum Beispiel "Steak" und "Grill"
+   - **temp1**, **temp2**: Temperatur
+   - **target1**, **target2**: Zielwert als Zahl (Vorgabe 56 und 250)
+   - **unit**: Einheit, Vorgabe ` °C`
+3. Mit einem Fühler im Editor die Zeile des zweiten löschen (Name, Temperatur, Zielwert), dann seine Parameter.
+
+**Auslöser:** Im Takt, **Zeitplan** "Alle n Minuten" mit **Takt (min)** 15, **Höchstens pro Tag** 40. Nach dem Grillen
+wieder "Nur per Befehl".
+
+## Serverstatus
+
+![Serverstatus in 296x128, 400x300 und 640x384](../../docs/images/examples/server-status.png)
+
+**Wofür:** Auslastung von CPU, Arbeitsspeicher und Speicher in Prozent mit Balken, darunter die letzte Sicherung. Ab
+90 % erscheint der Wert in der Farbe Akzent.
+
+**Adapter:** ein Adapter mit Werten in Prozent, zum Beispiel `proxmox` (`proxmox.0.node_<Name>.cpu`,
+`proxmox.0.node_<Name>.memory.used_lev`, `proxmox.0.storage.<Speicher>.used_lev`). Ein Skript braucht es nicht.
+
+**Schritte:**
+
+1. Vorlage "Serverstatus" kopieren.
+2. Im Etikett-Dialog die Parameter setzen:
+   - **cpu**, **ram**, **disk**: Auslastung in Prozent
+   - **lastBackup**: Zeitpunkt der letzten Sicherung als Zeitstempel. Ohne passenden Datenpunkt einen eigenen ohne
+     Wert anlegen; die Vorlage zeigt dann "Backup -".
+   - **dateFormat**: Format der Zeit, Vorgabe `DD.MM. hh:mm`
+
+**Auslöser:** Im Takt, **Zeitplan** "Cron-Ausdruck" `0 */2 * * *`, **Höchstens pro Tag** 12.
 
 ## Gerätestatus mit device-reminder
 

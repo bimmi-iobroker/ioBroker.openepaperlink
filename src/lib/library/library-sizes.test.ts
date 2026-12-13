@@ -56,6 +56,7 @@ const LIST_KINDS = new Set<LibraryKind>([
     'weatherDay',
     'batteryWatch',
     'heatingRooms',
+    'serverStatus',
 ]);
 const LIST_LIMIT = /^estimated render time \d+(\.\d+)? s, limit 4\.8 s$/;
 

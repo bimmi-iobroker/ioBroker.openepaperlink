@@ -21,6 +21,8 @@ data does not come in a suitable form, a small script prepares it and writes it 
 | [Ventilation hint](#ventilation-hint) | Ventilation hint | humidity sensor | no script |
 | [Battery watch](#battery-watch) | Battery watch | `device-watcher` | `oepl-battery-watch` |
 | [Device status](#device-status-with-device-reminder) | Device status | `device-reminder` | `oepl-device-progress` |
+| [Grill thermometer](#grill-thermometer) | Grill thermometer | probes, for example through `mqtt` | no script |
+| [Server status](#server-status) | Server status | for example `proxmox` | no script |
 
 The scripts are in the repository under
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):
@@ -342,6 +344,50 @@ level changes, it comes along with the next sending.
 
 **Script:** [`oepl-battery-watch.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.js),
 [`oepl-battery-watch.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-battery-watch.blockly.xml)
+
+## Grill thermometer
+
+![Grill thermometer in 296x128, 400x300 and 640x384](../../docs/images/examples/grill.png)
+
+**What for:** up to two probes with temperature and target. From the target on, the temperature appears in the accent
+colour.
+
+**Adapters:** the grill thermometer, for example through `mqtt` or an own adapter. No script is needed.
+
+**Steps:**
+
+1. Copy the template "Grill thermometer". Small tags show only the first probe; the template then has only its
+   parameters.
+2. Set the parameters in the tag dialog:
+   - **name1**, **name2**: name of the probe, for example "Steak" and "Grill"
+   - **temp1**, **temp2**: temperature
+   - **target1**, **target2**: target as a number (default 56 and 250)
+   - **unit**: unit, default ` °C`
+3. With one probe delete the row of the second in the editor (name, temperature, target), then its parameters.
+
+**Trigger:** In an interval, **Schedule** "Every n minutes" with **Interval (min)** 15, **At most per day** 40. After
+grilling back to "Only by command".
+
+## Server status
+
+![Server status in 296x128, 400x300 and 640x384](../../docs/images/examples/server-status.png)
+
+**What for:** load of CPU, memory and storage in percent with bars, below them the last backup. From 90 % on, the value
+appears in the accent colour.
+
+**Adapters:** an adapter with values in percent, for example `proxmox` (`proxmox.0.node_<name>.cpu`,
+`proxmox.0.node_<name>.memory.used_lev`, `proxmox.0.storage.<storage>.used_lev`). No script is needed.
+
+**Steps:**
+
+1. Copy the template "Server status".
+2. Set the parameters in the tag dialog:
+   - **cpu**, **ram**, **disk**: load in percent
+   - **lastBackup**: time of the last backup as a timestamp. Without a suitable state create an own one without a
+     value; the template then shows "Backup -".
+   - **dateFormat**: format of the time, default `DD.MM. hh:mm`
+
+**Trigger:** In an interval, **Schedule** "Cron expression" `0 */2 * * *`, **At most per day** 12.
 
 ## Device status with device-reminder
 

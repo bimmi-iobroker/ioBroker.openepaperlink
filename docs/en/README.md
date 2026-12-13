@@ -18,7 +18,7 @@ the tags. Status: beta. The adapter runs daily with two access points and about 
 - Two transfers to the tag: firmware JSON that the access point draws, or an image that the adapter renders itself.
 - Triggers per tag: on change, at an interval or by cron, or only by command.
 - Battery protection: collection pause, minimum interval, no duplicate image, quiet time, daily limit.
-- Library with 26 ready-made layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, templates with parameters, export and import, import of VIS 1 views.
+- Library with 28 ready-made layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, templates with parameters, export and import, import of VIS 1 views.
 - Pixel fonts for small texts, text layout that matches the firmware of the access point.
 - AI picture from Google Gemini or OpenAI (experimental, not tested), with daily limit and cost estimate.
 - Monitoring of the access points with notifications, optionally a hint about new firmware.

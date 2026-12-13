@@ -35,3 +35,22 @@ Under **Adapters**, choose the trash can on the card **OpenEPaperLink**. All obj
 the layouts in the file storage `openepaperlink.0.layouts`. Export important layouts in the editor first (see
 [Layout editor](05-layout-editor.md#export-and-import)). The tags keep their last content. The AP sends them nothing new
 until you choose another content type at the AP.
+
+## Backup
+
+The ioBroker backup (`iobroker backup`, also the ioBroker backup of `backitup`) contains everything the adapter needs:
+
+- settings of the instance, tags, assignments and triggers (objects and states)
+- layouts and own templates (file storage `openepaperlink.0.layouts`), images (`openepaperlink.0.images`) and AI
+  pictures (`openepaperlink.0`)
+
+Not in the backup:
+
+- **Previews** (`openepaperlink.0.previews`). After a restore they are missing until the next sending. The first
+  automatic sending of each tag goes out once, even if the content has not changed.
+- **What is stored on the APs**, for example uploaded fonts. After replacing an AP, upload the fonts again in the tab
+  **AP settings** under **Fonts and space**.
+
+Do not send anything by hand after a restore: assignments and triggers are back in the states.
+
+A backup also contains credentials of other instances and the key for the AI picture. Keep it as safe as a password.

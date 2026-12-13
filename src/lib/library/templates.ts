@@ -46,7 +46,9 @@ export type LibraryKind =
     | 'pvBoard'
     | 'heatingRooms'
     | 'ventilate'
-    | 'batteryWatch';
+    | 'batteryWatch'
+    | 'grill'
+    | 'serverStatus';
 
 /** Example values of a template: keys like `{{param.value}}`. */
 export type TestValues = Record<string, ioBrokerLikeValue>;
@@ -1403,6 +1405,150 @@ function batteryWatch(code: (name: string) => number): TemplateSpec {
     };
 }
 
+function grill(code: (name: string, font?: string) => number): TemplateSpec {
+    const probe = (n: number, name: string): Node => {
+        const done: Condition = { source: state(`temp${n}`), op: '>=', value: param(`target${n}`) };
+        return row(
+            [
+                text(param(`name${n}`), {
+                    id: `name${n}`,
+                    weight: 3,
+                    group: 'name',
+                    ellipsis: true,
+                    alts: choices(`name${n}`, name),
+                }),
+                value({
+                    id: `temp${n}`,
+                    weight: 3,
+                    align: 'right',
+                    group: 'temp',
+                    source: state(`temp${n}`),
+                    format: { decimals: 0, unit: param('unit') },
+                    fallback: '--',
+                    colorIf: [{ prop: 'color', when: done, color: 'accent' }],
+                    alts: words('888 °C'),
+                }),
+                text(`/ ${param(`target${n}`)}`, {
+                    id: `target${n}`,
+                    rank: 3,
+                    weight: 2,
+                    align: 'right',
+                    group: 'target',
+                    alts: words('/ 8888'),
+                }),
+            ],
+            { rank: n === 1 ? 1 : 2, arrange: 'row' },
+        );
+    };
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'GRILL' },
+            { key: 'name1', type: 'string', default: 'Steak' },
+            { key: 'temp1', type: 'state' },
+            { key: 'target1', type: 'number', default: 56 },
+            { key: 'name2', type: 'string', default: 'Grill' },
+            { key: 'temp2', type: 'state' },
+            { key: 'target2', type: 'number', default: 250 },
+            { key: 'unit', type: 'string', default: ' °C' },
+        ],
+        pruneParams: true,
+        testValues: { [param('temp1')]: 57, [param('temp2')]: 212 },
+        worstValues: { [param('temp1')]: 888, [param('temp2')]: 888 },
+        header: headerWithSymbol({
+            title: param('title'),
+            alts: choices('title', 'GRILL'),
+            symbol: { name: 'grill', code: code('grill', MDI2), font: MDI2 },
+        }),
+        body: column([probe(1, 'Steak'), probe(2, 'Grill')], { dividers: true }),
+    };
+}
+
+function serverStatus(code: (name: string, font?: string) => number): TemplateSpec {
+    const load = (key: string, label: string): Node => {
+        const high: Condition = { source: state(key), op: '>=', value: 90 };
+        return row(
+            [
+                text(label, { id: `${key}-label`, weight: 2, group: 'label', alts: words(label) }),
+                value({
+                    id: key,
+                    weight: 2,
+                    align: 'right',
+                    group: 'value',
+                    source: state(key),
+                    format: { decimals: 0, unit: ' %' },
+                    fallback: '--',
+                    colorIf: [{ prop: 'color', when: high, color: 'accent' }],
+                    alts: words('100 %'),
+                }),
+                bar(
+                    {
+                        id: `${key}-bar`,
+                        type: 'bar',
+                        source: state(key),
+                        min: 0,
+                        max: 100,
+                        direction: 'right',
+                        fill: 'black',
+                        background: 'white',
+                        border: 'black',
+                        borderWidth: 1,
+                    },
+                    { rank: 3, weight: 3, maxShare: 0.08 },
+                ),
+            ],
+            { arrange: 'row' },
+        );
+    };
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'SERVER' },
+            { key: 'cpu', type: 'state' },
+            { key: 'ram', type: 'state' },
+            { key: 'disk', type: 'state' },
+            { key: 'lastBackup', type: 'state' },
+            { key: 'dateFormat', type: 'string', default: 'DD.MM. hh:mm' },
+        ],
+        testValues: {
+            [param('cpu')]: 12,
+            [param('ram')]: 64,
+            [param('disk')]: 91,
+            [param('lastBackup')]: Date.UTC(2026, 0, 15, 2, 30),
+        },
+        worstValues: {
+            [param('cpu')]: 100,
+            [param('ram')]: 100,
+            [param('disk')]: 100,
+            [param('lastBackup')]: Date.UTC(2026, 11, 28, 22, 30),
+        },
+        header: headerWithSymbol({
+            title: param('title'),
+            alts: choices('title', 'SERVER'),
+            symbol: { name: 'server', code: code('server', MDI2), font: MDI2 },
+        }),
+        body: column([
+            load('cpu', 'CPU'),
+            load('ram', 'RAM'),
+            load('disk', 'Disk'),
+            row(
+                [
+                    symbol('backup-icon', 'harddisk', code('harddisk', MDI2), { rank: 3, weight: 1, font: MDI2 }),
+                    value({
+                        id: 'lastBackup',
+                        weight: 4,
+                        align: 'right',
+                        source: state('lastBackup'),
+                        format: { date: param('dateFormat') },
+                        prefix: 'Backup ',
+                        fallback: 'Backup -',
+                        alts: [{ sample: 'Backup 28.12. 22:30' }, { sample: '28.12. 22:30', props: { prefix: '' } }],
+                    }),
+                ],
+                { rank: 2, arrange: 'row' },
+            ),
+        ]),
+    };
+}
+
 /**
  * Fresh description of a template (parts keep state while a size is built).
  *
@@ -1463,5 +1609,9 @@ export function templateSpec(kind: LibraryKind, code: (name: string, font?: stri
             return ventilate(code);
         case 'batteryWatch':
             return batteryWatch(code);
+        case 'grill':
+            return grill(code);
+        case 'serverStatus':
+            return serverStatus(code);
     }
 }

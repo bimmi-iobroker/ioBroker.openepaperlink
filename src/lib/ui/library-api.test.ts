@@ -72,7 +72,7 @@ const SCRIPT_EXAMPLES = new Set([
     'batteryWatch',
 ]);
 /** Examples of 0.7.0 bound to states by parameters, with symbols of both MDI subsets. */
-const STATE_EXAMPLES = new Set(['weatherDay', 'pvBoard', 'heatingRooms', 'ventilate']);
+const STATE_EXAMPLES = new Set(['weatherDay', 'pvBoard', 'heatingRooms', 'ventilate', 'grill', 'serverStatus']);
 /** Script examples that go the image way when their rows or wrapped texts need more than eight text lines. */
 const LONG_TEXTS = new Set([
     'mealPlan',
@@ -83,6 +83,7 @@ const LONG_TEXTS = new Set([
     'weatherDay',
     'batteryWatch',
     'heatingRooms',
+    'serverStatus',
 ]);
 const BWR: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
 
@@ -427,6 +428,51 @@ describe('library template "Solar power"', () => {
             const chart = elementOf(layout, 'chart');
             if (chart) {
                 expect(chart.min, entry.id).to.equal(0);
+            }
+        }
+    });
+});
+
+describe('library template "Grill thermometer"', () => {
+    it('shows a probe in the accent colour from its target on and keeps only the probes shown', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'grill')) {
+            const layout = template(entry);
+            const keys = (layout.params ?? []).map(param => param.key);
+            for (const n of [1, 2]) {
+                const shown = layout.elements.some(element => element.id === `temp${n}`);
+                expect(keys.includes(`temp${n}`), `${entry.id} probe ${n}`).to.equal(shown);
+                if (!shown) {
+                    continue;
+                }
+                const id = `0_userdata.0.grill.probe${n}`;
+                const ids = Object.fromEntries(
+                    keys
+                        .filter(key => /^temp\d$/.test(key))
+                        .map(key => [key, `0_userdata.0.grill.probe${key.slice(-1)}`]),
+                );
+                const bound = instantiate(layout, { ...ids, [`target${n}`]: 60 });
+                const when = accentWhen(elementOf(bound, `temp${n}`));
+                expect(evaluateCondition(when, at({ [id]: 59 })), `${entry.id} ${n}`).to.equal(false);
+                expect(evaluateCondition(when, at({ [id]: 60 })), `${entry.id} ${n}`).to.equal(true);
+            }
+        }
+    });
+});
+
+describe('library template "Server status"', () => {
+    it('shows a load in the accent colour from 90 % on', () => {
+        for (const entry of INDEX.filter(item => item.kind === 'serverStatus')) {
+            const ids = {
+                cpu: '0_userdata.0.server.cpu',
+                ram: '0_userdata.0.server.ram',
+                disk: '0_userdata.0.server.disk',
+                lastBackup: '0_userdata.0.server.backup',
+            };
+            const layout = instantiate(template(entry), ids);
+            for (const key of ['cpu', 'ram', 'disk'] as const) {
+                const when = accentWhen(elementOf(layout, key));
+                expect(evaluateCondition(when, at({ [ids[key]]: 89 })), `${entry.id} ${key}`).to.equal(false);
+                expect(evaluateCondition(when, at({ [ids[key]]: 90 })), `${entry.id} ${key}`).to.equal(true);
             }
         }
     });

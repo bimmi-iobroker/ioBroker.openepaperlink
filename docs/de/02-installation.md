@@ -38,3 +38,24 @@ Unter **Adapter** auf der Karte **OpenEPaperLink** den Papierkorb wählen. Dabei
 verloren, auch die Layouts in der Dateiablage `openepaperlink.0.layouts`. Wichtige Layouts vorher im Editor
 exportieren (siehe [Layout-Editor](05-layout-editor.md#export-und-import)). Die Etiketten behalten ihren letzten
 Inhalt; der AP sendet ihnen nichts Neues, bis du am AP eine andere Inhaltsart wählst.
+
+## Sicherung
+
+Die Sicherung von ioBroker (`iobroker backup`, ebenso die ioBroker-Sicherung von `backitup`) enthält alles, was der
+Adapter braucht:
+
+- Einstellungen der Instanz, Etiketten, Zuweisungen und Auslöser (Objekte und Datenpunkte)
+- Layouts und eigene Vorlagen (Dateiablage `openepaperlink.0.layouts`), Bilder (`openepaperlink.0.images`) und
+  KI-Bilder (`openepaperlink.0`)
+
+Nicht in der Sicherung:
+
+- **Vorschauen** (`openepaperlink.0.previews`). Nach dem Wiederherstellen fehlen sie bis zur nächsten Sendung. Die erste
+  automatische Sendung je Etikett geht einmal raus, auch wenn sich der Inhalt nicht geändert hat.
+- **Was auf den APs liegt**, zum Beispiel hochgeladene Schriften. Nach einem Tausch des AP die Schriften im Reiter
+  **AP-Einstellungen** unter **Schriften und Platz** erneut hochladen.
+
+Nach dem Wiederherstellen nichts von Hand senden: Zuweisungen und Auslöser stehen wieder in den Datenpunkten.
+
+Eine Sicherung enthält auch Zugangsdaten anderer Instanzen und den Schlüssel für das KI-Bild. Bewahre sie so sicher auf
+wie ein Passwort.

@@ -64,6 +64,8 @@ const NAMES: Record<LibraryKind, string> = {
     heatingRooms: 'Heating by room',
     ventilate: 'Ventilation hint',
     batteryWatch: 'Battery watch',
+    grill: 'Grill thermometer',
+    serverStatus: 'Server status',
 };
 
 /** All kinds of the library in their fixed order. */
