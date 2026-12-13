@@ -1,0 +1,16 @@
+silverware-fork-knife
+food
+pizza
+fish
+noodles
+food-drumstick
+bowl-mix
+cart
+pin
+message-text
+grill
+server
+harddisk
+snowflake-alert
+water-percent-alert
+water-percent

@@ -32,33 +32,47 @@ function readNames(file: string): string[] {
     return names;
 }
 
-function notice(version: string, count: number): string {
+/** One subset font: its symbol list, file names and family name. */
+interface Subset {
+    list: string;
+    font: string;
+    json: string;
+    family: string;
+}
+
+const SUBSETS: Subset[] = [
+    { list: 'symbols.txt', font: 'oepl-mdi.ttf', json: 'symbols.json', family: 'OEPL MDI Subset' },
+    { list: 'symbols-2.txt', font: 'oepl-mdi-2.ttf', json: 'symbols-2.json', family: 'OEPL MDI Subset 2' },
+];
+const CHANGE_DATE_2 = '2026-12-13';
+
+function notice(version: string, counts: number[]): string {
     return [
-        'oepl-mdi.ttf',
+        'oepl-mdi.ttf, oepl-mdi-2.ttf',
         '',
-        `This font is a modified version of the Material Design Icons webfont (npm package @mdi/font ${version},`,
+        `These fonts are modified versions of the Material Design Icons webfont (npm package @mdi/font ${version},`,
         'file fonts/materialdesignicons-webfont.ttf, https://github.com/Templarian/MaterialDesign-Webfont),',
         'distributed under the Apache License, Version 2.0. The full license of the package is in LICENSE.',
         '',
-        `Changes made on ${CHANGE_DATE}:`,
-        `- Subset: only the ${count} symbols listed in symbols.txt are kept.`,
+        `Changes made on ${CHANGE_DATE} (oepl-mdi.ttf) and ${CHANGE_DATE_2} (oepl-mdi-2.ttf):`,
+        `- Subset: only the ${counts[0]} symbols listed in symbols.txt (oepl-mdi.ttf) and the ${counts[1]} symbols listed`,
+        '  in symbols-2.txt (oepl-mdi-2.ttf) are kept.',
         '- Code points: the symbols are moved from U+F0001 and above to the private use area, consecutively from',
-        '  U+E000 in the order of symbols.txt (mapping name -> code point in symbols.json).',
+        '  U+E000 in the order of the list (mapping name -> code point in symbols.json and symbols-2.json).',
         '- Tables rebuilt for the OpenEPaperLink access point: character map (3,1) format 4 only,',
         '  numberOfHMetrics = numGlyphs, glyf/loca, head, hhea, maxp 1.0, OS/2, post 3.0, name.',
-        '- Renamed to "OEPL MDI Subset". Glyph outlines and advance widths are unchanged.',
+        '- Renamed to "OEPL MDI Subset" and "OEPL MDI Subset 2". Glyph outlines and advance widths are unchanged.',
         '',
     ].join('\n');
 }
 
-function main(): void {
-    const version = (JSON.parse(fs.readFileSync(path.join(PACKAGE, 'package.json'), 'utf8')) as { version: string })
-        .version;
-    const source = readTrueTypeSource(
-        new Uint8Array(fs.readFileSync(path.join(PACKAGE, 'fonts', 'materialdesignicons-webfont.ttf'))),
-    );
-    const variables = readVariables(path.join(PACKAGE, 'scss', '_variables.scss'));
-    const names = readNames(path.join(OUT, 'symbols.txt'));
+function buildOne(
+    subset: Subset,
+    version: string,
+    source: ReturnType<typeof readTrueTypeSource>,
+    variables: Map<string, number>,
+): number {
+    const names = readNames(path.join(OUT, subset.list));
     if (FIRST_CODE + names.length - 1 > LAST_CODE) {
         throw new Error(`too many symbols: ${names.length}`);
     }
@@ -81,19 +95,30 @@ function main(): void {
         ascender: source.ascender,
         descender: source.descender,
         lineGap: source.lineGap,
-        familyName: 'OEPL MDI Subset',
+        familyName: subset.family,
         version: '1.000',
         copyright: `Subset of Material Design Icons (@mdi/font ${version}) by Pictogrammers`,
         license: 'Apache License, Version 2.0',
         licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
         glyphs,
     });
-    fs.writeFileSync(path.join(OUT, 'oepl-mdi.ttf'), font);
-    fs.writeFileSync(path.join(OUT, 'symbols.json'), `${JSON.stringify(symbols, null, 2)}\n`);
-    fs.copyFileSync(path.join(PACKAGE, 'LICENSE'), path.join(OUT, 'LICENSE'));
-    fs.writeFileSync(path.join(OUT, 'NOTICE'), notice(version, names.length));
+    fs.writeFileSync(path.join(OUT, subset.font), font);
+    fs.writeFileSync(path.join(OUT, subset.json), `${JSON.stringify(symbols, null, 2)}\n`);
     const md5 = createHash('md5').update(font).digest('hex');
-    console.log(`oepl-mdi.ttf: ${names.length} symbols, ${font.length} bytes, md5 ${md5}`);
+    console.log(`${subset.font}: ${names.length} symbols, ${font.length} bytes, md5 ${md5}`);
+    return names.length;
+}
+
+function main(): void {
+    const version = (JSON.parse(fs.readFileSync(path.join(PACKAGE, 'package.json'), 'utf8')) as { version: string })
+        .version;
+    const source = readTrueTypeSource(
+        new Uint8Array(fs.readFileSync(path.join(PACKAGE, 'fonts', 'materialdesignicons-webfont.ttf'))),
+    );
+    const variables = readVariables(path.join(PACKAGE, 'scss', '_variables.scss'));
+    const counts = SUBSETS.map(subset => buildOne(subset, version, source, variables));
+    fs.copyFileSync(path.join(PACKAGE, 'LICENSE'), path.join(OUT, 'LICENSE'));
+    fs.writeFileSync(path.join(OUT, 'NOTICE'), notice(version, counts));
 }
 
 main();

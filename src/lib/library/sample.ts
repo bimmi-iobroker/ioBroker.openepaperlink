@@ -10,8 +10,7 @@ import type { RenderContext } from '../../../packages/render/src/render';
 import type { TextEngine } from '../../../packages/render/src/ttf';
 import { packageRoot } from '../content/render-input';
 import { replaceLibraryFont } from '../ui/library-api';
-import { SYMBOL_FONT } from './blocks';
-import { LIBRARY_FONT_FILES } from './frame';
+import { LIBRARY_FONT_FILES, LIBRARY_SYMBOL_FONTS } from './frame';
 import { EXAMPLE_DATE } from './templates';
 
 /** Font files of copied templates (see `libraryFont`) by name. */
@@ -67,6 +66,37 @@ function greyPicture(w: number, h: number): RgbImageLike {
     return { width: w, height: h, rgb };
 }
 
+const FOLDER_KEY = /\{\{param\.([a-zA-Z0-9_]+)\}\}/g;
+
+/**
+ * Binds every `string` parameter used as folder of a state (`{{param.folder}}.item1`, templates fed by a script) to a
+ * sample folder and adds the values given under such keys as states.
+ *
+ * @param template - library template
+ * @param values - values by key
+ * @param params - parameter values to add to
+ * @param states - sample states to add to
+ */
+function addFolderStates(
+    template: Layout,
+    values: Record<string, unknown>,
+    params: Record<string, unknown>,
+    states: Record<string, StateSnapshot>,
+): void {
+    const strings = new Set((template.params ?? []).filter(def => def.type === 'string').map(def => def.key));
+    for (const [key, value] of Object.entries(values)) {
+        const used = [...key.matchAll(FOLDER_KEY)].map(match => match[1]);
+        if (used.length === 0 || /^\{\{param\.[a-zA-Z0-9_]+\}\}$/.test(key) || !used.every(k => strings.has(k))) {
+            continue;
+        }
+        for (const k of used) {
+            params[k] = `library.0.${k}`;
+        }
+        const id = key.replace(FOLDER_KEY, (_match, k: string) => `library.0.${k}`);
+        states[id] = { val: (value ?? null) as StateSnapshot['val'], ts: EXAMPLE_DATE, lc: EXAMPLE_DATE };
+    }
+}
+
 /**
  * Prepares a library template for rendering as a copy would be: font placeholder replaced, every state parameter
  * bound to a sample state with the given value, chart points and a grey picture for the AI picture.
@@ -89,10 +119,13 @@ export function sampleOf(template: Layout, options: SampleOptions): Sample {
             states[id] = { val: (value ?? null) as StateSnapshot['val'], ts: EXAMPLE_DATE, lc: EXAMPLE_DATE };
         }
     }
+    addFolderStates(template, values, params, states);
     const layout = withAiPaths(instantiate(replaceLibraryFont(template, textFont), params), ADAPTER);
     const renderFonts: Record<string, RenderFont> = {
         [textFont]: font(textFont, SAMPLE_FONTS[textFont], root),
-        [SYMBOL_FONT]: font(SYMBOL_FONT, 'mdi/oepl-mdi.ttf', root),
+        ...Object.fromEntries(
+            LIBRARY_SYMBOL_FONTS.map(entry => [entry.font, font(entry.font, `mdi/${entry.font}`, root)]),
+        ),
     };
     const images: RenderContext['images'] = {};
     const series: RenderContext['series'] = {};

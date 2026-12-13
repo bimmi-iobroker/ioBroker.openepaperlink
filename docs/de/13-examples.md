@@ -1,0 +1,178 @@
+# Beispiele
+
+[Zurück zur Übersicht](README.md) | Zurück: [Fehlerbehebung](12-troubleshooting.md)
+
+Die Beispiele verbinden eine Vorlage der Bibliothek mit Daten aus anderen Adaptern: Einkaufslisten, Kalender, Telegram.
+Wo die Daten nicht passend vorliegen, bereitet ein kleines Skript sie auf und schreibt sie in einen eigenen Ordner unter
+`0_userdata.0`. Die Vorlage liest diesen Ordner. Jedes Skript gibt es als JavaScript und als Blockly mit gleicher Wirkung.
+
+| Beispiel | Vorlage | Daten aus | Skript |
+|---|---|---|---|
+| Essensplan | Essensplan | Kalender (`ical`), Telegram | `oepl-meal-plan` |
+| Einkaufsliste Bring | Einkaufsliste Bring | `bring` | `oepl-shopping-bring` |
+| Einkaufsliste Alexa | Einkaufsliste Alexa | `alexa2` | `oepl-shopping-alexa` |
+| Pinnwand | Pinnwand | Telegram | `oepl-pinboard` |
+| Müll und Termine | Müll und Termine | Kalender (`ical`), `feiertage`, `schoolfree` | `oepl-waste-agenda` |
+
+Die Skripte liegen im Repository unter
+[`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):
+`<name>.js` für JavaScript, `<name>.blockly.xml` für Blockly.
+
+## Vor dem ersten Beispiel
+
+1. **Symbolschrift hochladen.** Die neuen Vorlagen nutzen Symbole aus der zweiten Symbolschrift `oepl-mdi-2.ttf`
+   (Besteck, Einkaufswagen, Stecknadel und andere). Für den JSON-Weg muss sie auf allen APs liegen: im Reiter
+   **AP-Einstellungen** unter **Schriften und Platz** hochladen, oder im Editor über den Hinweis "Symbol fonts not on
+   all APs". Fehlt sie, geht das Layout als Bild.
+2. **Skript anlegen.** Im Adapter `javascript` (ab Version 7) ein neues Skript anlegen:
+   - **JavaScript:** Typ "JavaScript", den Inhalt von `<name>.js` einfügen.
+   - **Blockly:** Typ "Blockly", in der Werkzeugleiste **Import blocks** wählen und den Inhalt von `<name>.blockly.xml`
+     einfügen. Die Blockly-Fassung liest Datenpunkte mit den Standardblöcken; dafür muss in den Einstellungen des
+     Adapters `javascript` die Option "Nicht alle Zustände beim Start abonnieren" aus sein (Vorgabe).
+3. **Einstellungen anpassen.** Oben im Skript steht `CONFIG` (in Blockly die ersten Blöcke "setze ... auf"). Jede
+   Einstellung ist im Kopf des Skripts erklärt. `folder` ist der Zielordner und muss unter `0_userdata.0` liegen.
+4. **Skript starten.** Das Skript legt seine Datenpunkte im Zielordner an und füllt sie. Fehler und Hinweise stehen im
+   Log des Adapters `javascript`; Texte aus Listen und Nachrichten schreibt das Skript nie ins Log.
+5. **Vorlage kopieren.** Im Reiter **Layouts** mit **Aus Bibliothek** die Vorlage in der Größe des Etiketts kopieren
+   ([Layout-Editor](05-layout-editor.md#bibliothek)). Der Parameter **folder** nennt den Ordner, den die Vorlage liest
+   (Vorgabe wie im Skript). Wer `folder` im Skript ändert, trägt denselben Ordner im Etikett-Dialog als Parameter ein.
+6. **Etikett zuweisen** mit dem empfohlenen Auslöser ([Etiketten](04-tags.md#etikett-dialog), Abschnitt Auslöser), dann **Probe senden**.
+
+**Lange Listen gehen als Bild.** Jede TrueType-Zeile kostet den AP Zeit beim Zeichnen. Ab etwa acht Zeilen schätzt der
+Adapter die Renderzeit über der Grenze und sendet das Layout als Bild. Das ist gewollt und sieht gleich aus.
+
+**Höchstens Zeilen:** Texte mit Umbruch haben im Editor das Feld **Höchstens Zeilen**. Passt ein Text nicht in diese
+Zahl Zeilen, endet die letzte mit `...`. Die Vorlagen nutzen das für Gerichte und Pinnwand-Texte. Adapter bis 0.6.1
+kennen das Feld nicht und zeichnen alle Zeilen.
+
+**Export:** Die Vorlagen lesen Datenpunkte wie `{{param.folder}}.item1`. Beim **Exportieren** wird daraus wie bei jedem
+Datenpunkt ein Parameter ohne Vorgabe ([Export und Import](05-layout-editor.md#export-und-import)). Wer ein
+exportiertes Beispiel importiert, wählt die Datenpunkte im Etikett-Dialog neu oder kopiert die Vorlage wieder aus der
+Bibliothek.
+
+## Telegram: wer schreiben darf
+
+Pinnwand und Essensplan nehmen Nachrichten über den Adapter `telegram` an. Zwei Stufen schützen davor, dass Fremde
+auf das Etikett schreiben:
+
+- **Im Adapter `telegram`:** Ein **Passwort** setzen oder "Neue Benutzer nicht akzeptieren" einschalten. Dann gibt der Adapter
+  nur Nachrichten von Nutzern weiter, die er kennt.
+- **Im Skript:** `allowedUserIds` mit den Telegram-Nutzer-IDs füllen, zum Beispiel `['123456789']`. Die ID der letzten
+  Nachricht zeigt der Datenpunkt `telegram.0.communicate.requestUserId`. Bei leerer Liste darf jeder schreiben, den der
+  Adapter durchlässt. Nimmt der Adapter jeden an (kein Passwort, neue Benutzer erlaubt), nimmt das Skript bei leerer
+  Liste nichts an und warnt beim Start.
+
+Jede Telegram-Nachricht geht zusätzlich an `text2command`, wenn der Adapter `telegram` so eingestellt ist. Ein Wort aus
+einer Regel kann dann etwas schalten, und bei unbekanntem Text antwortet `text2command` womöglich im Chat. Stichwörter wie
+`Tafel:` und `Essen` deshalb so wählen, dass keine eigene Regel darauf reagiert, und die Nachrichten ohne Wörter aus
+den Regeln schreiben.
+
+## Essensplan
+
+![Essensplan in 296x128, 400x300 und 640x384](../../docs/images/examples/meal-plan.png)
+
+**Wofür:** Das Gericht von heute und morgen, mit passendem Symbol.
+
+**Adapter:** `ical` mit einem eigenen Kalender für den Essensplan, wahlweise `telegram`.
+
+**Schritte:**
+
+1. Einen eigenen Kalender anlegen (zum Beispiel in Google Kalender "Essensplan"), je Tag ein ganztägiger Termin, Titel =
+   Gericht.
+2. Die iCal-Adresse des Kalenders im Adapter `ical` als weiteren Kalender eintragen, Name "Essensplan". Die geheime
+   Adresse steht nur dort.
+3. Skript `oepl-meal-plan` anlegen. Für Deutsch in `CONFIG`:
+   - `calendarName: 'Essensplan'`
+   - `keyword: 'Essen'`, `today: 'heute'`, `tomorrow: 'morgen'`
+   - `weekdays: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']`
+   - in `icons` deutsche Wörter ergänzen, zum Beispiel `noodles: ['spaghetti', 'nudeln', 'lasagne']`
+4. Vorlage "Essensplan" kopieren; Titel und Beschriftungen "Today"/"Tomorrow" im Editor auf Deutsch ändern.
+
+**Telegram ergänzt und geht vor:** `Essen heute: Pizza`, `Essen morgen: Suppe`, `Essen Fr: Fisch` (ein Wochentag meint
+den nächsten solchen Tag ab heute). `Essen Fr: -` nimmt die Ergänzung zurück. Das Skript schreibt nie in den Kalender;
+Ergänzungen stehen im Datenpunkt `overrides` und fallen nach ihrem Tag weg.
+
+**Auslöser:** Bei Änderung, **Auslösende Datenpunkte** `0_userdata.0.oepl.meal_plan.today` und
+`0_userdata.0.oepl.meal_plan.tomorrow`, **Höchstens pro Tag** 10.
+
+**Skript:** [`oepl-meal-plan.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-meal-plan.js),
+[`oepl-meal-plan.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-meal-plan.blockly.xml)
+
+## Einkaufslisten Bring und Alexa
+
+![Einkaufsliste in 296x128, 400x300 und 640x384](../../docs/images/examples/shopping-bring.png)
+
+**Wofür:** Die offenen Einträge einer Einkaufsliste mit Anzahl im Kopf. Kleine Etiketten zeigen weniger Zeilen, große
+zeigen sie größer oder in zwei Spalten.
+
+**Adapter:** `bring` (Anmeldung mit dem Bring!-Konto in den Instanzeinstellungen) oder `alexa2` mit der Option
+"Listen synchronisieren (z. B. Todo)".
+
+**Schritte:**
+
+1. **Bring:** Im Reiter Objekte unter `bring.0` die Liste suchen und die ID ihres Datenpunkts `content` in `CONFIG.source`
+   von `oepl-shopping-bring` eintragen.
+   **Alexa:** Im Adapter `alexa2` "Listen synchronisieren (z. B. Todo)" einschalten. Unter `alexa2.0.Lists` die Liste suchen und die
+   ID ihres Datenpunkts `json` in `CONFIG.source` von `oepl-shopping-alexa` eintragen. Erledigte Einträge zeigt das
+   Skript nicht.
+2. Skript starten. Es schreibt `item1` bis `item12` und `count`.
+3. Vorlage "Einkaufsliste Bring" oder "Einkaufsliste Alexa" kopieren; den Titel im Etikett-Dialog als Parameter
+   **title** ändern, zum Beispiel "EINKAUF".
+
+**Auslöser:** Bei Änderung, **Sammelpause** 120 s, **Mindestabstand** 15 min, **Ruhezeit** 22:00 bis 06:00,
+**Höchstens pro Tag** 20. So wird nicht jeder einzelne Eintrag beim Einkaufen gesendet.
+
+**Skript:** [`oepl-shopping-bring.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-shopping-bring.js),
+[`oepl-shopping-bring.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-shopping-bring.blockly.xml),
+[`oepl-shopping-alexa.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-shopping-alexa.js),
+[`oepl-shopping-alexa.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-shopping-alexa.blockly.xml)
+
+## Pinnwand
+
+![Pinnwand in 296x128, 400x300 und 640x384](../../docs/images/examples/pinboard.png)
+
+**Wofür:** Eine kurze Nachricht für alle im Haus, geschrieben per Telegram, mit Absender und Uhrzeit.
+
+**Adapter:** `telegram` (siehe [Telegram: wer schreiben darf](#telegram-wer-schreiben-darf)).
+
+**Schritte:**
+
+1. Skript `oepl-pinboard` anlegen. Für Deutsch `keyword: 'Tafel:'`. In `allowedUserIds` die erlaubten Nutzer eintragen.
+2. Vorlage "Pinnwand" kopieren, Titel als Parameter **title** ändern.
+3. Nachricht schreiben: `Tafel: Bin um 18 Uhr zurück, Essen steht im Kühlschrank.` `Tafel: -` leert die Pinnwand.
+   Andere Nachrichten beachtet das Skript nicht.
+
+Das Skript entfernt Steuer- und Richtungszeichen und kürzt lange Texte (`textLength`, Vorgabe 200 Zeichen). Passt der
+Text nicht aufs Etikett, endet er mit `...`.
+
+**Auslöser:** Bei Änderung, **Sammelpause** 10 s, **Höchstens pro Tag** 20.
+
+**Skript:** [`oepl-pinboard.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-pinboard.js),
+[`oepl-pinboard.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-pinboard.blockly.xml)
+
+## Müll und Termine
+
+![Müll und Termine in 296x128, 400x300 und 640x384](../../docs/images/examples/waste-agenda.png)
+
+**Wofür:** Welche Tonne morgen abgeholt wird (in der Farbe Akzent), Feiertag oder Ferien und die Termine von heute und
+morgen.
+
+**Adapter:** `ical` mit Müll- und Terminkalendern, wahlweise `feiertage` und `schoolfree`.
+
+**Schritte:**
+
+1. Skript `oepl-waste-agenda` anlegen. In `CONFIG`:
+   - `calendars`: Namen der Kalender aus den `ical`-Einstellungen, leer = alle
+   - `excludeCalendars`: Kalender, die nie erscheinen, zum Beispiel `['Essensplan']`
+   - `wasteWords`: Wörter der Mülltermine, für Deutsch zum Beispiel `['tonne', 'müll', 'gelber sack', 'papier']`
+   - `labels`: `{ tomorrow: 'Morgen', schoolHolidays: 'Ferien' }`
+   - `holidays`, `schoolHolidays`: Instanzen von `feiertage` und `schoolfree`, `''` ohne
+2. Skript starten. Es rechnet beim Start, bei jeder Änderung der Kalender und alle 15 Minuten.
+3. Vorlage "Müll und Termine" kopieren, Titel als Parameter **title** ändern, zum Beispiel "TERMINE".
+
+**Auslöser:** Bei Änderung, **Ruhezeit** 22:00 bis 05:00, **Höchstens pro Tag** 10.
+
+**Skript:** [`oepl-waste-agenda.js`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-waste-agenda.js),
+[`oepl-waste-agenda.blockly.xml`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/blob/main/docs/examples/scripts/oepl-waste-agenda.blockly.xml)
+
+Die Bilder zeichnet der Renderer des Adapters mit erfundenen Testwerten der Vorlagen.

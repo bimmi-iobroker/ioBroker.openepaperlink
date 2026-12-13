@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect } from 'chai';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -165,23 +166,33 @@ describe('TrueType subset writer', () => {
         expect(loadFont('empty.ttf', font).outline(1).contours).to.deep.equal([]);
     });
 
-    it('ships fonts/mdi/oepl-mdi.ttf with a glyph for every name of symbols.json', () => {
-        const font = new Uint8Array(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi.ttf')));
-        const symbols = JSON.parse(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'symbols.json'), 'utf8')) as Record<
-            string,
-            number
-        >;
-        const metrics = readFontMetrics(font);
-        const codes = Object.values(symbols);
-        expect(codes.length).to.be.greaterThan(100);
-        for (const code of codes) {
-            expect(code).to.be.within(0xe000, 0xf8ff);
-            expect(metrics.glyphIndex(code)).to.be.greaterThan(0);
-        }
-        const { numberOfHMetrics, numGlyphs } = hheaAndMaxp(font);
-        expect(numberOfHMetrics).to.equal(numGlyphs);
-        expect(numGlyphs).to.equal(codes.length + 1);
-        expect(cmapSubtables(font)).to.deep.equal([[3, 1, 4]]);
+    for (const [file, list, least] of [
+        ['oepl-mdi.ttf', 'symbols.json', 100],
+        ['oepl-mdi-2.ttf', 'symbols-2.json', 15],
+    ] as const) {
+        it(`ships fonts/mdi/${file} with a glyph for every name of ${list}`, () => {
+            const font = new Uint8Array(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', file)));
+            const symbols = JSON.parse(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', list), 'utf8')) as Record<
+                string,
+                number
+            >;
+            const metrics = readFontMetrics(font);
+            const codes = Object.values(symbols);
+            expect(codes.length).to.be.at.least(least);
+            for (const code of codes) {
+                expect(code).to.be.within(0xe000, 0xf8ff);
+                expect(metrics.glyphIndex(code)).to.be.greaterThan(0);
+            }
+            const { numberOfHMetrics, numGlyphs } = hheaAndMaxp(font);
+            expect(numberOfHMetrics).to.equal(numGlyphs);
+            expect(numGlyphs).to.equal(codes.length + 1);
+            expect(cmapSubtables(font)).to.deep.equal([[3, 1, 4]]);
+        });
+    }
+
+    it('keeps oepl-mdi.ttf as shipped up to 0.6.1 (the APs hold this file)', () => {
+        const font = fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi.ttf'));
+        expect(createHash('md5').update(font).digest('hex')).to.equal('04f3e3e1a0955cdb5a0a9f1633c004af');
     });
 
     describe('from Material Design Icons', () => {

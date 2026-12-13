@@ -775,5 +775,11 @@
     "Size not in the tested list": "Rozmiar spoza przetestowanej listy",
     "Accent": "Akcent",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Akcent: czerwony na etykietach z czerwonym, żółty na etykietach z żółtym, w pozostałych przypadkach czarny",
-    "No templates for tags smaller than 128x64": "Brak szablonów dla etykiet mniejszych niż 128x64"
+    "No templates for tags smaller than 128x64": "Brak szablonów dla etykiet mniejszych niż 128x64",
+    "Most lines": "Maksymalna liczba wierszy",
+    "Meal plan": "Plan posiłków",
+    "Shopping list Bring": "Lista zakupów Bring",
+    "Shopping list Alexa": "Lista zakupów Alexa",
+    "Pinboard": "Tablica ogłoszeń",
+    "Waste and appointments": "Odpady i terminy"
 }

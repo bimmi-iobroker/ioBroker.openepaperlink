@@ -775,5 +775,11 @@
     "Size not in the tested list": "Grootte niet in de geteste lijst",
     "Accent": "Accent",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: rood bij labels met rood, geel bij labels met geel, anders zwart",
-    "No templates for tags smaller than 128x64": "Geen sjablonen voor labels kleiner dan 128x64"
+    "No templates for tags smaller than 128x64": "Geen sjablonen voor labels kleiner dan 128x64",
+    "Most lines": "Maximaal aantal regels",
+    "Meal plan": "Maaltijdplan",
+    "Shopping list Bring": "Boodschappenlijst Bring",
+    "Shopping list Alexa": "Boodschappenlijst Alexa",
+    "Pinboard": "Prikbord",
+    "Waste and appointments": "Afval en afspraken"
 }

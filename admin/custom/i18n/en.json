@@ -775,5 +775,11 @@
     "Size not in the tested list": "Size not in the tested list",
     "Accent": "Accent",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accent: red on tags with red, yellow on tags with yellow, black otherwise",
-    "No templates for tags smaller than 128x64": "No templates for tags smaller than 128x64"
+    "No templates for tags smaller than 128x64": "No templates for tags smaller than 128x64",
+    "Most lines": "Most lines",
+    "Meal plan": "Meal plan",
+    "Shopping list Bring": "Shopping list Bring",
+    "Shopping list Alexa": "Shopping list Alexa",
+    "Pinboard": "Pinboard",
+    "Waste and appointments": "Waste and appointments"
 }

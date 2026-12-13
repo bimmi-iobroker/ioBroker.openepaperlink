@@ -111,8 +111,8 @@ After an image transfer, the adapter compares the preview of the AP with its own
   **Pixel fonts**. With firmware 3.01 or later they go as JSON: the adapter creates a VLW file for every size (10 to
   40 px) and uploads it after a confirmation question. If these files are missing on an AP of the tag, the layout goes as
   an image. Larger pixel fonts (up to 80 px) always go as an image. Below 10 px, the TrueType font draws the text.
-- **Symbol fonts:** symbols need their symbol font on the AP for the JSON transfer: `oepl-mdi.ttf` (Material Design
-  Icons) or `weathericons.ttf` (Weather Icons) (upload in the editor or under **Fonts and space**). Without it, the adapter draws simple symbols as shapes, or the
+- **Symbol fonts:** symbols need their symbol font on the AP for the JSON transfer: `oepl-mdi.ttf` and `oepl-mdi-2.ttf`
+  (Material Design Icons, the second one since 0.7.0) or `weathericons.ttf` (Weather Icons) (upload in the editor or under **Fonts and space**). Without it, the adapter draws simple symbols as shapes, or the
   layout goes as an image.
 - The text layout follows the firmware of the drawing AP (TinyTTF from firmware 2.95), in the preview and on both
   transfers.
@@ -131,9 +131,10 @@ own values.
 
 ![Dialog "Template from the library"](../../docs/images/en/library.png)
 
-**From library** opens 15 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
+**From library** opens 20 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
 level, chart, notice), complete examples (Water level, Plant care, Greeting with reminder, Quote of the day, Doors and
-windows, Device status, Now playing) and the AI weather picture with temperature. They come in all 44 sizes of the
+windows, Device status, Now playing), the AI weather picture with temperature and templates for the
+[examples](13-examples.md) with scripts (Meal plan, Shopping list Bring and Alexa, Pinboard, Waste and appointments). They come in all 44 sizes of the
 OpenEPaperLink tags.
 
 - **Size first:** When a target tag is selected in the editor, its size is shown at the top with the hint "Size of the

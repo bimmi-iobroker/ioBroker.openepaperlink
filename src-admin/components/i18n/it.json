@@ -775,5 +775,11 @@
     "Size not in the tested list": "Dimensione non presente nell'elenco testato",
     "Accent": "Accento",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Accento: rosso sulle etichette con rosso, giallo sulle etichette con giallo, altrimenti nero",
-    "No templates for tags smaller than 128x64": "Nessun modello per etichette più piccole di 128x64"
+    "No templates for tags smaller than 128x64": "Nessun modello per etichette più piccole di 128x64",
+    "Most lines": "Righe al massimo",
+    "Meal plan": "Piano dei pasti",
+    "Shopping list Bring": "Lista della spesa Bring",
+    "Shopping list Alexa": "Lista della spesa Alexa",
+    "Pinboard": "Bacheca",
+    "Waste and appointments": "Rifiuti e appuntamenti"
 }

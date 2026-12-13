@@ -19,6 +19,7 @@ type Answer = { ok: boolean; error?: string; code?: string } & Record<string, un
 /** Symbol fonts shipped with the adapter and their name lists. */
 export const SYMBOL_FONTS: Record<string, string> = {
     'oepl-mdi.ttf': 'fonts/mdi/symbols.json',
+    'oepl-mdi-2.ttf': 'fonts/mdi/symbols-2.json',
     'weathericons.ttf': 'fonts/weathericons/symbols.json',
 };
 

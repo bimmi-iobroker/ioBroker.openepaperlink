@@ -775,5 +775,11 @@
     "Size not in the tested list": "Розмір не входить до перевіреного списку",
     "Accent": "Акцент",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Акцент: червоний на мітках із червоним, жовтий на мітках із жовтим, інакше чорний",
-    "No templates for tags smaller than 128x64": "Немає шаблонів для міток, менших за 128x64"
+    "No templates for tags smaller than 128x64": "Немає шаблонів для міток, менших за 128x64",
+    "Most lines": "Максимум рядків",
+    "Meal plan": "План харчування",
+    "Shopping list Bring": "Список покупок Bring",
+    "Shopping list Alexa": "Список покупок Alexa",
+    "Pinboard": "Дошка оголошень",
+    "Waste and appointments": "Сміття та зустрічі"
 }

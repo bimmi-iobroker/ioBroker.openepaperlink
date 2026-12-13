@@ -1,0 +1,1202 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="oepl-shopping-alexa-v1">value</variable>
+    <variable id="oepl-shopping-alexa-v2">max</variable>
+    <variable id="oepl-shopping-alexa-v3">text</variable>
+    <variable id="oepl-shopping-alexa-v4">shape</variable>
+    <variable id="oepl-shopping-alexa-v5">id</variable>
+    <variable id="oepl-shopping-alexa-v6">initial</variable>
+    <variable id="oepl-shopping-alexa-v7">label</variable>
+    <variable id="oepl-shopping-alexa-v8">kind</variable>
+    <variable id="oepl-shopping-alexa-v9">role</variable>
+    <variable id="oepl-shopping-alexa-v10">charsOk</variable>
+    <variable id="oepl-shopping-alexa-v11">allowed</variable>
+    <variable id="oepl-shopping-alexa-v12">pos</variable>
+    <variable id="oepl-shopping-alexa-v13">partList</variable>
+    <variable id="oepl-shopping-alexa-v14">folderOk</variable>
+    <variable id="oepl-shopping-alexa-v15">partNo</variable>
+    <variable id="oepl-shopping-alexa-v16">content</variable>
+    <variable id="oepl-shopping-alexa-v17">rowLimit</variable>
+    <variable id="oepl-shopping-alexa-v18">folder</variable>
+    <variable id="oepl-shopping-alexa-v19">n</variable>
+    <variable id="oepl-shopping-alexa-v20">entry</variable>
+    <variable id="oepl-shopping-alexa-v21">textLength</variable>
+    <variable id="oepl-shopping-alexa-v22">row</variable>
+    <variable id="oepl-shopping-alexa-v23">rowList</variable>
+    <variable id="oepl-shopping-alexa-v24">entries</variable>
+    <variable id="oepl-shopping-alexa-v25">source</variable>
+    <variable id="oepl-shopping-alexa-v26">raw</variable>
+    <variable id="oepl-shopping-alexa-v27">rows</variable>
+    <variable id="oepl-shopping-alexa-v28">shown</variable>
+  </variables>
+  <block type="variables_set" id="oepl-shopping-alexa-b230" x="20" y="20">
+    <field name="VAR" id="oepl-shopping-alexa-v25">source</field>
+    <value name="VALUE">
+      <block type="text" id="oepl-shopping-alexa-b229">
+        <field name="TEXT">alexa2.0.Lists.SHOPPING_LIST.json</field>
+      </block>
+    </value>
+    <next>
+      <block type="variables_set" id="oepl-shopping-alexa-b232">
+        <field name="VAR" id="oepl-shopping-alexa-v18">folder</field>
+        <value name="VALUE">
+          <block type="text" id="oepl-shopping-alexa-b231">
+            <field name="TEXT">0_userdata.0.oepl.shopping_alexa</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-shopping-alexa-b234">
+            <field name="VAR" id="oepl-shopping-alexa-v27">rows</field>
+            <value name="VALUE">
+              <block type="math_number" id="oepl-shopping-alexa-b233">
+                <field name="NUM">12</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-shopping-alexa-b236">
+                <field name="VAR" id="oepl-shopping-alexa-v21">textLength</field>
+                <value name="VALUE">
+                  <block type="math_number" id="oepl-shopping-alexa-b235">
+                    <field name="NUM">60</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-shopping-alexa-b238">
+                    <field name="VAR" id="oepl-shopping-alexa-v17">rowLimit</field>
+                    <value name="VALUE">
+                      <block type="math_number" id="oepl-shopping-alexa-b237">
+                        <field name="NUM">12</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="procedures_callnoreturn" id="oepl-shopping-alexa-b239">
+                        <mutation name="startScript"></mutation>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-shopping-alexa-b1" x="20" y="322">
+    <mutation statements="false"><arg name="value" varid="oepl-shopping-alexa-v1"></arg><arg name="max" varid="oepl-shopping-alexa-v2"></arg></mutation>
+    <field name="NAME">cleanText</field>
+    <field name="SCRIPT">aWYgKHR5cGVvZiB2YWx1ZSAhPT0gJ3N0cmluZycgJiYgdHlwZW9mIHZhbHVlICE9PSAnbnVtYmVyJykgewogICAgcmV0dXJuICcnOwp9CnJldHVybiBTdHJpbmcodmFsdWUpCiAgICAubm9ybWFsaXplKCdORkMnKQogICAgLnJlcGxhY2UoL1tccHtDY31ccHtabH1ccHtacH1dL2d1LCAnICcpCiAgICAucmVwbGFjZSgvW1xwe0NmfVxwe0NzfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1tcdXsxMDAwMH0tXHV7MTBGRkZGfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1xzKy9ndSwgJyAnKQogICAgLnRyaW0oKQogICAgLnNsaWNlKDAsIG1heCkKICAgIC50cmltKCk7</field>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-shopping-alexa-b2" x="20" y="404">
+    <mutation statements="false"><arg name="text" varid="oepl-shopping-alexa-v3"></arg><arg name="shape" varid="oepl-shopping-alexa-v4"></arg></mutation>
+    <field name="NAME">parseJson</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtc2hvcHBpbmctYWxleGE6IGludmFsaWQgSlNPTiBpbiB0aGUgc291cmNlLCBsZW5ndGggJHt0ZXh0Lmxlbmd0aH1gLCAnd2FybicpOwogICAgfQogICAgcmV0dXJuIHNoYXBlID09PSAnYXJyYXknID8gW10gOiBudWxsOwp9</field>
+  </block>
+  <block type="procedures_defcustomnoreturn" id="oepl-shopping-alexa-b3" x="20" y="486">
+    <mutation statements="false"><arg name="id" varid="oepl-shopping-alexa-v5"></arg><arg name="initial" varid="oepl-shopping-alexa-v6"></arg><arg name="label" varid="oepl-shopping-alexa-v7"></arg><arg name="kind" varid="oepl-shopping-alexa-v8"></arg><arg name="role" varid="oepl-shopping-alexa-v9"></arg></mutation>
+    <field name="NAME">createStateAt</field>
+    <field name="SCRIPT">YXdhaXQgbmV3IFByb21pc2UocmVzb2x2ZSA9PiB7CiAgICBjcmVhdGVTdGF0ZShpZCwgaW5pdGlhbCwgeyBuYW1lOiBsYWJlbCwgdHlwZToga2luZCwgcm9sZSwgcmVhZDogdHJ1ZSwgd3JpdGU6IGZhbHNlIH0sIHJlc29sdmUpOwp9KTs=</field>
+  </block>
+  <block type="procedures_defreturn" id="oepl-shopping-alexa-b25" x="20" y="568">
+    <mutation><arg name="text" varid="oepl-shopping-alexa-v3"></arg><arg name="allowed" varid="oepl-shopping-alexa-v11"></arg></mutation>
+    <field name="NAME">onlyChars</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-shopping-alexa-b24">
+        <field name="VAR" id="oepl-shopping-alexa-v10">charsOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-alexa-b7">
+        <field name="VAR" id="oepl-shopping-alexa-v10">charsOk</field>
+        <value name="VALUE">
+          <block type="logic_compare" id="oepl-shopping-alexa-b6">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="variables_get" id="oepl-shopping-alexa-b4">
+                <field name="VAR" id="oepl-shopping-alexa-v3">text</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="text" id="oepl-shopping-alexa-b5">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="oepl-shopping-alexa-b23">
+            <value name="IF0">
+              <block type="variables_get" id="oepl-shopping-alexa-b8">
+                <field name="VAR" id="oepl-shopping-alexa-v10">charsOk</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="controls_for" id="oepl-shopping-alexa-b22">
+                <field name="VAR" id="oepl-shopping-alexa-v12">pos</field>
+                <value name="FROM">
+                  <block type="math_number" id="oepl-shopping-alexa-b9">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <value name="TO">
+                  <block type="text_length" id="oepl-shopping-alexa-b11">
+                    <value name="VALUE">
+                      <block type="variables_get" id="oepl-shopping-alexa-b10">
+                        <field name="VAR" id="oepl-shopping-alexa-v3">text</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="BY">
+                  <block type="math_number" id="oepl-shopping-alexa-b12">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <statement name="DO">
+                  <block type="controls_if" id="oepl-shopping-alexa-b21">
+                    <value name="IF0">
+                      <block type="logic_negate" id="oepl-shopping-alexa-b18">
+                        <value name="BOOL">
+                          <block type="text_contains" id="oepl-shopping-alexa-b17">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-alexa-b13">
+                                <field name="VAR" id="oepl-shopping-alexa-v11">allowed</field>
+                              </block>
+                            </value>
+                            <value name="FIND">
+                              <block type="text_charAt" id="oepl-shopping-alexa-b16">
+                                <mutation at="true"></mutation>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-shopping-alexa-b14">
+                                    <field name="VAR" id="oepl-shopping-alexa-v3">text</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="variables_get" id="oepl-shopping-alexa-b15">
+                                    <field name="VAR" id="oepl-shopping-alexa-v12">pos</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-shopping-alexa-b20">
+                        <field name="VAR" id="oepl-shopping-alexa-v10">charsOk</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="oepl-shopping-alexa-b19">
+                            <field name="BOOL">FALSE</field>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-shopping-alexa-b64" x="20" y="1112">
+    <mutation><arg name="text" varid="oepl-shopping-alexa-v3"></arg></mutation>
+    <field name="NAME">folderValid</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-shopping-alexa-b63">
+        <field name="VAR" id="oepl-shopping-alexa-v14">folderOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-alexa-b29">
+        <field name="VAR" id="oepl-shopping-alexa-v13">partList</field>
+        <value name="VALUE">
+          <block type="lists_split" id="oepl-shopping-alexa-b28">
+            <mutation mode="SPLIT"></mutation>
+            <field name="MODE">SPLIT</field>
+            <value name="INPUT">
+              <block type="variables_get" id="oepl-shopping-alexa-b26">
+                <field name="VAR" id="oepl-shopping-alexa-v3">text</field>
+              </block>
+            </value>
+            <value name="DELIM">
+              <block type="text" id="oepl-shopping-alexa-b27">
+                <field name="TEXT">.</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-shopping-alexa-b46">
+            <field name="VAR" id="oepl-shopping-alexa-v14">folderOk</field>
+            <value name="VALUE">
+              <block type="logic_operation" id="oepl-shopping-alexa-b45">
+                <field name="OP">AND</field>
+                <value name="A">
+                  <block type="logic_operation" id="oepl-shopping-alexa-b39">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_compare" id="oepl-shopping-alexa-b33">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="lists_length" id="oepl-shopping-alexa-b31">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-alexa-b30">
+                                <field name="VAR" id="oepl-shopping-alexa-v13">partList</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="oepl-shopping-alexa-b32">
+                            <field name="NUM">3</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="oepl-shopping-alexa-b38">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="lists_getIndex" id="oepl-shopping-alexa-b36">
+                            <mutation statement="false" at="true"></mutation>
+                            <field name="MODE">GET</field>
+                            <field name="WHERE">FROM_START</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-alexa-b34">
+                                <field name="VAR" id="oepl-shopping-alexa-v13">partList</field>
+                              </block>
+                            </value>
+                            <value name="AT">
+                              <block type="math_number" id="oepl-shopping-alexa-b35">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-shopping-alexa-b37">
+                            <field name="TEXT">0_userdata</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_compare" id="oepl-shopping-alexa-b44">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="lists_getIndex" id="oepl-shopping-alexa-b42">
+                        <mutation statement="false" at="true"></mutation>
+                        <field name="MODE">GET</field>
+                        <field name="WHERE">FROM_START</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-shopping-alexa-b40">
+                            <field name="VAR" id="oepl-shopping-alexa-v13">partList</field>
+                          </block>
+                        </value>
+                        <value name="AT">
+                          <block type="math_number" id="oepl-shopping-alexa-b41">
+                            <field name="NUM">2</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-shopping-alexa-b43">
+                        <field name="TEXT">0</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="oepl-shopping-alexa-b62">
+                <value name="IF0">
+                  <block type="variables_get" id="oepl-shopping-alexa-b47">
+                    <field name="VAR" id="oepl-shopping-alexa-v14">folderOk</field>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_for" id="oepl-shopping-alexa-b61">
+                    <field name="VAR" id="oepl-shopping-alexa-v15">partNo</field>
+                    <value name="FROM">
+                      <block type="math_number" id="oepl-shopping-alexa-b48">
+                        <field name="NUM">3</field>
+                      </block>
+                    </value>
+                    <value name="TO">
+                      <block type="lists_length" id="oepl-shopping-alexa-b50">
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-shopping-alexa-b49">
+                            <field name="VAR" id="oepl-shopping-alexa-v13">partList</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="BY">
+                      <block type="math_number" id="oepl-shopping-alexa-b51">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                    <statement name="DO">
+                      <block type="controls_if" id="oepl-shopping-alexa-b60">
+                        <value name="IF0">
+                          <block type="logic_negate" id="oepl-shopping-alexa-b57">
+                            <value name="BOOL">
+                              <block type="procedures_callreturn" id="oepl-shopping-alexa-b56">
+                                <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="lists_getIndex" id="oepl-shopping-alexa-b54">
+                                    <mutation statement="false" at="true"></mutation>
+                                    <field name="MODE">GET</field>
+                                    <field name="WHERE">FROM_START</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b52">
+                                        <field name="VAR" id="oepl-shopping-alexa-v13">partList</field>
+                                      </block>
+                                    </value>
+                                    <value name="AT">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b53">
+                                        <field name="VAR" id="oepl-shopping-alexa-v15">partNo</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="text" id="oepl-shopping-alexa-b55">
+                                    <field name="TEXT">ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-shopping-alexa-b59">
+                            <field name="VAR" id="oepl-shopping-alexa-v14">folderOk</field>
+                            <value name="VALUE">
+                              <block type="logic_boolean" id="oepl-shopping-alexa-b58">
+                                <field name="BOOL">FALSE</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-alexa-b74" x="20" y="2030">
+    <mutation><arg name="id" varid="oepl-shopping-alexa-v5"></arg><arg name="content" varid="oepl-shopping-alexa-v16"></arg></mutation>
+    <field name="NAME">writeChanged</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-shopping-alexa-b73">
+        <value name="IF0">
+          <block type="logic_compare" id="oepl-shopping-alexa-b68">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="get_value_var" id="oepl-shopping-alexa-b66">
+                <field name="ATTR">val</field>
+                <value name="OID">
+                  <block type="variables_get" id="oepl-shopping-alexa-b65">
+                    <field name="VAR" id="oepl-shopping-alexa-v5">id</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="variables_get" id="oepl-shopping-alexa-b67">
+                <field name="VAR" id="oepl-shopping-alexa-v16">content</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="control_ex" id="oepl-shopping-alexa-b72">
+            <field name="TYPE">true</field>
+            <field name="CLEAR_RUNNING">FALSE</field>
+            <value name="OID">
+              <block type="variables_get" id="oepl-shopping-alexa-b69">
+                <field name="VAR" id="oepl-shopping-alexa-v5">id</field>
+              </block>
+            </value>
+            <value name="VALUE">
+              <block type="variables_get" id="oepl-shopping-alexa-b70">
+                <field name="VAR" id="oepl-shopping-alexa-v16">content</field>
+              </block>
+            </value>
+            <value name="DELAY_MS">
+              <block type="math_number" id="oepl-shopping-alexa-b71">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-alexa-b98" x="20" y="2310">
+    <mutation></mutation>
+    <field name="NAME">createStates</field>
+    <statement name="STACK">
+      <block type="controls_for" id="oepl-shopping-alexa-b89">
+        <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+        <value name="FROM">
+          <block type="math_number" id="oepl-shopping-alexa-b75">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <value name="TO">
+          <block type="variables_get" id="oepl-shopping-alexa-b76">
+            <field name="VAR" id="oepl-shopping-alexa-v17">rowLimit</field>
+          </block>
+        </value>
+        <value name="BY">
+          <block type="math_number" id="oepl-shopping-alexa-b77">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <statement name="DO">
+          <block type="procedures_callcustomnoreturn" id="oepl-shopping-alexa-b88">
+            <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+            <value name="ARG0">
+              <block type="text_join" id="oepl-shopping-alexa-b81">
+                <mutation items="3"></mutation>
+                <value name="ADD0">
+                  <block type="variables_get" id="oepl-shopping-alexa-b78">
+                    <field name="VAR" id="oepl-shopping-alexa-v18">folder</field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="oepl-shopping-alexa-b79">
+                    <field name="TEXT">.item</field>
+                  </block>
+                </value>
+                <value name="ADD2">
+                  <block type="variables_get" id="oepl-shopping-alexa-b80">
+                    <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="text" id="oepl-shopping-alexa-b82">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+            <value name="ARG2">
+              <block type="text_join" id="oepl-shopping-alexa-b85">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="text" id="oepl-shopping-alexa-b83">
+                    <field name="TEXT">Row </field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="variables_get" id="oepl-shopping-alexa-b84">
+                    <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG3">
+              <block type="text" id="oepl-shopping-alexa-b86">
+                <field name="TEXT">string</field>
+              </block>
+            </value>
+            <value name="ARG4">
+              <block type="text" id="oepl-shopping-alexa-b87">
+                <field name="TEXT">text</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+        <next>
+          <block type="procedures_callcustomnoreturn" id="oepl-shopping-alexa-b97">
+            <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+            <value name="ARG0">
+              <block type="text_join" id="oepl-shopping-alexa-b92">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="variables_get" id="oepl-shopping-alexa-b90">
+                    <field name="VAR" id="oepl-shopping-alexa-v18">folder</field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="oepl-shopping-alexa-b91">
+                    <field name="TEXT">.count</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="math_number" id="oepl-shopping-alexa-b93">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+            <value name="ARG2">
+              <block type="text" id="oepl-shopping-alexa-b94">
+                <field name="TEXT">Number of entries</field>
+              </block>
+            </value>
+            <value name="ARG3">
+              <block type="text" id="oepl-shopping-alexa-b95">
+                <field name="TEXT">number</field>
+              </block>
+            </value>
+            <value name="ARG4">
+              <block type="text" id="oepl-shopping-alexa-b96">
+                <field name="TEXT">value</field>
+              </block>
+            </value>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-shopping-alexa-b137" x="20" y="2898">
+    <mutation><arg name="entries" varid="oepl-shopping-alexa-v24"></arg></mutation>
+    <field name="NAME">rowsOf</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-shopping-alexa-b136">
+        <field name="VAR" id="oepl-shopping-alexa-v23">rowList</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-alexa-b118">
+        <field name="VAR" id="oepl-shopping-alexa-v23">rowList</field>
+        <value name="VALUE">
+          <block type="lists_create_with" id="oepl-shopping-alexa-b117">
+            <mutation items="0"></mutation>
+          </block>
+        </value>
+        <next>
+          <block type="controls_forEach" id="oepl-shopping-alexa-b135">
+            <field name="VAR" id="oepl-shopping-alexa-v20">entry</field>
+            <value name="LIST">
+              <block type="variables_get" id="oepl-shopping-alexa-b119">
+                <field name="VAR" id="oepl-shopping-alexa-v24">entries</field>
+              </block>
+            </value>
+            <statement name="DO">
+              <block type="controls_if" id="oepl-shopping-alexa-b129">
+                <value name="IF0">
+                  <block type="logic_operation" id="oepl-shopping-alexa-b127">
+                    <field name="OP">OR</field>
+                    <value name="A">
+                      <block type="logic_compare" id="oepl-shopping-alexa-b123">
+                        <field name="OP">NEQ</field>
+                        <value name="A">
+                          <block type="convert_type" id="oepl-shopping-alexa-b121">
+                            <value name="ITEM">
+                              <block type="variables_get" id="oepl-shopping-alexa-b120">
+                                <field name="VAR" id="oepl-shopping-alexa-v20">entry</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-shopping-alexa-b122">
+                            <field name="TEXT">object</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="oepl-shopping-alexa-b126">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="oepl-shopping-alexa-b124">
+                            <field name="VAR" id="oepl-shopping-alexa-v20">entry</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_null" id="oepl-shopping-alexa-b125">
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_flow_statements" id="oepl-shopping-alexa-b128">
+                    <field name="FLOW">CONTINUE</field>
+                  </block>
+                </statement>
+                <next>
+                  <block type="controls_if" id="oepl-shopping-alexa-b110">
+                    <value name="IF0">
+                      <block type="logic_operation" id="oepl-shopping-alexa-b108">
+                        <field name="OP">AND</field>
+                        <value name="A">
+                          <block type="logic_compare" id="oepl-shopping-alexa-b104">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="convert_type" id="oepl-shopping-alexa-b102">
+                                <value name="ITEM">
+                                  <block type="get_attr" id="oepl-shopping-alexa-b101">
+                                    <value name="PATH">
+                                      <block type="text" id="oepl-shopping-alexa-b100">
+                                        <field name="TEXT">completed</field>
+                                      </block>
+                                    </value>
+                                    <value name="OBJECT">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b99">
+                                        <field name="VAR" id="oepl-shopping-alexa-v20">entry</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="text" id="oepl-shopping-alexa-b103">
+                                <field name="TEXT">boolean</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="get_attr" id="oepl-shopping-alexa-b107">
+                            <value name="PATH">
+                              <block type="text" id="oepl-shopping-alexa-b106">
+                                <field name="TEXT">completed</field>
+                              </block>
+                            </value>
+                            <value name="OBJECT">
+                              <block type="variables_get" id="oepl-shopping-alexa-b105">
+                                <field name="VAR" id="oepl-shopping-alexa-v20">entry</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="controls_flow_statements" id="oepl-shopping-alexa-b109">
+                        <field name="FLOW">CONTINUE</field>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="variables_set" id="oepl-shopping-alexa-b116">
+                        <field name="VAR" id="oepl-shopping-alexa-v22">row</field>
+                        <value name="VALUE">
+                          <block type="procedures_callcustomreturn" id="oepl-shopping-alexa-b115">
+                            <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                            <value name="ARG0">
+                              <block type="get_attr" id="oepl-shopping-alexa-b113">
+                                <value name="PATH">
+                                  <block type="text" id="oepl-shopping-alexa-b112">
+                                    <field name="TEXT">value</field>
+                                  </block>
+                                </value>
+                                <value name="OBJECT">
+                                  <block type="variables_get" id="oepl-shopping-alexa-b111">
+                                    <field name="VAR" id="oepl-shopping-alexa-v20">entry</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="ARG1">
+                              <block type="variables_get" id="oepl-shopping-alexa-b114">
+                                <field name="VAR" id="oepl-shopping-alexa-v21">textLength</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="controls_if" id="oepl-shopping-alexa-b134">
+                            <value name="IF0">
+                              <block type="variables_get" id="oepl-shopping-alexa-b130">
+                                <field name="VAR" id="oepl-shopping-alexa-v22">row</field>
+                              </block>
+                            </value>
+                            <statement name="DO0">
+                              <block type="lists_setIndex" id="oepl-shopping-alexa-b133">
+                                <mutation at="false"></mutation>
+                                <field name="MODE">INSERT</field>
+                                <field name="WHERE">LAST</field>
+                                <value name="LIST">
+                                  <block type="variables_get" id="oepl-shopping-alexa-b131">
+                                    <field name="VAR" id="oepl-shopping-alexa-v23">rowList</field>
+                                  </block>
+                                </value>
+                                <value name="TO">
+                                  <block type="variables_get" id="oepl-shopping-alexa-b132">
+                                    <field name="VAR" id="oepl-shopping-alexa-v22">row</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </statement>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-alexa-b201" x="20" y="3816">
+    <mutation></mutation>
+    <field name="NAME">updateList</field>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-alexa-b140">
+        <field name="VAR" id="oepl-shopping-alexa-v26">raw</field>
+        <value name="VALUE">
+          <block type="get_value_var" id="oepl-shopping-alexa-b139">
+            <field name="ATTR">val</field>
+            <value name="OID">
+              <block type="variables_get" id="oepl-shopping-alexa-b138">
+                <field name="VAR" id="oepl-shopping-alexa-v25">source</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="oepl-shopping-alexa-b155">
+            <mutation else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_operation" id="oepl-shopping-alexa-b148">
+                <field name="OP">AND</field>
+                <value name="A">
+                  <block type="logic_compare" id="oepl-shopping-alexa-b144">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="convert_type" id="oepl-shopping-alexa-b142">
+                        <value name="ITEM">
+                          <block type="variables_get" id="oepl-shopping-alexa-b141">
+                            <field name="VAR" id="oepl-shopping-alexa-v26">raw</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-shopping-alexa-b143">
+                        <field name="TEXT">string</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_compare" id="oepl-shopping-alexa-b147">
+                    <field name="OP">NEQ</field>
+                    <value name="A">
+                      <block type="variables_get" id="oepl-shopping-alexa-b145">
+                        <field name="VAR" id="oepl-shopping-alexa-v26">raw</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-shopping-alexa-b146">
+                        <field name="TEXT"></field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="variables_set" id="oepl-shopping-alexa-b152">
+                <field name="VAR" id="oepl-shopping-alexa-v24">entries</field>
+                <value name="VALUE">
+                  <block type="procedures_callcustomreturn" id="oepl-shopping-alexa-b151">
+                    <mutation name="parseJson"><arg name="text"></arg><arg name="shape"></arg></mutation>
+                    <value name="ARG0">
+                      <block type="variables_get" id="oepl-shopping-alexa-b149">
+                        <field name="VAR" id="oepl-shopping-alexa-v26">raw</field>
+                      </block>
+                    </value>
+                    <value name="ARG1">
+                      <block type="text" id="oepl-shopping-alexa-b150">
+                        <field name="TEXT">array</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="variables_set" id="oepl-shopping-alexa-b154">
+                <field name="VAR" id="oepl-shopping-alexa-v24">entries</field>
+                <value name="VALUE">
+                  <block type="lists_create_with" id="oepl-shopping-alexa-b153">
+                    <mutation items="0"></mutation>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <next>
+              <block type="variables_set" id="oepl-shopping-alexa-b158">
+                <field name="VAR" id="oepl-shopping-alexa-v23">rowList</field>
+                <value name="VALUE">
+                  <block type="procedures_callreturn" id="oepl-shopping-alexa-b157">
+                    <mutation name="rowsOf"><arg name="entries"></arg></mutation>
+                    <value name="ARG0">
+                      <block type="variables_get" id="oepl-shopping-alexa-b156">
+                        <field name="VAR" id="oepl-shopping-alexa-v24">entries</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-shopping-alexa-b161">
+                    <field name="VAR" id="oepl-shopping-alexa-v28">shown</field>
+                    <value name="VALUE">
+                      <block type="math_round" id="oepl-shopping-alexa-b160">
+                        <field name="OP">ROUNDDOWN</field>
+                        <value name="NUM">
+                          <block type="variables_get" id="oepl-shopping-alexa-b159">
+                            <field name="VAR" id="oepl-shopping-alexa-v27">rows</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="controls_if" id="oepl-shopping-alexa-b172">
+                        <value name="IF0">
+                          <block type="logic_negate" id="oepl-shopping-alexa-b169">
+                            <value name="BOOL">
+                              <block type="logic_operation" id="oepl-shopping-alexa-b168">
+                                <field name="OP">AND</field>
+                                <value name="A">
+                                  <block type="logic_compare" id="oepl-shopping-alexa-b164">
+                                    <field name="OP">GTE</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b162">
+                                        <field name="VAR" id="oepl-shopping-alexa-v28">shown</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="oepl-shopping-alexa-b163">
+                                        <field name="NUM">1</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="logic_compare" id="oepl-shopping-alexa-b167">
+                                    <field name="OP">LTE</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b165">
+                                        <field name="VAR" id="oepl-shopping-alexa-v28">shown</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b166">
+                                        <field name="VAR" id="oepl-shopping-alexa-v17">rowLimit</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-shopping-alexa-b171">
+                            <field name="VAR" id="oepl-shopping-alexa-v28">shown</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-alexa-b170">
+                                <field name="VAR" id="oepl-shopping-alexa-v17">rowLimit</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="controls_for" id="oepl-shopping-alexa-b194">
+                            <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+                            <value name="FROM">
+                              <block type="math_number" id="oepl-shopping-alexa-b173">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <value name="TO">
+                              <block type="variables_get" id="oepl-shopping-alexa-b174">
+                                <field name="VAR" id="oepl-shopping-alexa-v17">rowLimit</field>
+                              </block>
+                            </value>
+                            <value name="BY">
+                              <block type="math_number" id="oepl-shopping-alexa-b175">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <statement name="DO">
+                              <block type="procedures_callnoreturn" id="oepl-shopping-alexa-b193">
+                                <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-shopping-alexa-b179">
+                                    <mutation items="3"></mutation>
+                                    <value name="ADD0">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b176">
+                                        <field name="VAR" id="oepl-shopping-alexa-v18">folder</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text" id="oepl-shopping-alexa-b177">
+                                        <field name="TEXT">.item</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD2">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b178">
+                                        <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="logic_ternary" id="oepl-shopping-alexa-b192">
+                                    <value name="IF">
+                                      <block type="logic_operation" id="oepl-shopping-alexa-b187">
+                                        <field name="OP">AND</field>
+                                        <value name="A">
+                                          <block type="logic_compare" id="oepl-shopping-alexa-b182">
+                                            <field name="OP">LTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-shopping-alexa-b180">
+                                                <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="variables_get" id="oepl-shopping-alexa-b181">
+                                                <field name="VAR" id="oepl-shopping-alexa-v28">shown</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="logic_compare" id="oepl-shopping-alexa-b186">
+                                            <field name="OP">LTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-shopping-alexa-b183">
+                                                <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="lists_length" id="oepl-shopping-alexa-b185">
+                                                <value name="VALUE">
+                                                  <block type="variables_get" id="oepl-shopping-alexa-b184">
+                                                    <field name="VAR" id="oepl-shopping-alexa-v23">rowList</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="THEN">
+                                      <block type="lists_getIndex" id="oepl-shopping-alexa-b190">
+                                        <mutation statement="false" at="true"></mutation>
+                                        <field name="MODE">GET</field>
+                                        <field name="WHERE">FROM_START</field>
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="oepl-shopping-alexa-b188">
+                                            <field name="VAR" id="oepl-shopping-alexa-v23">rowList</field>
+                                          </block>
+                                        </value>
+                                        <value name="AT">
+                                          <block type="variables_get" id="oepl-shopping-alexa-b189">
+                                            <field name="VAR" id="oepl-shopping-alexa-v19">n</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ELSE">
+                                      <block type="text" id="oepl-shopping-alexa-b191">
+                                        <field name="TEXT"></field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </statement>
+                            <next>
+                              <block type="procedures_callnoreturn" id="oepl-shopping-alexa-b200">
+                                <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-shopping-alexa-b197">
+                                    <mutation items="2"></mutation>
+                                    <value name="ADD0">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b195">
+                                        <field name="VAR" id="oepl-shopping-alexa-v18">folder</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text" id="oepl-shopping-alexa-b196">
+                                        <field name="TEXT">.count</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="lists_length" id="oepl-shopping-alexa-b199">
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-shopping-alexa-b198">
+                                        <field name="VAR" id="oepl-shopping-alexa-v23">rowList</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-alexa-b228" x="20" y="5284">
+    <mutation></mutation>
+    <field name="NAME">startScript</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-shopping-alexa-b208">
+        <value name="IF0">
+          <block type="logic_negate" id="oepl-shopping-alexa-b204">
+            <value name="BOOL">
+              <block type="procedures_callreturn" id="oepl-shopping-alexa-b203">
+                <mutation name="folderValid"><arg name="text"></arg></mutation>
+                <value name="ARG0">
+                  <block type="variables_get" id="oepl-shopping-alexa-b202">
+                    <field name="VAR" id="oepl-shopping-alexa-v18">folder</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="debug" id="oepl-shopping-alexa-b206">
+            <field name="Severity">warn</field>
+            <value name="TEXT">
+              <block type="text" id="oepl-shopping-alexa-b205">
+                <field name="TEXT">oepl-shopping-alexa: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_return" id="oepl-shopping-alexa-b207">
+                <mutation value="0"></mutation>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <next>
+          <block type="controls_if" id="oepl-shopping-alexa-b218">
+            <value name="IF0">
+              <block type="logic_negate" id="oepl-shopping-alexa-b211">
+                <value name="BOOL">
+                  <block type="state_exists_var" id="oepl-shopping-alexa-b210">
+                    <value name="OID">
+                      <block type="variables_get" id="oepl-shopping-alexa-b209">
+                        <field name="VAR" id="oepl-shopping-alexa-v25">source</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="debug" id="oepl-shopping-alexa-b216">
+                <field name="Severity">warn</field>
+                <value name="TEXT">
+                  <block type="text_join" id="oepl-shopping-alexa-b215">
+                    <mutation items="3"></mutation>
+                    <value name="ADD0">
+                      <block type="text" id="oepl-shopping-alexa-b212">
+                        <field name="TEXT">oepl-shopping-alexa: state </field>
+                      </block>
+                    </value>
+                    <value name="ADD1">
+                      <block type="variables_get" id="oepl-shopping-alexa-b213">
+                        <field name="VAR" id="oepl-shopping-alexa-v25">source</field>
+                      </block>
+                    </value>
+                    <value name="ADD2">
+                      <block type="text" id="oepl-shopping-alexa-b214">
+                        <field name="TEXT"> not found, set CONFIG.source, script stopped</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="procedures_return" id="oepl-shopping-alexa-b217">
+                    <mutation value="0"></mutation>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <next>
+              <block type="procedures_callnoreturn" id="oepl-shopping-alexa-b219">
+                <mutation name="createStates"></mutation>
+                <next>
+                  <block type="on_ext" id="oepl-shopping-alexa-b222">
+                    <mutation items="1"></mutation>
+                    <field name="CONDITION">ne</field>
+                    <field name="ACK_CONDITION"></field>
+                    <value name="OID0">
+                      <block type="variables_get" id="oepl-shopping-alexa-b220">
+                        <field name="VAR" id="oepl-shopping-alexa-v25">source</field>
+                      </block>
+                    </value>
+                    <statement name="STATEMENT">
+                      <block type="procedures_callnoreturn" id="oepl-shopping-alexa-b221">
+                        <mutation name="updateList"></mutation>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="procedures_callnoreturn" id="oepl-shopping-alexa-b223">
+                        <mutation name="updateList"></mutation>
+                        <next>
+                          <block type="debug" id="oepl-shopping-alexa-b227">
+                            <field name="Severity">info</field>
+                            <value name="TEXT">
+                              <block type="text_join" id="oepl-shopping-alexa-b226">
+                                <mutation items="2"></mutation>
+                                <value name="ADD0">
+                                  <block type="text" id="oepl-shopping-alexa-b224">
+                                    <field name="TEXT">oepl-shopping-alexa: started, rows in </field>
+                                  </block>
+                                </value>
+                                <value name="ADD1">
+                                  <block type="variables_get" id="oepl-shopping-alexa-b225">
+                                    <field name="VAR" id="oepl-shopping-alexa-v18">folder</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+</xml>

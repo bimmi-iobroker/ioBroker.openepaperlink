@@ -1,6 +1,7 @@
 # Troubleshooting
 
-[Back to the overview](README.md) | Previous: [Sentry and privacy](11-sentry-and-privacy.md)
+[Back to the overview](README.md) | Previous: [Sentry and privacy](11-sentry-and-privacy.md) | Next:
+[Examples](13-examples.md)
 
 The messages of the adapter in the log are in English. They are written here word for word, with placeholders in angle
 brackets (`<mac>` is the MAC of the tag, `<key>` the key of the access point). Many warnings come only once per run, hour

@@ -46,7 +46,9 @@ const INDEX: Entry[] = LIBRARY_KINDS.flatMap(info =>
 const SIGNIKA = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'signika', 'Signika-SB.ttf')));
 const BARLOW = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'barlow', 'Barlow-SemiBold.ttf')));
 const MDI = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi.ttf')));
+const MDI2 = readFontMetrics(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi-2.ttf')));
 const SYMBOL_FONT = 'oepl-mdi.ttf';
+const SYMBOL_FONT_2 = 'oepl-mdi-2.ttf';
 const BUILDING_BLOCKS = new Set(['date', 'valueTrend', 'field2', 'field4', 'level', 'chart', 'notice']);
 const EXAMPLES = new Set([
     'waterLevel',
@@ -58,6 +60,10 @@ const EXAMPLES = new Set([
     'nowPlaying',
 ]);
 const AI_PICTURES = new Set(['aiWeather']);
+/** Examples fed by a script (0.7.0): states as `{{param.folder}}.<name>`, symbols of both MDI subsets. */
+const SCRIPT_EXAMPLES = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda']);
+/** Script examples that go the image way when their rows or wrapped texts need more than eight text lines. */
+const LONG_TEXTS = new Set(['mealPlan', 'shoppingBring', 'shoppingAlexa', 'pinboard', 'wasteAgenda']);
 const BWR: Record<string, Rgb> = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] };
 
 function fakeHost(): LibraryHost & { files: Map<string, string> } {
@@ -102,12 +108,18 @@ function strings(value: unknown, key = '', found: [string, string][] = []): [str
 }
 
 describe('template library in the sizes up to 0.6.1', () => {
-    it('has 7 building blocks, 7 examples and 1 AI picture in 296x128 and 384x168 with unique ids and translation keys', () => {
-        expect(INDEX).to.have.length(30);
-        expect(new Set(INDEX.map(item => item.id)).size).to.equal(30);
+    it('has 7 building blocks, 7 examples, 1 AI picture and the script examples in 296x128 and 384x168 with unique ids and translation keys', () => {
+        const count = 2 * (BUILDING_BLOCKS.size + EXAMPLES.size + AI_PICTURES.size + SCRIPT_EXAMPLES.size);
+        expect(INDEX).to.have.length(count);
+        expect(new Set(INDEX.map(item => item.id)).size).to.equal(count);
         expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(
-            new Set([...BUILDING_BLOCKS, ...EXAMPLES, ...AI_PICTURES]),
+            new Set([...BUILDING_BLOCKS, ...EXAMPLES, ...AI_PICTURES, ...SCRIPT_EXAMPLES]),
         );
+        expect(LIBRARY_KINDS.slice(0, 15).map(info => info.kind)).to.deep.equal([
+            ...BUILDING_BLOCKS,
+            ...EXAMPLES,
+            ...AI_PICTURES,
+        ]);
         for (const kind of new Set(INDEX.map(item => item.kind))) {
             const sizes = INDEX.filter(item => item.kind === kind).map(item => `${item.size.w}x${item.size.h}`);
             expect(sizes, kind).to.deep.equal(['296x128', '384x168']);
@@ -133,11 +145,28 @@ describe('template library in the sizes up to 0.6.1', () => {
             const states = found.filter(([key]) => key === 'state');
             expect(states.length > 0, entry.id).to.equal(entry.kind !== 'notice');
             for (const [, state] of states) {
+                if (SCRIPT_EXAMPLES.has(entry.kind)) {
+                    expect(state, entry.id).to.match(/^\{\{param\.folder\}\}\.[a-zA-Z0-9]+$/);
+                    continue;
+                }
                 const match = /^\{\{param\.([a-zA-Z0-9_]+)\}\}$/.exec(state);
                 expect(match, `${entry.id}: ${state}`).not.to.equal(null);
                 expect(required.has(match![1]), `${entry.id}: ${state}`).to.equal(true);
             }
-            const allowed = EXAMPLES.has(entry.kind) ? [LIBRARY_FONT, SYMBOL_FONT] : [LIBRARY_FONT];
+            if (SCRIPT_EXAMPLES.has(entry.kind)) {
+                expect(
+                    layout.params?.find(def => def.key === 'folder'),
+                    entry.id,
+                ).to.deep.include({ type: 'string' });
+                expect(layout.params?.find(def => def.key === 'folder')?.default, entry.id).to.match(
+                    /^0_userdata\.0\.oepl\.[a-z_]+$/,
+                );
+            }
+            const allowed = SCRIPT_EXAMPLES.has(entry.kind)
+                ? [LIBRARY_FONT, SYMBOL_FONT, SYMBOL_FONT_2]
+                : EXAMPLES.has(entry.kind)
+                  ? [LIBRARY_FONT, SYMBOL_FONT]
+                  : [LIBRARY_FONT];
             for (const [, font] of found.filter(([key]) => key === 'font')) {
                 expect(allowed, `${entry.id}: ${font}`).to.include(font);
             }
@@ -176,6 +205,12 @@ describe('template library in the sizes up to 0.6.1', () => {
                         states[bindings[def.key]] = { val: Number(layout.testValues?.[`{{param.${def.key}}}`] ?? 1) };
                     }
                 }
+                if (SCRIPT_EXAMPLES.has(entry.kind)) {
+                    bindings.folder = '0_userdata.0.example';
+                    for (const [key, val] of Object.entries(layout.testValues ?? {})) {
+                        states[key.replace('{{param.folder}}', bindings.folder)] = { val };
+                    }
+                }
                 const result = compileLayout(instantiate(layout, bindings), {
                     width: entry.size.w,
                     height: entry.size.h,
@@ -183,7 +218,8 @@ describe('template library in the sizes up to 0.6.1', () => {
                     fonts: {
                         [FALLBACK_FONT]: SIGNIKA,
                         [PREFERRED_FONT]: BARLOW,
-                        ...(EXAMPLES.has(entry.kind) ? { [SYMBOL_FONT]: MDI } : {}),
+                        ...(EXAMPLES.has(entry.kind) || SCRIPT_EXAMPLES.has(entry.kind) ? { [SYMBOL_FONT]: MDI } : {}),
+                        ...(SCRIPT_EXAMPLES.has(entry.kind) ? { [SYMBOL_FONT_2]: MDI2 } : {}),
                     },
                     states,
                 });
@@ -192,7 +228,9 @@ describe('template library in the sizes up to 0.6.1', () => {
                 }
                 for (const reason of result.reasons) {
                     expect(reason, `${entry.id} ${font}`).to.match(/^estimated render time/);
-                    overLimit.push(entry.id);
+                    if (!LONG_TEXTS.has(entry.kind)) {
+                        overLimit.push(entry.id);
+                    }
                 }
             }
         }
@@ -250,7 +288,7 @@ describe('library commands', () => {
         const answer = await handleLibraryMessage('getLibrary', {}, fakeHost());
         expect(answer).to.deep.include({ ok: true, size: { w: 296, h: 128 }, offered: true, tested: true });
         const items = answer?.items as LibraryItem[];
-        expect(items).to.have.length(15);
+        expect(items).to.have.length(LIBRARY_KINDS.length);
         const trend = items.find(item => item.id === 'value-trend-296x128');
         expect(trend).to.include({ name: 'Value with trend', nameKey: 'library_value_trend', kind: 'valueTrend' });
         expect(trend).to.include({ available: true });

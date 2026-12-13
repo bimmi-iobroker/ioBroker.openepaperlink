@@ -1,0 +1,1231 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="oepl-shopping-bring-v1">value</variable>
+    <variable id="oepl-shopping-bring-v2">max</variable>
+    <variable id="oepl-shopping-bring-v3">text</variable>
+    <variable id="oepl-shopping-bring-v4">shape</variable>
+    <variable id="oepl-shopping-bring-v5">id</variable>
+    <variable id="oepl-shopping-bring-v6">initial</variable>
+    <variable id="oepl-shopping-bring-v7">label</variable>
+    <variable id="oepl-shopping-bring-v8">kind</variable>
+    <variable id="oepl-shopping-bring-v9">role</variable>
+    <variable id="oepl-shopping-bring-v10">charsOk</variable>
+    <variable id="oepl-shopping-bring-v11">allowed</variable>
+    <variable id="oepl-shopping-bring-v12">pos</variable>
+    <variable id="oepl-shopping-bring-v13">partList</variable>
+    <variable id="oepl-shopping-bring-v14">folderOk</variable>
+    <variable id="oepl-shopping-bring-v15">partNo</variable>
+    <variable id="oepl-shopping-bring-v16">content</variable>
+    <variable id="oepl-shopping-bring-v17">rowLimit</variable>
+    <variable id="oepl-shopping-bring-v18">folder</variable>
+    <variable id="oepl-shopping-bring-v19">n</variable>
+    <variable id="oepl-shopping-bring-v20">entry</variable>
+    <variable id="oepl-shopping-bring-v21">textLength</variable>
+    <variable id="oepl-shopping-bring-v22">rowName</variable>
+    <variable id="oepl-shopping-bring-v23">detail</variable>
+    <variable id="oepl-shopping-bring-v24">row</variable>
+    <variable id="oepl-shopping-bring-v25">rowList</variable>
+    <variable id="oepl-shopping-bring-v26">entries</variable>
+    <variable id="oepl-shopping-bring-v27">source</variable>
+    <variable id="oepl-shopping-bring-v28">raw</variable>
+    <variable id="oepl-shopping-bring-v29">rows</variable>
+    <variable id="oepl-shopping-bring-v30">shown</variable>
+  </variables>
+  <block type="variables_set" id="oepl-shopping-bring-b235" x="20" y="20">
+    <field name="VAR" id="oepl-shopping-bring-v27">source</field>
+    <value name="VALUE">
+      <block type="text" id="oepl-shopping-bring-b234">
+        <field name="TEXT">bring.0.YOUR-LIST-ID.content</field>
+      </block>
+    </value>
+    <next>
+      <block type="variables_set" id="oepl-shopping-bring-b237">
+        <field name="VAR" id="oepl-shopping-bring-v18">folder</field>
+        <value name="VALUE">
+          <block type="text" id="oepl-shopping-bring-b236">
+            <field name="TEXT">0_userdata.0.oepl.shopping_bring</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-shopping-bring-b239">
+            <field name="VAR" id="oepl-shopping-bring-v29">rows</field>
+            <value name="VALUE">
+              <block type="math_number" id="oepl-shopping-bring-b238">
+                <field name="NUM">12</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-shopping-bring-b241">
+                <field name="VAR" id="oepl-shopping-bring-v21">textLength</field>
+                <value name="VALUE">
+                  <block type="math_number" id="oepl-shopping-bring-b240">
+                    <field name="NUM">60</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-shopping-bring-b243">
+                    <field name="VAR" id="oepl-shopping-bring-v17">rowLimit</field>
+                    <value name="VALUE">
+                      <block type="math_number" id="oepl-shopping-bring-b242">
+                        <field name="NUM">12</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="procedures_callnoreturn" id="oepl-shopping-bring-b244">
+                        <mutation name="startScript"></mutation>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-shopping-bring-b1" x="20" y="322">
+    <mutation statements="false"><arg name="value" varid="oepl-shopping-bring-v1"></arg><arg name="max" varid="oepl-shopping-bring-v2"></arg></mutation>
+    <field name="NAME">cleanText</field>
+    <field name="SCRIPT">aWYgKHR5cGVvZiB2YWx1ZSAhPT0gJ3N0cmluZycgJiYgdHlwZW9mIHZhbHVlICE9PSAnbnVtYmVyJykgewogICAgcmV0dXJuICcnOwp9CnJldHVybiBTdHJpbmcodmFsdWUpCiAgICAubm9ybWFsaXplKCdORkMnKQogICAgLnJlcGxhY2UoL1tccHtDY31ccHtabH1ccHtacH1dL2d1LCAnICcpCiAgICAucmVwbGFjZSgvW1xwe0NmfVxwe0NzfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1tcdXsxMDAwMH0tXHV7MTBGRkZGfV0vZ3UsICcnKQogICAgLnJlcGxhY2UoL1xzKy9ndSwgJyAnKQogICAgLnRyaW0oKQogICAgLnNsaWNlKDAsIG1heCkKICAgIC50cmltKCk7</field>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-shopping-bring-b2" x="20" y="404">
+    <mutation statements="false"><arg name="text" varid="oepl-shopping-bring-v3"></arg><arg name="shape" varid="oepl-shopping-bring-v4"></arg></mutation>
+    <field name="NAME">parseJson</field>
+    <field name="SCRIPT">dHJ5IHsKICAgIGNvbnN0IHBhcnNlZCA9IEpTT04ucGFyc2UodGV4dCk7CiAgICBpZiAoc2hhcGUgPT09ICdhcnJheScpIHsKICAgICAgICByZXR1cm4gQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcGFyc2VkIDogW107CiAgICB9CiAgICByZXR1cm4gcGFyc2VkICE9PSBudWxsICYmIHR5cGVvZiBwYXJzZWQgPT09ICdvYmplY3QnICYmICFBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBudWxsOwp9IGNhdGNoIHsKICAgIGlmIChEYXRlLm5vdygpIC0gKHBhcnNlSnNvbi5sYXN0V2FybmluZyB8fCAwKSA+IDM2MDAgKiAxMDAwKSB7CiAgICAgICAgcGFyc2VKc29uLmxhc3RXYXJuaW5nID0gRGF0ZS5ub3coKTsKICAgICAgICBsb2coYG9lcGwtc2hvcHBpbmctYnJpbmc6IGludmFsaWQgSlNPTiBpbiB0aGUgc291cmNlLCBsZW5ndGggJHt0ZXh0Lmxlbmd0aH1gLCAnd2FybicpOwogICAgfQogICAgcmV0dXJuIHNoYXBlID09PSAnYXJyYXknID8gW10gOiBudWxsOwp9</field>
+  </block>
+  <block type="procedures_defcustomnoreturn" id="oepl-shopping-bring-b3" x="20" y="486">
+    <mutation statements="false"><arg name="id" varid="oepl-shopping-bring-v5"></arg><arg name="initial" varid="oepl-shopping-bring-v6"></arg><arg name="label" varid="oepl-shopping-bring-v7"></arg><arg name="kind" varid="oepl-shopping-bring-v8"></arg><arg name="role" varid="oepl-shopping-bring-v9"></arg></mutation>
+    <field name="NAME">createStateAt</field>
+    <field name="SCRIPT">YXdhaXQgbmV3IFByb21pc2UocmVzb2x2ZSA9PiB7CiAgICBjcmVhdGVTdGF0ZShpZCwgaW5pdGlhbCwgeyBuYW1lOiBsYWJlbCwgdHlwZToga2luZCwgcm9sZSwgcmVhZDogdHJ1ZSwgd3JpdGU6IGZhbHNlIH0sIHJlc29sdmUpOwp9KTs=</field>
+  </block>
+  <block type="procedures_defreturn" id="oepl-shopping-bring-b25" x="20" y="568">
+    <mutation><arg name="text" varid="oepl-shopping-bring-v3"></arg><arg name="allowed" varid="oepl-shopping-bring-v11"></arg></mutation>
+    <field name="NAME">onlyChars</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-shopping-bring-b24">
+        <field name="VAR" id="oepl-shopping-bring-v10">charsOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-bring-b7">
+        <field name="VAR" id="oepl-shopping-bring-v10">charsOk</field>
+        <value name="VALUE">
+          <block type="logic_compare" id="oepl-shopping-bring-b6">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="variables_get" id="oepl-shopping-bring-b4">
+                <field name="VAR" id="oepl-shopping-bring-v3">text</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="text" id="oepl-shopping-bring-b5">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="oepl-shopping-bring-b23">
+            <value name="IF0">
+              <block type="variables_get" id="oepl-shopping-bring-b8">
+                <field name="VAR" id="oepl-shopping-bring-v10">charsOk</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="controls_for" id="oepl-shopping-bring-b22">
+                <field name="VAR" id="oepl-shopping-bring-v12">pos</field>
+                <value name="FROM">
+                  <block type="math_number" id="oepl-shopping-bring-b9">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <value name="TO">
+                  <block type="text_length" id="oepl-shopping-bring-b11">
+                    <value name="VALUE">
+                      <block type="variables_get" id="oepl-shopping-bring-b10">
+                        <field name="VAR" id="oepl-shopping-bring-v3">text</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="BY">
+                  <block type="math_number" id="oepl-shopping-bring-b12">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+                <statement name="DO">
+                  <block type="controls_if" id="oepl-shopping-bring-b21">
+                    <value name="IF0">
+                      <block type="logic_negate" id="oepl-shopping-bring-b18">
+                        <value name="BOOL">
+                          <block type="text_contains" id="oepl-shopping-bring-b17">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-bring-b13">
+                                <field name="VAR" id="oepl-shopping-bring-v11">allowed</field>
+                              </block>
+                            </value>
+                            <value name="FIND">
+                              <block type="text_charAt" id="oepl-shopping-bring-b16">
+                                <mutation at="true"></mutation>
+                                <field name="WHERE">FROM_START</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="oepl-shopping-bring-b14">
+                                    <field name="VAR" id="oepl-shopping-bring-v3">text</field>
+                                  </block>
+                                </value>
+                                <value name="AT">
+                                  <block type="variables_get" id="oepl-shopping-bring-b15">
+                                    <field name="VAR" id="oepl-shopping-bring-v12">pos</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-shopping-bring-b20">
+                        <field name="VAR" id="oepl-shopping-bring-v10">charsOk</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="oepl-shopping-bring-b19">
+                            <field name="BOOL">FALSE</field>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-shopping-bring-b64" x="20" y="1112">
+    <mutation><arg name="text" varid="oepl-shopping-bring-v3"></arg></mutation>
+    <field name="NAME">folderValid</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-shopping-bring-b63">
+        <field name="VAR" id="oepl-shopping-bring-v14">folderOk</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-bring-b29">
+        <field name="VAR" id="oepl-shopping-bring-v13">partList</field>
+        <value name="VALUE">
+          <block type="lists_split" id="oepl-shopping-bring-b28">
+            <mutation mode="SPLIT"></mutation>
+            <field name="MODE">SPLIT</field>
+            <value name="INPUT">
+              <block type="variables_get" id="oepl-shopping-bring-b26">
+                <field name="VAR" id="oepl-shopping-bring-v3">text</field>
+              </block>
+            </value>
+            <value name="DELIM">
+              <block type="text" id="oepl-shopping-bring-b27">
+                <field name="TEXT">.</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-shopping-bring-b46">
+            <field name="VAR" id="oepl-shopping-bring-v14">folderOk</field>
+            <value name="VALUE">
+              <block type="logic_operation" id="oepl-shopping-bring-b45">
+                <field name="OP">AND</field>
+                <value name="A">
+                  <block type="logic_operation" id="oepl-shopping-bring-b39">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_compare" id="oepl-shopping-bring-b33">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="lists_length" id="oepl-shopping-bring-b31">
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-bring-b30">
+                                <field name="VAR" id="oepl-shopping-bring-v13">partList</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="oepl-shopping-bring-b32">
+                            <field name="NUM">3</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="oepl-shopping-bring-b38">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="lists_getIndex" id="oepl-shopping-bring-b36">
+                            <mutation statement="false" at="true"></mutation>
+                            <field name="MODE">GET</field>
+                            <field name="WHERE">FROM_START</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-bring-b34">
+                                <field name="VAR" id="oepl-shopping-bring-v13">partList</field>
+                              </block>
+                            </value>
+                            <value name="AT">
+                              <block type="math_number" id="oepl-shopping-bring-b35">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-shopping-bring-b37">
+                            <field name="TEXT">0_userdata</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_compare" id="oepl-shopping-bring-b44">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="lists_getIndex" id="oepl-shopping-bring-b42">
+                        <mutation statement="false" at="true"></mutation>
+                        <field name="MODE">GET</field>
+                        <field name="WHERE">FROM_START</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-shopping-bring-b40">
+                            <field name="VAR" id="oepl-shopping-bring-v13">partList</field>
+                          </block>
+                        </value>
+                        <value name="AT">
+                          <block type="math_number" id="oepl-shopping-bring-b41">
+                            <field name="NUM">2</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-shopping-bring-b43">
+                        <field name="TEXT">0</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="oepl-shopping-bring-b62">
+                <value name="IF0">
+                  <block type="variables_get" id="oepl-shopping-bring-b47">
+                    <field name="VAR" id="oepl-shopping-bring-v14">folderOk</field>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_for" id="oepl-shopping-bring-b61">
+                    <field name="VAR" id="oepl-shopping-bring-v15">partNo</field>
+                    <value name="FROM">
+                      <block type="math_number" id="oepl-shopping-bring-b48">
+                        <field name="NUM">3</field>
+                      </block>
+                    </value>
+                    <value name="TO">
+                      <block type="lists_length" id="oepl-shopping-bring-b50">
+                        <value name="VALUE">
+                          <block type="variables_get" id="oepl-shopping-bring-b49">
+                            <field name="VAR" id="oepl-shopping-bring-v13">partList</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="BY">
+                      <block type="math_number" id="oepl-shopping-bring-b51">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                    <statement name="DO">
+                      <block type="controls_if" id="oepl-shopping-bring-b60">
+                        <value name="IF0">
+                          <block type="logic_negate" id="oepl-shopping-bring-b57">
+                            <value name="BOOL">
+                              <block type="procedures_callreturn" id="oepl-shopping-bring-b56">
+                                <mutation name="onlyChars"><arg name="text"></arg><arg name="allowed"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="lists_getIndex" id="oepl-shopping-bring-b54">
+                                    <mutation statement="false" at="true"></mutation>
+                                    <field name="MODE">GET</field>
+                                    <field name="WHERE">FROM_START</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-shopping-bring-b52">
+                                        <field name="VAR" id="oepl-shopping-bring-v13">partList</field>
+                                      </block>
+                                    </value>
+                                    <value name="AT">
+                                      <block type="variables_get" id="oepl-shopping-bring-b53">
+                                        <field name="VAR" id="oepl-shopping-bring-v15">partNo</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="text" id="oepl-shopping-bring-b55">
+                                    <field name="TEXT">ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-shopping-bring-b59">
+                            <field name="VAR" id="oepl-shopping-bring-v14">folderOk</field>
+                            <value name="VALUE">
+                              <block type="logic_boolean" id="oepl-shopping-bring-b58">
+                                <field name="BOOL">FALSE</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-bring-b74" x="20" y="2030">
+    <mutation><arg name="id" varid="oepl-shopping-bring-v5"></arg><arg name="content" varid="oepl-shopping-bring-v16"></arg></mutation>
+    <field name="NAME">writeChanged</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-shopping-bring-b73">
+        <value name="IF0">
+          <block type="logic_compare" id="oepl-shopping-bring-b68">
+            <field name="OP">NEQ</field>
+            <value name="A">
+              <block type="get_value_var" id="oepl-shopping-bring-b66">
+                <field name="ATTR">val</field>
+                <value name="OID">
+                  <block type="variables_get" id="oepl-shopping-bring-b65">
+                    <field name="VAR" id="oepl-shopping-bring-v5">id</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="variables_get" id="oepl-shopping-bring-b67">
+                <field name="VAR" id="oepl-shopping-bring-v16">content</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="control_ex" id="oepl-shopping-bring-b72">
+            <field name="TYPE">true</field>
+            <field name="CLEAR_RUNNING">FALSE</field>
+            <value name="OID">
+              <block type="variables_get" id="oepl-shopping-bring-b69">
+                <field name="VAR" id="oepl-shopping-bring-v5">id</field>
+              </block>
+            </value>
+            <value name="VALUE">
+              <block type="variables_get" id="oepl-shopping-bring-b70">
+                <field name="VAR" id="oepl-shopping-bring-v16">content</field>
+              </block>
+            </value>
+            <value name="DELAY_MS">
+              <block type="math_number" id="oepl-shopping-bring-b71">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-bring-b98" x="20" y="2310">
+    <mutation></mutation>
+    <field name="NAME">createStates</field>
+    <statement name="STACK">
+      <block type="controls_for" id="oepl-shopping-bring-b89">
+        <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+        <value name="FROM">
+          <block type="math_number" id="oepl-shopping-bring-b75">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <value name="TO">
+          <block type="variables_get" id="oepl-shopping-bring-b76">
+            <field name="VAR" id="oepl-shopping-bring-v17">rowLimit</field>
+          </block>
+        </value>
+        <value name="BY">
+          <block type="math_number" id="oepl-shopping-bring-b77">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <statement name="DO">
+          <block type="procedures_callcustomnoreturn" id="oepl-shopping-bring-b88">
+            <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+            <value name="ARG0">
+              <block type="text_join" id="oepl-shopping-bring-b81">
+                <mutation items="3"></mutation>
+                <value name="ADD0">
+                  <block type="variables_get" id="oepl-shopping-bring-b78">
+                    <field name="VAR" id="oepl-shopping-bring-v18">folder</field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="oepl-shopping-bring-b79">
+                    <field name="TEXT">.item</field>
+                  </block>
+                </value>
+                <value name="ADD2">
+                  <block type="variables_get" id="oepl-shopping-bring-b80">
+                    <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="text" id="oepl-shopping-bring-b82">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+            <value name="ARG2">
+              <block type="text_join" id="oepl-shopping-bring-b85">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="text" id="oepl-shopping-bring-b83">
+                    <field name="TEXT">Row </field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="variables_get" id="oepl-shopping-bring-b84">
+                    <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG3">
+              <block type="text" id="oepl-shopping-bring-b86">
+                <field name="TEXT">string</field>
+              </block>
+            </value>
+            <value name="ARG4">
+              <block type="text" id="oepl-shopping-bring-b87">
+                <field name="TEXT">text</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+        <next>
+          <block type="procedures_callcustomnoreturn" id="oepl-shopping-bring-b97">
+            <mutation name="createStateAt"><arg name="id"></arg><arg name="initial"></arg><arg name="label"></arg><arg name="kind"></arg><arg name="role"></arg></mutation>
+            <value name="ARG0">
+              <block type="text_join" id="oepl-shopping-bring-b92">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="variables_get" id="oepl-shopping-bring-b90">
+                    <field name="VAR" id="oepl-shopping-bring-v18">folder</field>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="oepl-shopping-bring-b91">
+                    <field name="TEXT">.count</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="math_number" id="oepl-shopping-bring-b93">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+            <value name="ARG2">
+              <block type="text" id="oepl-shopping-bring-b94">
+                <field name="TEXT">Number of entries</field>
+              </block>
+            </value>
+            <value name="ARG3">
+              <block type="text" id="oepl-shopping-bring-b95">
+                <field name="TEXT">number</field>
+              </block>
+            </value>
+            <value name="ARG4">
+              <block type="text" id="oepl-shopping-bring-b96">
+                <field name="TEXT">value</field>
+              </block>
+            </value>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="oepl-shopping-bring-b142" x="20" y="2898">
+    <mutation><arg name="entries" varid="oepl-shopping-bring-v26"></arg></mutation>
+    <field name="NAME">rowsOf</field>
+    <value name="RETURN">
+      <block type="variables_get" id="oepl-shopping-bring-b141">
+        <field name="VAR" id="oepl-shopping-bring-v25">rowList</field>
+      </block>
+    </value>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-bring-b123">
+        <field name="VAR" id="oepl-shopping-bring-v25">rowList</field>
+        <value name="VALUE">
+          <block type="lists_create_with" id="oepl-shopping-bring-b122">
+            <mutation items="0"></mutation>
+          </block>
+        </value>
+        <next>
+          <block type="controls_forEach" id="oepl-shopping-bring-b140">
+            <field name="VAR" id="oepl-shopping-bring-v20">entry</field>
+            <value name="LIST">
+              <block type="variables_get" id="oepl-shopping-bring-b124">
+                <field name="VAR" id="oepl-shopping-bring-v26">entries</field>
+              </block>
+            </value>
+            <statement name="DO">
+              <block type="controls_if" id="oepl-shopping-bring-b134">
+                <value name="IF0">
+                  <block type="logic_operation" id="oepl-shopping-bring-b132">
+                    <field name="OP">OR</field>
+                    <value name="A">
+                      <block type="logic_compare" id="oepl-shopping-bring-b128">
+                        <field name="OP">NEQ</field>
+                        <value name="A">
+                          <block type="convert_type" id="oepl-shopping-bring-b126">
+                            <value name="ITEM">
+                              <block type="variables_get" id="oepl-shopping-bring-b125">
+                                <field name="VAR" id="oepl-shopping-bring-v20">entry</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="oepl-shopping-bring-b127">
+                            <field name="TEXT">object</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="oepl-shopping-bring-b131">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="oepl-shopping-bring-b129">
+                            <field name="VAR" id="oepl-shopping-bring-v20">entry</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_null" id="oepl-shopping-bring-b130">
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="controls_flow_statements" id="oepl-shopping-bring-b133">
+                    <field name="FLOW">CONTINUE</field>
+                  </block>
+                </statement>
+                <next>
+                  <block type="variables_set" id="oepl-shopping-bring-b104">
+                    <field name="VAR" id="oepl-shopping-bring-v22">rowName</field>
+                    <value name="VALUE">
+                      <block type="procedures_callcustomreturn" id="oepl-shopping-bring-b103">
+                        <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                        <value name="ARG0">
+                          <block type="get_attr" id="oepl-shopping-bring-b101">
+                            <value name="PATH">
+                              <block type="text" id="oepl-shopping-bring-b100">
+                                <field name="TEXT">name</field>
+                              </block>
+                            </value>
+                            <value name="OBJECT">
+                              <block type="variables_get" id="oepl-shopping-bring-b99">
+                                <field name="VAR" id="oepl-shopping-bring-v20">entry</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ARG1">
+                          <block type="variables_get" id="oepl-shopping-bring-b102">
+                            <field name="VAR" id="oepl-shopping-bring-v21">textLength</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="oepl-shopping-bring-b110">
+                        <field name="VAR" id="oepl-shopping-bring-v23">detail</field>
+                        <value name="VALUE">
+                          <block type="procedures_callcustomreturn" id="oepl-shopping-bring-b109">
+                            <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                            <value name="ARG0">
+                              <block type="get_attr" id="oepl-shopping-bring-b107">
+                                <value name="PATH">
+                                  <block type="text" id="oepl-shopping-bring-b106">
+                                    <field name="TEXT">specification</field>
+                                  </block>
+                                </value>
+                                <value name="OBJECT">
+                                  <block type="variables_get" id="oepl-shopping-bring-b105">
+                                    <field name="VAR" id="oepl-shopping-bring-v20">entry</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="ARG1">
+                              <block type="variables_get" id="oepl-shopping-bring-b108">
+                                <field name="VAR" id="oepl-shopping-bring-v21">textLength</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="oepl-shopping-bring-b121">
+                            <field name="VAR" id="oepl-shopping-bring-v24">row</field>
+                            <value name="VALUE">
+                              <block type="procedures_callcustomreturn" id="oepl-shopping-bring-b120">
+                                <mutation name="cleanText"><arg name="value"></arg><arg name="max"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="logic_ternary" id="oepl-shopping-bring-b118">
+                                    <value name="IF">
+                                      <block type="variables_get" id="oepl-shopping-bring-b111">
+                                        <field name="VAR" id="oepl-shopping-bring-v23">detail</field>
+                                      </block>
+                                    </value>
+                                    <value name="THEN">
+                                      <block type="text_join" id="oepl-shopping-bring-b116">
+                                        <mutation items="4"></mutation>
+                                        <value name="ADD0">
+                                          <block type="variables_get" id="oepl-shopping-bring-b112">
+                                            <field name="VAR" id="oepl-shopping-bring-v22">rowName</field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD1">
+                                          <block type="text" id="oepl-shopping-bring-b113">
+                                            <field name="TEXT"> (</field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD2">
+                                          <block type="variables_get" id="oepl-shopping-bring-b114">
+                                            <field name="VAR" id="oepl-shopping-bring-v23">detail</field>
+                                          </block>
+                                        </value>
+                                        <value name="ADD3">
+                                          <block type="text" id="oepl-shopping-bring-b115">
+                                            <field name="TEXT">)</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ELSE">
+                                      <block type="variables_get" id="oepl-shopping-bring-b117">
+                                        <field name="VAR" id="oepl-shopping-bring-v22">rowName</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="variables_get" id="oepl-shopping-bring-b119">
+                                    <field name="VAR" id="oepl-shopping-bring-v21">textLength</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="controls_if" id="oepl-shopping-bring-b139">
+                                <value name="IF0">
+                                  <block type="variables_get" id="oepl-shopping-bring-b135">
+                                    <field name="VAR" id="oepl-shopping-bring-v24">row</field>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="lists_setIndex" id="oepl-shopping-bring-b138">
+                                    <mutation at="false"></mutation>
+                                    <field name="MODE">INSERT</field>
+                                    <field name="WHERE">LAST</field>
+                                    <value name="LIST">
+                                      <block type="variables_get" id="oepl-shopping-bring-b136">
+                                        <field name="VAR" id="oepl-shopping-bring-v25">rowList</field>
+                                      </block>
+                                    </value>
+                                    <value name="TO">
+                                      <block type="variables_get" id="oepl-shopping-bring-b137">
+                                        <field name="VAR" id="oepl-shopping-bring-v24">row</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-bring-b206" x="20" y="3926">
+    <mutation></mutation>
+    <field name="NAME">updateList</field>
+    <statement name="STACK">
+      <block type="variables_set" id="oepl-shopping-bring-b145">
+        <field name="VAR" id="oepl-shopping-bring-v28">raw</field>
+        <value name="VALUE">
+          <block type="get_value_var" id="oepl-shopping-bring-b144">
+            <field name="ATTR">val</field>
+            <value name="OID">
+              <block type="variables_get" id="oepl-shopping-bring-b143">
+                <field name="VAR" id="oepl-shopping-bring-v27">source</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="oepl-shopping-bring-b160">
+            <mutation else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_operation" id="oepl-shopping-bring-b153">
+                <field name="OP">AND</field>
+                <value name="A">
+                  <block type="logic_compare" id="oepl-shopping-bring-b149">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="convert_type" id="oepl-shopping-bring-b147">
+                        <value name="ITEM">
+                          <block type="variables_get" id="oepl-shopping-bring-b146">
+                            <field name="VAR" id="oepl-shopping-bring-v28">raw</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-shopping-bring-b148">
+                        <field name="TEXT">string</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_compare" id="oepl-shopping-bring-b152">
+                    <field name="OP">NEQ</field>
+                    <value name="A">
+                      <block type="variables_get" id="oepl-shopping-bring-b150">
+                        <field name="VAR" id="oepl-shopping-bring-v28">raw</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="text" id="oepl-shopping-bring-b151">
+                        <field name="TEXT"></field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="variables_set" id="oepl-shopping-bring-b157">
+                <field name="VAR" id="oepl-shopping-bring-v26">entries</field>
+                <value name="VALUE">
+                  <block type="procedures_callcustomreturn" id="oepl-shopping-bring-b156">
+                    <mutation name="parseJson"><arg name="text"></arg><arg name="shape"></arg></mutation>
+                    <value name="ARG0">
+                      <block type="variables_get" id="oepl-shopping-bring-b154">
+                        <field name="VAR" id="oepl-shopping-bring-v28">raw</field>
+                      </block>
+                    </value>
+                    <value name="ARG1">
+                      <block type="text" id="oepl-shopping-bring-b155">
+                        <field name="TEXT">array</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="variables_set" id="oepl-shopping-bring-b159">
+                <field name="VAR" id="oepl-shopping-bring-v26">entries</field>
+                <value name="VALUE">
+                  <block type="lists_create_with" id="oepl-shopping-bring-b158">
+                    <mutation items="0"></mutation>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <next>
+              <block type="variables_set" id="oepl-shopping-bring-b163">
+                <field name="VAR" id="oepl-shopping-bring-v25">rowList</field>
+                <value name="VALUE">
+                  <block type="procedures_callreturn" id="oepl-shopping-bring-b162">
+                    <mutation name="rowsOf"><arg name="entries"></arg></mutation>
+                    <value name="ARG0">
+                      <block type="variables_get" id="oepl-shopping-bring-b161">
+                        <field name="VAR" id="oepl-shopping-bring-v26">entries</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-shopping-bring-b166">
+                    <field name="VAR" id="oepl-shopping-bring-v30">shown</field>
+                    <value name="VALUE">
+                      <block type="math_round" id="oepl-shopping-bring-b165">
+                        <field name="OP">ROUNDDOWN</field>
+                        <value name="NUM">
+                          <block type="variables_get" id="oepl-shopping-bring-b164">
+                            <field name="VAR" id="oepl-shopping-bring-v29">rows</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="controls_if" id="oepl-shopping-bring-b177">
+                        <value name="IF0">
+                          <block type="logic_negate" id="oepl-shopping-bring-b174">
+                            <value name="BOOL">
+                              <block type="logic_operation" id="oepl-shopping-bring-b173">
+                                <field name="OP">AND</field>
+                                <value name="A">
+                                  <block type="logic_compare" id="oepl-shopping-bring-b169">
+                                    <field name="OP">GTE</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="oepl-shopping-bring-b167">
+                                        <field name="VAR" id="oepl-shopping-bring-v30">shown</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="oepl-shopping-bring-b168">
+                                        <field name="NUM">1</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="logic_compare" id="oepl-shopping-bring-b172">
+                                    <field name="OP">LTE</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="oepl-shopping-bring-b170">
+                                        <field name="VAR" id="oepl-shopping-bring-v30">shown</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="variables_get" id="oepl-shopping-bring-b171">
+                                        <field name="VAR" id="oepl-shopping-bring-v17">rowLimit</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-shopping-bring-b176">
+                            <field name="VAR" id="oepl-shopping-bring-v30">shown</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="oepl-shopping-bring-b175">
+                                <field name="VAR" id="oepl-shopping-bring-v17">rowLimit</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="controls_for" id="oepl-shopping-bring-b199">
+                            <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+                            <value name="FROM">
+                              <block type="math_number" id="oepl-shopping-bring-b178">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <value name="TO">
+                              <block type="variables_get" id="oepl-shopping-bring-b179">
+                                <field name="VAR" id="oepl-shopping-bring-v17">rowLimit</field>
+                              </block>
+                            </value>
+                            <value name="BY">
+                              <block type="math_number" id="oepl-shopping-bring-b180">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <statement name="DO">
+                              <block type="procedures_callnoreturn" id="oepl-shopping-bring-b198">
+                                <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-shopping-bring-b184">
+                                    <mutation items="3"></mutation>
+                                    <value name="ADD0">
+                                      <block type="variables_get" id="oepl-shopping-bring-b181">
+                                        <field name="VAR" id="oepl-shopping-bring-v18">folder</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text" id="oepl-shopping-bring-b182">
+                                        <field name="TEXT">.item</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD2">
+                                      <block type="variables_get" id="oepl-shopping-bring-b183">
+                                        <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="logic_ternary" id="oepl-shopping-bring-b197">
+                                    <value name="IF">
+                                      <block type="logic_operation" id="oepl-shopping-bring-b192">
+                                        <field name="OP">AND</field>
+                                        <value name="A">
+                                          <block type="logic_compare" id="oepl-shopping-bring-b187">
+                                            <field name="OP">LTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-shopping-bring-b185">
+                                                <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="variables_get" id="oepl-shopping-bring-b186">
+                                                <field name="VAR" id="oepl-shopping-bring-v30">shown</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="logic_compare" id="oepl-shopping-bring-b191">
+                                            <field name="OP">LTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-shopping-bring-b188">
+                                                <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="lists_length" id="oepl-shopping-bring-b190">
+                                                <value name="VALUE">
+                                                  <block type="variables_get" id="oepl-shopping-bring-b189">
+                                                    <field name="VAR" id="oepl-shopping-bring-v25">rowList</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="THEN">
+                                      <block type="lists_getIndex" id="oepl-shopping-bring-b195">
+                                        <mutation statement="false" at="true"></mutation>
+                                        <field name="MODE">GET</field>
+                                        <field name="WHERE">FROM_START</field>
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="oepl-shopping-bring-b193">
+                                            <field name="VAR" id="oepl-shopping-bring-v25">rowList</field>
+                                          </block>
+                                        </value>
+                                        <value name="AT">
+                                          <block type="variables_get" id="oepl-shopping-bring-b194">
+                                            <field name="VAR" id="oepl-shopping-bring-v19">n</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <value name="ELSE">
+                                      <block type="text" id="oepl-shopping-bring-b196">
+                                        <field name="TEXT"></field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </statement>
+                            <next>
+                              <block type="procedures_callnoreturn" id="oepl-shopping-bring-b205">
+                                <mutation name="writeChanged"><arg name="id"></arg><arg name="content"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="text_join" id="oepl-shopping-bring-b202">
+                                    <mutation items="2"></mutation>
+                                    <value name="ADD0">
+                                      <block type="variables_get" id="oepl-shopping-bring-b200">
+                                        <field name="VAR" id="oepl-shopping-bring-v18">folder</field>
+                                      </block>
+                                    </value>
+                                    <value name="ADD1">
+                                      <block type="text" id="oepl-shopping-bring-b201">
+                                        <field name="TEXT">.count</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="lists_length" id="oepl-shopping-bring-b204">
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="oepl-shopping-bring-b203">
+                                        <field name="VAR" id="oepl-shopping-bring-v25">rowList</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-shopping-bring-b233" x="20" y="5394">
+    <mutation></mutation>
+    <field name="NAME">startScript</field>
+    <statement name="STACK">
+      <block type="controls_if" id="oepl-shopping-bring-b213">
+        <value name="IF0">
+          <block type="logic_negate" id="oepl-shopping-bring-b209">
+            <value name="BOOL">
+              <block type="procedures_callreturn" id="oepl-shopping-bring-b208">
+                <mutation name="folderValid"><arg name="text"></arg></mutation>
+                <value name="ARG0">
+                  <block type="variables_get" id="oepl-shopping-bring-b207">
+                    <field name="VAR" id="oepl-shopping-bring-v18">folder</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="debug" id="oepl-shopping-bring-b211">
+            <field name="Severity">warn</field>
+            <value name="TEXT">
+              <block type="text" id="oepl-shopping-bring-b210">
+                <field name="TEXT">oepl-shopping-bring: CONFIG.folder must be a folder below 0_userdata.0, script stopped</field>
+              </block>
+            </value>
+            <next>
+              <block type="procedures_return" id="oepl-shopping-bring-b212">
+                <mutation value="0"></mutation>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <next>
+          <block type="controls_if" id="oepl-shopping-bring-b223">
+            <value name="IF0">
+              <block type="logic_negate" id="oepl-shopping-bring-b216">
+                <value name="BOOL">
+                  <block type="state_exists_var" id="oepl-shopping-bring-b215">
+                    <value name="OID">
+                      <block type="variables_get" id="oepl-shopping-bring-b214">
+                        <field name="VAR" id="oepl-shopping-bring-v27">source</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="debug" id="oepl-shopping-bring-b221">
+                <field name="Severity">warn</field>
+                <value name="TEXT">
+                  <block type="text_join" id="oepl-shopping-bring-b220">
+                    <mutation items="3"></mutation>
+                    <value name="ADD0">
+                      <block type="text" id="oepl-shopping-bring-b217">
+                        <field name="TEXT">oepl-shopping-bring: state </field>
+                      </block>
+                    </value>
+                    <value name="ADD1">
+                      <block type="variables_get" id="oepl-shopping-bring-b218">
+                        <field name="VAR" id="oepl-shopping-bring-v27">source</field>
+                      </block>
+                    </value>
+                    <value name="ADD2">
+                      <block type="text" id="oepl-shopping-bring-b219">
+                        <field name="TEXT"> not found, set CONFIG.source, script stopped</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="procedures_return" id="oepl-shopping-bring-b222">
+                    <mutation value="0"></mutation>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <next>
+              <block type="procedures_callnoreturn" id="oepl-shopping-bring-b224">
+                <mutation name="createStates"></mutation>
+                <next>
+                  <block type="on_ext" id="oepl-shopping-bring-b227">
+                    <mutation items="1"></mutation>
+                    <field name="CONDITION">ne</field>
+                    <field name="ACK_CONDITION"></field>
+                    <value name="OID0">
+                      <block type="variables_get" id="oepl-shopping-bring-b225">
+                        <field name="VAR" id="oepl-shopping-bring-v27">source</field>
+                      </block>
+                    </value>
+                    <statement name="STATEMENT">
+                      <block type="procedures_callnoreturn" id="oepl-shopping-bring-b226">
+                        <mutation name="updateList"></mutation>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="procedures_callnoreturn" id="oepl-shopping-bring-b228">
+                        <mutation name="updateList"></mutation>
+                        <next>
+                          <block type="debug" id="oepl-shopping-bring-b232">
+                            <field name="Severity">info</field>
+                            <value name="TEXT">
+                              <block type="text_join" id="oepl-shopping-bring-b231">
+                                <mutation items="2"></mutation>
+                                <value name="ADD0">
+                                  <block type="text" id="oepl-shopping-bring-b229">
+                                    <field name="TEXT">oepl-shopping-bring: started, rows in </field>
+                                  </block>
+                                </value>
+                                <value name="ADD1">
+                                  <block type="variables_get" id="oepl-shopping-bring-b230">
+                                    <field name="VAR" id="oepl-shopping-bring-v18">folder</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+</xml>

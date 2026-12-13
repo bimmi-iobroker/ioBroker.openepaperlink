@@ -775,5 +775,11 @@
     "Size not in the tested list": "尺寸不在已测试列表中",
     "Accent": "强调色",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "强调色：带红色的价签用红色，带黄色的价签用黄色，其余用黑色",
-    "No templates for tags smaller than 128x64": "没有适用于小于 128x64 的价签的模板"
+    "No templates for tags smaller than 128x64": "没有适用于小于 128x64 的价签的模板",
+    "Most lines": "最多行数",
+    "Meal plan": "膳食计划",
+    "Shopping list Bring": "购物清单 Bring",
+    "Shopping list Alexa": "购物清单 Alexa",
+    "Pinboard": "留言板",
+    "Waste and appointments": "垃圾与日程"
 }

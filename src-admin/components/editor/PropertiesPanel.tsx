@@ -872,6 +872,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         {align(element.align)}
                         {num('maxWidth', ctx.t('Maximum width'), true, 1)}
                         {num('lineHeight', ctx.t('Line height'), true, 1)}
+                        {num('maxLines', ctx.t('Most lines'), true, 1)}
                     </Grid2>
                     <BoolProp
                         label={ctx.t('Shorten with ellipsis')}
@@ -939,6 +940,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         {align(element.align)}
                         {num('maxWidth', ctx.t('Maximum width'), true, 1)}
                         {num('lineHeight', ctx.t('Line height'), true, 1)}
+                        {num('maxLines', ctx.t('Most lines'), true, 1)}
                     </Grid2>
                     <BoolProp
                         label={ctx.t('Wrap at word boundaries within the maximum width')}

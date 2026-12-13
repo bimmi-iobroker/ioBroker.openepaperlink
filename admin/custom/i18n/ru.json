@@ -775,5 +775,11 @@
     "Size not in the tested list": "Размер не входит в проверенный список",
     "Accent": "Акцент",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Акцент: красный на метках с красным, жёлтый на метках с жёлтым, иначе чёрный",
-    "No templates for tags smaller than 128x64": "Нет шаблонов для меток меньше 128x64"
+    "No templates for tags smaller than 128x64": "Нет шаблонов для меток меньше 128x64",
+    "Most lines": "Максимум строк",
+    "Meal plan": "План питания",
+    "Shopping list Bring": "Список покупок Bring",
+    "Shopping list Alexa": "Список покупок Alexa",
+    "Pinboard": "Доска объявлений",
+    "Waste and appointments": "Мусор и встречи"
 }

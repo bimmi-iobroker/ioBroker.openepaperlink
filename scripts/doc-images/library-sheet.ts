@@ -127,15 +127,44 @@ export function docRows(): SheetCell[][] {
     ];
 }
 
+/** Sizes of the pictures in `docs/images/examples/`: one template per picture, small, medium and large tag. */
+export const EXAMPLE_SIZES: readonly (readonly [number, number])[] = [
+    [296, 128],
+    [400, 300],
+    [640, 384],
+];
+
+/**
+ * Writes `<dir>/<kind>.png` for each kind: the template with its test values in {@link EXAMPLE_SIZES}, red palette.
+ *
+ * @param dir - folder of the pictures
+ * @param kinds - templates to draw
+ */
+export function writeExamples(dir: string, kinds: readonly LibraryKind[]): void {
+    for (const kind of kinds) {
+        if (!SHEET_KINDS.includes(kind)) {
+            throw new Error(`unknown template ${kind}`);
+        }
+        const name = kind.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`);
+        writeSheet([EXAMPLE_SIZES.map(([w, h]) => ({ kind, size: { w, h }, palette: BWR }))], `${dir}/${name}.png`);
+    }
+}
+
 function main(): void {
     const args = process.argv.slice(2);
     if (args[0] === '--doc' && args[1]) {
         writeSheet(docRows(), args[1]);
         return;
     }
+    if (args[0] === '--examples' && args[1]) {
+        writeExamples(args[1], args.slice(2) as LibraryKind[]);
+        return;
+    }
     const [file, ...sizes] = args;
     if (!file || sizes.length === 0) {
-        throw new Error('usage: library-sheet.ts --doc <file.png> | <file.png> <w>x<h> ...');
+        throw new Error(
+            'usage: library-sheet.ts --doc <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
+        );
     }
     const rows = sizes.map(text => {
         const [w, h] = text.split('x').map(Number);

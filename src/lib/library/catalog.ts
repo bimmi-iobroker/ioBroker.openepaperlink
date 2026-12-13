@@ -1,6 +1,6 @@
 import type { Layout, LayoutElement, ParamDef } from '../../../packages/render/src/model';
 import { MAX_SIDE } from '../ui/layout-api';
-import { allNodes, finish, frameOf, type Build, type Frame, type Node, type TextNode } from './blocks';
+import { allNodes, finish, frameOf, type Build, type Frame, type Node } from './blocks';
 import { libraryMeasure, MIN_FONT, symbolCode, type Measure } from './frame';
 import { TAG_SIZES } from './sizes';
 import { templateSpec, type LibraryKind, type TemplateSpec } from './templates';
@@ -52,6 +52,11 @@ const NAMES: Record<LibraryKind, string> = {
     deviceStatus: 'Device status',
     nowPlaying: 'Now playing',
     aiWeather: 'AI weather picture with temperature',
+    mealPlan: 'Meal plan',
+    shoppingBring: 'Shopping list Bring',
+    shoppingAlexa: 'Shopping list Alexa',
+    pinboard: 'Pinboard',
+    wasteAgenda: 'Waste and appointments',
 };
 
 /** All kinds of the library in their fixed order. */
@@ -101,7 +106,7 @@ export function parseLibraryId(id: string): { info: LibraryKindInfo; size?: Libr
     return info && match ? { info, size: { w: Number(match[2]), h: Number(match[3]) } } : undefined;
 }
 
-function headerHeight(frame: Frame, header: TextNode, build: Build): number {
+function headerHeight(frame: Frame, header: Node, build: Build): number {
     return Math.max(header.min(frame.w - 2 * frame.pad, build), Math.round(Math.min(frame.h * 0.18, frame.w * 0.2)));
 }
 
@@ -218,7 +223,7 @@ export function buildTemplate(kind: LibraryKind, size: LibrarySize, measure?: Me
     if (!info) {
         throw new Error(`unknown library kind ${kind}`);
     }
-    const spec = templateSpec(kind, name => symbolCode(name));
+    const spec = templateSpec(kind, (name, font) => symbolCode(name, font));
     if (!isLibrarySize(size)) {
         return { available: false, reason: REASON_SIZE_OUTSIDE, params: spec.params, testValues: spec.testValues };
     }

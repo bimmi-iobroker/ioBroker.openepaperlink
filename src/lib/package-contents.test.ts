@@ -59,6 +59,8 @@ describe('package contents', function () {
             'fonts/mdi/LICENSE',
             'fonts/mdi/NOTICE',
             'fonts/mdi/symbols.json',
+            'fonts/mdi/oepl-mdi-2.ttf',
+            'fonts/mdi/symbols-2.json',
         ]) {
             expect(files, file).to.include(file);
         }

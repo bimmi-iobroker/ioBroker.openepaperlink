@@ -4,6 +4,8 @@ import {
     bar,
     chart,
     column,
+    headerWithSymbol,
+    list,
     row,
     symbol,
     text,
@@ -15,7 +17,7 @@ import {
     type TextNode,
     TEMPLATE_FONT,
 } from './blocks';
-import { INK, type Measure } from './frame';
+import { INK, LIBRARY_SYMBOL_FONTS, type Measure } from './frame';
 
 /** Kinds of library templates. */
 export type LibraryKind =
@@ -33,7 +35,12 @@ export type LibraryKind =
     | 'doorsWindows'
     | 'deviceStatus'
     | 'nowPlaying'
-    | 'aiWeather';
+    | 'aiWeather'
+    | 'mealPlan'
+    | 'shoppingBring'
+    | 'shoppingAlexa'
+    | 'pinboard'
+    | 'wasteAgenda';
 
 /** Example values of a template: keys like `{{param.value}}`. */
 export type TestValues = Record<string, ioBrokerLikeValue>;
@@ -45,8 +52,8 @@ export interface TemplateSpec {
     testValues: TestValues;
     /** Values that need the most room (all conditions true, widest numbers); used by the size test. */
     worstValues: TestValues;
-    /** White title on a black bar over the whole width. */
-    header?: TextNode;
+    /** White title on a black bar over the whole width (a text or a header with symbol and count). */
+    header?: Node;
     body?: Node;
     /** Border around the template. */
     frame?: boolean;
@@ -60,6 +67,51 @@ export const EXAMPLE_DATE = Date.UTC(2026, 0, 15, 9, 30);
 const param = (key: string): string => `{{param.${key}}}`;
 const state = (key: string): { state: string } => ({ state: param(key) });
 const isTrue = (key: string): Condition => ({ source: state(key), op: '==', value: true });
+/** Second MDI subset with the symbols added in 0.7.0. */
+const MDI2 = LIBRARY_SYMBOL_FONTS[1].font;
+/**
+ * Source written by an example script into its folder (parameter `folder`).
+ *
+ * @param name - state name in the folder
+ */
+const folder = (name: string): string => `{{param.folder}}.${name}`;
+const fromFolder = (name: string): { state: string } => ({ state: folder(name) });
+const folderParam = (name: string): ParamDef => ({
+    key: 'folder',
+    type: 'string',
+    default: `0_userdata.0.oepl.${name}`,
+});
+/** Symbols of the meal plan (state `todayIcon`/`tomorrowIcon`), the first is shown for any other name. */
+export const MEAL_ICONS: readonly string[] = [
+    'silverware-fork-knife',
+    'food',
+    'pizza',
+    'fish',
+    'noodles',
+    'food-drumstick',
+    'bowl-mix',
+];
+const LIST_SAMPLE = 'Milk';
+const LIST_GROW = 'Apples (1 kg), organic';
+const LONG_ROW = 'Organic whole grain bread with sunflower seeds, sliced 500 g';
+
+function rowValues(count: number, text: string): TestValues {
+    const values: TestValues = {};
+    for (let n = 1; n <= 12; n++) {
+        values[folder(`item${n}`)] = n <= count ? text : '';
+    }
+    values[folder('count')] = count;
+    return values;
+}
+
+function listTestValues(rows: string[]): TestValues {
+    const values: TestValues = {};
+    for (let n = 1; n <= 12; n++) {
+        values[folder(`item${n}`)] = rows[n - 1] ?? '';
+    }
+    values[folder('count')] = rows.length;
+    return values;
+}
 
 function words(...samples: string[]): Alt[] {
     return samples.map(sample => ({ sample }));
@@ -714,13 +766,221 @@ function aiWeather(): TemplateSpec {
     };
 }
 
+function mealDay(day: 'today' | 'tomorrow', label: string, code: (name: string, font?: string) => number): Node {
+    const icon = folder(`${day}Icon`);
+    return row(
+        [
+            symbol(`${day}-icon`, MEAL_ICONS[0], code(MEAL_ICONS[0], MDI2), {
+                rank: 3,
+                weight: 1,
+                font: MDI2,
+                variants: MEAL_ICONS.slice(1).map(name => ({
+                    when: { source: { state: icon }, op: '==' as const, value: name },
+                    symbol: name,
+                    code: code(name, MDI2),
+                })),
+            }),
+            column(
+                [
+                    text(param(`${day}Label`), {
+                        id: `${day}-label`,
+                        rank: 2,
+                        weight: 1,
+                        group: 'day-label',
+                        alts: choices(`${day}Label`, label),
+                    }),
+                    value({
+                        id: day,
+                        weight: 2,
+                        group: 'dish',
+                        wrap: true,
+                        fill: true,
+                        fallback: '-',
+                        source: fromFolder(day),
+                        alts: words('Spaghetti bolognese with salad'),
+                    }),
+                ],
+                { weight: 5, gap: 0 },
+            ),
+        ],
+        { arrange: 'row' },
+    );
+}
+
+function mealPlan(code: (name: string, font?: string) => number): TemplateSpec {
+    const dish = 'Roast chicken with potatoes, carrots, peas and a herb sauce!';
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'MEAL PLAN' },
+            { key: 'todayLabel', type: 'string', default: 'Today' },
+            { key: 'tomorrowLabel', type: 'string', default: 'Tomorrow' },
+            folderParam('meal_plan'),
+        ],
+        testValues: {
+            [folder('today')]: 'Spaghetti bolognese',
+            [folder('tomorrow')]: 'Vegetable soup',
+            [folder('todayIcon')]: 'noodles',
+            [folder('tomorrowIcon')]: 'bowl-mix',
+        },
+        worstValues: {
+            [folder('today')]: dish,
+            [folder('tomorrow')]: dish,
+            [folder('todayIcon')]: 'food-drumstick',
+            [folder('tomorrowIcon')]: 'silverware-fork-knife',
+        },
+        header: header('title', 'MEAL PLAN', 'MEALS'),
+        body: column([mealDay('today', 'Today', code), mealDay('tomorrow', 'Tomorrow', code)], { dividers: true }),
+    };
+}
+
+function shopping(slug: string, code: (name: string, font?: string) => number): TemplateSpec {
+    return {
+        params: [{ key: 'title', type: 'string', default: 'SHOPPING LIST' }, folderParam(slug)],
+        testValues: listTestValues(['Milk', 'Bread (wholemeal)', 'Apples (1 kg)', 'Coffee', 'Butter', 'Tomatoes']),
+        worstValues: rowValues(12, LONG_ROW),
+        header: headerWithSymbol({
+            title: param('title'),
+            alts: choices('title', 'SHOPPING LIST', 'SHOPPING'),
+            symbol: { name: 'cart', code: code('cart', MDI2), font: MDI2 },
+            count: fromFolder('count'),
+            countSample: '99',
+        }),
+        body: list({ id: 'item', source: folder('item<n>'), sample: LIST_SAMPLE, growSample: LIST_GROW }),
+    };
+}
+
+function pinboard(code: (name: string, font?: string) => number): TemplateSpec {
+    const long =
+        "Please remember: the plumber comes on Thursday between 8 and 10 o'clock, the key is with the neighbours " +
+        'on the second floor, and the parcel for grandma has to go to the post office before Friday noon. Thanks!';
+    return {
+        params: [
+            { key: 'title', type: 'string', default: 'PINBOARD' },
+            { key: 'timeFormat', type: 'string', default: 'DD.MM. hh:mm' },
+            folderParam('pinboard'),
+        ],
+        testValues: {
+            [folder('text')]: 'Back at 6 pm, dinner is in the fridge.',
+            [folder('sender')]: 'Alex',
+            [folder('time')]: EXAMPLE_DATE,
+        },
+        worstValues: {
+            [folder('text')]: long.slice(0, 200),
+            [folder('sender')]: 'Alexandra Maximiliane Example',
+            [folder('time')]: Date.UTC(2026, 11, 28, 22, 58),
+        },
+        header: headerWithSymbol({
+            title: param('title'),
+            alts: choices('title', 'PINBOARD', 'BOARD'),
+            symbol: { name: 'pin', code: code('pin', MDI2), font: MDI2 },
+        }),
+        body: column([
+            value({
+                id: 'text',
+                weight: 4,
+                wrap: true,
+                fill: true,
+                fallback: '',
+                source: fromFolder('text'),
+                alts: words('Back at 6 pm, dinner is in the fridge. Please feed the cat and water the plants.'),
+            }),
+            row(
+                [
+                    value({
+                        id: 'sender',
+                        weight: 3,
+                        group: 'footer',
+                        ellipsis: true,
+                        prefix: 'from ',
+                        fallback: '',
+                        source: fromFolder('sender'),
+                        alts: words('from Alex'),
+                    }),
+                    value({
+                        id: 'time',
+                        weight: 2,
+                        align: 'right',
+                        group: 'footer',
+                        fallback: '',
+                        source: fromFolder('time'),
+                        format: { date: param('timeFormat') },
+                        alts: [
+                            { sample: '28.12. 22:58', params: { timeFormat: 'DD.MM. hh:mm' } },
+                            { sample: '22:58', params: { timeFormat: 'hh:mm' } },
+                        ],
+                    }),
+                ],
+                { rank: 2, weight: 1, arrange: 'row' },
+            ),
+        ]),
+    };
+}
+
+function wasteAgenda(code: (name: string) => number): TemplateSpec {
+    const waste = { source: fromFolder('wasteTomorrow'), op: '!=' as const, value: '' };
+    return {
+        params: [{ key: 'title', type: 'string', default: 'APPOINTMENTS' }, folderParam('waste_agenda')],
+        testValues: {
+            [folder('wasteTomorrow')]: 'Paper bin',
+            [folder('dayInfo')]: 'School holidays',
+            ...listTestValues(['09:00 Dentist', '16:30 Football training', 'Tomorrow 10:00 Car service']),
+        },
+        worstValues: {
+            [folder('wasteTomorrow')]: 'Residual waste and organic waste bin',
+            [folder('dayInfo')]: 'Public holiday and school holidays',
+            ...rowValues(12, LONG_ROW),
+        },
+        header: headerWithSymbol({
+            title: param('title'),
+            alts: choices('title', 'APPOINTMENTS', 'DATES'),
+            symbol: { name: 'calendar', code: code('calendar') },
+            count: fromFolder('count'),
+            countSample: '99',
+        }),
+        body: column([
+            row(
+                [
+                    symbol('waste-icon', 'trash-can', code('trash-can'), {
+                        rank: 3,
+                        weight: 1,
+                        visibleIf: waste,
+                        colorIf: [{ prop: 'color', when: waste, color: 'accent' }],
+                    }),
+                    value({
+                        id: 'waste',
+                        weight: 7,
+                        group: 'info',
+                        ellipsis: true,
+                        fallback: '',
+                        color: 'accent',
+                        source: fromFolder('wasteTomorrow'),
+                        alts: words('Paper bin'),
+                    }),
+                ],
+                { weight: 1, arrange: 'row' },
+            ),
+            value({
+                id: 'day-info',
+                rank: 2,
+                weight: 1,
+                group: 'info',
+                ellipsis: true,
+                fallback: '',
+                source: fromFolder('dayInfo'),
+                alts: words('School holidays'),
+            }),
+            list({ id: 'item', source: folder('item<n>'), sample: LIST_SAMPLE, growSample: LIST_GROW, weight: 4 }),
+        ]),
+    };
+}
+
 /**
  * Fresh description of a template (parts keep state while a size is built).
  *
  * @param kind - template kind
- * @param code - code point of a symbol of the bundled MDI subset
+ * @param code - code point of a symbol of a bundled MDI subset (font default: the first subset)
  */
-export function templateSpec(kind: LibraryKind, code: (name: string) => number): TemplateSpec {
+export function templateSpec(kind: LibraryKind, code: (name: string, font?: string) => number): TemplateSpec {
     switch (kind) {
         case 'date':
             return date();
@@ -752,5 +1012,15 @@ export function templateSpec(kind: LibraryKind, code: (name: string) => number):
             return nowPlaying();
         case 'aiWeather':
             return aiWeather();
+        case 'mealPlan':
+            return mealPlan(code);
+        case 'shoppingBring':
+            return shopping('shopping_bring', code);
+        case 'shoppingAlexa':
+            return shopping('shopping_alexa', code);
+        case 'pinboard':
+            return pinboard(code);
+        case 'wasteAgenda':
+            return wasteAgenda(code);
     }
 }

@@ -71,6 +71,8 @@ export interface TextElement extends ElementBase {
     ellipsis?: boolean;
     /** Wrap at word boundaries inside `maxWidth` (white space and line breaks collapse like in HTML). */
     wrap?: boolean;
+    /** Most lines drawn (wrapped or by line feeds); the last one ends with `...` when text is left over. */
+    maxLines?: number;
 }
 
 export interface ValueElement extends Omit<TextElement, 'type' | 'text'> {

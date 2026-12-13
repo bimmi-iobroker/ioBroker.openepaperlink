@@ -19,6 +19,7 @@ describe('Fonts the AP firmware can read', () => {
         expect(read('fonts', 'signika', 'Signika-SB.ttf').unsafeComposites).to.equal(0);
         expect(read('fonts', 'weathericons', 'weathericons.ttf').unsafeComposites).to.equal(0);
         expect(read('fonts', 'mdi', 'oepl-mdi.ttf').unsafeComposites).to.equal(0);
+        expect(read('fonts', 'mdi', 'oepl-mdi-2.ttf').unsafeComposites).to.equal(0);
     });
 
     it('never sends text in such a font the JSON way', () => {

@@ -940,13 +940,28 @@ export function textLines(
     const lineHeight = element.lineHeight ?? element.size;
     const available = availableTextWidth(element, tagWidth);
     const metrics = font && font !== 'vlw' ? font : undefined;
-    const lines =
+    const all =
         element.wrap && metrics
             ? wrapWords(metrics, sanitizeText(rawText).replace(/\s+/g, ' ').trim(), element.size, available)
             : sanitizeText(rawText).split('\n');
+    const limit = element.maxLines !== undefined && element.maxLines >= 1 ? Math.floor(element.maxLines) : undefined;
+    const lines = limit === undefined ? all : limitLines(all, limit);
+    const cut = limit !== undefined && lines.length < all.filter(line => line.length > 0).length;
     const result: TextLine[] = [];
     lines.forEach((line, index) => {
         if (line.length === 0) {
+            return;
+        }
+        if (cut && index === lines.length - 1) {
+            if (!metrics) {
+                result.push({ text: `${line}...`, x: element.x, y: element.y + index * lineHeight, shortened: true });
+                return;
+            }
+            const shown =
+                textWidth(metrics, `${line}...`, element.size) <= available
+                    ? `${line}...`
+                    : truncate(metrics, line, element.size, available, true);
+            result.push(placedLine(element, shown, index, lineHeight, metrics, true));
             return;
         }
         const y = element.y + index * lineHeight;
@@ -1034,6 +1049,39 @@ export function wrapWords(font: FontMetrics, text: string, size: number, availab
         lines.push(line);
     }
     return lines;
+}
+
+function limitLines(lines: string[], limit: number): string[] {
+    const result: string[] = [];
+    let count = 0;
+    for (const line of lines) {
+        if (count === limit) {
+            break;
+        }
+        result.push(line);
+        if (line.length > 0) {
+            count++;
+        }
+    }
+    return result;
+}
+
+function placedLine(
+    element: TextElement | ValueElement,
+    text: string,
+    index: number,
+    lineHeight: number,
+    metrics: FontMetrics,
+    shortened: boolean,
+): TextLine {
+    const width = textWidth(metrics, text, element.size);
+    const start =
+        element.align === 'right'
+            ? element.x - width
+            : element.align === 'center'
+              ? element.x - Math.floor(width / 2)
+              : element.x;
+    return { text, x: element.x, y: element.y + index * lineHeight, start, width, shortened };
 }
 
 function truncate(font: FontMetrics, text: string, size: number, available: number, ellipsis: boolean): string {

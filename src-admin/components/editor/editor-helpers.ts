@@ -14,7 +14,7 @@ export interface EditorAnswer {
 }
 
 /** Symbol fonts shipped with the adapter. */
-export const SYMBOL_FONTS: readonly string[] = ['oepl-mdi.ttf', 'weathericons.ttf'];
+export const SYMBOL_FONTS: readonly string[] = ['oepl-mdi.ttf', 'oepl-mdi-2.ttf', 'weathericons.ttf'];
 
 /** Default text font when Barlow SemiBold is on all APs. */
 export const PREFERRED_FONT = 'Barlow-SemiBold.ttf';

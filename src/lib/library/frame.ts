@@ -103,19 +103,58 @@ export function libraryMeasure(root: string = packageRoot()): Measure {
     return shared;
 }
 
-let symbols: Record<string, number> | undefined;
+/** The MDI subsets of the library in the order they are searched: font file and name list. */
+export const LIBRARY_SYMBOL_FONTS: readonly { font: string; list: string }[] = [
+    { font: 'oepl-mdi.ttf', list: 'symbols.json' },
+    { font: 'oepl-mdi-2.ttf', list: 'symbols-2.json' },
+];
+
+const symbolLists = new Map<string, Record<string, number>>();
+
+function symbolList(font: string, root: string): Record<string, number> {
+    let list = symbolLists.get(font);
+    if (!list) {
+        const entry = LIBRARY_SYMBOL_FONTS.find(item => item.font === font);
+        if (!entry) {
+            throw new Error(`${font} is no symbol font of the library`);
+        }
+        list = JSON.parse(readFileSync(join(root, 'fonts', 'mdi', entry.list), 'utf8')) as Record<string, number>;
+        symbolLists.set(font, list);
+    }
+    return list;
+}
 
 /**
- * Code point of a symbol of the bundled MDI subset (`fonts/mdi/symbols.json`).
+ * Code point of a symbol of a bundled MDI subset (`fonts/mdi/symbols.json`, `symbols-2.json`).
  *
  * @param name - symbol name
+ * @param font - font file (default: the first subset `oepl-mdi.ttf`)
  * @param root - package folder (default: the adapter package)
  */
-export function symbolCode(name: string, root: string = packageRoot()): number {
-    symbols ??= JSON.parse(readFileSync(join(root, 'fonts', 'mdi', 'symbols.json'), 'utf8')) as Record<string, number>;
-    const code = symbols[name];
+export function symbolCode(
+    name: string,
+    font: string = LIBRARY_SYMBOL_FONTS[0].font,
+    root: string = packageRoot(),
+): number {
+    const code = symbolList(font, root)[name];
     if (code === undefined) {
-        throw new Error(`symbol ${name} is not in the bundled subset`);
+        throw new Error(`symbol ${name} is not in the bundled subset ${font}`);
     }
     return code;
+}
+
+/**
+ * The first bundled MDI subset that holds all the given symbols (a symbol and its variants share one font).
+ *
+ * @param names - symbol names
+ * @param root - package folder (default: the adapter package)
+ */
+export function symbolFontOf(names: readonly string[], root: string = packageRoot()): string {
+    const entry = LIBRARY_SYMBOL_FONTS.find(item =>
+        names.every(name => symbolList(item.font, root)[name] !== undefined),
+    );
+    if (!entry) {
+        throw new Error(`no bundled subset holds all of ${names.join(', ')}`);
+    }
+    return entry.font;
 }

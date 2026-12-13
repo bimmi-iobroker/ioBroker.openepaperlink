@@ -114,8 +114,8 @@ Nach einer Bildübertragung vergleicht der Adapter die Vorschau des AP mit seine
   unter **Pixelschriften**. Ab Firmware 3.01 gehen sie als JSON: Der Adapter erzeugt je Größe (10 bis 40 px) eine
   VLW-Datei und lädt sie nach Rückfrage hoch. Fehlen diese Dateien auf einem AP des Etiketts, geht das Layout als Bild.
   Größere Pixelschriften (bis 80 px) gehen immer als Bild; unter 10 px zeichnet die TrueType-Schrift.
-- **Symbolschriften:** Symbole brauchen für den JSON-Weg ihre Symbolschrift auf dem AP: `oepl-mdi.ttf` (Material Design
-  Icons) oder `weathericons.ttf` (Weather Icons) (Hochladen im Editor oder unter **Schriften und Platz**). Ohne sie zeichnet der Adapter einfache Symbole als Formen
+- **Symbolschriften:** Symbole brauchen für den JSON-Weg ihre Symbolschrift auf dem AP: `oepl-mdi.ttf` und `oepl-mdi-2.ttf`
+  (Material Design Icons, die zweite seit 0.7.0) oder `weathericons.ttf` (Weather Icons) (Hochladen im Editor oder unter **Schriften und Platz**). Ohne sie zeichnet der Adapter einfache Symbole als Formen
   oder das Layout geht als Bild.
 - Der Textsatz folgt der Firmware des zeichnenden AP (TinyTTF ab Firmware 2.95), in der Vorschau und auf beiden Wegen.
 
@@ -133,9 +133,10 @@ dasselbe Layout mit eigenen Werten.
 
 ![Dialog "Vorlage aus der Bibliothek"](../../docs/images/de/library.png)
 
-**Aus Bibliothek** öffnet 15 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
+**Aus Bibliothek** öffnet 20 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
 Kurve, Hinweis), vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
-Gerätestatus, Gerade läuft) und das KI-Wetterbild mit Temperatur. Es gibt sie in allen 44 Größen der
+Gerätestatus, Gerade läuft), das KI-Wetterbild mit Temperatur und Vorlagen für die [Beispiele](13-examples.md) mit
+Skripten (Essensplan, Einkaufsliste Bring und Alexa, Pinnwand, Müll und Termine). Es gibt sie in allen 44 Größen der
 OpenEPaperLink-Etiketten.
 
 - **Größe zuerst:** Ist im Editor ein Ziel-Etikett gewählt, steht oben dessen Größe mit dem Hinweis "Größe des gewählten

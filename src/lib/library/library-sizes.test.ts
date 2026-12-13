@@ -43,6 +43,12 @@ const TEMPLATE_COLORS = new Set(['white', 'black', 'accent']);
 const AI_REASON = 'image needs the image way';
 /** Ten texts (title, three symbols, names and OPEN) as in 0.6.1: with every contact open the layout goes the image way. */
 const ALL_OPEN_LIMIT = /^estimated render time 5\.5 s, limit 4\.8 s$/;
+/**
+ * Templates with list rows or wrapped texts of the user: more than eight text lines send the layout the image way
+ * (render time of the AP).
+ */
+const LIST_KINDS = new Set<LibraryKind>(['shoppingBring', 'shoppingAlexa', 'wasteAgenda', 'mealPlan', 'pinboard']);
+const LIST_LIMIT = /^estimated render time \d+(\.\d+)? s, limit 4\.8 s$/;
 
 interface Box {
     id: string;
@@ -177,18 +183,28 @@ function problemsOf(
     const size = template.size as LibrarySize;
     const sample = sampleOf(template, { palette: palette.colors, bpp: palette.bpp, font, textEngine: engine, values });
     const { compile, raster } = renderLayout(sample.layout, sample.context);
+    const shortens = new Set(
+        (sample.layout.elements ?? [])
+            .filter(element => (element.type === 'text' || element.type === 'value') && element.ellipsis)
+            .map(element => element.id),
+    );
     for (const report of compile.reports) {
         const allowed = kind === 'aiWeather' && report.level === 'red' && report.reasons.join() === AI_REASON;
         if (report.level === 'red' && !allowed) {
             problems.push(`${report.id} red: ${report.reasons.join(', ')}`);
         }
         for (const reason of report.reasons) {
-            if (reason.includes('text shortened to fit') || reason.includes('not in the tag palette')) {
+            const wanted = reason.includes('text shortened to fit') && shortens.has(report.id);
+            if ((reason.includes('text shortened to fit') && !wanted) || reason.includes('not in the tag palette')) {
                 problems.push(`${report.id}: ${reason}`);
             }
         }
     }
-    const limits = compile.reasons.filter(reason => !(kind === 'doorsWindows' && worst && ALL_OPEN_LIMIT.test(reason)));
+    const limits = compile.reasons.filter(
+        reason =>
+            !(kind === 'doorsWindows' && worst && ALL_OPEN_LIMIT.test(reason)) &&
+            !(LIST_KINDS.has(kind) && LIST_LIMIT.test(reason)),
+    );
     if (limits.length > 0) {
         problems.push(`limits: ${limits.join(', ')}`);
     }
@@ -212,10 +228,21 @@ function problemsOf(
     const boxes: Box[] = [];
     const conditions = { states: sample.context.states, params: {} };
     for (const element of sample.layout.elements ?? []) {
-        if (element.type !== 'text' && element.type !== 'value') {
+        if (element.visibleIf && !evaluateCondition(element.visibleIf, conditions)) {
             continue;
         }
-        if (element.visibleIf && !evaluateCondition(element.visibleIf, conditions)) {
+        if (element.type === 'symbol') {
+            const left = element.align === 'center' ? element.x - element.size / 2 : element.x;
+            boxes.push({
+                id: element.id ?? '',
+                x1: left,
+                y1: element.y,
+                x2: left + element.size,
+                y2: element.y + element.size,
+            });
+            continue;
+        }
+        if (element.type !== 'text' && element.type !== 'value') {
             continue;
         }
         const text = elementText(element, sample.context.states);
@@ -334,6 +361,57 @@ describe('Library in every tag size', function () {
         expect(parseLibraryId('unknown-296x128')).to.equal(undefined);
     });
 
+    it('finds broken list rows, wrapped texts and symbols under folder sources (counter-checks)', () => {
+        const palette = BWR;
+        const font = Object.keys(SAMPLE_FONTS)[0];
+        const run = (kind: LibraryKind, size: LibrarySize, change: (elements: LayoutElement[]) => void): string[] => {
+            const built = buildTemplate(kind, size);
+            expect(built.available).to.equal(true);
+            if (!built.available) {
+                return [];
+            }
+            const template = structuredClone(built.layout);
+            expect(problemsOf(template, kind, palette, font, 'tinyttf', worstValues(kind), true)).to.deep.equal([]);
+            change(template.elements ?? []);
+            return problemsOf(template, kind, palette, font, 'tinyttf', worstValues(kind), true);
+        };
+        const byId = (elements: LayoutElement[], id: string): Record<string, unknown> =>
+            elements.find(element => element.id === id) as unknown as Record<string, unknown>;
+        const small = { w: 296, h: 128 };
+        expect(
+            run('shoppingBring', small, elements => {
+                byId(elements, 'item2').y = byId(elements, 'item1').y;
+            }).join(),
+        ).to.include('texts item1 and item2 overlap');
+        expect(
+            run('shoppingBring', { w: 152, h: 152 }, elements => {
+                delete byId(elements, 'item1').ellipsis;
+            }).join(),
+        ).to.include('item1: text shortened to fit');
+        expect(
+            run('shoppingBring', small, elements => {
+                byId(elements, 'item1').y = small.h - 4;
+            }).join(),
+        ).to.include('text item1');
+        expect(
+            run('pinboard', { w: 400, h: 300 }, elements => {
+                delete byId(elements, 'text').maxLines;
+            }).join(),
+        ).to.match(/texts text and (sender|time) overlap|text text .* outside/);
+        expect(
+            run('wasteAgenda', small, elements => {
+                byId(elements, 'waste-icon').y = byId(elements, 'day-info').y;
+            }).join(),
+        ).to.include('waste-icon and day-info overlap');
+        const limit = (kind: LibraryKind): string[] => {
+            const built = buildTemplate(kind, { w: 640, h: 384 });
+            return built.available
+                ? problemsOf(built.layout, 'date', palette, font, 'tinyttf', worstValues(kind), true)
+                : [];
+        };
+        expect(limit('shoppingBring').join()).to.include('estimated render time');
+    });
+
     for (const size of allSizes()) {
         it(`draws every template in ${sizeKey(size)} with every palette, font, engine and value set`, () => {
             const problems = new Map<string, number>();
@@ -349,7 +427,12 @@ describe('Library in every tag size', function () {
                 expect(checkLayout(template), where).to.deep.equal([]);
                 expect(validateLayout(template), where).to.deep.equal([]);
                 const back = importLayout(exportLayout(template), []).layout;
-                expect(back.elements, where).to.deep.equal(template.elements);
+                if (JSON.stringify(template.elements).includes('{{param.folder}}.')) {
+                    expect(JSON.stringify(back.elements), where).to.not.include('{{param.folder}}');
+                    expect(importLayout(exportLayout(back), []).layout.elements, where).to.deep.equal(back.elements);
+                } else {
+                    expect(back.elements, where).to.deep.equal(template.elements);
+                }
                 for (const element of template.elements ?? []) {
                     for (const color of colorsOf(element)) {
                         expect(TEMPLATE_COLORS.has(color), `${where} ${element.id} ${color}`).to.equal(true);

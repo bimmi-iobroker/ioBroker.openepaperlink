@@ -1,6 +1,7 @@
 # Fehlerbehebung
 
-[Zurück zur Übersicht](README.md) | Zurück: [Sentry und Datenschutz](11-sentry-and-privacy.md)
+[Zurück zur Übersicht](README.md) | Zurück: [Sentry und Datenschutz](11-sentry-and-privacy.md) | Weiter:
+[Beispiele](13-examples.md)
 
 Die Meldungen des Adapters im Log sind englisch. Sie stehen hier wörtlich, mit Platzhaltern in spitzen Klammern
 (`<mac>` ist die MAC des Etiketts, `<key>` der Schlüssel des Access Points). Viele Warnungen kommen nur einmal je Lauf,

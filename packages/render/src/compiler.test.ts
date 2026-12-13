@@ -202,6 +202,49 @@ describe('Layout compiler', () => {
         expect(items.map(item => item.text[1])).to.deep.equal(lines.map((_, index) => 10 + index * 24));
     });
 
+    it('keeps at most maxLines lines and ends the last one with an ellipsis', () => {
+        const layout: Layout = {
+            schema: 1,
+            elements: [
+                {
+                    type: 'text',
+                    x: 0,
+                    y: 10,
+                    text: 'Coffee in the morning chases all worries away and keeps the day bright and warm.',
+                    font: 'Barlow-Regular.ttf',
+                    size: 20,
+                    maxWidth: 160,
+                    lineHeight: 24,
+                    wrap: true,
+                    maxLines: 2,
+                },
+            ],
+        };
+        const items = parse(compileLayout(layout, context()).json);
+        expect(items).to.have.length(2);
+        expect(items.map(item => item.text[1])).to.deep.equal([10, 34]);
+        const last = items[1].text[2] as string;
+        expect(last.endsWith('...')).to.equal(true);
+        expect(textWidth(FONT, last, 20)).to.be.at.most(160);
+    });
+
+    it('applies maxLines to line feeds too and leaves shorter texts alone', () => {
+        const element = {
+            type: 'text' as const,
+            x: 0,
+            y: 0,
+            text: 'one\ntwo\nthree',
+            font: 'Barlow-Regular.ttf',
+            size: 20,
+            maxWidth: 160,
+            maxLines: 2,
+        };
+        const items = parse(compileLayout({ schema: 1, elements: [element] }, context()).json);
+        expect(items.map(item => item.text[2])).to.deep.equal(['one', 'two...']);
+        const short = parse(compileLayout({ schema: 1, elements: [{ ...element, text: 'one' }] }, context()).json);
+        expect(short.map(item => item.text[2])).to.deep.equal(['one']);
+    });
+
     it('shortens a single word longer than maxWidth even with wrap', () => {
         const layout: Layout = {
             schema: 1,

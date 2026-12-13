@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import type { Layout } from './model';
-import { instantiate, ParamError, placeholderKeys } from './params';
+import { instantiate, ParamError, placeholderKeys, testValuesForPreview } from './params';
 
 const SYMBOLS: Record<string, Record<string, number>> = {
     'oepl-mdi.ttf': { home: 57344, 'weather-sunny': 57355 },
@@ -230,5 +230,36 @@ describe('instantiate (layout parameters)', () => {
 
     it('lists the parameter keys a layout refers to', () => {
         expect(placeholderKeys(template())).to.deep.equal(['room', 'paper', 'ink', 'temperature', 'icon']);
+    });
+});
+
+describe('testValuesForPreview with folder parameters', () => {
+    const defs = [
+        { key: 'title', type: 'string' as const, default: 'List' },
+        { key: 'folder', type: 'string' as const, default: '0_userdata.0.oepl.list' },
+    ];
+    const values = { '{{param.folder}}.item1': 'Milk', '{{param.folder}}.count': 3 };
+
+    it('adds the test values under the state ids of the default folder', () => {
+        const result = testValuesForPreview(values, defs);
+        expect(result['0_userdata.0.oepl.list.item1']).to.equal('Milk');
+        expect(result['0_userdata.0.oepl.list.count']).to.equal(3);
+        expect(result['{{param.folder}}.item1']).to.equal('Milk');
+    });
+
+    it('uses the given folder of the preview', () => {
+        const result = testValuesForPreview(values, defs, { folder: 'javascript.0.shop' });
+        expect(result['javascript.0.shop.item1']).to.equal('Milk');
+        expect(result).to.not.have.property('0_userdata.0.oepl.list.item1');
+    });
+
+    it('keeps an own test value of the resolved state', () => {
+        const result = testValuesForPreview({ ...values, '0_userdata.0.oepl.list.item1': 'Bread' }, defs);
+        expect(result['0_userdata.0.oepl.list.item1']).to.equal('Bread');
+    });
+
+    it('adds nothing when the result is no state id or a parameter is unknown', () => {
+        const result = testValuesForPreview({ '{{param.title}} x': 1, '{{param.other}}.a': 2 }, defs);
+        expect(Object.keys(result).sort()).to.deep.equal(['{{param.other}}.a', '{{param.title}} x']);
     });
 });

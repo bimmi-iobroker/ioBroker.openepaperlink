@@ -131,6 +131,11 @@ export interface TextOptions {
     group?: string;
     /** Wrap at word boundaries (several lines). */
     wrap?: boolean;
+    /**
+     * Texts of the user of any length (wrapped): drawn from the top of the part with as many lines as fit (`maxLines`),
+     * the last one ends with "...".
+     */
+    fill?: boolean;
     /** Shorten with "..." when a value of the user is too long. */
     ellipsis?: boolean;
     /** White text on a black box over the whole part. */
@@ -287,7 +292,7 @@ export class TextNode extends Node {
         const align = this.options.align ?? 'left';
         const x = align === 'center' ? rect.x + Math.floor(rect.w / 2) : align === 'right' ? rect.x + rect.w : rect.x;
         const lines = this.options.wrap ? build.measure.lines(alt.sample, size, rect.w) : 1;
-        const y = rect.y + Math.max(0, Math.floor((rect.h - textHeight(size, lines)) / 2));
+        const y = this.options.fill ? rect.y : rect.y + Math.max(0, Math.floor((rect.h - textHeight(size, lines)) / 2));
         const base: Omit<TextElement, 'type' | 'text'> = {
             id: this.options.id,
             x,
@@ -304,6 +309,10 @@ export class TextNode extends Node {
         if (this.options.wrap) {
             base.wrap = true;
             base.lineHeight = Math.round(size * LINE);
+            if (this.options.fill) {
+                base.maxLines = linesIn(rect.h, size);
+                base.ellipsis = true;
+            }
         }
         if (this.options.visibleIf) {
             base.visibleIf = this.options.visibleIf;
@@ -338,6 +347,231 @@ export class TextNode extends Node {
  */
 export function textHeight(size: number, lines: number): number {
     return (lines - 1) * Math.round(size * LINE) + INK * size;
+}
+
+/**
+ * Most lines of a text that fit a height (at least 1).
+ *
+ * @param height - height in pixels
+ * @param size - font size
+ */
+export function linesIn(height: number, size: number): number {
+    return Math.max(1, 1 + Math.floor((height - INK * size) / Math.round(size * LINE)));
+}
+
+/** Most rows of a list (`item1` to `item12`). */
+export const LIST_ROWS = 12;
+
+/**
+ * Smallest font size of list rows: 12 px, from 300 px of the short tag side 16 px.
+ *
+ * @param frame - frame of the tag size
+ */
+export function listFont(frame: Frame): number {
+    return Math.min(frame.w, frame.h) >= 300 ? 16 : 12;
+}
+
+function rowPitch(size: number): number {
+    return Math.ceil(size * INK);
+}
+
+/** Options of a list part. */
+export interface ListOptions {
+    id: string;
+    /** State of row n, `<n>` stands for the row number, e.g. `{{param.folder}}.item<n>`. */
+    source: string;
+    /** Shortest row text that has to fit the width. */
+    sample: string;
+    /** Row text that still has to fit when the font grows above the list font. */
+    growSample: string;
+    rows?: number;
+    rank?: Rank;
+    weight?: number;
+}
+
+/**
+ * Rows of a list fed by a script: as many as fit at the list font, in class `wide` from 300 px height in two columns;
+ * the other rows are left out. Every row is shortened with "...".
+ */
+export class ListNode extends Node {
+    /**
+     * @param options - list options
+     */
+    public constructor(public readonly options: ListOptions) {
+        super(options.rank ?? 1, options.weight ?? 1);
+    }
+
+    private columns(build: Build): number {
+        return build.frame.cls === 'wide' && build.frame.h >= 300 ? 2 : 1;
+    }
+
+    private columnWidth(width: number, build: Build): number {
+        const columns = this.columns(build);
+        return Math.floor((width - (columns - 1) * 2 * build.frame.gap) / columns);
+    }
+
+    /** @inheritdoc */
+    public min(width: number, build: Build): number {
+        const size = listFont(build.frame);
+        if (build.measure.width(this.options.sample, size) > this.columnWidth(width, build)) {
+            return Number.POSITIVE_INFINITY;
+        }
+        return Math.ceil(textHeight(size, 1));
+    }
+
+    /**
+     * Font size and rows per column for a rectangle.
+     *
+     * @param rect - rectangle
+     * @param build - template build
+     */
+    public measureRows(rect: Rect, build: Build): { size: number; rows: number; columns: number } {
+        const columns = this.columns(build);
+        const most = Math.ceil((this.options.rows ?? LIST_ROWS) / columns);
+        const base = listFont(build.frame);
+        const rowsAt = (size: number): number =>
+            Math.min(most, Math.max(1, 1 + Math.floor((rect.h - INK * size) / rowPitch(size))));
+        let size = base;
+        if (rowsAt(base) === most) {
+            const cap = Math.max(base, Math.round(build.frame.h * 0.08));
+            const width = this.columnWidth(rect.w, build);
+            while (
+                size < cap &&
+                rowsAt(size + 1) === most &&
+                build.measure.width(this.options.growSample, size + 1) <= width
+            ) {
+                size++;
+            }
+        }
+        return { size, rows: rowsAt(size), columns };
+    }
+
+    /** @inheritdoc */
+    public place(rect: Rect, build: Build): void {
+        const { size, rows, columns } = this.measureRows(rect, build);
+        const width = this.columnWidth(rect.w, build);
+        const pitch = rowPitch(size);
+        const most = this.options.rows ?? LIST_ROWS;
+        for (let column = 0; column < columns; column++) {
+            for (let line = 0; line < rows; line++) {
+                const n = column * rows + line + 1;
+                if (n > most) {
+                    continue;
+                }
+                build.drafts.push({
+                    kind: 'element',
+                    element: {
+                        id: `${this.options.id}${n}`,
+                        type: 'value',
+                        x: rect.x + column * (width + 2 * build.frame.gap),
+                        y: rect.y + line * pitch,
+                        font: TEMPLATE_FONT,
+                        size,
+                        color: 'black',
+                        align: 'left',
+                        maxWidth: width,
+                        ellipsis: true,
+                        source: { state: this.options.source.replace('<n>', String(n)) },
+                        fallback: '',
+                    },
+                });
+            }
+        }
+    }
+}
+
+/**
+ * List part.
+ *
+ * @param options - list options
+ */
+export function list(options: ListOptions): ListNode {
+    return new ListNode(options);
+}
+
+/** Options of a header with symbol and count. */
+export interface HeaderOptions {
+    /** Title text, may contain `{{param.<key>}}`. */
+    title: string;
+    alts: Alt[];
+    symbol: { name: string; code: number; font?: string };
+    /** State with the count shown on the right. */
+    count?: StateBinding;
+    /** Widest count. */
+    countSample?: string;
+}
+
+const HEADER_INSET = 2;
+
+/** White symbol, title and count on a black bar over the whole width. */
+export class HeaderNode extends Node {
+    private readonly title: TextNode;
+    private readonly count: TextNode | undefined;
+
+    /**
+     * @param options - header options
+     */
+    public constructor(private readonly options: HeaderOptions) {
+        super(2, 1);
+        this.title = text(options.title, { id: 'title', group: 'header', color: 'white', alts: options.alts });
+        this.count = options.count
+            ? value({
+                  id: 'count',
+                  group: 'header',
+                  color: 'white',
+                  align: 'right',
+                  source: options.count,
+                  fallback: '',
+                  alts: [{ sample: options.countSample ?? '99' }],
+              })
+            : undefined;
+    }
+
+    private countWidth(height: number, build: Build): number {
+        if (!this.count) {
+            return 0;
+        }
+        const size = Math.max(MIN_FONT, Math.floor(height / INK));
+        return Math.ceil(build.measure.width(this.options.countSample ?? '99', size));
+    }
+
+    /** @inheritdoc */
+    public min(width: number, build: Build): number {
+        const height = Math.ceil(textHeight(MIN_FONT, 1));
+        const rest =
+            width - height - build.frame.gap - (this.count ? this.countWidth(height, build) + build.frame.gap : 0);
+        return this.title.min(rest, build) === Number.POSITIVE_INFINITY
+            ? Number.POSITIVE_INFINITY
+            : height + 2 * HEADER_INSET;
+    }
+
+    /** @inheritdoc */
+    public place(rect: Rect, build: Build): void {
+        build.drafts.push({
+            kind: 'element',
+            element: { id: 'title-box', type: 'box', x: 0, y: rect.y, w: build.frame.w, h: rect.h, fill: 'black' },
+        });
+        const inner = { x: rect.x, y: rect.y + HEADER_INSET, w: rect.w, h: rect.h - 2 * HEADER_INSET };
+        const side = inner.h;
+        symbol('title-symbol', this.options.symbol.name, this.options.symbol.code, {
+            font: this.options.symbol.font,
+            color: 'white',
+        }).place({ x: inner.x, y: inner.y, w: side, h: side }, build);
+        const countWidth = this.countWidth(inner.h, build);
+        const left = inner.x + side + build.frame.gap;
+        const titleWidth = inner.x + inner.w - left - (this.count ? countWidth + build.frame.gap : 0);
+        this.title.place({ x: left, y: inner.y, w: titleWidth, h: inner.h }, build);
+        this.count?.place({ x: inner.x + inner.w - countWidth, y: inner.y, w: countWidth, h: inner.h }, build);
+    }
+}
+
+/**
+ * Header with symbol and count.
+ *
+ * @param options - header options
+ */
+export function headerWithSymbol(options: HeaderOptions): HeaderNode {
+    return new HeaderNode(options);
 }
 
 /** Element that fills a box: symbol, trend, bar, chart or picture. */
@@ -634,12 +868,23 @@ export function column(parts: Node[], options: StackOptions = {}): StackNode {
  * @param options.weight - share
  * @param options.variants - symbol variants
  * @param options.colorIf - colour rules
+ * @param options.visibleIf - visibility rule
+ * @param options.font - symbol font (default {@link SYMBOL_FONT})
+ * @param options.color - colour (default black)
  */
 export function symbol(
     id: string,
     name: string,
     code: number,
-    options: { rank?: Rank; weight?: number; variants?: SymbolVariant[]; colorIf?: ColorRule[] } = {},
+    options: {
+        rank?: Rank;
+        weight?: number;
+        variants?: SymbolVariant[];
+        colorIf?: ColorRule[];
+        visibleIf?: Condition;
+        font?: string;
+        color?: string;
+    } = {},
 ): BoxNode {
     return new BoxNode(
         options.rank ?? 3,
@@ -651,11 +896,11 @@ export function symbol(
                 type: 'symbol',
                 x: rect.x + Math.floor(rect.w / 2),
                 y: rect.y,
-                font: SYMBOL_FONT,
+                font: options.font ?? SYMBOL_FONT,
                 symbol: name,
                 code,
                 size: rect.h,
-                color: 'black',
+                color: options.color ?? 'black',
                 align: 'center',
             };
             if (options.variants) {
@@ -663,6 +908,9 @@ export function symbol(
             }
             if (options.colorIf) {
                 element.colorIf = options.colorIf;
+            }
+            if (options.visibleIf) {
+                element.visibleIf = options.visibleIf;
             }
             return element;
         },

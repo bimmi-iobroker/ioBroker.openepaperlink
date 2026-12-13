@@ -374,5 +374,44 @@ export function testValuesForPreview<T>(
             }
         }
     }
+    addFolderTestValues(own, defs ?? [], params, result);
     return result;
+}
+
+/**
+ * Test values under a key that is only partly a placeholder (`{{param.folder}}.item1`, templates fed by a script):
+ * the key with the string parameters filled in (given value or default) is added, when it is a complete state id and
+ * has no test value of its own.
+ *
+ * @param own - test values of the layout
+ * @param defs - parameters of the layout
+ * @param params - parameter values of the preview
+ * @param result - test values to add to
+ */
+function addFolderTestValues<T>(
+    own: Record<string, T>,
+    defs: readonly ParamDef[],
+    params: Record<string, unknown> | undefined,
+    result: Record<string, T>,
+): void {
+    const values: Record<string, string> = {};
+    for (const def of defs) {
+        if (def.type !== 'string') {
+            continue;
+        }
+        const given = params?.[def.key];
+        const value = typeof given === 'string' && given !== '' ? given : def.default;
+        if (typeof value === 'string' && value !== '') {
+            values[def.key] = value;
+        }
+    }
+    for (const [key, example] of Object.entries(own)) {
+        if (!key.includes('{{') || new RegExp(`^${PARAM_PLACEHOLDER.source}$`).test(key)) {
+            continue;
+        }
+        const id = replaceText(key, values);
+        if (isStateId(id) && !Object.prototype.hasOwnProperty.call(own, id)) {
+            result[id] = example;
+        }
+    }
 }

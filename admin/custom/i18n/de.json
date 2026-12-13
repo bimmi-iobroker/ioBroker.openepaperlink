@@ -775,5 +775,11 @@
     "Size not in the tested list": "Größe nicht in der getesteten Liste",
     "Accent": "Akzent",
     "Accent: red on tags with red, yellow on tags with yellow, black otherwise": "Akzent: Rot bei Etiketten mit Rot, Gelb bei Etiketten mit Gelb, sonst Schwarz",
-    "No templates for tags smaller than 128x64": "Keine Vorlagen für Etiketten kleiner als 128x64"
+    "No templates for tags smaller than 128x64": "Keine Vorlagen für Etiketten kleiner als 128x64",
+    "Most lines": "Höchstens Zeilen",
+    "Meal plan": "Essensplan",
+    "Shopping list Bring": "Einkaufsliste Bring",
+    "Shopping list Alexa": "Einkaufsliste Alexa",
+    "Pinboard": "Pinnwand",
+    "Waste and appointments": "Müll und Termine"
 }
