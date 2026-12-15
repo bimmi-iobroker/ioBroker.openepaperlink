@@ -13,7 +13,10 @@ The easiest way is the buttons under `openepaperlink.0.tags.<MAC>.cmd.*`:
 setState('openepaperlink.0.tags.<MAC>.cmd.send', true);
 ```
 
-`cmd.send` renders the assigned layout and sends it, even without a change of the content. There are also `cmd.refresh`,
+`cmd.send` renders the assigned layout and sends it, even without a change of the content. If the content is unchanged,
+the adapter also sends the AP command `refresh` after the upload, so that the tag draws it again; without it, the AP drops
+an identical image. This does not apply to image content (image way), use `cmd.refresh` there. Above the daily limit,
+`cmd.send` does not send unchanged content. There are also `cmd.refresh`,
 `cmd.clear`, `cmd.reboot`, `cmd.scan` and `cmd.deepSleep` (see [States](08-states.md)). You change the assignment itself
 through `content.layout`, `content.params` and `content.trigger`. If a tag still shows the content of the AP
 (`content.source` = `ap`), triggers send only after the first send of the layout: after writing the assignment, set

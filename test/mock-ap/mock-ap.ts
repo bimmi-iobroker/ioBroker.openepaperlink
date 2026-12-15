@@ -83,6 +83,9 @@ export class MockAp {
     public uploadCounter = 0;
     public fsFree = 5_000_000;
     public readonly md5Overrides = new Map<string, string>();
+    /** Like the firmware, draw later in the content runner instead of during the request (released by `drawDeferred`). */
+    public deferRender = false;
+    private readonly deferredRenders = new Set<string>();
     public putStatus: number | undefined;
     /** Start of the AP (ms); `uptime` in the status messages counts from here. */
     public bootAtMs = Date.now() - 3_600_000;
@@ -443,6 +446,8 @@ export class MockAp {
                 tag.pending = 0;
             }
             if (tag && form.cmd === 'refresh') {
+                this.queues.set(form.mac, []);
+                tag.pending = 0;
                 tag.hash = '0'.repeat(32);
                 tag.nextupdate = 0;
             }
@@ -606,6 +611,23 @@ export class MockAp {
      * @param mac - tag MAC
      */
     public renderTag(mac: string): void {
+        if (this.deferRender) {
+            this.deferredRenders.add(mac);
+            return;
+        }
+        this.renderNow(mac);
+    }
+
+    /** Runs the draws held back by `deferRender`, each tag once, like one pass of the firmware content runner. */
+    public drawDeferred(): void {
+        const macs = [...this.deferredRenders];
+        this.deferredRenders.clear();
+        for (const mac of macs) {
+            this.renderNow(mac);
+        }
+    }
+
+    private renderNow(mac: string): void {
         const tag = this.tags.get(mac);
         if (!tag || tag.contentMode === 0 || tag.contentMode === 12) {
             return;

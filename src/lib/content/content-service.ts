@@ -1314,7 +1314,8 @@ export class ContentService {
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;
         content.awaitingPreview = false;
-        content.sameImageCheckUntil = sameContent ? this.now() + SAME_IMAGE_WINDOW_MS : undefined;
+        const isImage = prepared.path === 'image' && !!prepared.jpeg;
+        content.sameImageCheckUntil = sameContent && isImage ? this.now() + SAME_IMAGE_WINDOW_MS : undefined;
         let record: TagRecord | undefined;
         try {
             if (prepared.path === 'image' && prepared.jpeg) {
@@ -1324,6 +1325,8 @@ export class ContentService {
             }
             if (retrigger) {
                 content.sameImageCheckUntil = this.now() + SAME_IMAGE_WINDOW_MS;
+            } else if (sameContent && !isImage && !resend) {
+                await this.refreshUnchanged(mac, target, client);
             }
             record = await client.getTag(mac).catch(() => undefined);
         } catch (error) {
@@ -1414,6 +1417,25 @@ export class ContentService {
             contentMode: record?.contentMode,
             expectedAt: content.expectedAt,
         };
+    }
+
+    /**
+     * The firmware compares the drawn image with the one the tag shows and drops an equal one without a transfer, at
+     * some point after the upload answer. "refresh" clears the stored hash, so the tag fetches the content again.
+     *
+     * @param mac - tag MAC
+     * @param target - AP that got the upload
+     * @param client - client of this AP
+     */
+    private async refreshUnchanged(mac: string, target: string, client: ApClient): Promise<void> {
+        this.host.log.info(
+            `Tag ${mac}: content unchanged, sending "refresh" to AP ${target} so that the tag draws it again`,
+        );
+        try {
+            await client.tagCmd(mac, 'refresh');
+        } catch (error) {
+            this.host.log.warn(`Tag ${mac}: "refresh" failed: ${(error as Error).message}`);
+        }
     }
 
     private takeCompleted(content: TagContent): boolean {

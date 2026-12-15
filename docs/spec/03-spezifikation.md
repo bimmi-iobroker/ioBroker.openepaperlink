@@ -213,7 +213,9 @@ openepaperlink.0
     cmd.send                         button   jetzt rendern und senden, auch ohne Änderung des Inhalts; ohne Änderung
                                               zählt die Sendung gegen das Tageslimit und entfällt darüber (Info einmal
                                               je Tag); mit Änderung sendet der Befehl auch über dem Limit (Warnung einmal
-                                              je Etikett und Tag)
+                                              je Etikett und Tag); ohne Änderung folgt beim JSON-Weg nach dem Upload
+                                              `tag_cmd refresh` an denselben AP (die Firmware verwirft ein gleiches
+                                              Bild, ohne Transfer), beim Bildweg nicht
     cmd.refresh, cmd.clear, cmd.reboot, cmd.scan, cmd.deepSleep   button
     cmd.led                          json     Muster (3.11), cmd.ledStop button
     cmd.notice                       json     Hinweisseite (3.13)

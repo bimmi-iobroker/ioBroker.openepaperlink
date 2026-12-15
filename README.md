@@ -134,6 +134,9 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) fix: `cmd.send` with unchanged content makes the tag draw it again (AP command "refresh" after the upload) and no longer ends in "not shown in time"
+
 ### 0.7.0 (2026-12-13)
 - (bimmi) new: the template library comes in all 44 sizes of the OpenEPaperLink tags; small tags show less, large tags use larger text
 - (bimmi) new: the dialog "From library" starts with the size of the selected tag; sizes of your own tags first, then all sizes, sizes outside the list from 128x64 with a hint
