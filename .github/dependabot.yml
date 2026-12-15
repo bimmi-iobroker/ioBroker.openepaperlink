@@ -3,11 +3,13 @@ updates:
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "04:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     versioning-strategy: increase
     cooldown:
       default-days: 7
@@ -22,11 +24,13 @@ updates:
       - "/src-admin"
       - "/packages/render"
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "04:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     versioning-strategy: increase
     cooldown:
       default-days: 7
@@ -39,11 +43,13 @@ updates:
   - package-ecosystem: npm
     directory: "/test/sentry-real"
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "04:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     versioning-strategy: increase
     cooldown:
       default-days: 7
@@ -54,8 +60,10 @@ updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "04:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
