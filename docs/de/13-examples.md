@@ -124,13 +124,15 @@ Ergänzungen stehen im Datenpunkt `overrides` und fallen nach ihrem Tag weg.
 **Wofür:** Die offenen Einträge einer Einkaufsliste mit Anzahl im Kopf. Kleine Etiketten zeigen weniger Zeilen, große
 zeigen sie größer oder in zwei Spalten.
 
-**Adapter:** `bring` (Anmeldung mit dem Bring!-Konto in den Instanzeinstellungen) oder `alexa2` mit der Option
+**Adapter:** `bring` (Anmeldung mit E-Mail und Passwort des Bring!-Kontos in den Instanzeinstellungen; wer sich bei
+Bring! nur mit Google oder Apple anmeldet, legt zuerst ein Passwort für das Konto fest) oder `alexa2` mit der Option
 "Listen synchronisieren (z. B. Todo)".
 
 **Schritte:**
 
-1. **Bring:** Im Reiter Objekte unter `bring.0` die Liste suchen und die ID ihres Datenpunkts `content` in `CONFIG.source`
-   von `oepl-shopping-bring` eintragen.
+1. **Bring:** Im Reiter Objekte unter `bring.0` die Liste suchen (der Ordner heißt wie die interne ID der Liste, ihr
+   Name steht in der Spalte Name) und die ID ihres Datenpunkts `content` in `CONFIG.source` von `oepl-shopping-bring`
+   eintragen.
    **Alexa:** Im Adapter `alexa2` "Listen synchronisieren (z. B. Todo)" einschalten. Unter `alexa2.0.Lists` die Liste suchen und die
    ID ihres Datenpunkts `json` in `CONFIG.source` von `oepl-shopping-alexa` eintragen. Erledigte Einträge zeigt das
    Skript nicht.

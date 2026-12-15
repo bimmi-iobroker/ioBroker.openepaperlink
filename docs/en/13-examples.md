@@ -118,13 +118,15 @@ in the state `overrides` and are dropped after their day.
 **What for:** The open entries of a shopping list with their number in the header. Small tags show fewer rows, large
 ones show them larger or in two columns.
 
-**Adapters:** `bring` (log in with the Bring! account in the instance settings) or `alexa2` with the option
+**Adapters:** `bring` (log in with e-mail and password of the Bring! account in the instance settings; if you sign in
+to Bring! only with Google or Apple, set a password for the account first) or `alexa2` with the option
 "Synchronize Lists (e.g. Todo)".
 
 **Steps:**
 
-1. **Bring:** In the tab Objects, find the list below `bring.0` and enter the id of its state `content` in
-   `CONFIG.source` of `oepl-shopping-bring`.
+1. **Bring:** In the tab Objects, find the list below `bring.0` (the folder is named after the internal id of the
+   list, its name is in the column Name) and enter the id of its state `content` in `CONFIG.source` of
+   `oepl-shopping-bring`.
    **Alexa:** Switch on "Synchronize Lists (e.g. Todo)" in the adapter `alexa2`. Find the list below `alexa2.0.Lists`
    and enter the id of its state `json` in `CONFIG.source` of `oepl-shopping-alexa`. The script does not show completed
    entries.
