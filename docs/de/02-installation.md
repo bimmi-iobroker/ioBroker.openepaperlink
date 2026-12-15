@@ -26,6 +26,25 @@ erscheint dann erst wieder, wenn du das Beta-Repository einschaltest oder der Ad
 4. Nach der Installation legt der Admin eine Instanz `openepaperlink.0` an und öffnet ihre Einstellungen. Wenn nicht:
    siehe [Instanz anlegen](03-instance-and-access-points.md#instanz-anlegen).
 
+## Access Points automatisch finden
+
+Der Adapter **Discovery** erkennt OpenEPaperLink-APs ab Version 5.8.0. Er fragt dazu jedes Gerät im Netzwerk nur lesend
+nach `/sysinfo` auf Port 80.
+
+1. Im Admin in der oberen Leiste das Auge (**Geräte und Dienste finden**) drücken. Es erscheint nur, wenn eine Instanz von
+   Discovery läuft.
+2. **Entdecken** drücken und die Suche abwarten.
+3. Jeder gefundene AP steht in der Liste als `OpenEPaperLink AP <Version> <Name> (<Adresse>)`. Auswählen und den
+   Schritten des Dialogs folgen. Die Instanz bekommt die Adressen der ausgewählten APs eingetragen.
+
+Ein AP, der schon in einer Instanz eingetragen ist, wird nicht noch einmal vorgeschlagen. Einen neuen AP bietet Discovery
+auch einer vorhandenen Instanz an.
+
+Discovery schlägt nur Adapter aus dem aktiven Repository vor. Im Beta-Repository stehen Discovery 5.8.0 und dieser
+Adapter: nach dem Update von Discovery findet die Suche die APs. Im Stable-Repository fehlt dieser Adapter, und Discovery
+steht dort in einer älteren Version (Stand Dezember 2026): dort findet die Suche keine APs, sie bleiben von Hand
+einzutragen (siehe [Instanz und Access Points](03-instance-and-access-points.md)).
+
 ## Update
 
 Eine neue Version erscheint unter **Adapter** mit einem Update-Hinweis auf der Karte. Das Update übernimmt Layouts,

@@ -24,6 +24,24 @@ when you switch on the beta repository or when the adapter is in stable.
 4. After the installation, the admin creates an instance `openepaperlink.0` and opens its settings. If it does not, see
    [Create an instance](03-instance-and-access-points.md#create-an-instance).
 
+## Find access points automatically
+
+The adapter **Discovery** detects OpenEPaperLink APs from version 5.8.0 on. It asks every device in the network for
+`/sysinfo` on port 80, read-only.
+
+1. In the admin, press the eye in the top bar (**Find devices and services**). It is only there while an instance of
+   Discovery is running.
+2. Press **Discover** and wait for the search to finish.
+3. Every AP found is listed as `OpenEPaperLink AP <version> <name> (<address>)`. Select it and follow the steps of the
+   dialog. The instance gets the addresses of the selected APs.
+
+An AP that is already in an instance is not proposed again. Discovery also offers a new AP to an existing instance.
+
+Discovery only proposes adapters from the active repository. The beta repository has Discovery 5.8.0 and this adapter:
+after the update of Discovery, the search finds the APs. The stable repository does not have this adapter, and Discovery
+is an older version there (as of December 2026): the search finds no APs there, add them by hand (see
+[Instance and access points](03-instance-and-access-points.md)).
+
 ## Update
 
 A new version appears under **Adapters** with an update hint on the card. The update keeps layouts, assignments and
