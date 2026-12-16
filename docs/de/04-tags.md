@@ -67,16 +67,28 @@ ein Layout zuweist und danach ein Auslöser kommt (Änderung, Takt) oder du **Pr
 | **Im Takt** | **Zeitplan** "Alle n Minuten" mit **Takt (min)** oder "Cron-Ausdruck" (`Minute Stunde Tag Monat Wochentag`, zum Beispiel `*/15 6-22 * * *`). Gesendet wird nur, wenn sich das Ergebnis geändert hat. |
 | **Nur per Befehl** | Nur über **Probe senden**, den Editor, den Datenpunkt `cmd.send` oder ein Skript. |
 
-Enthält das Layout eine Kurve, zeichnet der Adapter sie bei "Bei Änderung" und "Im Takt" zusätzlich im Takt ihrer
-Zeitabschnitte neu (nicht öfter als der Mindestabstand); gesendet wird nur, wenn sich das Bild geändert hat.
+Enthält das Layout eine Kurve, wird sie bei jeder Sendung mit den aktuellen Daten gezeichnet.
+
+- **Bei Änderung:** Der Adapter zeichnet die Kurve zusätzlich im Takt ihrer Zeitabschnitte neu, damit sie auch ohne
+  neue Werte weiterläuft. Ein Zeitabschnitt ist die Dauer der Kurve geteilt durch ihre Breite in Pixeln, bei 24 Stunden
+  auf 250 Pixeln also etwa 6 Minuten, nicht öfter als der Mindestabstand. Gesendet wird nur, wenn sich das Bild
+  geändert hat.
+- **Im Takt:** Die Kurve löst keine eigenen Sendungen aus. Sie läuft mit dem Takt weiter.
 
 Für "Bei Änderung" und "Im Takt" gibt es zusätzlich:
 
-- **Mindestabstand (min):** leer = Wert der Instanz (Reiter **Schutzgrenzen**); nur längere Werte wirken.
+- **Mindestabstand (min):** leer = Wert der Instanz (Reiter **Schutzgrenzen**); nur längere Werte wirken. Er gilt
+  auch für den Takt: Takt 15 mit Mindestabstand 20 sendet höchstens alle 20 Minuten.
 - **Höchstens pro Tag:** eigene Tagesgrenze dieses Etiketts; nur Werte unter dem Instanzwert wirken.
 - **Ruhezeit (keine automatischen Sendungen, danach nachgeholt):** von HH:MM bis HH:MM.
 - **Uhrzeit allein löst aus:** Ohne diesen Haken sendet der Adapter nicht, wenn sich im Layout nur eine Uhrzeit oder ein
-  Datum geändert hat (spart Batterie). Mit dem Haken zählt auch das als Änderung.
+  Datum geändert hat (spart Batterie). Mit dem Haken zählt auch das als Änderung: Steht eine Uhrzeit im Layout, geht
+  dann jede Sendung des Takts hinaus, auch wenn sich sonst nichts geändert hat.
+
+Unter den Feldern steht, wie oft das Etikett höchstens automatisch sendet: der Takt oder die Änderungen, angehoben
+durch den Mindestabstand, der wirklich gilt (Instanz, Schlafzeit des AP oder Etikett). Bei "Bei Änderung" mit Kurve
+steht dort auch, wie oft die Kurve neu zeichnet. Bei **Höchstens pro Tag** steht, wie viele Sendungen heute automatisch
+waren und wie viele von Hand (Probe, Editor, Befehl). Beide zählen zur Tagesgrenze.
 
 ### Etikett-Einstellungen und Befehle
 
@@ -96,10 +108,10 @@ Jede Übertragung kostet Batterie. Für automatische Sendungen (Auslöser "Bei �
 - Kein Bild wird zweimal gesendet: Gleicher Inhalt, keine Sendung.
 - **Sammelpause:** mehrere Änderungen kurz hintereinander werden zu einer Sendung.
 - **Mindestabstand:** höchstens eine Sendung je Abstand. Vorgabe 0 = die längste Schlafzeit, die am AP eingestellt
-  ist. Kürzer bringt nichts: Das Etikett holt höchstens einmal je Check-in.
+  ist; steht sie am AP auf 0, ist es 1 Minute. Kürzer bringt nichts: Das Etikett holt höchstens einmal je Check-in.
 - **Ruhezeit** je Etikett und die Zeit "Keine Updates zwischen" des AP: keine Sendungen, danach nachgeholt.
 - **Tagesgrenze:** höchstens 48 Sendungen je Etikett und Tag (Instanzeinstellung). Jede Sendung zählt, auch Probe,
-  Editor und Befehl. An der Grenze stoppen bis Mitternacht die automatischen Sendungen; `cmd.send` sendet dann nur noch
+  Editor und Befehl (`content.sendsToday`, davon automatisch: `content.sendsTodayAuto`). An der Grenze stoppen bis Mitternacht die automatischen Sendungen; `cmd.send` sendet dann nur noch
   neuen Inhalt.
 
 Für alle Sendungen gilt: Solange eine Übertragung offen ist, sendet der Adapter nicht; er hebt das neueste Ergebnis auf

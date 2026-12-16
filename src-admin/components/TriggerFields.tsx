@@ -22,6 +22,7 @@ import {
     estimateSendsPerDay,
     exceedsDailyLimit,
     formToTrigger,
+    triggerRate,
     type TriggerError,
     type TriggerField,
     type TriggerForm,
@@ -87,6 +88,8 @@ function WatchSelect(props: { ctx: UiContext; onPick: (id: string) => void }): R
  * @param props.form form fields
  * @param props.limits instance limits
  * @param props.sendsToday sends of the tag today (`content.sendsToday`), shown next to the daily limit
+ * @param props.sendsTodayAuto automatic sends of the tag today (`content.sendsTodayAuto`), part of `sendsToday`
+ * @param props.chartBucketMs shortest bucket of the charts of the layout in ms, 0 without a chart
  * @param props.onChange called with the changed form
  * @returns the fields
  */
@@ -95,6 +98,8 @@ export default function TriggerFields(props: {
     form: TriggerForm;
     limits: TriggerLimits;
     sendsToday?: number;
+    sendsTodayAuto?: number;
+    chartBucketMs?: number;
     onChange: (form: TriggerForm) => void;
 }): React.JSX.Element {
     const { ctx, form, limits } = props;
@@ -104,6 +109,9 @@ export default function TriggerFields(props: {
     const instanceMin = limits.minIntervalMin ?? 0;
     const maxPerDay = limits.maxSendsPerDay ?? DEFAULT_MAX_SENDS_PER_DAY;
     const automatic = form.mode !== 'command';
+    const sendsToday = props.sendsToday ?? 0;
+    const sendsAuto = Math.min(sendsToday, props.sendsTodayAuto ?? 0);
+    const rate = result.ok ? triggerRate(result.trigger, limits, props.chartBucketMs ?? 0) : [];
     const text = (
         field: TriggerField,
         label: string,
@@ -234,9 +242,10 @@ export default function TriggerFields(props: {
                             'maxPerDay',
                             ctx.t('At most per day'),
                             ctx.t(
-                                'Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.',
+                                'Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.',
                                 maxPerDay,
-                                props.sendsToday ?? 0,
+                                sendsAuto,
+                                sendsToday - sendsAuto,
                             ),
                         )}
                     </Grid>
@@ -278,6 +287,16 @@ export default function TriggerFields(props: {
                         />
                     </Grid>
                 </>
+            ) : null}
+            {rate.length > 0 ? (
+                <Grid size={12}>
+                    <Alert
+                        severity="info"
+                        data-testid="tag-trigger-rate"
+                    >
+                        {rate.map(line => errorText(ctx, line)).join(' ')}
+                    </Alert>
+                </Grid>
             ) : null}
             <Grid size={12}>
                 {result.ok && exceedsDailyLimit(result.trigger, limits) ? (

@@ -526,6 +526,12 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             unit: 's',
         },
         { id: 'content.sendsToday', name: t('Sends today', 'Sendungen heute'), type: 'number', role: 'value' },
+        {
+            id: 'content.sendsTodayAuto',
+            name: t('Automatic sends today', 'Automatische Sendungen heute'),
+            type: 'number',
+            role: 'value',
+        },
         { id: 'content.lastSent', name: t('Last sent', 'Zuletzt gesendet'), type: 'number', role: 'date' },
         { id: 'content.lastShown', name: t('Last shown', 'Zuletzt angezeigt'), type: 'number', role: 'date' },
         {

@@ -64,16 +64,27 @@ layout and then a trigger fires (change, interval) or you press **Send probe**.
 | **In an interval** | **Schedule** "Every n minutes" with **Interval (min)**, or "Cron expression" (`minute hour day month weekday`, for example `*/15 6-22 * * *`). It sends only if the result has changed. |
 | **Only by command** | Only through **Send probe**, the editor, the state `cmd.send` or a script. |
 
-If the layout contains a chart, the adapter also redraws it for "On change" and "In an interval" at the pace of its time
-sections (not more often than the minimum interval). It sends only if the image has changed.
+If the layout contains a chart, it is drawn with the current data at every send.
+
+- **On change:** the adapter also redraws the chart at the pace of its time sections, so that it moves on without new
+  values. A time section is the duration of the chart divided by its width in pixels, for 24 hours on 250 pixels about
+  6 minutes, not more often than the minimum interval. It sends only if the image has changed.
+- **In an interval:** the chart does not trigger sends of its own. It moves on with the interval.
 
 For "On change" and "In an interval" there are also:
 
 - **Minimum interval (min):** empty = value of the instance (tab **Protection limits**). Only longer values take effect.
+  It also applies to the interval: interval 15 with minimum interval 20 sends at most every 20 minutes.
 - **At most per day:** own daily limit of this tag. Only values below the instance value take effect.
 - **Quiet time (no automatic sends, caught up afterwards):** from HH:MM to HH:MM.
 - **Time alone triggers:** without this checkbox, the adapter does not send when only a time or a date in the layout has
-  changed (saves battery). With the checkbox, that counts as a change too.
+  changed (saves battery). With the checkbox, that counts as a change too: if the layout shows a time, every send of the
+  interval then goes out, even if nothing else has changed.
+
+Below the fields, the dialog shows how often the tag sends automatically at most: the interval or the changes, raised
+by the minimum interval that really applies (instance, sleep time of the AP or tag). For "On change" with a chart it
+also shows how often the chart is redrawn. At **At most per day** it shows how many sends today were automatic and how
+many by hand (probe, editor, command). Both count toward the daily limit.
 
 ### Tag settings and commands
 
@@ -92,11 +103,11 @@ Every transfer costs battery. So for automatic sends (triggers "On change" and "
 
 - No image is sent twice: same content, no send.
 - **Collection pause:** several changes in a short time become one send.
-- **Minimum interval:** at most one send per interval. Default 0 = the longest sleep time that is set at the AP. A
-  shorter interval does not help: the tag fetches at most once per check-in.
+- **Minimum interval:** at most one send per interval. Default 0 = the longest sleep time that is set at the AP; if it
+  is 0 at the AP, it is 1 minute. A shorter interval does not help: the tag fetches at most once per check-in.
 - **Quiet time** per tag and the time "No updates between" of the AP: no sends, caught up afterwards.
 - **Daily limit:** at most 48 sends per tag and day (instance setting). Every send counts, also probe, editor and
-  command. At the limit, automatic sends stop until midnight, and `cmd.send` then sends only new content.
+  command (`content.sendsToday`, of these automatic: `content.sendsTodayAuto`). At the limit, automatic sends stop until midnight, and `cmd.send` then sends only new content.
 
 For all sends: while a transfer is open, the adapter does not send. It keeps the newest result and sends it afterwards.
 

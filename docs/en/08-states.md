@@ -197,6 +197,7 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `elements` | Elements | number |
 | `renderEstimate` | Estimated render time | number, s |
 | `sendsToday` | Sends today | number |
+| `sendsTodayAuto` | Automatic sends today (part of `sendsToday`, the rest came by hand: probe, editor, command) | number |
 | `lastSent` | Last sent | number |
 | `lastShown` | Last shown | number |
 | `expectedAt` | Expected display | number |

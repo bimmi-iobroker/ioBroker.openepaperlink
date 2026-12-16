@@ -579,7 +579,7 @@
     "Daily limit reached": "Daglimiet bereikt",
     "Data point": "Datapunt",
     "Element type %s cannot be sent as JSON": "Elementtype %s kan niet als JSON worden verzonden",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Leeg = waarde van de instantie (%s). Vandaag verzonden (alle verzendingen): %s. Bij de limiet stoppen de automatische verzendingen tot middernacht.",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Leeg = waarde van de instantie (%s). Vandaag verzonden: %s automatisch, %s met de hand (test, editor, opdracht). Beide tellen; bij de limiet stoppen de automatische verzendingen tot middernacht.",
     "Enter a whole number from %s to %s": "Voer een geheel getal van %s tot %s in",
     "Estimated render time %s s, limit %s s": "Geschatte rendertijd %s s, limiet %s s",
     "External image %s not imported": "Externe afbeelding %s niet geïmporteerd",
@@ -789,5 +789,10 @@
     "Ventilation hint": "Ventilatiehint",
     "Battery watch": "Batterijbewaking",
     "Grill thermometer": "Barbecuethermometer",
-    "Server status": "Serverstatus"
+    "Server status": "Serverstatus",
+    "Sends automatically at most every %s min.": "Verzendt automatisch hoogstens elke %s min.",
+    "Sends automatically at most at the cron times, at least %s min apart.": "Verzendt automatisch hoogstens op de cron-tijden, minstens %s min uit elkaar.",
+    "Sends automatically on changes, at least %s min apart.": "Verzendt automatisch bij wijzigingen, minstens %s min uit elkaar.",
+    "The chart also sends about every %s min, even without changes.": "Voor de grafiek verzendt het daarnaast ongeveer elke %s min, ook zonder wijziging.",
+    "The chart is drawn with each send and does not send on its own.": "De grafiek wordt bij elke verzending meegetekend en verzendt niet zelf."
 }

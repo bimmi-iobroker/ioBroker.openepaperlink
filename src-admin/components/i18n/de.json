@@ -579,7 +579,7 @@
     "Daily limit reached": "Tagesgrenze erreicht",
     "Data point": "Datenpunkt",
     "Element type %s cannot be sent as JSON": "Elementart %s ist im JSON-Weg nicht möglich",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Leer = Instanzwert (%s). Heute gesendet (alle Sendungen): %s. An der Grenze stoppen bis Mitternacht die automatischen Sendungen.",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Leer = Instanzwert (%s). Heute gesendet: %s automatisch, %s von Hand (Probe, Editor, Befehl). Beides zählt; an der Grenze stoppen bis Mitternacht die automatischen Sendungen.",
     "Enter a whole number from %s to %s": "Ganze Zahl von %s bis %s eingeben",
     "Estimated render time %s s, limit %s s": "Geschätzte Renderzeit %s s, Grenze %s s",
     "External image %s not imported": "Externes Bild %s nicht importiert",
@@ -789,5 +789,10 @@
     "Ventilation hint": "Lüftungshinweis",
     "Battery watch": "Batterie-Wächter",
     "Grill thermometer": "Grillthermometer",
-    "Server status": "Serverstatus"
+    "Server status": "Serverstatus",
+    "Sends automatically at most every %s min.": "Sendet automatisch höchstens alle %s min.",
+    "Sends automatically at most at the cron times, at least %s min apart.": "Sendet automatisch höchstens zu den Cron-Zeiten, mit mindestens %s min Abstand.",
+    "Sends automatically on changes, at least %s min apart.": "Sendet automatisch bei Änderungen, mit mindestens %s min Abstand.",
+    "The chart also sends about every %s min, even without changes.": "Für die Kurve sendet es zusätzlich etwa alle %s min, auch ohne Änderung.",
+    "The chart is drawn with each send and does not send on its own.": "Die Kurve wird bei jeder Sendung mitgezeichnet und sendet nicht selbst."
 }

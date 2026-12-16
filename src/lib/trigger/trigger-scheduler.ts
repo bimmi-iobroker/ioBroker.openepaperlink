@@ -83,8 +83,8 @@ interface ArmedTag {
 }
 
 /**
- * Trigger scheduler of 3.9: modes "change" (subscribed states, debounce) and "interval" (minutes or cron), chart redraw
- * in the bucket rhythm, minimum interval since `content.lastSent` or the last failed attempt, quiet time per tag and
+ * Trigger scheduler of 3.9: modes "change" (subscribed states, debounce, chart redraw in the bucket rhythm) and
+ * "interval" (minutes or cron; charts are drawn with each scheduled send, never on their own), minimum interval since `content.lastSent` or the last failed attempt, quiet time per tag and
  * sleep time of the AP, catch-up exactly once. It sits in
  * front of the ContentService, which keeps the brakes "same result", send lock and daily limit; renders of the
  * scheduler carry `origin: 'trigger'`. A change of assignment, parameters or trigger never renders by itself.
@@ -250,12 +250,24 @@ export class TriggerScheduler {
      * @param mac - tag MAC
      */
     public minIntervalMin(mac: string): number {
+        const own = this.tags.get(mac)?.trigger.minIntervalMin ?? 0;
+        return Math.max(this.baseMinIntervalMin(mac, true), own);
+    }
+
+    /**
+     * Minimum interval of a tag in minutes without its own value: instance value `minInterval`, or with 0 the
+     * `maxsleep` of the drawing AP (0 = base rhythm of 1 min, unknown 10), at least 1 min.
+     *
+     * @param mac - tag MAC
+     * @param warn - warn once when the instance value is shorter than `maxsleep` (only for armed tags)
+     */
+    public baseMinIntervalMin(mac: string, warn = false): number {
         const instance = Number(this.host.config.minInterval) || 0;
         const maxsleep = this.host.maxSleepMin(mac);
         let base: number;
         if (instance > 0) {
             base = instance;
-            if (maxsleep !== undefined && instance < maxsleep && !this.shortWarned.has(mac)) {
+            if (warn && maxsleep !== undefined && instance < maxsleep && !this.shortWarned.has(mac)) {
                 this.shortWarned.add(mac);
                 this.host.log.warn(
                     `Tag ${mac}: minimum interval ${instance} min is shorter than maxsleep ${maxsleep} min of the drawing AP; the tag fetches at most once per check-in, shorter intervals do not help`,
@@ -264,8 +276,7 @@ export class TriggerScheduler {
         } else {
             base = maxsleep === undefined ? FALLBACK_MAXSLEEP_MIN : maxsleep === 0 ? 1 : maxsleep;
         }
-        const own = this.tags.get(mac)?.trigger.minIntervalMin ?? 0;
-        return Math.max(1, base, own);
+        return Math.max(1, base);
     }
 
     private async catchUpAfterStart(mac: string): Promise<void> {
@@ -479,12 +490,12 @@ export class TriggerScheduler {
                 return;
             }
             this.armInterval(tag);
-            await this.attempt(tag.mac, 'interval');
+            await this.attempt(tag.mac, 'interval', next);
         });
     }
 
     private armChart(tag: ArmedTag): void {
-        if (this.stopped || tag.chartBucketMs <= 0) {
+        if (this.stopped || tag.trigger.mode !== 'change' || tag.chartBucketMs <= 0) {
             return;
         }
         const period = Math.max(tag.chartBucketMs, this.minIntervalMin(tag.mac) * MIN_MS);
@@ -497,10 +508,14 @@ export class TriggerScheduler {
         });
     }
 
-    private attempt(mac: string, reason: string): Promise<void> {
+    private attempt(mac: string, reason: string, tickAt?: number): Promise<void> {
         return this.serial(mac, async () => {
             const tag = this.tags.get(mac);
             if (!tag || this.tags.get(mac) !== tag || this.stopped) {
+                return;
+            }
+            if (tickAt !== undefined && (await this.lastSentAt(tag)) >= tickAt) {
+                this.host.log.debug(`Tag ${mac}: trigger "${reason}": already sent at this tick (catch-up)`);
                 return;
             }
             const allowed = await this.nextAllowed(tag);
@@ -512,11 +527,14 @@ export class TriggerScheduler {
         });
     }
 
+    private async lastSentAt(tag: ArmedTag): Promise<number> {
+        const state = await this.host.getStateAsync(`tags.${tag.mac}.content.lastSent`);
+        return typeof state?.val === 'number' ? state.val : Number(state?.val) || 0;
+    }
+
     private async nextAllowed(tag: ArmedTag): Promise<{ at: number; why?: string }> {
         const now = this.clock.now();
-        const state = await this.host.getStateAsync(`tags.${tag.mac}.content.lastSent`);
-        const lastSent = typeof state?.val === 'number' ? state.val : Number(state?.val) || 0;
-        const last = Math.max(lastSent, this.lastAttempts.get(tag.mac) ?? 0);
+        const last = Math.max(await this.lastSentAt(tag), this.lastAttempts.get(tag.mac) ?? 0);
         let at = Math.max(now, last + this.minIntervalMin(tag.mac) * MIN_MS);
         let why = at > now ? `minimum interval of ${this.minIntervalMin(tag.mac)} min` : undefined;
         if (inQuiet(tag.trigger.quiet, at)) {

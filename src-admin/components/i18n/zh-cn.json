@@ -579,7 +579,7 @@
     "Daily limit reached": "已达每日上限",
     "Data point": "数据点",
     "Element type %s cannot be sent as JSON": "元素类型 %s 无法以 JSON 发送",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "空 = 实例值 (%s)。今日已发送（所有发送）：%s。达到上限后，自动发送将停止到午夜。",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "空 = 实例值 (%s)。今日已发送：自动 %s 次，手动 %s 次（测试、编辑器、命令）。两者都计入；达到上限后，自动发送将停止到午夜。",
     "Enter a whole number from %s to %s": "请输入 %s 到 %s 之间的整数",
     "Estimated render time %s s, limit %s s": "预计渲染时间 %s 秒，上限 %s 秒",
     "External image %s not imported": "外部图像 %s 未导入",
@@ -789,5 +789,10 @@
     "Ventilation hint": "通风提示",
     "Battery watch": "电池监控",
     "Grill thermometer": "烧烤温度计",
-    "Server status": "服务器状态"
+    "Server status": "服务器状态",
+    "Sends automatically at most every %s min.": "最多每 %s 分钟自动发送一次。",
+    "Sends automatically at most at the cron times, at least %s min apart.": "最多在 cron 时间自动发送，间隔至少 %s 分钟。",
+    "Sends automatically on changes, at least %s min apart.": "在变化时自动发送，间隔至少 %s 分钟。",
+    "The chart also sends about every %s min, even without changes.": "图表还会大约每 %s 分钟发送一次，即使没有变化。",
+    "The chart is drawn with each send and does not send on its own.": "图表随每次发送一起绘制，不会自行发送。"
 }

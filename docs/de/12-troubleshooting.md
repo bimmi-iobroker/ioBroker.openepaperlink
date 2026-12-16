@@ -123,6 +123,24 @@ Wörter als letzte Regel anlegen).
 
 Siehe [Überwachung](09-monitoring.md).
 
+## Tagesgrenze schon mittags erreicht
+
+Im Etikett-Dialog steht bei **Höchstens pro Tag**, wie viele Sendungen heute automatisch waren und wie viele von Hand.
+
+- **Viele automatische Sendungen:** Unter den Feldern des Auslösers steht, wie oft das Etikett höchstens sendet.
+  - Der Mindestabstand ist kürzer als gedacht: Ist er leer und im Reiter **Schutzgrenzen** 0, gilt die Schlafzeit des
+    AP, und steht die am AP auf 0, ist es 1 Minute.
+  - Eine Kurve unter "Bei Änderung" zeichnet zusätzlich im Takt ihrer Zeitabschnitte neu, bei 24 Stunden auf 250 Pixeln
+    etwa alle 6 Minuten. Bis Version 0.7.0 galt das auch unter "Im Takt", zusätzlich zum Takt.
+  - Mit **Uhrzeit allein löst aus** und einer Uhrzeit im Layout geht jede Sendung hinaus, auch wenn sich sonst nichts
+    geändert hat.
+  - Abhilfe: am Etikett einen **Mindestabstand (min)** setzen, zum Beispiel 15. Den Haken **Uhrzeit allein löst aus**
+    nur setzen, wenn die Uhrzeit im Layout immer stimmen soll.
+- **Viele Sendungen von Hand:** Probe, Editor und `cmd.send` zählen mit. Beim Bauen eines Layouts kommt da schnell
+  einiges zusammen; die Grenze gilt ab Mitternacht neu.
+
+Siehe den Abschnitt "Auslöser" in [Etiketten](04-tags.md) und [Batterieschutz](04-tags.md#batterieschutz).
+
 ## Etikett zeigt nichts Neues
 
 1. Im Reiter **Etiketten** die Karte ansehen: Marke "Inhalt vom AP"? Dann im Etikett-Dialog "Layout aus ioBroker"

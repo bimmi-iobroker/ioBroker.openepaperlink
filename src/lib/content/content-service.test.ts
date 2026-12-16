@@ -1837,11 +1837,14 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             const command = await h.content.render(TAG, { layout: variant(3) });
             expect(command.ok).to.equal(true);
             expect(ap1.callsTo('/jsonupload')).to.have.length(2);
+            expect(h.state('content.sendsToday')).to.equal(2);
+            expect(h.state('content.sendsTodayAuto')).to.equal(1);
             await waitFor(() => h.state('content.state') === 'shown');
             await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
             h.offset += 24 * 60 * 60_000;
             await h.content.tick();
             expect(h.state('content.sendsToday')).to.equal(0);
+            expect(h.state('content.sendsTodayAuto')).to.equal(0);
             const tomorrow = await h.content.render(TAG, { layout: variant(4), origin: 'trigger' });
             expect(tomorrow.skipped).to.equal(undefined);
             expect(ap1.callsTo('/jsonupload')).to.have.length(3);

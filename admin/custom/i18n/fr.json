@@ -579,7 +579,7 @@
     "Daily limit reached": "Limite journalière atteinte",
     "Data point": "Point de données",
     "Element type %s cannot be sent as JSON": "Le type d'élément %s ne peut pas être envoyé en JSON",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Vide = valeur de l'instance (%s). Envoyés aujourd'hui (tous les envois) : %s. À la limite, les envois automatiques s'arrêtent jusqu'à minuit.",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Vide = valeur de l'instance (%s). Envoyés aujourd'hui : %s automatiquement, %s à la main (essai, éditeur, commande). Les deux comptent ; à la limite, les envois automatiques s'arrêtent jusqu'à minuit.",
     "Enter a whole number from %s to %s": "Saisissez un nombre entier de %s à %s",
     "Estimated render time %s s, limit %s s": "Temps de rendu estimé %s s, limite %s s",
     "External image %s not imported": "Image externe %s non importée",
@@ -789,5 +789,10 @@
     "Ventilation hint": "Conseil d'aération",
     "Battery watch": "Surveillance des piles",
     "Grill thermometer": "Thermomètre de barbecue",
-    "Server status": "État du serveur"
+    "Server status": "État du serveur",
+    "Sends automatically at most every %s min.": "Envoie automatiquement au plus toutes les %s min.",
+    "Sends automatically at most at the cron times, at least %s min apart.": "Envoie automatiquement au plus aux horaires cron, avec au moins %s min d'écart.",
+    "Sends automatically on changes, at least %s min apart.": "Envoie automatiquement lors des changements, avec au moins %s min d'écart.",
+    "The chart also sends about every %s min, even without changes.": "Pour le graphique, envoie en plus environ toutes les %s min, même sans changement.",
+    "The chart is drawn with each send and does not send on its own.": "Le graphique est dessiné à chaque envoi et n'envoie pas de lui-même."
 }

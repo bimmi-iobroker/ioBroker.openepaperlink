@@ -197,6 +197,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `elements` | Elemente | number |
 | `renderEstimate` | Geschätzte Renderzeit | number, s |
 | `sendsToday` | Sendungen heute | number |
+| `sendsTodayAuto` | Automatische Sendungen heute (Teil von `sendsToday`, der Rest kam von Hand: Probe, Editor, Befehl) | number |
 | `lastSent` | Zuletzt gesendet | number |
 | `lastShown` | Zuletzt angezeigt | number |
 | `expectedAt` | Erwartete Anzeige | number |

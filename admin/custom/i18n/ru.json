@@ -579,7 +579,7 @@
     "Daily limit reached": "Дневной лимит достигнут",
     "Data point": "Точка данных",
     "Element type %s cannot be sent as JSON": "Тип элемента %s нельзя отправить как JSON",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Пусто = значение экземпляра (%s). Отправлено сегодня (все отправки): %s. При достижении лимита автоматические отправки прекращаются до полуночи.",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Пусто = значение экземпляра (%s). Отправлено сегодня: %s автоматически, %s вручную (тестовая отправка, редактор, команда). Учитываются оба; при достижении лимита автоматические отправки прекращаются до полуночи.",
     "Enter a whole number from %s to %s": "Введите целое число от %s до %s",
     "Estimated render time %s s, limit %s s": "Оценка времени отрисовки %s с, лимит %s с",
     "External image %s not imported": "Внешнее изображение %s не импортировано",
@@ -789,5 +789,10 @@
     "Ventilation hint": "Подсказка проветривания",
     "Battery watch": "Контроль батарей",
     "Grill thermometer": "Термометр для гриля",
-    "Server status": "Состояние сервера"
+    "Server status": "Состояние сервера",
+    "Sends automatically at most every %s min.": "Отправляет автоматически не чаще чем раз в %s мин.",
+    "Sends automatically at most at the cron times, at least %s min apart.": "Отправляет автоматически не чаще, чем по расписанию cron, с интервалом не менее %s мин.",
+    "Sends automatically on changes, at least %s min apart.": "Отправляет автоматически при изменениях, с интервалом не менее %s мин.",
+    "The chart also sends about every %s min, even without changes.": "Для графика дополнительно отправляет примерно каждые %s мин, даже без изменений.",
+    "The chart is drawn with each send and does not send on its own.": "График рисуется при каждой отправке и не отправляет сам."
 }

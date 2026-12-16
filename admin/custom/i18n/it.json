@@ -579,7 +579,7 @@
     "Daily limit reached": "Limite giornaliero raggiunto",
     "Data point": "Punto dati",
     "Element type %s cannot be sent as JSON": "Il tipo di elemento %s non può essere inviato come JSON",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Vuoto = valore dell'istanza (%s). Inviati oggi (tutti gli invii): %s. Al limite gli invii automatici si fermano fino a mezzanotte.",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Vuoto = valore dell'istanza (%s). Inviati oggi: %s automaticamente, %s a mano (prova, editor, comando). Contano entrambi; al limite gli invii automatici si fermano fino a mezzanotte.",
     "Enter a whole number from %s to %s": "Inserisci un numero intero da %s a %s",
     "Estimated render time %s s, limit %s s": "Tempo di rendering stimato %s s, limite %s s",
     "External image %s not imported": "Immagine esterna %s non importata",
@@ -789,5 +789,10 @@
     "Ventilation hint": "Avviso di aerazione",
     "Battery watch": "Controllo batterie",
     "Grill thermometer": "Termometro per grill",
-    "Server status": "Stato del server"
+    "Server status": "Stato del server",
+    "Sends automatically at most every %s min.": "Invia automaticamente al massimo ogni %s min.",
+    "Sends automatically at most at the cron times, at least %s min apart.": "Invia automaticamente al massimo agli orari cron, ad almeno %s min di distanza.",
+    "Sends automatically on changes, at least %s min apart.": "Invia automaticamente alle modifiche, ad almeno %s min di distanza.",
+    "The chart also sends about every %s min, even without changes.": "Per il grafico invia inoltre circa ogni %s min, anche senza modifiche.",
+    "The chart is drawn with each send and does not send on its own.": "Il grafico viene disegnato a ogni invio e non invia da solo."
 }

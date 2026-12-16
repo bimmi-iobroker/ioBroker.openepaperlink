@@ -136,6 +136,8 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 -->
 ### **WORK IN PROGRESS**
 - (bimmi) fix: `cmd.send` with unchanged content makes the tag draw it again (AP command "refresh" after the upload) and no longer ends in "not shown in time"
+- (bimmi) fix: with the trigger "In an interval" a chart no longer sends on its own in the rhythm of its time sections (about every 6 min for 24 h on 250 px), on top of the interval; it is drawn with each scheduled send. "On change" keeps redrawing the chart. A scheduled time that falls on the catch-up after the quiet time no longer sends twice
+- (bimmi) new: the tag dialog shows how often the tag sends automatically at most and how many sends today were automatic and by hand; new state `content.sendsTodayAuto` (automatic sends today); user guide entry "Daily limit reached by noon"
 
 ### 0.7.0 (2026-12-13)
 - (bimmi) new: the template library comes in all 44 sizes of the OpenEPaperLink tags; small tags show less, large tags use larger text

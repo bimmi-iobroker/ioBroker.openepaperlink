@@ -1,11 +1,29 @@
 import { expect } from 'chai';
-import type { Layout } from '../../../packages/render/src/index';
+import { chartBucketMs, type Layout } from '../../../packages/render/src/index';
 import { ManualClock } from './clock';
 import { TriggerScheduler, type SchedulerHost, type TriggerRenderAnswer } from './trigger-scheduler';
 
 const MAC = '0000AA000000000E';
 const NS = 'openepaperlink.0';
 const MIN = 60_000;
+
+const CHART_LAYOUT: Layout = {
+    schema: 1,
+    elements: [
+        {
+            type: 'chart',
+            x: 0,
+            y: 30,
+            w: 250,
+            h: 90,
+            hours: 24,
+            aggregate: 'average',
+            series: [{ source: { state: 'test.0.temp' } }],
+        },
+        { type: 'value', x: 0, y: 0, font: 'f.ttf', size: 20, source: { state: 'test.0.temp' } },
+        { type: 'value', x: 150, y: 0, font: 'f.ttf', size: 20, source: { state: 'test.0.temp', use: 'ts' } },
+    ],
+};
 
 const LAYOUT: Layout = {
     schema: 1,
@@ -526,6 +544,84 @@ describe('TriggerScheduler', () => {
             expect(host.count('quiet time')).to.equal(1);
             await clock.advanceTo(new Date(2026, 11, 2, 7, 0).getTime());
             expect(host.renders.length).to.be.greaterThan(1);
+        });
+    });
+
+    describe('interval trigger with a chart (forum report: daily limit reached by noon)', () => {
+        const HOUR = 60 * MIN;
+        const cases = [
+            { name: 'every 15 min, AP maxsleep 0', maxsleep: 0, trigger: { intervalMin: 15 } },
+            { name: 'every 15 min, AP maxsleep 10', maxsleep: 10, trigger: { intervalMin: 15 } },
+            { name: 'cron */15, AP maxsleep 0', maxsleep: 0, trigger: { cron: '*/15 * * * *' } },
+            { name: 'cron */15, AP maxsleep 10', maxsleep: 10, trigger: { cron: '*/15 * * * *' } },
+        ];
+        for (const item of cases) {
+            it(`sends only on the schedule from 00:00 to 12:00 (${item.name})`, async () => {
+                scheduler.stop();
+                host.layouts.set('chart', CHART_LAYOUT);
+                host.maxsleep = item.maxsleep;
+                const midnight = new Date(2026, 11, 2, 0, 0).getTime();
+                await clock.advanceTo(midnight - 10 * MIN);
+                host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 5 * MIN);
+                scheduler = new TriggerScheduler(host, { clock, chartBucketMs: layout => chartBucketMs(layout) });
+                await scheduler.start();
+                host.assign(
+                    { mode: 'interval', ...item.trigger, timeOnly: true, quiet: { from: '00:00', to: '06:00' } },
+                    'chart',
+                );
+                await scheduler.refresh(MAC);
+                host.renders.length = 0;
+                await clock.advanceTo(midnight + 12 * HOUR);
+                const sends = host.renders.filter(r => r.at >= midnight && r.at <= midnight + 12 * HOUR);
+                const quietSends = sends.filter(r => r.at < midnight + 6 * HOUR);
+                const perHour = new Map<number, number>();
+                for (const send of sends.filter(r => r.at > midnight + 6 * HOUR)) {
+                    const hour = Math.floor((send.at - midnight - 1) / HOUR);
+                    perHour.set(hour, (perHour.get(hour) ?? 0) + 1);
+                }
+                const catchUp = sends.filter(r => r.at === midnight + 6 * HOUR);
+                expect(quietSends, 'sends in the quiet time').to.have.length(0);
+                expect(catchUp.length, 'catch-up at the end of the quiet time').to.be.at.most(1);
+                expect(Math.max(0, ...perHour.values()), 'sends per hour').to.be.at.most(4);
+                expect(sends.length, 'sends from 00:00 to 12:00').to.equal(25);
+                expect(sends[0].at, 'first send at the end of the quiet time').to.equal(midnight + 6 * HOUR);
+                expect(sends.every(r => r.extra.timeOnly === true && r.extra.origin === 'trigger')).to.equal(true);
+            });
+        }
+
+        it('retries a failed catch-up after the minimum interval, not only at the next scheduled time', async () => {
+            host.maxsleep = 10;
+            const midnight = new Date(2026, 11, 2, 0, 0).getTime();
+            await clock.advanceTo(midnight - 10 * MIN);
+            host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 5 * MIN);
+            host.assign({ mode: 'interval', cron: '0 * * * *', quiet: { from: '00:00', to: '06:00' } });
+            await scheduler.refresh(MAC);
+            let first = true;
+            host.answer = () => {
+                if (first && clock.now() >= midnight + 6 * HOUR) {
+                    first = false;
+                    return { ok: false, error: 'AP not reachable' };
+                }
+                return { ok: true };
+            };
+            await clock.advanceTo(midnight + 6 * HOUR + 30 * MIN);
+            const times = host.renders.map(r => (r.at - midnight) / MIN);
+            expect(times).to.deep.equal([360, 370]);
+        });
+
+        it('keeps redrawing a chart in mode "change" without a change of the value', async () => {
+            scheduler.stop();
+            host.layouts.set('chart', CHART_LAYOUT);
+            host.maxsleep = 0;
+            scheduler = new TriggerScheduler(host, { clock, chartBucketMs: layout => chartBucketMs(layout) });
+            await scheduler.start();
+            host.assign({ mode: 'change' }, 'chart');
+            await scheduler.refresh(MAC);
+            const start = clock.now();
+            await clock.advance(2 * HOUR);
+            const bucketMin = (24 * 60) / 250;
+            expect(host.renders.length).to.equal(Math.floor(120 / bucketMin));
+            expect(host.renders.every(r => r.at > start)).to.equal(true);
         });
     });
 });

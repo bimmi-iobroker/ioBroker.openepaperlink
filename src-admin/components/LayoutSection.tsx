@@ -50,6 +50,8 @@ import {
 import { colorChoices } from './editor/logic/params';
 import ParamsForm from './ParamsForm';
 import TriggerFields from './TriggerFields';
+import { chartBucketMs } from '../../packages/render/src/chart';
+import type { Layout } from '../../packages/render/src/model';
 import type { UiContext } from './types';
 
 const FIELD_SX = { '& .MuiInputBase-root': { minHeight: 44 } };
@@ -60,6 +62,19 @@ interface LayoutInfo {
     palette: string[];
     symbols?: Record<string, Record<string, number>>;
     error: string;
+    /** shortest bucket of the charts of the layout in ms, 0 without a chart */
+    chartBucketMs?: number;
+}
+
+function chartBucketOf(layout: Record<string, unknown> | undefined): number {
+    if (!layout || !Array.isArray(layout.elements)) {
+        return 0;
+    }
+    try {
+        return chartBucketMs(layout as unknown as Layout);
+    } catch {
+        return 0;
+    }
 }
 
 function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): LayoutInfo | null {
@@ -108,6 +123,7 @@ function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): LayoutInf
                 palette,
                 symbols: symbols?.ok ? symbols.symbols : undefined,
                 error: layoutReadError(current.t, { id: layoutId, answer }),
+                chartBucketMs: chartBucketOf(layout),
             });
         })();
         return () => {
@@ -189,6 +205,12 @@ export default function LayoutSection(props: {
     const [progress, setProgress] = useState<ProbeLine | null>(null);
     const [warning, setWarning] = useState(props.tag.contentWarning);
     const [sendsToday, setSendsToday] = useState(props.tag.sendsToday);
+    const [sendsTodayAuto, setSendsTodayAuto] = useState(props.tag.sendsTodayAuto);
+    const baseMinIntervalMin = props.tag.baseMinIntervalMin;
+    const rateLimits = useMemo(
+        () => (baseMinIntervalMin === null ? limits : { ...limits, baseMinIntervalMin }),
+        [limits, baseMinIntervalMin],
+    );
     const [follow, setFollow] = useState<{ shownBefore: number | null; startedAt: number } | null>(null);
     const followCtx = useLatest(ctx);
 
@@ -207,6 +229,7 @@ export default function LayoutSection(props: {
             setProgress(line);
             setWarning(answer.tag.contentWarning);
             setSendsToday(answer.tag.sendsToday);
+            setSendsTodayAuto(answer.tag.sendsTodayAuto);
             if (line.done || Date.now() - follow.startedAt >= PROBE_FOLLOW_MS) {
                 setFollow(null);
             }
@@ -509,8 +532,10 @@ export default function LayoutSection(props: {
                         <TriggerFields
                             ctx={ctx}
                             form={trigger}
-                            limits={limits}
+                            limits={rateLimits}
                             sendsToday={sendsToday}
+                            sendsTodayAuto={sendsTodayAuto}
+                            chartBucketMs={info?.chartBucketMs ?? 0}
                             onChange={form => {
                                 setTriggerTouched(true);
                                 setTrigger(form);

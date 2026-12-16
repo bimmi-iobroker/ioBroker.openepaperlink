@@ -579,7 +579,7 @@
     "Daily limit reached": "Daily limit reached",
     "Data point": "Data point",
     "Element type %s cannot be sent as JSON": "Element type %s cannot be sent as JSON",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.",
     "Enter a whole number from %s to %s": "Enter a whole number from %s to %s",
     "Estimated render time %s s, limit %s s": "Estimated render time %s s, limit %s s",
     "External image %s not imported": "External image %s not imported",
@@ -789,5 +789,10 @@
     "Ventilation hint": "Ventilation hint",
     "Battery watch": "Battery watch",
     "Grill thermometer": "Grill thermometer",
-    "Server status": "Server status"
+    "Server status": "Server status",
+    "Sends automatically at most every %s min.": "Sends automatically at most every %s min.",
+    "Sends automatically at most at the cron times, at least %s min apart.": "Sends automatically at most at the cron times, at least %s min apart.",
+    "Sends automatically on changes, at least %s min apart.": "Sends automatically on changes, at least %s min apart.",
+    "The chart also sends about every %s min, even without changes.": "The chart also sends about every %s min, even without changes.",
+    "The chart is drawn with each send and does not send on its own.": "The chart is drawn with each send and does not send on its own."
 }

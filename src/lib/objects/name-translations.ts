@@ -1311,6 +1311,17 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         uk: 'Надсилання сьогодні',
         'zh-cn': '今日发送次数',
     },
+    'Automatic sends today': {
+        ru: 'Автоматические отправки сегодня',
+        pt: 'Envios automáticos hoje',
+        nl: 'Automatische verzendingen vandaag',
+        fr: "Envois automatiques aujourd'hui",
+        it: 'Invii automatici oggi',
+        es: 'Envíos automáticos hoy',
+        pl: 'Automatyczne wysyłki dzisiaj',
+        uk: 'Автоматичні надсилання сьогодні',
+        'zh-cn': '今日自动发送次数',
+    },
     Settings: {
         ru: 'Настройки',
         pt: 'Configurações',

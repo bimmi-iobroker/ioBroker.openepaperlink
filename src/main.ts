@@ -2015,6 +2015,15 @@ class Openepaperlink extends utils.Adapter {
     }
 
     /**
+     * Minimum interval of a tag without its own value (instance value or sleep time of the AP), in minutes.
+     *
+     * @param mac - tag MAC
+     */
+    public baseMinIntervalMin(mac: string): number | undefined {
+        return this.scheduler?.baseMinIntervalMin(mac);
+    }
+
+    /**
      * `setTagConfig`: writes tag settings (and the drawing AP) with the rules of 3.2.
      *
      * @param mac - tag MAC

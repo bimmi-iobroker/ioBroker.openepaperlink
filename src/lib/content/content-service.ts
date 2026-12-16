@@ -212,6 +212,8 @@ interface TagContent {
     counterLoaded?: boolean;
     completedWhileSending?: boolean;
     sendsToday: number;
+    /** automatic sends today (scheduler), part of `sendsToday` */
+    autoToday: number;
     day: string;
     pendingBeforeSend?: number;
     lowMemory?: boolean;
@@ -775,7 +777,9 @@ export class ContentService {
             if (content.day !== today) {
                 content.day = today;
                 content.sendsToday = 0;
+                content.autoToday = 0;
                 await this.host.setState(`tags.${mac}.content.sendsToday`, 0, true);
+                await this.host.setState(`tags.${mac}.content.sendsTodayAuto`, 0, true);
             }
             if (content.queued) {
                 const merged = this.host.registry.get(mac);
@@ -1331,8 +1335,7 @@ export class ContentService {
             record = await client.getTag(mac).catch(() => undefined);
         } catch (error) {
             if (counts) {
-                content.sendsToday++;
-                await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
+                await this.countSend(mac, content, byCommand);
             }
             errors.report('send', error);
             return this.fail(mac, `upload to AP ${target} failed: ${(error as Error).message}`);
@@ -1343,7 +1346,7 @@ export class ContentService {
             this.host.registry.update(target, record);
         }
         if (counts) {
-            content.sendsToday++;
+            await this.countSend(mac, content, byCommand);
         }
         content.lastKey = record ? hashKey(prepared.key) : undefined;
         content.lastNeutral = record ? prepared.neutralKey : undefined;
@@ -2368,14 +2371,27 @@ export class ContentService {
             if (state && typeof state.val === 'number' && dayKey(new Date(state.ts)) === content.day) {
                 content.sendsToday = Math.max(content.sendsToday, state.val);
             }
+            const auto = await this.host.getStateAsync(`tags.${mac}.content.sendsTodayAuto`);
+            if (auto && typeof auto.val === 'number' && dayKey(new Date(auto.ts)) === content.day) {
+                content.autoToday = Math.min(content.sendsToday, Math.max(content.autoToday, auto.val));
+            }
         }
         return content;
+    }
+
+    private async countSend(mac: string, content: TagContent, byCommand: boolean): Promise<void> {
+        content.sendsToday++;
+        await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
+        if (!byCommand) {
+            content.autoToday++;
+            await this.host.setState(`tags.${mac}.content.sendsTodayAuto`, content.autoToday, true);
+        }
     }
 
     private content(mac: string): TagContent {
         let content = this.tags.get(mac);
         if (!content) {
-            content = { sendsToday: 0, day: dayKey(new Date(this.now())), resends: 0 };
+            content = { sendsToday: 0, autoToday: 0, day: dayKey(new Date(this.now())), resends: 0 };
             this.tags.set(mac, content);
         }
         return content;

@@ -579,7 +579,7 @@
     "Daily limit reached": "Límite diario alcanzado",
     "Data point": "Punto de datos",
     "Element type %s cannot be sent as JSON": "El tipo de elemento %s no se puede enviar como JSON",
-    "Empty = instance value (%s). Sent today (all sends): %s. At the limit the automatic sends stop until midnight.": "Vacío = valor de la instancia (%s). Enviados hoy (todos los envíos): %s. Al llegar al límite, los envíos automáticos se detienen hasta medianoche.",
+    "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Vacío = valor de la instancia (%s). Enviados hoy: %s automáticamente, %s a mano (prueba, editor, comando). Ambos cuentan; al llegar al límite, los envíos automáticos se detienen hasta medianoche.",
     "Enter a whole number from %s to %s": "Introduzca un número entero de %s a %s",
     "Estimated render time %s s, limit %s s": "Tiempo de renderizado estimado %s s, límite %s s",
     "External image %s not imported": "Imagen externa %s no importada",
@@ -789,5 +789,10 @@
     "Ventilation hint": "Aviso de ventilación",
     "Battery watch": "Vigilancia de baterías",
     "Grill thermometer": "Termómetro de parrilla",
-    "Server status": "Estado del servidor"
+    "Server status": "Estado del servidor",
+    "Sends automatically at most every %s min.": "Envía automáticamente como máximo cada %s min.",
+    "Sends automatically at most at the cron times, at least %s min apart.": "Envía automáticamente como máximo en los horarios cron, con al menos %s min de separación.",
+    "Sends automatically on changes, at least %s min apart.": "Envía automáticamente con los cambios, con al menos %s min de separación.",
+    "The chart also sends about every %s min, even without changes.": "Para el gráfico envía además aproximadamente cada %s min, incluso sin cambios.",
+    "The chart is drawn with each send and does not send on its own.": "El gráfico se dibuja con cada envío y no envía por sí mismo."
 }

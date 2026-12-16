@@ -3,9 +3,11 @@ import { describe, it } from 'mocha';
 import {
     checkCron,
     dailyLimitOfTrigger,
+    effectiveMinIntervalMin,
     estimateSendsPerDay,
     exceedsDailyLimit,
     formToTrigger,
+    triggerRate,
     triggerToForm,
     type TriggerForm,
 } from './trigger-form';
@@ -190,5 +192,37 @@ describe('trigger form', () => {
         expect(dailyLimitOfTrigger({ maxPerDay: 6 }, { maxSendsPerDay: 48 })).to.equal(6);
         expect(dailyLimitOfTrigger({}, { maxSendsPerDay: 20 })).to.equal(20);
         expect(exceedsDailyLimit({ mode: 'interval', intervalMin: 60, maxPerDay: 6 })).to.equal(true);
+    });
+
+    it('uses the longer of base value and own minimum interval, as the adapter does', () => {
+        expect(effectiveMinIntervalMin({})).to.equal(10);
+        expect(effectiveMinIntervalMin({}, { minIntervalMin: 5 })).to.equal(5);
+        expect(effectiveMinIntervalMin({ minIntervalMin: 5 }, { baseMinIntervalMin: 10 })).to.equal(10);
+        expect(effectiveMinIntervalMin({ minIntervalMin: 15 }, { baseMinIntervalMin: 1 })).to.equal(15);
+        expect(effectiveMinIntervalMin({}, { baseMinIntervalMin: 0 })).to.equal(1);
+        expect(estimateSendsPerDay({ mode: 'change', minIntervalMin: 5 }, { baseMinIntervalMin: 10 })).to.equal(144);
+    });
+
+    it('states how often a tag sends automatically at most, with the chart only in mode "change"', () => {
+        const chart = ((24 * 60) / 250) * 60_000;
+        expect(triggerRate({ mode: 'command' }, {}, chart)).to.deep.equal([]);
+        expect(triggerRate({ mode: 'interval', intervalMin: 15 }, { baseMinIntervalMin: 1 }, chart)).to.deep.equal([
+            { key: 'Sends automatically at most every %s min.', args: [15] },
+            { key: 'The chart is drawn with each send and does not send on its own.' },
+        ]);
+        expect(triggerRate({ mode: 'interval', intervalMin: 15 }, { baseMinIntervalMin: 20 })).to.deep.equal([
+            { key: 'Sends automatically at most every %s min.', args: [20] },
+        ]);
+        expect(triggerRate({ mode: 'interval', cron: '*/15 * * * *', minIntervalMin: 15 }, {})).to.deep.equal([
+            { key: 'Sends automatically at most at the cron times, at least %s min apart.', args: [15] },
+        ]);
+        expect(triggerRate({ mode: 'change' }, { baseMinIntervalMin: 1 }, chart)).to.deep.equal([
+            { key: 'Sends automatically on changes, at least %s min apart.', args: [1] },
+            { key: 'The chart also sends about every %s min, even without changes.', args: [6] },
+        ]);
+        expect(triggerRate({ mode: 'change', minIntervalMin: 15 }, { baseMinIntervalMin: 1 }, chart)).to.deep.equal([
+            { key: 'Sends automatically on changes, at least %s min apart.', args: [15] },
+            { key: 'The chart also sends about every %s min, even without changes.', args: [15] },
+        ]);
     });
 });

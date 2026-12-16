@@ -123,6 +123,23 @@ last rule).
 
 See [Monitoring](09-monitoring.md).
 
+## Daily limit reached by noon
+
+In the tag dialog, **At most per day** shows how many sends today were automatic and how many by hand.
+
+- **Many automatic sends:** below the trigger fields, the dialog shows how often the tag sends at most.
+  - The minimum interval is shorter than expected: if it is empty and 0 in the tab **Protection limits**, the sleep time
+    of the AP applies, and if that is 0 at the AP, it is 1 minute.
+  - A chart under "On change" is also redrawn at the pace of its time sections, for 24 hours on 250 pixels about every
+    6 minutes. Up to version 0.7.0 this also applied under "In an interval", on top of the interval.
+  - With **Time alone triggers** and a time in the layout, every send goes out, even if nothing else has changed.
+  - Remedy: set a **Minimum interval (min)** at the tag, for example 15. Only tick **Time alone triggers** if the time in
+    the layout should always be right.
+- **Many sends by hand:** probe, editor and `cmd.send` count too. While building a layout, that adds up quickly; the
+  limit starts again at midnight.
+
+See the section "Triggers" in [Tags](04-tags.md) and [Battery protection](04-tags.md#battery-protection).
+
 ## Tag shows nothing new
 
 1. In the tab **Tags**, look at the card: mark "AP content"? Then choose "Layout from ioBroker" in the tag dialog and save

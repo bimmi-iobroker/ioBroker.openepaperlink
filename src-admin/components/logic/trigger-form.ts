@@ -45,6 +45,8 @@ export interface TriggerLimits {
     minIntervalMin?: number;
     /** Automatic sends per tag and day. */
     maxSendsPerDay?: number;
+    /** Minimum interval of the tag without its own value as the adapter applies it (instance or AP), in minutes. */
+    baseMinIntervalMin?: number;
 }
 
 /** Default debounce of the mode "change" in seconds. */
@@ -68,6 +70,11 @@ const MSG_CRON_FIELDS = 'Cron needs 5 fields: minute hour day month weekday';
 const MSG_CRON_FIELD = 'Cron field %s not understood';
 const MSG_WATCH = 'State ids without * or ?, at most 50';
 const MSG_WHOLE = 'Enter a whole number from %s to %s';
+const MSG_RATE_EVERY = 'Sends automatically at most every %s min.';
+const MSG_RATE_CRON = 'Sends automatically at most at the cron times, at least %s min apart.';
+const MSG_RATE_CHANGE = 'Sends automatically on changes, at least %s min apart.';
+const MSG_RATE_CHART = 'The chart also sends about every %s min, even without changes.';
+const MSG_RATE_CHART_SCHEDULE = 'The chart is drawn with each send and does not send on its own.';
 
 /** Message keys of the trigger form (for the translation check). */
 export const TRIGGER_FORM_MESSAGES = [
@@ -80,6 +87,11 @@ export const TRIGGER_FORM_MESSAGES = [
     MSG_CRON_FIELD,
     MSG_WATCH,
     MSG_WHOLE,
+    MSG_RATE_EVERY,
+    MSG_RATE_CRON,
+    MSG_RATE_CHANGE,
+    MSG_RATE_CHART,
+    MSG_RATE_CHART_SCHEDULE,
 ];
 
 /** Names of the cron fields in the order of the expression (English message keys). */
@@ -328,7 +340,7 @@ export function estimateSendsPerDay(trigger: TriggerValue, limits: TriggerLimits
     if (trigger.mode === 'command') {
         return undefined;
     }
-    const minimum = trigger.minIntervalMin ?? (limits.minIntervalMin || AP_MAXSLEEP_MIN);
+    const minimum = effectiveMinIntervalMin(trigger, limits);
     const cap = Math.floor(1440 / minimum);
     let wanted = cap;
     if (trigger.mode === 'interval') {
@@ -365,4 +377,54 @@ export function exceedsDailyLimit(trigger: TriggerValue, limits: TriggerLimits =
 export function dailyLimitOfTrigger(trigger: Pick<TriggerValue, 'maxPerDay'>, limits: TriggerLimits = {}): number {
     const instance = limits.maxSendsPerDay || DEFAULT_MAX_SENDS_PER_DAY;
     return trigger.maxPerDay !== undefined && trigger.maxPerDay < instance ? trigger.maxPerDay : instance;
+}
+
+/**
+ * Minimum interval the adapter applies to automatic sends: the base value (instance value, else the sleep time of the
+ * AP, else 10 min) or the own value of the tag when it is longer, at least 1 min.
+ *
+ * @param trigger checked trigger
+ * @param limits instance limits
+ * @returns minutes
+ */
+export function effectiveMinIntervalMin(
+    trigger: Pick<TriggerValue, 'minIntervalMin'>,
+    limits: TriggerLimits = {},
+): number {
+    const base = limits.baseMinIntervalMin ?? (limits.minIntervalMin || AP_MAXSLEEP_MIN);
+    return Math.max(1, base, trigger.minIntervalMin ?? 0);
+}
+
+/**
+ * How often a tag sends automatically at most, as message keys with arguments: the schedule raised to the minimum
+ * interval, and for a chart in mode "change" its own redraw (bucket length, at least the minimum interval). In mode
+ * "interval" a chart only draws with the scheduled sends. Empty for "command".
+ *
+ * @param trigger checked trigger
+ * @param limits instance limits
+ * @param chartBucketMs shortest bucket of the charts of the layout in ms, 0 without a chart
+ * @returns messages
+ */
+export function triggerRate(trigger: TriggerValue, limits: TriggerLimits = {}, chartBucketMs = 0): TriggerError[] {
+    if (trigger.mode === 'command') {
+        return [];
+    }
+    const minimum = effectiveMinIntervalMin(trigger, limits);
+    const result: TriggerError[] = [];
+    if (trigger.mode === 'interval') {
+        result.push(
+            trigger.cron
+                ? { key: MSG_RATE_CRON, args: [minimum] }
+                : { key: MSG_RATE_EVERY, args: [Math.max(trigger.intervalMin ?? 0, minimum)] },
+        );
+        if (chartBucketMs > 0) {
+            result.push({ key: MSG_RATE_CHART_SCHEDULE });
+        }
+        return result;
+    }
+    result.push({ key: MSG_RATE_CHANGE, args: [minimum] });
+    if (chartBucketMs > 0) {
+        result.push({ key: MSG_RATE_CHART, args: [Math.max(Math.round(chartBucketMs / 60_000), minimum)] });
+    }
+    return result;
 }

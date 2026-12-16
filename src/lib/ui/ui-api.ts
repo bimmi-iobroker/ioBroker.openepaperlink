@@ -63,6 +63,8 @@ export interface UiHost {
     onFullSync(apKey: string, tags: TagRecord[]): Promise<void>;
     forgetTag(mac: string): void;
     contentModeNames(): Record<string, string>;
+    /** Minimum interval of the tag without its own value (instance value or sleep time of the AP), in minutes. */
+    baseMinIntervalMin?(mac: string): number | undefined;
 }
 
 function num(state: ioBroker.State | undefined): number | null {
@@ -318,6 +320,8 @@ export class UiApi {
                 contentState: card.contentState,
                 adapterContent: card.adapterContent,
                 sendsToday: num(s('content.sendsToday')) ?? 0,
+                sendsTodayAuto: num(s('content.sendsTodayAuto')) ?? 0,
+                baseMinIntervalMin: this.host.baseMinIntervalMin?.(mac) ?? null,
                 dailyLimit: dailyLimitOf(this.host.config.maxSendsPerDay, trigger).limit,
                 triggerMode: trigger?.mode ?? 'command',
                 lastSent: num(s('content.lastSent')),
