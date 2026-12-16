@@ -95,6 +95,8 @@ export class MockAp {
     public firmwareRunner = false;
     /** With `firmwareRunner`: hold the end of `drawNew` until `releaseDrawTail` (the AP still finishes the draw). */
     public holdDrawTail = false;
+    /** Called with the path of each request before the AP handles it (e.g. a content runner pass in between). */
+    public beforeRequest?: (path: string) => void;
     private readonly deferredRenders = new Set<string>();
     private readonly drawTails: { mac: string; config: string }[] = [];
     public putStatus: number | undefined;
@@ -297,6 +299,7 @@ export class MockAp {
         const multipart = contentType.startsWith('multipart/form-data') ? parseMultipart(raw, contentType) : undefined;
         const form = multipart ? multipart.fields : Object.fromEntries(new URLSearchParams(raw.toString('utf8')));
         this.calls.push({ method: req.method ?? 'GET', path: url.pathname + url.search, form, time: Date.now() });
+        this.beforeRequest?.(url.pathname);
         if (this.hangPaths.has(url.pathname)) {
             return;
         }

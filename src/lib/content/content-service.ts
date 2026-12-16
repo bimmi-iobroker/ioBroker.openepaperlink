@@ -226,7 +226,20 @@ interface TagContent {
     lowMemory?: boolean;
     awaitingPreview?: boolean;
     /** Set by a send until the content is shown or late: "same image" of `target` belongs to this send. */
-    drawCheck?: { target: string; path: 'json' | 'image'; refresh: boolean; since: number };
+    drawCheck?: {
+        target: string;
+        path: 'json' | 'image';
+        refresh: boolean;
+        since: number;
+        /** Start of the send. */
+        sentAt: number;
+        /** Time of the "refresh" right after the upload of an unchanged content. */
+        refreshAt?: number;
+        /** "same image" that came during the send, after that "refresh": AP and time of its "Updating". */
+        refreshLostFrom?: { apKey: string; updatingAt: number };
+        /** A "same image" of a draw that started before that "refresh" was answered is being checked. */
+        refreshLostCheck?: boolean;
+    };
     sameImageWhileSending?: string;
     /** `content.state` is `error` because the content was not shown in time (a later "xfer complete" clears it). */
     late?: boolean;
@@ -291,6 +304,8 @@ export class ContentService {
     private readonly pixelData = new Map<string, Promise<Uint8Array | undefined>>();
     private readonly previous = new Map<string, Record<string, TrendMemory>>();
     private readonly updating = new Map<string, { mac: string; at: number }>();
+    /** Last "Updating" per tag (AP and time), to see whether a "refresh" made the AP draw again. */
+    private readonly updatingByTag = new Map<string, { apKey: string; at: number }>();
     private readonly watcher: StuckPendingWatcher;
     private readonly now: () => number;
     private readonly timers: Timers;
@@ -499,6 +514,7 @@ export class ContentService {
         const now = this.now();
         if (parsed.kind === 'updating') {
             this.updating.set(apKey, { mac: parsed.mac, at: now });
+            this.updatingByTag.set(parsed.mac, { apKey, at: now });
             return;
         }
         if (parsed.kind === 'sameImage') {
@@ -1297,7 +1313,18 @@ export class ContentService {
     private async onSameImage(mac: string, apKey: string, updatingAt: number): Promise<void> {
         const content = this.content(mac);
         const check = content.drawCheck;
-        if (!check || check.target !== apKey || updatingAt < check.since || this.retriggering.has(mac)) {
+        if (!check || check.target !== apKey || this.retriggering.has(mac)) {
+            return;
+        }
+        if (check.refreshAt !== undefined && updatingAt >= check.sentAt) {
+            if (this.sending.has(mac) || this.finishing.has(mac)) {
+                check.refreshLostFrom = { apKey, updatingAt };
+                return;
+            }
+            await this.checkRefreshLost(mac, apKey, check, updatingAt);
+            return;
+        }
+        if (updatingAt < check.since) {
             return;
         }
         if (this.sending.has(mac) || this.finishing.has(mac)) {
@@ -1308,9 +1335,69 @@ export class ContentService {
     }
 
     /**
+     * "same image" for an unchanged content that got "refresh" right after the upload. A draw after that "refresh" cannot
+     * find the same image ("refresh" clears the stored hash), so the AP drew before it took effect, and the end of that
+     * draw sets `nextupdate` far ahead and can undo it (`drawNew`, contentmanager.cpp). The log line may arrive after the
+     * answer to "refresh", so its time says nothing. When the AP has not started another draw of the tag within the wait,
+     * "refresh" is sent again. On the image way that draw used up the upload: without `/current/<MAC>.raw` the tag shows
+     * this image already and the content counts as shown.
+     *
+     * @param mac - tag MAC
+     * @param apKey - drawing AP that reported "same image"
+     * @param check - draw check of the send
+     * @param updatingAt - time of the "Updating" of the draw that found the same image
+     */
+    private async checkRefreshLost(
+        mac: string,
+        apKey: string,
+        check: NonNullable<TagContent['drawCheck']>,
+        updatingAt: number,
+    ): Promise<void> {
+        const content = this.content(mac);
+        if (check.refreshLostCheck) {
+            return;
+        }
+        check.refreshLostCheck = true;
+        await this.timers.delay(REFRESH_AFTER_SAME_IMAGE_MS);
+        const busy = (): boolean =>
+            content.drawCheck !== check ||
+            content.state !== 'sent' ||
+            this.sending.has(mac) ||
+            this.finishing.has(mac) ||
+            this.retriggering.has(mac);
+        const drawn = this.updatingByTag.get(mac);
+        if (busy() || (drawn && drawn.apKey === apKey && drawn.at > updatingAt)) {
+            return;
+        }
+        const client = this.host.clients.get(apKey);
+        if (!client) {
+            return;
+        }
+        if (check.path === 'image' && !(await this.hasCurrentImage(client, mac))) {
+            if (!busy()) {
+                await this.keptOldImage(mac, apKey);
+            }
+            return;
+        }
+        if (busy()) {
+            return;
+        }
+        this.host.log.info(
+            `Tag ${mac}: AP ${apKey} drew the content before the "refresh" took effect, sending "refresh" again`,
+        );
+        try {
+            await client.tagCmd(mac, 'refresh');
+        } catch (error) {
+            this.host.log.warn(`Tag ${mac}: "refresh" failed: ${(error as Error).message}`);
+        }
+    }
+
+    /**
      * The AP dropped the drawn content as equal to the image the tag confirmed last ("xfer complete" sets that hash), so
-     * the tag shows it. After a command with `force` the tag draws it again with "refresh"; on the image way only when the
-     * AP keeps `/current/<MAC>.raw`, because the uploaded source is gone. Otherwise the content counts as shown: an extra
+     * the tag shows it. An unchanged content got its "refresh" right after the upload already; this covers a changed
+     * content that the AP draws the same. After a command with `force` the tag draws it again with "refresh"; on the image
+     * way only when the AP keeps `/current/<MAC>.raw`, because the uploaded source is gone. Otherwise the content counts as
+     * shown: an extra
      * transfer would only cost battery. A drawing AP whose hash differs from the connecting AP may have missed the last
      * transfer report: then the tag may show something else, so "refresh" (if possible) and no "shown".
      *
@@ -1510,6 +1597,7 @@ export class ContentService {
             path: isImage ? 'image' : 'json',
             refresh: redraw && byCommand && !retrigger && !resend,
             since: this.now(),
+            sentAt: this.now(),
         };
         content.sameImageWhileSending = undefined;
         let record: TagRecord | undefined;
@@ -1519,8 +1607,9 @@ export class ContentService {
             } else {
                 await client.jsonUpload(mac, prepared.json);
             }
-            if (sameContent && !isImage && !resend && !retrigger) {
+            if (sameContent && !resend && !retrigger) {
                 content.drawCheck.refresh = false;
+                content.drawCheck.refreshAt = this.now();
                 await this.refreshUnchanged(mac, target, client);
                 content.drawCheck.since = this.now();
                 content.sameImageWhileSending = undefined;
@@ -1614,6 +1703,10 @@ export class ContentService {
         } else if (sameWhileSending) {
             await this.keptOldImage(mac, sameWhileSending);
         }
+        const check = content.drawCheck;
+        if (check?.refreshLostFrom) {
+            await this.checkRefreshLost(mac, check.refreshLostFrom.apKey, check, check.refreshLostFrom.updatingAt);
+        }
         if (content.queued) {
             await this.sendQueued(this.host.registry.get(mac) ?? current);
         }
@@ -1628,7 +1721,9 @@ export class ContentService {
 
     /**
      * The firmware compares the drawn image with the one the tag shows and drops an equal one without a transfer, at
-     * some point after the upload answer. "refresh" clears the stored hash, so the tag fetches the content again.
+     * some point after the upload answer. "refresh" clears the stored hash, so the tag fetches the content again. On the
+     * image way the upload stays on the AP: "refresh" frees only the data queued for the tag (`releaseData`), not the
+     * stored upload, which only goes when the config no longer names it or when it is drawn (firmware 3.01).
      *
      * @param mac - tag MAC
      * @param target - AP that got the upload

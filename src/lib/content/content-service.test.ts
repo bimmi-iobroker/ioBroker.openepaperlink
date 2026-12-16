@@ -416,29 +416,103 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(network.transfers).to.have.length(2);
             });
 
-            it('waits before "refresh", so that a connecting AP still handling the upload does not undo it', async () => {
-                await sendUnchangedImageWithLateDraw();
-                await waitFor(() => ap1.callsTo('/tag_cmd').length === 1);
-                expect(h.delays).to.deep.equal([5_000]);
-            });
-
-            it('sends no "refresh" when a new send starts while it waits', async () => {
-                h.beforeDelayEnds = async () => {
-                    h.beforeDelayEnds = undefined;
-                    ap1.deferRender = false;
-                    await h.content.render(TAG, { layout: variant(1), forceImage: true, force: true });
-                };
-                await sendUnchangedImageWithLateDraw();
-                await waitFor(() => network.transfers.length === 2);
-                await waitFor(() => h.state('content.state') === 'shown');
-                expect(h.delays).to.deep.equal([5_000]);
-                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
-                expect(ap1.callsTo('/imgupload')).to.have.length(3);
-            });
-
-            it('sends no "refresh" without /current/<MAC>.raw and reports the image as shown', async () => {
+            it('sends "refresh" right after the upload, before the AP draws, without waiting', async () => {
+                h.avoidMidnight();
                 await h.content.render(TAG, { layout: SHAPES, forceImage: true });
                 await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                ap1.deferRender = true;
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true, force: true });
+                expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
+                ap1.deferRender = false;
+                ap1.drawDeferred();
+                await waitFor(() => h.state('content.state') === 'shown');
+                expect(h.delays).to.deep.equal([]);
+                expect(h.count('kept the old image')).to.equal(0);
+                expect(network.transfers).to.have.length(2);
+            });
+
+            it('sends "refresh" again when the AP drew the content before the first "refresh" took effect', async () => {
+                h.avoidMidnight();
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                ap1.firmwareRunner = true;
+                ap1.holdDrawTail = true;
+                ap1.beforeRequest = path => {
+                    if (path === '/tag_cmd') {
+                        ap1.beforeRequest = undefined;
+                        ap1.drawDeferred();
+                    }
+                };
+                h.beforeDelayEnds = () => {
+                    ap1.releaseDrawTail();
+                    return Promise.resolve();
+                };
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true, force: true });
+                await waitFor(() => ap1.callsTo('/tag_cmd').length === 2);
+                expect(h.delays).to.deep.equal([5_000]);
+                ap1.drawDeferred();
+                await waitFor(() => network.transfers.length === 2);
+                await waitFor(() => h.state('content.state') === 'shown');
+                await afterShownGrace();
+                expect(h.state('content.state')).to.equal('shown');
+                expect(h.state('content.lastError')).to.equal('');
+                expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh', 'refresh']);
+            });
+
+            it('reports the image as shown when the AP drew it before the "refresh" and has no /current/<MAC>.raw', async () => {
+                h.avoidMidnight();
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                ap1.previews.delete(TAG);
+                ap2.previews.delete(TAG);
+                ap1.firmwareRunner = true;
+                ap1.holdDrawTail = true;
+                ap1.beforeRequest = path => {
+                    if (path === '/tag_cmd') {
+                        ap1.beforeRequest = undefined;
+                        ap1.drawDeferred();
+                    }
+                };
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true, force: true });
+                await waitFor(() => h.state('content.state') === 'shown');
+                expect(h.delays).to.deep.equal([5_000]);
+                expect(h.count('the tag shows this content')).to.equal(1);
+                expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
+                expect(network.transfers).to.have.length(1);
+            });
+
+            it('sends no second "refresh" when the AP drew the content again after the first one', async () => {
+                h.avoidMidnight();
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                network.autoTransfer = false;
+                ap1.firmwareRunner = true;
+                ap1.beforeRequest = path => {
+                    if (path === '/tag_cmd') {
+                        ap1.beforeRequest = undefined;
+                        ap1.drawDeferred();
+                    }
+                };
+                h.beforeDelayEnds = async () => {
+                    await delay(30);
+                    ap1.drawDeferred();
+                    await waitFor(() => (h.registry.get(TAG)?.entries.get('ap1')?.pending ?? 0) === 1);
+                };
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true, force: true });
+                await waitFor(() => h.delays.length === 1);
+                await delay(100);
+                expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
+            });
+
+            it('draws an unchanged image again after cmd.send also without /current/<MAC>.raw', async () => {
+                h.avoidMidnight();
+                await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+                await waitFor(() => h.state('content.state') === 'shown');
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
                 ap1.previews.delete(TAG);
                 ap2.previews.delete(TAG);
                 ap1.deferRender = true;
@@ -446,14 +520,13 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 h.offset += 15_000;
                 ap1.deferRender = false;
                 ap1.drawDeferred();
-                await waitFor(() => h.count('kept the old image (same image)') === 1);
+                await waitFor(() => network.transfers.length === 2);
                 await waitFor(() => h.state('content.state') === 'shown');
                 await afterShownGrace();
                 expect(h.state('content.state')).to.equal('shown');
                 expect(h.state('content.lastError')).to.equal('');
-                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+                expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
                 expect(ap1.callsTo('/imgupload')).to.have.length(2);
-                expect(network.transfers).to.have.length(1);
             });
 
             it('still reports "not shown in time" when the tag does not fetch the image after "refresh"', async () => {

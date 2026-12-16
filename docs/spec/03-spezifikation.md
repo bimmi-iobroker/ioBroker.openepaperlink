@@ -213,9 +213,16 @@ openepaperlink.0
     cmd.send                         button   jetzt rendern und senden, auch ohne Änderung des Inhalts; ohne Änderung
                                               zählt die Sendung gegen das Tageslimit und entfällt darüber (Info einmal
                                               je Tag); mit Änderung sendet der Befehl auch über dem Limit (Warnung einmal
-                                              je Etikett und Tag); ohne Änderung folgt beim JSON-Weg nach dem Upload
-                                              `tag_cmd refresh` an denselben AP (die Firmware verwirft ein gleiches
-                                              Bild, ohne Transfer), beim Bildweg nicht. Meldet der zeichnende AP
+                                              je Etikett und Tag); ohne Änderung folgt nach dem Upload (JSON- und
+                                              seit 0.8.0 auch Bildweg) `tag_cmd refresh` an denselben AP (die Firmware
+                                              verwirft ein gleiches Bild, ohne Transfer; `refresh` gibt nur die Daten
+                                              des Etiketts frei, nicht das hochgeladene Bild, `newproto.cpp:962-969`).
+                                              Hat der AP vor diesem `refresh` gezeichnet und meldet "same image" zu
+                                              einem "Updating" nach Sendebeginn, folgt nach 5 s ein zweites `refresh`,
+                                              wenn bis dahin kein neues "Updating" kam (das Ende von `drawNew` kann
+                                              das erste aufheben). "same image" ohne MAC gehört zum letzten
+                                              "Updating" des AP; ab Firmware 3.01 zählt es nur, wenn binnen 2 s die
+                                              Tag-Meldung desselben Etiketts vom selben AP folgt. Meldet der zeichnende AP
                                               später "same image" (auch bei geändertem Inhalt, der gleich gezeichnet
                                               wird), folgt nach einem Befehl mit `force` nach 5 s `refresh` (Bildweg nur mit
                                               `/current/<MAC>.raw` am AP), sonst gilt der Inhalt als `shown`; weicht
