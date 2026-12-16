@@ -215,7 +215,11 @@ openepaperlink.0
                                               je Tag); mit Änderung sendet der Befehl auch über dem Limit (Warnung einmal
                                               je Etikett und Tag); ohne Änderung folgt beim JSON-Weg nach dem Upload
                                               `tag_cmd refresh` an denselben AP (die Firmware verwirft ein gleiches
-                                              Bild, ohne Transfer), beim Bildweg nicht
+                                              Bild, ohne Transfer), beim Bildweg nicht. Meldet der zeichnende AP
+                                              später "same image" (auch bei geändertem Inhalt, der gleich gezeichnet
+                                              wird), folgt nach einem Befehl mit `force` `refresh` (Bildweg nur mit
+                                              `/current/<MAC>.raw` am AP), sonst gilt der Inhalt als `shown`; weicht
+                                              der Hash des zeichnenden AP vom Link-AP ab, nie `shown`
     cmd.refresh, cmd.clear, cmd.reboot, cmd.scan, cmd.deepSleep   button
     cmd.led                          json     Muster (3.11), cmd.ledStop button
     cmd.notice                       json     Hinweisseite (3.13)

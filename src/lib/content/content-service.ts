@@ -168,7 +168,7 @@ export interface HistoryData {
 const IMAGE_CONTENT_MODES = new Set([7, 22, 23, CONTENT_MODE_EXTERNAL_IMAGE]);
 const SHOWN_GRACE_MS = 2 * 60_000;
 const QUEUED_TIMEOUT_MS = 30 * 60_000;
-const SAME_IMAGE_WINDOW_MS = 10_000;
+const SAME_IMAGE_WINDOW_MS = 30_000;
 const RESEND_DEDUP_MS = 60_000;
 const MAX_RESENDS_PER_DAY = 3;
 const MIN_FS_FREE = 31_000;
@@ -218,7 +218,11 @@ interface TagContent {
     pendingBeforeSend?: number;
     lowMemory?: boolean;
     awaitingPreview?: boolean;
-    sameImageCheckUntil?: number;
+    /** Set by a send until the content is shown or late: "same image" of `target` belongs to this send. */
+    drawCheck?: { target: string; path: 'json' | 'image'; refresh: boolean; since: number };
+    sameImageWhileSending?: string;
+    /** `content.state` is `error` because the content was not shown in time (a later "xfer complete" clears it). */
+    late?: boolean;
     resendDay?: string;
     resends: number;
     lastResendAt?: number;
@@ -485,7 +489,7 @@ export class ContentService {
         if (parsed.kind === 'sameImage') {
             const last = this.updating.get(apKey);
             if (last && now - last.at < SAME_IMAGE_WINDOW_MS) {
-                await this.onSameImage(last.mac, apKey);
+                await this.onSameImage(last.mac, apKey, last.at);
             }
             return;
         }
@@ -625,10 +629,16 @@ export class ContentService {
             content.completedWhileSending = true;
             return;
         }
-        if (content.state === 'sent' || content.state === 'waiting') {
+        const late = content.state === 'error' && content.late === true;
+        if (content.state === 'sent' || content.state === 'waiting' || late) {
+            content.drawCheck = undefined;
+            content.late = false;
             content.state = 'shown';
             await this.host.setState(`tags.${mac}.content.state`, 'shown', true);
             await this.host.setState(`tags.${mac}.content.lastShown`, this.now(), true);
+            if (late) {
+                await this.host.setState(`tags.${mac}.content.lastError`, '', true);
+            }
         }
         const merged = this.host.registry.get(mac);
         if (merged) {
@@ -662,7 +672,16 @@ export class ContentService {
             }
         }
         const daily = dailyLimitOf(this.host.config.maxSendsPerDay, { maxPerDay: this.ownDailyLimits.get(merged.mac) });
-        const answer = await this.send(merged, queued.prepared, queued.origin === 'command', false, false, daily, same);
+        const answer = await this.send(
+            merged,
+            queued.prepared,
+            queued.origin === 'command',
+            false,
+            false,
+            daily,
+            same,
+            queued.force === true,
+        );
         if (answer.skipped === 'apSleep' && answer.until !== undefined) {
             this.deferTrigger(merged.mac, answer.until, 'sleep time of the AP');
         }
@@ -797,6 +816,8 @@ export class ContentService {
                 }
             }
             if (content.state === 'sent' && content.expectedAt && now > content.expectedAt + SHOWN_GRACE_MS) {
+                content.drawCheck = undefined;
+                content.late = true;
                 content.state = 'error';
                 await this.host.setState(`tags.${mac}.content.state`, 'error', true);
                 await this.host.setState(
@@ -968,7 +989,16 @@ export class ContentService {
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
         }
-        return this.send(merged, prepared, origin === 'command', false, false, daily, unchanged);
+        return this.send(
+            merged,
+            prepared,
+            origin === 'command',
+            false,
+            false,
+            daily,
+            unchanged,
+            message.force === true,
+        );
     }
 
     private async mayGenerate(
@@ -1179,7 +1209,7 @@ export class ContentService {
                 await this.send(merged, upload, true, true);
                 return;
             }
-            content.sameImageCheckUntil = undefined;
+            content.drawCheck = undefined;
             try {
                 await client.tagCmd(mac, 'refresh');
             } catch (error) {
@@ -1195,21 +1225,96 @@ export class ContentService {
         }
     }
 
-    private async onSameImage(mac: string, apKey: string): Promise<void> {
+    private async onSameImage(mac: string, apKey: string, updatingAt: number): Promise<void> {
         const content = this.content(mac);
-        if (!content.sameImageCheckUntil || this.now() > content.sameImageCheckUntil) {
+        const check = content.drawCheck;
+        if (!check || check.target !== apKey || updatingAt < check.since || this.retriggering.has(mac)) {
             return;
         }
-        content.sameImageCheckUntil = undefined;
-        if (content.lastPrepared?.path === 'json') {
-            this.host.log.info(`Tag ${mac}: AP ${apKey} kept the old image (same content), sending "refresh"`);
-            try {
-                await this.host.clients.get(apKey)?.tagCmd(mac, 'refresh');
-            } catch (error) {
-                this.host.log.warn(`Tag ${mac}: "refresh" failed: ${(error as Error).message}`);
+        if (this.sending.has(mac)) {
+            content.sameImageWhileSending = apKey;
+            return;
+        }
+        await this.keptOldImage(mac, apKey);
+    }
+
+    /**
+     * The AP dropped the drawn content as equal to the image the tag confirmed last ("xfer complete" sets that hash), so
+     * the tag shows it. After a command with `force` the tag draws it again with "refresh"; on the image way only when the
+     * AP keeps `/current/<MAC>.raw`, because the uploaded source is gone. Otherwise the content counts as shown: an extra
+     * transfer would only cost battery. A drawing AP whose hash differs from the connecting AP may have missed the last
+     * transfer report: then the tag may show something else, so "refresh" (if possible) and no "shown".
+     *
+     * @param mac - tag MAC
+     * @param apKey - drawing AP that reported "same image"
+     */
+    private async keptOldImage(mac: string, apKey: string): Promise<void> {
+        const content = this.content(mac);
+        const check = content.drawCheck;
+        content.drawCheck = undefined;
+        if (!check || content.state !== 'sent') {
+            return;
+        }
+        const linkAp = this.unconfirmedBy(mac, apKey);
+        const client = this.host.clients.get(apKey);
+        let note = '';
+        if ((check.refresh || linkAp) && client) {
+            const redraw = check.path === 'json' || (await this.hasCurrentImage(client, mac));
+            if (content.drawCheck || content.state !== 'sent' || this.sending.has(mac) || this.retriggering.has(mac)) {
+                return;
             }
-        } else {
-            this.host.log.warn(`Tag ${mac}: AP ${apKey} kept the old image (same image)`);
+            if (redraw) {
+                this.host.log.info(
+                    `Tag ${mac}: AP ${apKey} kept the old image (same image), sending "refresh" so that the tag draws it again${linkAp ? ` (its hash differs from AP ${linkAp})` : ''}`,
+                );
+                try {
+                    await client.tagCmd(mac, 'refresh');
+                    return;
+                } catch (error) {
+                    this.host.log.warn(`Tag ${mac}: "refresh" failed: ${(error as Error).message}`);
+                }
+            } else {
+                note = `, no /current/${mac}.raw on the AP to draw it again`;
+            }
+        }
+        if (linkAp) {
+            this.host.log.info(
+                `Tag ${mac}: AP ${apKey} kept the old image (same image), but its hash differs from AP ${linkAp}${note}`,
+            );
+            return;
+        }
+        this.host.log.info(
+            `Tag ${mac}: AP ${apKey} kept the old image (same image), the tag shows this content${note}`,
+        );
+        content.state = 'shown';
+        await this.host.setState(`tags.${mac}.content.state`, 'shown', true);
+        await this.host.setState(`tags.${mac}.content.lastShown`, this.now(), true);
+    }
+
+    /**
+     * Connecting AP whose hash of the tag differs from the one of the drawing AP (a lost transfer report), else undefined.
+     *
+     * @param mac - tag MAC
+     * @param apKey - drawing AP
+     */
+    private unconfirmedBy(mac: string, apKey: string): string | undefined {
+        const merged = this.host.registry.get(mac);
+        const link = merged?.linkAp;
+        if (!merged || !link || link === apKey) {
+            return undefined;
+        }
+        const known = (hash: string | undefined): string | undefined =>
+            hash && /[1-9a-f]/i.test(hash) ? hash.toLowerCase() : undefined;
+        const drawing = known(merged.entries.get(apKey)?.hash);
+        const linked = known(merged.entries.get(link)?.hash);
+        return drawing && linked && drawing !== linked ? link : undefined;
+    }
+
+    private async hasCurrentImage(client: ApClient, mac: string): Promise<boolean> {
+        try {
+            return (await client.getPreviewRaw(mac)).length > 0;
+        } catch {
+            return false;
         }
     }
 
@@ -1270,6 +1375,7 @@ export class ContentService {
         resend = false,
         daily?: { limit: number; own: boolean },
         sameContent = false,
+        redraw = false,
     ): Promise<RenderAnswer> {
         const mac = merged.mac;
         if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
@@ -1319,7 +1425,14 @@ export class ContentService {
         content.lowMemory = false;
         content.awaitingPreview = false;
         const isImage = prepared.path === 'image' && !!prepared.jpeg;
-        content.sameImageCheckUntil = sameContent && isImage ? this.now() + SAME_IMAGE_WINDOW_MS : undefined;
+        content.late = false;
+        content.drawCheck = {
+            target,
+            path: isImage ? 'image' : 'json',
+            refresh: redraw && byCommand && !retrigger && !resend,
+            since: this.now(),
+        };
+        content.sameImageWhileSending = undefined;
         let record: TagRecord | undefined;
         try {
             if (prepared.path === 'image' && prepared.jpeg) {
@@ -1327,13 +1440,16 @@ export class ContentService {
             } else {
                 await client.jsonUpload(mac, prepared.json);
             }
-            if (retrigger) {
-                content.sameImageCheckUntil = this.now() + SAME_IMAGE_WINDOW_MS;
-            } else if (sameContent && !isImage && !resend) {
+            if (sameContent && !isImage && !resend && !retrigger) {
+                content.drawCheck.refresh = false;
                 await this.refreshUnchanged(mac, target, client);
+                content.drawCheck.since = this.now();
+                content.sameImageWhileSending = undefined;
             }
             record = await client.getTag(mac).catch(() => undefined);
         } catch (error) {
+            content.drawCheck = undefined;
+            content.sameImageWhileSending = undefined;
             if (counts) {
                 await this.countSend(mac, content, byCommand);
             }
@@ -1410,6 +1526,13 @@ export class ContentService {
         this.host.log.info(
             `Tag ${mac}: ${what}${retrigger ? ' as re-trigger' : ''}${resend ? ' as re-send' : ''}, content mode ${record?.contentMode ?? '?'}`,
         );
+        const sameWhileSending = content.sameImageWhileSending;
+        content.sameImageWhileSending = undefined;
+        if (shown) {
+            content.drawCheck = undefined;
+        } else if (sameWhileSending) {
+            await this.keptOldImage(mac, sameWhileSending);
+        }
         if (content.queued) {
             await this.sendQueued(this.host.registry.get(mac) ?? current);
         }

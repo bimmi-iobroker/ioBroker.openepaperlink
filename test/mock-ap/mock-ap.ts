@@ -85,6 +85,8 @@ export class MockAp {
     public readonly md5Overrides = new Map<string, string>();
     /** Like the firmware, draw later in the content runner instead of during the request (released by `drawDeferred`). */
     public deferRender = false;
+    /** Like the firmware, compare the drawn pixels (md5 of the raw), not the JSON text, when a JSON renderer is set. */
+    public hashPixels = false;
     private readonly deferredRenders = new Set<string>();
     public putStatus: number | undefined;
     /** Start of the AP (ms); `uptime` in the status messages counts from here. */
@@ -648,6 +650,9 @@ export class MockAp {
             const file = config.filename ? this.files.get(config.filename) : undefined;
             if (!config.filename || !file) {
                 tag.nextupdate = 3216153600;
+                if (this.resendCurrentImage(mac)) {
+                    return;
+                }
                 this.send({ errMsg: `Not found: ${config.filename ?? ''}` });
                 return;
             }
@@ -664,6 +669,9 @@ export class MockAp {
             }
         } else {
             key = `mode:${tag.contentMode}:${tag.modecfgjson}`;
+        }
+        if (this.hashPixels && tag.contentMode === 19 && indices) {
+            key = `img:${createHash('md5').update(indices).digest('hex')}`;
         }
         if (this.lowMemoryNext && indices && type) {
             this.lowMemoryNext = false;
@@ -686,6 +694,35 @@ export class MockAp {
         this.log(`new image: /current/${mac}_${Date.now() % 1000000}.pending`);
         this.emitTag(mac);
         this.network?.notify(this, mac, { md5, raw });
+    }
+
+    /**
+     * Firmware `resendCurrentImage` (contentmanager.cpp): the source of an uploaded image is gone, so the AP sends the
+     * image the tag got last (`/current/<MAC>.raw`, only kept with preview on) again, without the line "new image".
+     *
+     * @param mac - tag MAC
+     */
+    private resendCurrentImage(mac: string): boolean {
+        const raw = this.previews.get(mac);
+        const tag = this.tags.get(mac);
+        if (!raw || !tag) {
+            if (tag) {
+                this.send({ errMsg: `Can't resend image, /current/${mac}.raw not found (preview off?)` });
+            }
+            return false;
+        }
+        const md5 = createHash('md5').update(raw).digest('hex').toUpperCase().slice(0, 16);
+        if (tag.hash?.slice(0, 16).toUpperCase() === md5) {
+            this.log('new image is the same as current image. not updating tag.');
+            return true;
+        }
+        const queue = this.queues.get(mac) ?? [];
+        queue.push({ md5, raw });
+        this.queues.set(mac, queue);
+        tag.pending = queue.length;
+        this.emitTag(mac);
+        this.network?.notify(this, mac, { md5, raw });
+        return true;
     }
 
     private replyTwice(res: http.ServerResponse, first: string, second: string): void {

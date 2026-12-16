@@ -15,7 +15,10 @@ setState('openepaperlink.0.tags.<MAC>.cmd.send', true);
 
 `cmd.send` rendert das zugewiesene Layout und sendet es, auch ohne Änderung des Inhalts. Ist der Inhalt unverändert,
 schickt der Adapter nach dem Upload zusätzlich den AP-Befehl `refresh`, damit das Etikett ihn neu zeichnet; ohne ihn
-verwirft der AP ein gleiches Bild. Bei Bildinhalt (Bildweg) gilt das nicht, dort hilft `cmd.refresh`. Über der
+verwirft der AP ein gleiches Bild. Zeichnet der AP geänderten Inhalt genauso wie das Bild, das das Etikett zeigt (zum
+Beispiel ein verdecktes Element), schickt der Adapter `refresh`, sobald der AP das meldet. Bei Bildinhalt (Bildweg) geht
+das nur, wenn der AP das gezeigte Bild unter `/current/<MAC>.raw` aufhebt (Vorschau am AP an); sonst gilt der Inhalt als
+angezeigt, weil das Etikett genau dieses Bild schon zeigt. Über der
 Tagesgrenze sendet `cmd.send` unveränderten Inhalt nicht. Daneben gibt es `cmd.refresh`,
 `cmd.clear`, `cmd.reboot`, `cmd.scan` und `cmd.deepSleep` (siehe [Datenpunkte](08-states.md)). Die Zuweisung selbst
 änderst du über `content.layout`, `content.params` und `content.trigger`. Zeigt ein Etikett noch den Inhalt des AP
