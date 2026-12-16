@@ -157,6 +157,7 @@ class Harness {
     }
 
     private async onTag(key: string, _mac: string, tag: Parameters<TagRegistry['update']>[1]): Promise<void> {
+        this.content.noteTagMessage(key, tag.mac);
         const merged = this.registry.update(key, tag);
         await this.content.onTagUpdate(merged, key, tag);
     }
@@ -1915,6 +1916,66 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                     expect(h.state('content.lastError')).to.equal('');
                     expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
                     expect(network.transfers).to.have.length(1);
+                });
+
+                describe('"same image" without MAC (assignment to the last "Updating")', () => {
+                    const OTHER = '0000AA00000000FF';
+                    const SAME = 'new image is the same as current image. not updating tag.';
+
+                    const sentAndWaiting = async (): Promise<void> => {
+                        h.avoidMidnight();
+                        h.states.set(`tags.${TAG}.content.source`, 'layout');
+                        await h.content.render(TAG, { layout: covered(1), origin: 'trigger' });
+                        await waitFor(() => h.state('content.state') === 'shown');
+                        await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                        ap1.deferRender = true;
+                        await h.content.render(TAG, { layout: covered(2), origin: 'trigger' });
+                        expect(h.state('content.state')).to.equal('sent');
+                        h.offset += 15_000;
+                    };
+
+                    it('counts "same image" only after the tag message of the same tag (firmware 3.01)', async () => {
+                        h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
+                        await sentAndWaiting();
+                        await h.content.onApLog('ap1', `Updating ${TAG}`);
+                        const handled = h.content.onApLog('ap1', SAME);
+                        h.content.noteTagMessage('ap1', OTHER);
+                        await delay(100);
+                        expect(h.state('content.state')).to.equal('sent');
+                        h.content.noteTagMessage('ap1', TAG);
+                        await handled;
+                        expect(h.count('kept the old image (same image)')).to.equal(1);
+                        expect(h.state('content.state')).to.equal('shown');
+                    });
+
+                    it('drops "same image" when only the tag message of another tag follows (lost "Updating")', async () => {
+                        h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
+                        await sentAndWaiting();
+                        await h.content.onApLog('ap1', `Updating ${TAG}`);
+                        const handled = h.content.onApLog('ap1', SAME);
+                        h.content.noteTagMessage('ap1', OTHER);
+                        await handled;
+                        expect(h.count('kept the old image')).to.equal(0);
+                        expect(h.count('not confirmed by a tag message')).to.equal(1);
+                        expect(h.state('content.state')).to.equal('sent');
+                    });
+
+                    it('keeps the assignment to the last "Updating" for a firmware before 3.01', async () => {
+                        h.firmwareVersions = { ap1: '2.85', ap2: '2.85' };
+                        await sentAndWaiting();
+                        await h.content.onApLog('ap1', `Updating ${TAG}`);
+                        await h.content.onApLog('ap1', SAME);
+                        expect(h.count('kept the old image (same image)')).to.equal(1);
+                        expect(h.state('content.state')).to.equal('shown');
+                    });
+
+                    it('reports a drawn "same image" as shown with the tag message of the mock AP (firmware 3.01)', async () => {
+                        h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
+                        await sendCoveredChange('trigger');
+                        await waitFor(() => h.state('content.state') === 'shown');
+                        expect(h.count('kept the old image (same image)')).to.equal(1);
+                        expect(network.transfers).to.have.length(1);
+                    });
                 });
             });
 

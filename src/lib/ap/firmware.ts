@@ -97,6 +97,16 @@ export function vlwGzBlocked(version: string | undefined, apKey = '?'): string |
 }
 
 /**
+ * True when the firmware sends the status of the tag right after "new image is the same as current image" (measured at
+ * 3.01: `prepareDataAvail` calls `wsSendTaginfo` after the log line). Unknown and older versions: false.
+ *
+ * @param version - `buildversion` of `/sysinfo`, `''` without one, `undefined` when unknown
+ */
+export function reportsTagAfterSameImage(version: string | undefined): boolean {
+    return vlwGzBlocked(version) === undefined;
+}
+
+/**
  * Firmware of the APs, read from `/sysinfo`. The single place for firmware versions: the renderer asks it for the text
  * engine of the drawing AP; listeners (`subscribe`) get every read and every restart. When to read (`due`): when the
  * uptime goes back (a restart the connection did not notice), when the radio reports online again after another

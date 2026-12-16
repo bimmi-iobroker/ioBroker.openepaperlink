@@ -1,5 +1,11 @@
 import { expect } from 'chai';
-import { FirmwareRegistry, textEngineForVersion, vlwGzBlocked, type FirmwareEvent } from './firmware';
+import {
+    FirmwareRegistry,
+    reportsTagAfterSameImage,
+    textEngineForVersion,
+    vlwGzBlocked,
+    type FirmwareEvent,
+} from './firmware';
 
 describe('Firmware of the APs and text engine', () => {
     it('lets only a known firmware 3.01 or later read packed VLW files', () => {
@@ -177,5 +183,15 @@ describe('Firmware reads: findings of the review', () => {
         expect(registry.mayReadNow('ap1', 10_000)).to.equal(false);
         expect(registry.due('ap1', 3_599_000)).to.equal(false);
         expect(registry.due('ap1', 3_601_000)).to.equal(true);
+    });
+});
+
+describe('reportsTagAfterSameImage', () => {
+    it('is true from firmware 3.01 on and false for older, empty or unknown versions', () => {
+        expect(reportsTagAfterSameImage('3.01')).to.equal(true);
+        expect(reportsTagAfterSameImage('3.10-dev')).to.equal(true);
+        expect(reportsTagAfterSameImage('2.95')).to.equal(false);
+        expect(reportsTagAfterSameImage('')).to.equal(false);
+        expect(reportsTagAfterSameImage(undefined)).to.equal(false);
     });
 });

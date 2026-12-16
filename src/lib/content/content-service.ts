@@ -60,7 +60,7 @@ import {
     type TagRecord,
     type TagType,
 } from '../ap/types';
-import { vlwGzBlocked, type EngineChoice } from '../ap/firmware';
+import { reportsTagAfterSameImage, vlwGzBlocked, type EngineChoice } from '../ap/firmware';
 import type { PixelVlwFiles } from './pixel-vlw-files';
 import type { DecodedImage } from '../preview/raw-decoder';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
@@ -172,6 +172,8 @@ const IMAGE_CONTENT_MODES = new Set([7, 22, 23, CONTENT_MODE_EXTERNAL_IMAGE]);
 const SHOWN_GRACE_MS = 2 * 60_000;
 const QUEUED_TIMEOUT_MS = 30 * 60_000;
 const SAME_IMAGE_WINDOW_MS = 30_000;
+/** Firmware 3.01 sends the tag status within milliseconds after "same image"; longer means it got lost. */
+const SAME_IMAGE_CONFIRM_MS = 2_000;
 /** Wait before "refresh" after a "same image": a connecting AP still handling the upload would overwrite its `nextupdate`. */
 const REFRESH_AFTER_SAME_IMAGE_MS = 5_000;
 const RESEND_DEDUP_MS = 60_000;
@@ -294,6 +296,10 @@ export class ContentService {
     private readonly timers: Timers;
     private readonly noLayoutLimits: boolean;
     private readonly retriggering = new Set<string>();
+    private readonly sameImagePending = new Map<
+        string,
+        { mac: string; confirmed: boolean; done?: (confirmed: boolean) => void }
+    >();
     private readonly guardNoted = new Set<string>();
     private readonly history?: HistorySource;
     private readonly symbols: () => Promise<SymbolCatalog>;
@@ -495,7 +501,7 @@ export class ContentService {
         }
         if (parsed.kind === 'sameImage') {
             const last = this.updating.get(apKey);
-            if (last && now - last.at < SAME_IMAGE_WINDOW_MS) {
+            if (last && now - last.at < SAME_IMAGE_WINDOW_MS && (await this.sameImageConfirmed(apKey, last.mac))) {
                 await this.onSameImage(last.mac, apKey, last.at);
             }
             return;
@@ -1229,6 +1235,60 @@ export class ContentService {
         if (reason) {
             content.resendAfter = undefined;
             await this.resendImage(this.host.registry.get(mac) ?? merged, reason);
+        }
+    }
+
+    /**
+     * A tag message of an AP. Firmware 3.01 sends the status of the tag right after "same image", which confirms the tag
+     * that line belongs to. Call it before anything else of the message is handled.
+     *
+     * @param apKey - AP
+     * @param mac - tag of the message
+     */
+    public noteTagMessage(apKey: string, mac: string): void {
+        const pending = this.sameImagePending.get(apKey);
+        if (pending && !pending.confirmed && pending.mac === mac.toUpperCase()) {
+            pending.confirmed = true;
+            pending.done?.(true);
+        }
+    }
+
+    /**
+     * "same image" names no tag; it belongs to the last "Updating" of the AP. With a firmware that sends the tag status
+     * right after the line, it counts only when that status names the same tag (an "Updating" of another tag may have
+     * got lost). Registered before the first `await`, so a tag message right behind the line is not missed.
+     *
+     * @param apKey - AP that reported "same image"
+     * @param mac - tag of the last "Updating" of this AP
+     */
+    private async sameImageConfirmed(apKey: string, mac: string): Promise<boolean> {
+        const pending: { mac: string; confirmed: boolean; done?: (confirmed: boolean) => void } = {
+            mac,
+            confirmed: false,
+        };
+        this.sameImagePending.set(apKey, pending);
+        try {
+            const version = await this.host.firmwareVersionOf?.(apKey);
+            if (!reportsTagAfterSameImage(version) || pending.confirmed) {
+                return true;
+            }
+            const confirmed = await new Promise<boolean>(resolve => {
+                const timer = this.timers.setTimeout(() => resolve(false), SAME_IMAGE_CONFIRM_MS);
+                pending.done = result => {
+                    this.timers.clearTimeout(timer);
+                    resolve(result);
+                };
+            });
+            if (!confirmed) {
+                this.host.log.debug(
+                    `Tag ${mac}: "same image" of AP ${apKey} not confirmed by a tag message, ignored (lost "Updating"?)`,
+                );
+            }
+            return confirmed;
+        } finally {
+            if (this.sameImagePending.get(apKey) === pending) {
+                this.sameImagePending.delete(apKey);
+            }
         }
     }
 

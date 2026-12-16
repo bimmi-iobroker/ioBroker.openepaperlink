@@ -850,6 +850,7 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private async onTag(apKey: string, record: TagRecord): Promise<void> {
+        this.content.noteTagMessage(apKey, record.mac);
         const before = this.registry.get(record.mac);
         const previousMode = before?.drawingAp ? before.entries.get(before.drawingAp)?.contentMode : undefined;
         const previousDrawing = before?.drawingAp;
