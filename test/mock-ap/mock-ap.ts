@@ -87,7 +87,16 @@ export class MockAp {
     public deferRender = false;
     /** Like the firmware, compare the drawn pixels (md5 of the raw), not the JSON text, when a JSON renderer is set. */
     public hashPixels = false;
+    /**
+     * Like the firmware content runner: draws only in `drawDeferred` and only tags whose `nextupdate` is due; uploads,
+     * `save_cfg` and `refresh` only set `nextupdate` to 0. `refresh` keeps the queue like the firmware. After each draw the
+     * end of `drawNew` sets `nextupdate` far ahead while the config is unchanged (`contentmanager.cpp`).
+     */
+    public firmwareRunner = false;
+    /** With `firmwareRunner`: hold the end of `drawNew` until `releaseDrawTail` (the AP still finishes the draw). */
+    public holdDrawTail = false;
     private readonly deferredRenders = new Set<string>();
+    private readonly drawTails: { mac: string; config: string }[] = [];
     public putStatus: number | undefined;
     /** Start of the AP (ms); `uptime` in the status messages counts from here. */
     public bootAtMs = Date.now() - 3_600_000;
@@ -448,8 +457,10 @@ export class MockAp {
                 tag.pending = 0;
             }
             if (tag && form.cmd === 'refresh') {
-                this.queues.set(form.mac, []);
-                tag.pending = 0;
+                if (!this.firmwareRunner) {
+                    this.queues.set(form.mac, []);
+                    tag.pending = 0;
+                }
                 tag.hash = '0'.repeat(32);
                 tag.nextupdate = 0;
             }
@@ -613,7 +624,7 @@ export class MockAp {
      * @param mac - tag MAC
      */
     public renderTag(mac: string): void {
-        if (this.deferRender) {
+        if (this.deferRender || this.firmwareRunner) {
             this.deferredRenders.add(mac);
             return;
         }
@@ -625,7 +636,40 @@ export class MockAp {
         const macs = [...this.deferredRenders];
         this.deferredRenders.clear();
         for (const mac of macs) {
-            this.renderNow(mac);
+            if (this.firmwareRunner) {
+                const tag = this.tags.get(mac);
+                if (!tag || (tag.nextupdate ?? 0) > now()) {
+                    continue;
+                }
+                tag.nextupdate = now() + 60;
+                this.renderNow(mac);
+                this.endDraw(mac, tag.modecfgjson ?? '');
+            } else {
+                this.renderNow(mac);
+            }
+        }
+    }
+
+    /** Ends the draws held by `holdDrawTail`, like the end of the firmware `drawNew`. */
+    public releaseDrawTail(): void {
+        this.holdDrawTail = false;
+        for (const tail of this.drawTails.splice(0)) {
+            this.applyDrawTail(tail.mac, tail.config);
+        }
+    }
+
+    private endDraw(mac: string, config: string): void {
+        if (this.holdDrawTail) {
+            this.drawTails.push({ mac, config });
+        } else {
+            this.applyDrawTail(mac, config);
+        }
+    }
+
+    private applyDrawTail(mac: string, config: string): void {
+        const tag = this.tags.get(mac);
+        if (tag && (tag.modecfgjson ?? '') === config) {
+            tag.nextupdate = tag.contentMode === 19 ? now() + 600 : 3216153600;
         }
     }
 
@@ -683,6 +727,7 @@ export class MockAp {
         const md5 = createHash('md5').update(key).digest('hex').toUpperCase().slice(0, 16);
         if (tag.hash?.slice(0, 16).toUpperCase() === md5) {
             this.log('new image is the same as current image. not updating tag.');
+            this.emitTag(mac);
             return;
         }
         const raw = type ? encodeRaw(type, indices, Number(tag.rotate ?? 0)) : Buffer.alloc(0);
@@ -714,6 +759,7 @@ export class MockAp {
         const md5 = createHash('md5').update(raw).digest('hex').toUpperCase().slice(0, 16);
         if (tag.hash?.slice(0, 16).toUpperCase() === md5) {
             this.log('new image is the same as current image. not updating tag.');
+            this.emitTag(mac);
             return true;
         }
         const queue = this.queues.get(mac) ?? [];

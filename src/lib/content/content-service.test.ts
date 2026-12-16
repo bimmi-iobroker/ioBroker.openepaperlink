@@ -1828,6 +1828,34 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                     expect(network.transfers).to.have.length(2);
                 });
 
+                it('keeps the redraw when "refresh" comes while the AP still finishes the draw that found the same image', async () => {
+                    h.avoidMidnight();
+                    h.states.set(`tags.${TAG}.content.source`, 'layout');
+                    h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(covered(1)));
+                    expect((await h.content.sendByCommand(TAG)).ok).to.equal(true);
+                    await waitFor(() => h.state('content.state') === 'shown');
+                    await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                    ap1.firmwareRunner = true;
+                    ap1.holdDrawTail = true;
+                    h.beforeDelayEnds = () => {
+                        ap1.releaseDrawTail();
+                        return Promise.resolve();
+                    };
+                    h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(covered(2)));
+                    expect((await h.content.sendByCommand(TAG)).ok).to.equal(true);
+                    h.offset += 15_000;
+                    ap1.drawDeferred();
+                    await waitFor(() => ap1.callsTo('/tag_cmd').length === 1);
+                    ap1.releaseDrawTail();
+                    await delay(50);
+                    ap1.drawDeferred();
+                    await delay(300);
+                    await afterShownGrace();
+                    expect(h.state('content.lastError')).to.equal('');
+                    expect(h.state('content.state')).to.equal('shown');
+                    expect(network.transfers).to.have.length(2);
+                });
+
                 it('still reports "not shown in time" after "refresh" when the tag does not fetch, until a late transfer', async () => {
                     h.avoidMidnight();
                     h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(covered(1)));
