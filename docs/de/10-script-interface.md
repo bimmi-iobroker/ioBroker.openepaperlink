@@ -15,7 +15,7 @@ setState('openepaperlink.0.tags.<MAC>.cmd.send', true);
 
 `cmd.send` rendert das zugewiesene Layout und sendet es, auch ohne Änderung des Inhalts. Ist der Inhalt unverändert,
 schickt der Adapter nach dem Upload zusätzlich den AP-Befehl `refresh`, damit das Etikett ihn neu zeichnet, seit Version
-0.8.0 auch bei Bildinhalt (Bildweg); ohne ihn verwirft der AP ein gleiches Bild. Zeichnet der AP geänderten Inhalt genauso wie das Bild, das das Etikett zeigt (zum
+0.8.0 auch bei Bildinhalt (Bildweg), wenn der AP `/current/<MAC>.raw` aufhebt; ohne ihn verwirft der AP ein gleiches Bild. Zeichnet der AP geänderten Inhalt genauso wie das Bild, das das Etikett zeigt (zum
 Beispiel ein verdecktes Element), schickt der Adapter `refresh` 5 Sekunden, nachdem der AP das meldet. Bei Bildinhalt (Bildweg) geht
 das nur, wenn der AP das gezeigte Bild unter `/current/<MAC>.raw` aufhebt (Vorschau am AP an); sonst gilt der Inhalt als
 angezeigt, weil das Etikett genau dieses Bild schon zeigt. Über der

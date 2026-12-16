@@ -386,6 +386,10 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
         });
 
         describe('unchanged image drawn by the AP after the upload answer', () => {
+            beforeEach(() => {
+                h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
+            });
+
             const sendUnchangedImageWithLateDraw = async (): Promise<void> => {
                 h.avoidMidnight();
                 await h.content.render(TAG, { layout: SHAPES, forceImage: true });
@@ -461,27 +465,29 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh', 'refresh']);
             });
 
-            it('reports the image as shown when the AP drew it before the "refresh" and has no /current/<MAC>.raw', async () => {
+            it('sends no "refresh" and no second upload without /current/<MAC>.raw when the AP draws at once', async () => {
                 h.avoidMidnight();
+                h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
                 await h.content.render(TAG, { layout: SHAPES, forceImage: true });
                 await waitFor(() => h.state('content.state') === 'shown');
                 await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
                 ap1.previews.delete(TAG);
                 ap2.previews.delete(TAG);
                 ap1.firmwareRunner = true;
-                ap1.holdDrawTail = true;
                 ap1.beforeRequest = path => {
-                    if (path === '/tag_cmd') {
+                    if (path === `/current/${TAG}.raw`) {
                         ap1.beforeRequest = undefined;
                         ap1.drawDeferred();
                     }
                 };
                 await h.content.render(TAG, { layout: SHAPES, forceImage: true, force: true });
                 await waitFor(() => h.state('content.state') === 'shown');
-                expect(h.delays).to.deep.equal([5_000]);
+                await afterShownGrace();
+                expect(h.state('content.state')).to.equal('shown');
+                expect(h.state('content.lastError')).to.equal('');
                 expect(h.count('the tag shows this content')).to.equal(1);
-                expect(ap1.callsTo(`/current/${TAG}.raw`)).to.have.length(1);
-                expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+                expect(ap1.callsTo('/imgupload')).to.have.length(2);
                 expect(network.transfers).to.have.length(1);
             });
 
@@ -509,7 +515,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
             });
 
-            it('draws an unchanged image again after cmd.send also without /current/<MAC>.raw', async () => {
+            it('reports an unchanged image without /current/<MAC>.raw as shown when the AP draws it later', async () => {
                 h.avoidMidnight();
                 await h.content.render(TAG, { layout: SHAPES, forceImage: true });
                 await waitFor(() => h.state('content.state') === 'shown');
@@ -521,13 +527,13 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 h.offset += 15_000;
                 ap1.deferRender = false;
                 ap1.drawDeferred();
-                await waitFor(() => network.transfers.length === 2);
                 await waitFor(() => h.state('content.state') === 'shown');
                 await afterShownGrace();
                 expect(h.state('content.state')).to.equal('shown');
                 expect(h.state('content.lastError')).to.equal('');
-                expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
-                expect(ap1.callsTo('/imgupload')).to.have.length(2);
+                expect(h.count('no /current/')).to.equal(1);
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+                expect(network.transfers).to.have.length(1);
             });
 
             it('still reports "not shown in time" when the tag does not fetch the image after "refresh"', async () => {
@@ -1881,6 +1887,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                     network.jsonRenderer = (json, type, drawing) => renderMockJson(json, type, drawing.files);
                     ap1.hashPixels = true;
                     ap2.hashPixels = true;
+                    h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
                 });
 
                 afterEach(() => {
@@ -2058,6 +2065,20 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                     expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
                 });
 
+                it('reports "xfer complete" between the upload answer and the state "sent" as shown', async () => {
+                    h.avoidMidnight();
+                    h.states.set(`tags.${TAG}.content.source`, 'layout');
+                    network.autoTransfer = false;
+                    h.afterSent = async () => {
+                        h.afterSent = undefined;
+                        await h.content.onTransferComplete(TAG, 'ap1');
+                    };
+                    await h.content.render(TAG, { layout: covered(1), origin: 'trigger' });
+                    await delay(50);
+                    expect(h.state('content.state')).to.equal('shown');
+                    expect(h.state('content.lastShown')).to.be.a('number');
+                });
+
                 describe('"same image" without MAC (assignment to the last "Updating")', () => {
                     const OTHER = '0000AA00000000FF';
                     const SAME = 'new image is the same as current image. not updating tag.';
@@ -2079,7 +2100,6 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                         await sentAndWaiting();
                         await h.content.onApLog('ap1', `Updating ${TAG}`);
                         const handled = h.content.onApLog('ap1', SAME);
-                        h.content.noteTagMessage('ap1', OTHER);
                         await delay(100);
                         expect(h.state('content.state')).to.equal('sent');
                         h.content.noteTagMessage('ap1', TAG);
@@ -2094,6 +2114,20 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                         await h.content.onApLog('ap1', `Updating ${TAG}`);
                         const handled = h.content.onApLog('ap1', SAME);
                         h.content.noteTagMessage('ap1', OTHER);
+                        await handled;
+                        expect(h.count('kept the old image')).to.equal(0);
+                        expect(h.count('not confirmed by a tag message')).to.equal(1);
+                        expect(h.state('content.state')).to.equal('sent');
+                    });
+
+                    it('drops "same image" when the next tag message of the AP names another tag, also if one of the tag follows', async () => {
+                        h.firmwareVersions = { ap1: '3.01', ap2: '3.01' };
+                        await sentAndWaiting();
+                        await h.content.onApLog('ap1', `Updating ${TAG}`);
+                        const handled = h.content.onApLog('ap1', SAME);
+                        h.content.noteTagMessage('ap1', OTHER);
+                        await delay(100);
+                        h.content.noteTagMessage('ap1', TAG);
                         await handled;
                         expect(h.count('kept the old image')).to.equal(0);
                         expect(h.count('not confirmed by a tag message')).to.equal(1);
@@ -2282,6 +2316,13 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(command.ok).to.equal(true);
             expect(ap1.callsTo('/jsonupload')).to.have.length(2);
             expect(h.count('sending anyway (command)')).to.equal(1);
+        });
+
+        it('writes the automatic sends of today also with a send by hand', async () => {
+            h.avoidMidnight();
+            expect((await h.content.render(TAG, { layout: variant(1) })).ok).to.equal(true);
+            expect(h.state('content.sendsToday')).to.equal(1);
+            expect(h.state('content.sendsTodayAuto')).to.equal(0);
         });
 
         it('stops trigger sends at the own daily limit of the tag, commands still send, the next day sends again', async () => {

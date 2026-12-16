@@ -15,7 +15,7 @@ setState('openepaperlink.0.tags.<MAC>.cmd.send', true);
 
 `cmd.send` renders the assigned layout and sends it, even without a change of the content. If the content is unchanged,
 the adapter also sends the AP command `refresh` after the upload, so that the tag draws it again, since version 0.8.0 also
-for image content (image way); without it, the AP drops an identical image. If the AP draws changed content exactly like the image the tag shows (for example a covered
+for image content (image way) if the AP keeps `/current/<MAC>.raw`; without it, the AP drops an identical image. If the AP draws changed content exactly like the image the tag shows (for example a covered
 element), the adapter sends `refresh` 5 seconds after the AP reports it. For image content (image way) this works only if the
 AP keeps the shown image as `/current/<MAC>.raw` (preview on at the AP); otherwise the content counts as shown, because
 the tag already shows exactly this image. Above the daily limit,

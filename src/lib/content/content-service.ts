@@ -174,6 +174,17 @@ const QUEUED_TIMEOUT_MS = 30 * 60_000;
 const SAME_IMAGE_WINDOW_MS = 30_000;
 /** Firmware 3.01 sends the tag status within milliseconds after "same image"; longer means it got lost. */
 const SAME_IMAGE_CONFIRM_MS = 2_000;
+
+/** A "same image" waiting for the next tag message of its AP. */
+interface SameImagePending {
+    /** Tag of the last "Updating" of the AP. */
+    mac: string;
+    /** The next tag message of the AP came. */
+    decided: boolean;
+    /** It named `mac`. */
+    confirmed: boolean;
+    done?: (confirmed: boolean) => void;
+}
 /** Wait before "refresh" after a "same image": a connecting AP still handling the upload would overwrite its `nextupdate`. */
 const REFRESH_AFTER_SAME_IMAGE_MS = 5_000;
 const RESEND_DEDUP_MS = 60_000;
@@ -311,12 +322,9 @@ export class ContentService {
     private readonly timers: Timers;
     private readonly noLayoutLimits: boolean;
     private readonly retriggering = new Set<string>();
-    /** Upload answered, `content.state` not yet written: "same image" waits like during the upload. */
-    private readonly finishing = new Set<string>();
-    private readonly sameImagePending = new Map<
-        string,
-        { mac: string; confirmed: boolean; done?: (confirmed: boolean) => void }
-    >();
+    /** Upload answered, `content.state` not yet written: "same image" waits like during the upload. Value: draw check of that send. */
+    private readonly finishing = new Map<string, NonNullable<TagContent['drawCheck']>>();
+    private readonly sameImagePending = new Map<string, SameImagePending>();
     private readonly guardNoted = new Set<string>();
     private readonly history?: HistorySource;
     private readonly symbols: () => Promise<SymbolCatalog>;
@@ -656,7 +664,7 @@ export class ContentService {
      */
     public async onTransferComplete(mac: string, _apKey: string): Promise<void> {
         const content = this.content(mac);
-        if (this.sending.has(mac)) {
+        if (this.sending.has(mac) || this.finishing.has(mac)) {
             content.completedWhileSending = true;
             return;
         }
@@ -1265,38 +1273,40 @@ export class ContentService {
      */
     public noteTagMessage(apKey: string, mac: string): void {
         const pending = this.sameImagePending.get(apKey);
-        if (pending && !pending.confirmed && pending.mac === mac.toUpperCase()) {
-            pending.confirmed = true;
-            pending.done?.(true);
+        if (!pending || pending.decided) {
+            return;
         }
+        pending.decided = true;
+        pending.confirmed = pending.mac === mac.toUpperCase();
+        pending.done?.(pending.confirmed);
     }
 
     /**
      * "same image" names no tag; it belongs to the last "Updating" of the AP. With a firmware that sends the tag status
-     * right after the line, it counts only when that status names the same tag (an "Updating" of another tag may have
-     * got lost). Registered before the first `await`, so a tag message right behind the line is not missed.
+     * right after the line (same task, milliseconds), it counts only when the next tag message of that AP names the same
+     * tag (an "Updating" of another tag may have got lost); a message of another tag rejects it, without a message it
+     * is dropped after 2 s. Registered before the first `await`, so a tag message right behind the line is not missed.
      *
      * @param apKey - AP that reported "same image"
      * @param mac - tag of the last "Updating" of this AP
      */
     private async sameImageConfirmed(apKey: string, mac: string): Promise<boolean> {
-        const pending: { mac: string; confirmed: boolean; done?: (confirmed: boolean) => void } = {
-            mac,
-            confirmed: false,
-        };
+        const pending: SameImagePending = { mac, confirmed: false, decided: false };
         this.sameImagePending.set(apKey, pending);
         try {
             const version = await this.host.firmwareVersionOf?.(apKey);
-            if (!reportsTagAfterSameImage(version) || pending.confirmed) {
+            if (!reportsTagAfterSameImage(version)) {
                 return true;
             }
-            const confirmed = await new Promise<boolean>(resolve => {
-                const timer = this.timers.setTimeout(() => resolve(false), SAME_IMAGE_CONFIRM_MS);
-                pending.done = result => {
-                    this.timers.clearTimeout(timer);
-                    resolve(result);
-                };
-            });
+            const confirmed = pending.decided
+                ? pending.confirmed
+                : await new Promise<boolean>(resolve => {
+                      const timer = this.timers.setTimeout(() => resolve(false), SAME_IMAGE_CONFIRM_MS);
+                      pending.done = result => {
+                          this.timers.clearTimeout(timer);
+                          resolve(result);
+                      };
+                  });
             if (!confirmed) {
                 this.host.log.debug(
                     `Tag ${mac}: "same image" of AP ${apKey} not confirmed by a tag message, ignored (lost "Updating"?)`,
@@ -1581,20 +1591,20 @@ export class ContentService {
             }
         }
         this.sending.add(mac);
-        this.finishing.delete(mac);
         content.completedWhileSending = false;
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;
         content.awaitingPreview = false;
         const isImage = prepared.path === 'image' && !!prepared.jpeg;
         content.late = false;
-        content.drawCheck = {
+        const check: NonNullable<TagContent['drawCheck']> = {
             target,
             path: isImage ? 'image' : 'json',
             refresh: redraw && byCommand && !retrigger && !resend,
             since: this.now(),
             sentAt: this.now(),
         };
+        content.drawCheck = check;
         content.sameImageWhileSending = undefined;
         let record: TagRecord | undefined;
         try {
@@ -1603,17 +1613,21 @@ export class ContentService {
             } else {
                 await client.jsonUpload(mac, prepared.json);
             }
-            if (sameContent && !resend && !retrigger) {
-                content.drawCheck.refresh = false;
-                content.drawCheck.refreshAt = this.now();
+            if (sameContent && !resend && !retrigger && (!isImage || (await this.hasCurrentImage(client, mac)))) {
+                check.refresh = false;
+                check.refreshAt = this.now();
                 await this.refreshUnchanged(mac, target, client);
-                content.drawCheck.since = this.now();
-                content.sameImageWhileSending = undefined;
+                check.since = this.now();
+                if (content.drawCheck === check) {
+                    content.sameImageWhileSending = undefined;
+                }
             }
             record = await client.getTag(mac).catch(() => undefined);
         } catch (error) {
-            content.drawCheck = undefined;
-            content.sameImageWhileSending = undefined;
+            if (content.drawCheck === check) {
+                content.drawCheck = undefined;
+                content.sameImageWhileSending = undefined;
+            }
             if (counts) {
                 await this.countSend(mac, content, byCommand);
             }
@@ -1622,85 +1636,100 @@ export class ContentService {
         } finally {
             this.sending.delete(mac);
         }
-        this.finishing.add(mac);
-        if (record) {
-            this.host.registry.update(target, record);
-        }
-        if (counts) {
-            await this.countSend(mac, content, byCommand);
-        }
-        content.lastKey = record ? hashKey(prepared.key) : undefined;
-        content.lastNeutral = record ? prepared.neutralKey : undefined;
-        await this.storeKey(mac, content);
-        content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
-        content.lastPrepared = prepared;
-        content.lastTarget = target;
-        if (record) {
-            await this.host.afterContentSent?.(mac, target);
-        }
-        if (record && Object.keys(prepared.result.trendValues ?? {}).length > 0) {
-            const memory = { ...(this.previous.get(mac) ?? {}) };
-            for (const [id, value] of Object.entries(prepared.result.trendValues)) {
-                const old = memory[id];
-                memory[id] = old && old.last === value ? old : { last: value, before: old?.last };
+        this.finishing.set(mac, check);
+        let shown = false;
+        let current = merged;
+        try {
+            if (record) {
+                this.host.registry.update(target, record);
             }
-            this.previous.set(mac, memory);
-        }
-        if (prepared.raster) {
-            await this.writePreview(mac, prepared.raster);
-        }
-        content.awaitingPreview = prepared.path === 'image';
-        const shown = this.takeCompleted(content);
-        content.state = shown ? 'shown' : 'sent';
-        const current = this.host.registry.get(mac) ?? merged;
-        const linkRecord = current.linkAp ? current.entries.get(current.linkAp) : record;
-        const next = linkRecord?.nextcheckin ?? record?.nextcheckin;
-        content.expectedAt = next && next > 0 && next < NEVER_TIMESTAMP ? next * 1000 : undefined;
-        const drawingMode = current.settings.contentMode;
-        const changedMeanwhile =
-            drawingMode !== undefined &&
-            drawingMode !== CONTENT_MODE_JSON_TEMPLATE &&
-            drawingMode !== CONTENT_MODE_EXTERNAL_IMAGE;
-        await this.writeResultStates(mac, prepared);
-        await this.host.setState(`tags.${mac}.content.source`, changedMeanwhile ? 'ap' : 'layout', true);
-        if (changedMeanwhile) {
-            this.host.log.warn(
-                `Tag ${mac}: content mode changed to ${drawingMode} on the AP during the upload, switching content source to "ap"`,
+            if (counts) {
+                await this.countSend(mac, content, byCommand);
+            }
+            content.lastKey = record ? hashKey(prepared.key) : undefined;
+            content.lastNeutral = record ? prepared.neutralKey : undefined;
+            await this.storeKey(mac, content);
+            content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
+            content.lastPrepared = prepared;
+            content.lastTarget = target;
+            if (record) {
+                await this.host.afterContentSent?.(mac, target);
+            }
+            if (record && Object.keys(prepared.result.trendValues ?? {}).length > 0) {
+                const memory = { ...(this.previous.get(mac) ?? {}) };
+                for (const [id, value] of Object.entries(prepared.result.trendValues)) {
+                    const old = memory[id];
+                    memory[id] = old && old.last === value ? old : { last: value, before: old?.last };
+                }
+                this.previous.set(mac, memory);
+            }
+            if (prepared.raster) {
+                await this.writePreview(mac, prepared.raster);
+            }
+            content.awaitingPreview = prepared.path === 'image';
+            shown = this.takeCompleted(content);
+            content.state = shown ? 'shown' : 'sent';
+            current = this.host.registry.get(mac) ?? merged;
+            const linkRecord = current.linkAp ? current.entries.get(current.linkAp) : record;
+            const next = linkRecord?.nextcheckin ?? record?.nextcheckin;
+            content.expectedAt = next && next > 0 && next < NEVER_TIMESTAMP ? next * 1000 : undefined;
+            const drawingMode = current.settings.contentMode;
+            const changedMeanwhile =
+                drawingMode !== undefined &&
+                drawingMode !== CONTENT_MODE_JSON_TEMPLATE &&
+                drawingMode !== CONTENT_MODE_EXTERNAL_IMAGE;
+            await this.writeResultStates(mac, prepared);
+            await this.host.setState(`tags.${mac}.content.source`, changedMeanwhile ? 'ap' : 'layout', true);
+            if (changedMeanwhile) {
+                this.host.log.warn(
+                    `Tag ${mac}: content mode changed to ${drawingMode} on the AP during the upload, switching content source to "ap"`,
+                );
+            }
+            await this.host.setState(`tags.${mac}.content.state`, content.state, true);
+            await this.host.setState(`tags.${mac}.content.lastSent`, this.now(), true);
+            if (shown) {
+                await this.host.setState(`tags.${mac}.content.lastShown`, this.now(), true);
+            }
+            await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
+            await this.putState(`tags.${mac}.content.expectedAt`, content.expectedAt ?? null);
+            await this.host.setState(
+                `tags.${mac}.content.lastError`,
+                record ? '' : `sent, but AP ${target} could not be read back`,
+                true,
             );
+            const expectedMode = prepared.path === 'image' ? CONTENT_MODE_EXTERNAL_IMAGE : CONTENT_MODE_JSON_TEMPLATE;
+            if (record && record.contentMode !== expectedMode) {
+                this.host.log.warn(
+                    `Tag ${mac}: AP ${target} reports content mode ${record.contentMode} after the upload`,
+                );
+            }
+            const what =
+                prepared.path === 'image'
+                    ? `image sent to AP ${target} (${prepared.jpeg?.length ?? 0} bytes JPEG)`
+                    : `layout sent to AP ${target} (${prepared.result.bytes} bytes, ${prepared.result.elements} elements)`;
+            this.host.log.info(
+                `Tag ${mac}: ${what}${retrigger ? ' as re-trigger' : ''}${resend ? ' as re-send' : ''}, content mode ${record?.contentMode ?? '?'}`,
+            );
+        } finally {
+            if (this.finishing.get(mac) === check) {
+                this.finishing.delete(mac);
+            }
         }
-        await this.host.setState(`tags.${mac}.content.state`, content.state, true);
-        await this.host.setState(`tags.${mac}.content.lastSent`, this.now(), true);
-        if (shown) {
-            await this.host.setState(`tags.${mac}.content.lastShown`, this.now(), true);
+        const ownCheck = content.drawCheck === check;
+        if (ownCheck && !shown && this.takeCompleted(content)) {
+            await this.onTransferComplete(mac, target);
+            shown = true;
         }
-        await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
-        await this.putState(`tags.${mac}.content.expectedAt`, content.expectedAt ?? null);
-        await this.host.setState(
-            `tags.${mac}.content.lastError`,
-            record ? '' : `sent, but AP ${target} could not be read back`,
-            true,
-        );
-        const expectedMode = prepared.path === 'image' ? CONTENT_MODE_EXTERNAL_IMAGE : CONTENT_MODE_JSON_TEMPLATE;
-        if (record && record.contentMode !== expectedMode) {
-            this.host.log.warn(`Tag ${mac}: AP ${target} reports content mode ${record.contentMode} after the upload`);
+        const sameWhileSending = ownCheck ? content.sameImageWhileSending : undefined;
+        if (ownCheck) {
+            content.sameImageWhileSending = undefined;
+            if (shown) {
+                content.drawCheck = undefined;
+            } else if (sameWhileSending) {
+                await this.keptOldImage(mac, sameWhileSending);
+            }
         }
-        const what =
-            prepared.path === 'image'
-                ? `image sent to AP ${target} (${prepared.jpeg?.length ?? 0} bytes JPEG)`
-                : `layout sent to AP ${target} (${prepared.result.bytes} bytes, ${prepared.result.elements} elements)`;
-        this.host.log.info(
-            `Tag ${mac}: ${what}${retrigger ? ' as re-trigger' : ''}${resend ? ' as re-send' : ''}, content mode ${record?.contentMode ?? '?'}`,
-        );
-        this.finishing.delete(mac);
-        const sameWhileSending = content.sameImageWhileSending;
-        content.sameImageWhileSending = undefined;
-        if (shown) {
-            content.drawCheck = undefined;
-        } else if (sameWhileSending) {
-            await this.keptOldImage(mac, sameWhileSending);
-        }
-        const check = content.drawCheck;
-        if (check?.refreshLostFrom) {
+        if (content.drawCheck === check && check.refreshLostFrom) {
             await this.checkRefreshLost(mac, check.refreshLostFrom.apKey, check, check.refreshLostFrom.updatingAt);
         }
         if (content.queued) {
@@ -1718,8 +1747,9 @@ export class ContentService {
     /**
      * The firmware compares the drawn image with the one the tag shows and drops an equal one without a transfer, at
      * some point after the upload answer. "refresh" clears the stored hash, so the tag fetches the content again. On the
-     * image way the upload stays on the AP: "refresh" frees only the data queued for the tag (`releaseData`), not the
-     * stored upload, which only goes when the config no longer names it or when it is drawn (firmware 3.01).
+     * image way only with `/current/<MAC>.raw`: with a websocket client and `stopsleep` 1 (default) the AP draws the
+     * upload at once, which uses it up (firmware 3.01, `contentmanager.cpp:85`, `takePendingUpload`); a later draw needs
+     * that file, otherwise the AP reports "Not found" and the image would be uploaded again.
      *
      * @param mac - tag MAC
      * @param target - AP that got the upload
@@ -2679,8 +2709,8 @@ export class ContentService {
         await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
         if (!byCommand) {
             content.autoToday++;
-            await this.host.setState(`tags.${mac}.content.sendsTodayAuto`, content.autoToday, true);
         }
+        await this.host.setState(`tags.${mac}.content.sendsTodayAuto`, content.autoToday, true);
     }
 
     private content(mac: string): TagContent {

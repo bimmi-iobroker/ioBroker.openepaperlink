@@ -327,8 +327,9 @@ export class UiApi {
                 source: source === 'layout' || source === 'ap' ? source : '',
                 contentState: card.contentState,
                 adapterContent: card.adapterContent,
-                sendsToday: num(s('content.sendsToday')) ?? 0,
-                sendsTodayAuto: valueOfToday(s('content.sendsTodayAuto')),
+                sendsToday: valueOfToday(s('content.sendsToday')) ?? 0,
+                sendsTodayAuto:
+                    valueOfToday(s('content.sendsToday')) === null ? 0 : valueOfToday(s('content.sendsTodayAuto')),
                 baseMinIntervalMin: this.host.baseMinIntervalMin?.(mac) ?? null,
                 dailyLimit: dailyLimitOf(this.host.config.maxSendsPerDay, trigger).limit,
                 triggerMode: trigger?.mode ?? 'command',

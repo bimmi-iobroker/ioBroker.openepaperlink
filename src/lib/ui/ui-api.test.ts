@@ -251,19 +251,25 @@ describe('UI API: tag views (UA-08)', () => {
 
     it('gives automatic sends of today to the dialog and null without a value of today', async () => {
         const now = Date.now();
+        const old = now - 2 * 86_400_000;
+        const today = { 'content.sendsToday': { val: 7, ts: now } };
+        expect(await tagsWith({ ...today, 'content.sendsTodayAuto': { val: 5, ts: now } })).to.include({
+            sendsToday: 7,
+            sendsTodayAuto: 5,
+        });
+        expect(await tagsWith(today)).to.include({ sendsToday: 7, sendsTodayAuto: null });
+        expect(await tagsWith({ ...today, 'content.sendsTodayAuto': { val: null, ts: now } })).to.include({
+            sendsTodayAuto: null,
+        });
+        expect(await tagsWith({ ...today, 'content.sendsTodayAuto': { val: 5, ts: old } })).to.include({
+            sendsTodayAuto: null,
+        });
         expect(
             await tagsWith({
-                'content.sendsToday': { val: 7, ts: now },
-                'content.sendsTodayAuto': { val: 5, ts: now },
+                'content.sendsToday': { val: 7, ts: old },
+                'content.sendsTodayAuto': { val: 5, ts: old },
             }),
-        ).to.include({ sendsToday: 7, sendsTodayAuto: 5 });
-        expect(await tagsWith({ 'content.sendsToday': { val: 7, ts: now } })).to.include({ sendsTodayAuto: null });
-        expect(await tagsWith({ 'content.sendsTodayAuto': { val: null, ts: now } })).to.include({
-            sendsTodayAuto: null,
-        });
-        expect(await tagsWith({ 'content.sendsTodayAuto': { val: 5, ts: now - 2 * 86_400_000 } })).to.include({
-            sendsTodayAuto: null,
-        });
+        ).to.include({ sendsToday: 0, sendsTodayAuto: 0 });
     });
 
     it('gives content.warning of a tag to the dialog', async () => {
