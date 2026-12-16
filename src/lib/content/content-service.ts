@@ -78,6 +78,7 @@ import {
     type WarningParts,
 } from './content-warning';
 import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
+import { runtimeTimers, type Timers } from '../timers';
 import { errors } from '../report/reporter';
 
 export interface ContentHost {
@@ -128,6 +129,8 @@ export interface ContentOptions {
     deferTrigger?: (mac: string, at: number, why: string) => void;
     /** pictures of AI picture elements; without it they are read like other images */
     ai?: AiImages;
+    /** timers (the adapter passes its own, which end with the instance); default the Node.js timers */
+    timers?: Timers;
 }
 
 /** Source of the pictures of AI picture elements (implemented by `AiService`). */
@@ -169,6 +172,8 @@ const IMAGE_CONTENT_MODES = new Set([7, 22, 23, CONTENT_MODE_EXTERNAL_IMAGE]);
 const SHOWN_GRACE_MS = 2 * 60_000;
 const QUEUED_TIMEOUT_MS = 30 * 60_000;
 const SAME_IMAGE_WINDOW_MS = 30_000;
+/** Wait before "refresh" after a "same image": a connecting AP still handling the upload would overwrite its `nextupdate`. */
+const REFRESH_AFTER_SAME_IMAGE_MS = 5_000;
 const RESEND_DEDUP_MS = 60_000;
 const MAX_RESENDS_PER_DAY = 3;
 const MIN_FS_FREE = 31_000;
@@ -286,6 +291,7 @@ export class ContentService {
     private readonly updating = new Map<string, { mac: string; at: number }>();
     private readonly watcher: StuckPendingWatcher;
     private readonly now: () => number;
+    private readonly timers: Timers;
     private readonly noLayoutLimits: boolean;
     private readonly retriggering = new Set<string>();
     private readonly guardNoted = new Set<string>();
@@ -308,6 +314,7 @@ export class ContentService {
         options: ContentOptions = {},
     ) {
         this.now = options.now ?? Date.now;
+        this.timers = options.timers ?? runtimeTimers;
         this.watcher = new StuckPendingWatcher(options.stuckToleranceMs ?? STUCK_TOLERANCE_MS);
         this.noLayoutLimits = options.noLayoutLimits === true;
         this.history = options.history;
@@ -1264,6 +1271,15 @@ export class ContentService {
                 return;
             }
             if (redraw) {
+                await this.timers.delay(REFRESH_AFTER_SAME_IMAGE_MS);
+                if (
+                    content.drawCheck ||
+                    content.state !== 'sent' ||
+                    this.sending.has(mac) ||
+                    this.retriggering.has(mac)
+                ) {
+                    return;
+                }
                 this.host.log.info(
                     `Tag ${mac}: AP ${apKey} kept the old image (same image), sending "refresh" so that the tag draws it again${linkAp ? ` (its hash differs from AP ${linkAp})` : ''}`,
                 );

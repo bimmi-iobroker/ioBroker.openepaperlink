@@ -18,6 +18,7 @@ import { replaceLibraryFont } from '../ui/library-api';
 import { PreviewService } from '../preview/preview-service';
 import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { ManualClock } from '../trigger/clock';
+import { runtimeTimers } from '../timers';
 import { TriggerScheduler } from '../trigger/trigger-scheduler';
 import { ContentService } from './content-service';
 import { PixelVlwFiles } from './pixel-vlw-files';
@@ -71,6 +72,8 @@ class Harness {
     public readonly files = new Map<string, Buffer | string>();
     public readonly logs: string[] = [];
     public readonly deferred: { mac: string; at: number; why: string }[] = [];
+    public readonly delays: number[] = [];
+    public beforeDelayEnds?: () => Promise<void>;
     public readonly clients = new Map<string, ApClient>();
     public readonly registry = new TagRegistry(['ap1', 'ap2']);
     public readonly config = {
@@ -108,6 +111,13 @@ class Harness {
         this.content = new ContentService(this, {
             now: () => Date.now() + this.offset,
             deferTrigger: (mac, at, why) => this.deferred.push({ mac, at, why }),
+            timers: {
+                ...runtimeTimers,
+                delay: async ms => {
+                    this.delays.push(ms);
+                    await this.beforeDelayEnds?.();
+                },
+            },
         });
         this.previews = new PreviewService(this);
         for (const [key, ap] of [
@@ -398,6 +408,26 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
                 expect(ap1.callsTo('/imgupload')).to.have.length(2);
                 expect(network.transfers).to.have.length(2);
+            });
+
+            it('waits before "refresh", so that a connecting AP still handling the upload does not undo it', async () => {
+                await sendUnchangedImageWithLateDraw();
+                await waitFor(() => ap1.callsTo('/tag_cmd').length === 1);
+                expect(h.delays).to.deep.equal([5_000]);
+            });
+
+            it('sends no "refresh" when a new send starts while it waits', async () => {
+                h.beforeDelayEnds = async () => {
+                    h.beforeDelayEnds = undefined;
+                    ap1.deferRender = false;
+                    await h.content.render(TAG, { layout: variant(1), forceImage: true, force: true });
+                };
+                await sendUnchangedImageWithLateDraw();
+                await waitFor(() => network.transfers.length === 2);
+                await waitFor(() => h.state('content.state') === 'shown');
+                expect(h.delays).to.deep.equal([5_000]);
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+                expect(ap1.callsTo('/imgupload')).to.have.length(3);
             });
 
             it('sends no "refresh" without /current/<MAC>.raw and reports the image as shown', async () => {

@@ -217,7 +217,7 @@ openepaperlink.0
                                               `tag_cmd refresh` an denselben AP (die Firmware verwirft ein gleiches
                                               Bild, ohne Transfer), beim Bildweg nicht. Meldet der zeichnende AP
                                               später "same image" (auch bei geändertem Inhalt, der gleich gezeichnet
-                                              wird), folgt nach einem Befehl mit `force` `refresh` (Bildweg nur mit
+                                              wird), folgt nach einem Befehl mit `force` nach 5 s `refresh` (Bildweg nur mit
                                               `/current/<MAC>.raw` am AP), sonst gilt der Inhalt als `shown`; weicht
                                               der Hash des zeichnenden AP vom Link-AP ab, nie `shown`
     cmd.refresh, cmd.clear, cmd.reboot, cmd.scan, cmd.deepSleep   button

@@ -267,6 +267,7 @@ class Openepaperlink extends utils.Adapter {
         await this.ai.start();
         this.content = new ContentService(this, {
             ai: this.ai,
+            timers: adapterTimers(this),
             noLayoutLimits: this.devMode.noLayoutLimits === true,
             history,
             deferTrigger: (mac, at, why) => void this.scheduler?.defer(mac, at, why),
