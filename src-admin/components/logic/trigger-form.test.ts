@@ -7,6 +7,7 @@ import {
     estimateSendsPerDay,
     exceedsDailyLimit,
     formToTrigger,
+    splitSendsToday,
     triggerRate,
     triggerToForm,
     type TriggerForm,
@@ -224,5 +225,19 @@ describe('trigger form', () => {
             { key: 'Sends automatically on changes, at least %s min apart.', args: [15] },
             { key: 'The chart also sends about every %s min, even without changes.', args: [15] },
         ]);
+    });
+});
+
+describe('splitSendsToday', () => {
+    it('splits the sends into automatic ones and sends by hand', () => {
+        expect(splitSendsToday(7, 5)).to.deep.equal({ counted: true, auto: 5, byHand: 2 });
+        expect(splitSendsToday(3, 5)).to.deep.equal({ counted: true, auto: 3, byHand: 0 });
+        expect(splitSendsToday(undefined, 0)).to.deep.equal({ counted: true, auto: 0, byHand: 0 });
+    });
+
+    it('gives only the total without automatic sends counted today', () => {
+        expect(splitSendsToday(7, null)).to.deep.equal({ counted: false, total: 7 });
+        expect(splitSendsToday(7, undefined)).to.deep.equal({ counted: false, total: 7 });
+        expect(splitSendsToday(undefined, null)).to.deep.equal({ counted: false, total: 0 });
     });
 });

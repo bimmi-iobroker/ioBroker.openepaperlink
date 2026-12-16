@@ -213,6 +213,59 @@ describe('UI API: AP views (UA-12)', () => {
 });
 
 describe('UI API: tag views (UA-08)', () => {
+    const tagsWith = async (
+        tagStates: Record<string, ioBroker.State | { val: unknown; ts?: number }>,
+    ): Promise<object> => {
+        const ns = 'openepaperlink.0';
+        const host = {
+            namespace: ns,
+            config: {},
+            clients: new Map(),
+            registry: {
+                tags: () => [{ mac: MAC }],
+                get: () => ({
+                    mac: MAC,
+                    alias: '',
+                    isApDisplay: false,
+                    entries: new Map(),
+                    settings: { contentMode: 0 },
+                    measurement: { hwType: 0 },
+                }),
+            },
+            getStatesAsync: (pattern: string) =>
+                Promise.resolve(
+                    pattern === 'tags.*'
+                        ? Object.fromEntries(
+                              Object.entries(tagStates).map(([id, state]) => [`${ns}.tags.${MAC}.${id}`, state]),
+                          )
+                        : {},
+                ),
+            getDevicesAsync: () => Promise.resolve([]),
+            getForeignObjectsAsync: () => Promise.resolve({}),
+            readDirAsync: () => Promise.resolve([]),
+            contentModeNames: () => ({}),
+        } as unknown as UiHost;
+        const answer = (await new UiApi(host).handle('getTags', {})) as unknown as { tags: object[] };
+        return answer.tags[0];
+    };
+
+    it('gives automatic sends of today to the dialog and null without a value of today', async () => {
+        const now = Date.now();
+        expect(
+            await tagsWith({
+                'content.sendsToday': { val: 7, ts: now },
+                'content.sendsTodayAuto': { val: 5, ts: now },
+            }),
+        ).to.include({ sendsToday: 7, sendsTodayAuto: 5 });
+        expect(await tagsWith({ 'content.sendsToday': { val: 7, ts: now } })).to.include({ sendsTodayAuto: null });
+        expect(await tagsWith({ 'content.sendsTodayAuto': { val: null, ts: now } })).to.include({
+            sendsTodayAuto: null,
+        });
+        expect(await tagsWith({ 'content.sendsTodayAuto': { val: 5, ts: now - 2 * 86_400_000 } })).to.include({
+            sendsTodayAuto: null,
+        });
+    });
+
     it('gives content.warning of a tag to the dialog', async () => {
         const ns = 'openepaperlink.0';
         const host = {

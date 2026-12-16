@@ -140,6 +140,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: the tag dialog shows how often the tag sends automatically at most and how many sends today were automatic and by hand; new state `content.sendsTodayAuto` (automatic sends today); user guide entry "Daily limit reached by noon"
 - (bimmi) fix: when the AP drops a content as identical to the image the tag shows (image content, or changed content drawn the same), the adapter no longer reports "not shown in time": after `cmd.send` the tag draws it again (image content only if the AP keeps `/current/<MAC>.raw`), after automatic sends the content counts as shown
 - (bimmi) fix: with AP firmware 3.01 or later the AP message "same image" counts only for the tag the AP reports right after it; a lost "Updating" line no longer marks another tag as shown
+- (bimmi) fix: the tag dialog shows "not counted yet" instead of 0 automatic sends while `content.sendsTodayAuto` has no value of today
 - (bimmi) fix: "refresh" after `cmd.send` is no longer undone when the AP finishes a draw of the same content at the same moment
 
 ### 0.7.0 (2026-12-13)

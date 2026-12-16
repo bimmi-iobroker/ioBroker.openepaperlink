@@ -88,7 +88,8 @@ Für "Bei Änderung" und "Im Takt" gibt es zusätzlich:
 Unter den Feldern steht, wie oft das Etikett höchstens automatisch sendet: der Takt oder die Änderungen, angehoben
 durch den Mindestabstand, der wirklich gilt (Instanz, Schlafzeit des AP oder Etikett). Bei "Bei Änderung" mit Kurve
 steht dort auch, wie oft die Kurve neu zeichnet. Bei **Höchstens pro Tag** steht, wie viele Sendungen heute automatisch
-waren und wie viele von Hand (Probe, Editor, Befehl). Beide zählen zur Tagesgrenze.
+waren und wie viele von Hand (Probe, Editor, Befehl). Beide zählen zur Tagesgrenze. Hat `content.sendsTodayAuto` noch keinen
+Wert von heute (etwa direkt nach dem Update auf 0.8.0), steht dort nur die Summe mit dem Hinweis "noch nicht gezählt".
 
 ### Etikett-Einstellungen und Befehle
 

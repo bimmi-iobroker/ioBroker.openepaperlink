@@ -22,6 +22,7 @@ import {
     estimateSendsPerDay,
     exceedsDailyLimit,
     formToTrigger,
+    splitSendsToday,
     triggerRate,
     type TriggerError,
     type TriggerField,
@@ -98,7 +99,7 @@ export default function TriggerFields(props: {
     form: TriggerForm;
     limits: TriggerLimits;
     sendsToday?: number;
-    sendsTodayAuto?: number;
+    sendsTodayAuto?: number | null;
     chartBucketMs?: number;
     onChange: (form: TriggerForm) => void;
 }): React.JSX.Element {
@@ -109,8 +110,7 @@ export default function TriggerFields(props: {
     const instanceMin = limits.minIntervalMin ?? 0;
     const maxPerDay = limits.maxSendsPerDay ?? DEFAULT_MAX_SENDS_PER_DAY;
     const automatic = form.mode !== 'command';
-    const sendsToday = props.sendsToday ?? 0;
-    const sendsAuto = Math.min(sendsToday, props.sendsTodayAuto ?? 0);
+    const sends = splitSendsToday(props.sendsToday, props.sendsTodayAuto);
     const rate = result.ok ? triggerRate(result.trigger, limits, props.chartBucketMs ?? 0) : [];
     const text = (
         field: TriggerField,
@@ -241,12 +241,18 @@ export default function TriggerFields(props: {
                         {text(
                             'maxPerDay',
                             ctx.t('At most per day'),
-                            ctx.t(
-                                'Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.',
-                                maxPerDay,
-                                sendsAuto,
-                                sendsToday - sendsAuto,
-                            ),
+                            sends.counted
+                                ? ctx.t(
+                                      'Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.',
+                                      maxPerDay,
+                                      sends.auto,
+                                      sends.byHand,
+                                  )
+                                : ctx.t(
+                                      'Empty = instance value (%s). Sent today: %s; automatic sends today not counted yet. Every send counts; at the limit the automatic sends stop until midnight.',
+                                      maxPerDay,
+                                      sends.total,
+                                  ),
                         )}
                     </Grid>
                     <Grid size={12}>

@@ -84,7 +84,8 @@ For "On change" and "In an interval" there are also:
 Below the fields, the dialog shows how often the tag sends automatically at most: the interval or the changes, raised
 by the minimum interval that really applies (instance, sleep time of the AP or tag). For "On change" with a chart it
 also shows how often the chart is redrawn. At **At most per day** it shows how many sends today were automatic and how
-many by hand (probe, editor, command). Both count toward the daily limit.
+many by hand (probe, editor, command). Both count toward the daily limit. If `content.sendsTodayAuto` has no value of
+today yet (for example right after the update to 0.8.0), it shows only the total with the note "not counted yet".
 
 ### Tag settings and commands
 

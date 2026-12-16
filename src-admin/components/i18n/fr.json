@@ -580,6 +580,7 @@
     "Data point": "Point de données",
     "Element type %s cannot be sent as JSON": "Le type d'élément %s ne peut pas être envoyé en JSON",
     "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Vide = valeur de l'instance (%s). Envoyés aujourd'hui : %s automatiquement, %s à la main (essai, éditeur, commande). Les deux comptent ; à la limite, les envois automatiques s'arrêtent jusqu'à minuit.",
+    "Empty = instance value (%s). Sent today: %s; automatic sends today not counted yet. Every send counts; at the limit the automatic sends stop until midnight.": "Vide = valeur de l'instance (%s). Envoyés aujourd'hui : %s ; envois automatiques du jour pas encore comptés. Chaque envoi compte ; à la limite, les envois automatiques s'arrêtent jusqu'à minuit.",
     "Enter a whole number from %s to %s": "Saisissez un nombre entier de %s à %s",
     "Estimated render time %s s, limit %s s": "Temps de rendu estimé %s s, limite %s s",
     "External image %s not imported": "Image externe %s non importée",

@@ -33,8 +33,8 @@ export interface TagView {
     source: 'ap' | 'layout' | '';
     contentState: ContentStateName;
     sendsToday: number;
-    /** Automatic sends today (`content.sendsTodayAuto`), part of `sendsToday`. */
-    sendsTodayAuto: number;
+    /** Automatic sends today (`content.sendsTodayAuto`), part of `sendsToday`; `null` without a value of today. */
+    sendsTodayAuto: number | null;
     /** Minimum interval without the own value of the tag (instance value or sleep time of the AP), null when unknown. */
     baseMinIntervalMin: number | null;
     /** Daily limit of automatic sends of this tag (own `maxPerDay` or the instance value). */

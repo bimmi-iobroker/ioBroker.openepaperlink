@@ -580,6 +580,7 @@
     "Data point": "Punkt danych",
     "Element type %s cannot be sent as JSON": "Typ elementu %s nie może być wysłany jako JSON",
     "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Puste = wartość instancji (%s). Wysłano dzisiaj: %s automatycznie, %s ręcznie (próba, edytor, polecenie). Liczą się oba; po osiągnięciu limitu automatyczne wysyłki są zatrzymywane do północy.",
+    "Empty = instance value (%s). Sent today: %s; automatic sends today not counted yet. Every send counts; at the limit the automatic sends stop until midnight.": "Puste = wartość instancji (%s). Wysłano dzisiaj: %s; automatyczne wysyłki z dzisiaj jeszcze nie policzone. Liczy się każda wysyłka; po osiągnięciu limitu automatyczne wysyłki zatrzymują się do północy.",
     "Enter a whole number from %s to %s": "Podaj liczbę całkowitą od %s do %s",
     "Estimated render time %s s, limit %s s": "Szacowany czas renderowania %s s, limit %s s",
     "External image %s not imported": "Zewnętrzny obraz %s nie został zaimportowany",

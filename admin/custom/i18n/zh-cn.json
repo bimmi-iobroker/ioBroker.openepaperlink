@@ -580,6 +580,7 @@
     "Data point": "数据点",
     "Element type %s cannot be sent as JSON": "元素类型 %s 无法以 JSON 发送",
     "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "空 = 实例值 (%s)。今日已发送：自动 %s 次，手动 %s 次（测试、编辑器、命令）。两者都计入；达到上限后，自动发送将停止到午夜。",
+    "Empty = instance value (%s). Sent today: %s; automatic sends today not counted yet. Every send counts; at the limit the automatic sends stop until midnight.": "空 = 实例值 (%s)。今日已发送：%s；今日自动发送尚未计数。每次发送都计入；达到上限后，自动发送将暂停至午夜。",
     "Enter a whole number from %s to %s": "请输入 %s 到 %s 之间的整数",
     "Estimated render time %s s, limit %s s": "预计渲染时间 %s 秒，上限 %s 秒",
     "External image %s not imported": "外部图像 %s 未导入",

@@ -580,6 +580,7 @@
     "Data point": "Точка данных",
     "Element type %s cannot be sent as JSON": "Тип элемента %s нельзя отправить как JSON",
     "Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.": "Пусто = значение экземпляра (%s). Отправлено сегодня: %s автоматически, %s вручную (тестовая отправка, редактор, команда). Учитываются оба; при достижении лимита автоматические отправки прекращаются до полуночи.",
+    "Empty = instance value (%s). Sent today: %s; automatic sends today not counted yet. Every send counts; at the limit the automatic sends stop until midnight.": "Пусто = значение экземпляра (%s). Отправлено сегодня: %s; автоматические отправки за сегодня ещё не подсчитаны. Учитывается каждая отправка; при достижении лимита автоматические отправки останавливаются до полуночи.",
     "Enter a whole number from %s to %s": "Введите целое число от %s до %s",
     "Estimated render time %s s, limit %s s": "Оценка времени отрисовки %s с, лимит %s с",
     "External image %s not imported": "Внешнее изображение %s не импортировано",

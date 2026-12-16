@@ -428,3 +428,25 @@ export function triggerRate(trigger: TriggerValue, limits: TriggerLimits = {}, c
     }
     return result;
 }
+
+/** Sends of a tag today, split into automatic sends and sends by hand when the automatic ones are counted. */
+export type SendsTodaySplit = { counted: true; auto: number; byHand: number } | { counted: false; total: number };
+
+/**
+ * Splits the sends of today for the hint at the daily limit. Without a value of `content.sendsTodayAuto` (new state,
+ * not written yet today) the split is unknown, so only the total is shown.
+ *
+ * @param sendsToday - `content.sendsToday`
+ * @param sendsTodayAuto - `content.sendsTodayAuto`, `null` without a value of today
+ */
+export function splitSendsToday(
+    sendsToday: number | undefined,
+    sendsTodayAuto: number | null | undefined,
+): SendsTodaySplit {
+    const total = Math.max(0, sendsToday ?? 0);
+    if (typeof sendsTodayAuto !== 'number' || !Number.isFinite(sendsTodayAuto)) {
+        return { counted: false, total };
+    }
+    const auto = Math.min(total, Math.max(0, sendsTodayAuto));
+    return { counted: true, auto, byHand: total - auto };
+}

@@ -71,6 +71,14 @@ function num(state: ioBroker.State | undefined): number | null {
     return typeof state?.val === 'number' ? state.val : null;
 }
 
+function valueOfToday(state: ioBroker.State | undefined): number | null {
+    const value = num(state);
+    if (value === null || !state?.ts) {
+        return value;
+    }
+    return new Date(state.ts).toDateString() === new Date().toDateString() ? value : null;
+}
+
 function text(state: ioBroker.State | undefined): string {
     return state?.val === null || state?.val === undefined ? '' : String(state.val);
 }
@@ -320,7 +328,7 @@ export class UiApi {
                 contentState: card.contentState,
                 adapterContent: card.adapterContent,
                 sendsToday: num(s('content.sendsToday')) ?? 0,
-                sendsTodayAuto: num(s('content.sendsTodayAuto')) ?? 0,
+                sendsTodayAuto: valueOfToday(s('content.sendsTodayAuto')),
                 baseMinIntervalMin: this.host.baseMinIntervalMin?.(mac) ?? null,
                 dailyLimit: dailyLimitOf(this.host.config.maxSendsPerDay, trigger).limit,
                 triggerMode: trigger?.mode ?? 'command',
