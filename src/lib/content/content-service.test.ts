@@ -480,6 +480,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 await waitFor(() => h.state('content.state') === 'shown');
                 expect(h.delays).to.deep.equal([5_000]);
                 expect(h.count('the tag shows this content')).to.equal(1);
+                expect(ap1.callsTo(`/current/${TAG}.raw`)).to.have.length(1);
                 expect(ap1.callsTo('/tag_cmd').map(call => call.form.cmd)).to.deep.equal(['refresh']);
                 expect(network.transfers).to.have.length(1);
             });

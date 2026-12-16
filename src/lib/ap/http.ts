@@ -44,6 +44,8 @@ export interface HttpRequestOptions {
     multipart?: MultipartBody;
     timeoutMs: number;
     timers?: Timers;
+    /** Resolve with status and headers only (empty body) and close the connection without reading the body. */
+    headersOnly?: boolean;
 }
 
 /**
@@ -141,6 +143,11 @@ export function httpRequest(address: string, options: HttpRequestOptions): Promi
                 },
             },
             res => {
+                if (options.headersOnly) {
+                    finish(null, { status: res.statusCode ?? 0, headers: res.headers, body: Buffer.alloc(0) });
+                    req.destroy();
+                    return;
+                }
                 const chunks: Buffer[] = [];
                 res.on('data', (chunk: Buffer) => chunks.push(chunk));
                 res.on('end', () => {

@@ -361,7 +361,7 @@ export class MockAp {
         if (preview) {
             const data = this.previews.get(preview[1]);
             if (data) {
-                res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+                res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': data.length });
                 res.end(data);
             } else {
                 reply(res, 404, 'Not found');

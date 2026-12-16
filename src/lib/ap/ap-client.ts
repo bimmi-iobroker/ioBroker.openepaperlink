@@ -376,6 +376,26 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     }
 
     /**
+     * Whether the AP keeps the raw preview of a tag (`/current/<MAC>.raw`, only with preview on). Reads only the
+     * answer headers, not the file. Any error counts as no file.
+     *
+     * @param mac - tag MAC
+     */
+    public async hasPreviewRaw(mac: string): Promise<boolean> {
+        try {
+            const response = await this.queue.enqueue({
+                method: 'GET',
+                path: `/current/${mac}.raw`,
+                headersOnly: true,
+            });
+            const length = response.headers['content-length'];
+            return response.status === 200 && (length === undefined || Number(length) > 0);
+        } catch {
+            return false;
+        }
+    }
+
+    /**
      * Writes tag settings (`/save_cfg`). Only the given fields are sent.
      *
      * @param mac - tag MAC

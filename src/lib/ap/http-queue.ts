@@ -20,6 +20,7 @@ export interface QueuedRequest {
     multipart?: MultipartBody;
     upload?: boolean;
     maxConflictRetries?: number;
+    headersOnly?: boolean;
 }
 
 export interface RequestAttempt {
@@ -105,6 +106,7 @@ export class HttpQueue {
                     multipart: request.multipart,
                     timeoutMs: this.timing.timeoutMs,
                     timers: this.timers,
+                    headersOnly: request.headersOnly,
                 });
                 if (response.status === 409) {
                     this.report(request, attempt, 'conflict', '409');

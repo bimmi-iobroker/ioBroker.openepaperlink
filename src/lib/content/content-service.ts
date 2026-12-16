@@ -1475,12 +1475,8 @@ export class ContentService {
         return drawing && linked && drawing !== linked ? link : undefined;
     }
 
-    private async hasCurrentImage(client: ApClient, mac: string): Promise<boolean> {
-        try {
-            return (await client.getPreviewRaw(mac)).length > 0;
-        } catch {
-            return false;
-        }
+    private hasCurrentImage(client: ApClient, mac: string): Promise<boolean> {
+        return client.hasPreviewRaw(mac);
     }
 
     private async resendImage(merged: MergedTag, reason: string): Promise<void> {

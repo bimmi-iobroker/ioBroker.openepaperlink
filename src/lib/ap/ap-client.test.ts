@@ -4,6 +4,7 @@ import * as net from 'node:net';
 import { startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
 import { ApClient, WriteBlockedError, isAllowedApFilePath } from './ap-client';
 import type { RequestAttempt } from './http-queue';
+import { httpRequest } from './http';
 import { createWriteGuard } from './write-guard';
 
 const FAST = { timeoutMs: 300, backoffMs: [10, 20, 40], uploadGapMs: 10 };
@@ -54,6 +55,14 @@ describe('ApClient against mock AP', () => {
         const tags = await client.getDbAll();
         expect(tags).to.have.length(ap1.tags.size);
         expect(ap1.callsTo('/get_db?pos=').length).to.be.greaterThan(3);
+    });
+
+    it('checks /current/<MAC>.raw from the headers only', async () => {
+        ap1.previews.set('0000AA000000000E', Buffer.alloc(4096, 1));
+        expect(await client.hasPreviewRaw('0000AA000000000E')).to.equal(true);
+        expect(await client.hasPreviewRaw('0000AA00000000FF')).to.equal(false);
+        ap1.previews.set('0000AA000000000E', Buffer.alloc(0));
+        expect(await client.hasPreviewRaw('0000AA000000000E')).to.equal(false);
     });
 
     it('reads one tag and an unknown tag', async () => {
@@ -463,6 +472,43 @@ describe('ApClient reachability warnings (UA-04)', () => {
                 await ap1.stop();
             }
             await ap2.stop();
+        }
+    });
+});
+
+describe('httpRequest with headersOnly', () => {
+    it('ends after the headers without waiting for the body', async () => {
+        let closed = false;
+        const server = net.createServer(socket => {
+            socket.once('data', () => {
+                socket.write(
+                    'HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 100000\r\n\r\n',
+                );
+                socket.write(Buffer.alloc(10));
+            });
+            socket.on('close', () => {
+                closed = true;
+            });
+            socket.on('error', () => undefined);
+        });
+        await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+        const port = (server.address() as net.AddressInfo).port;
+        try {
+            const response = await httpRequest(`127.0.0.1:${port}`, {
+                method: 'GET',
+                path: '/current/0000AA000000000E.raw',
+                timeoutMs: 2_000,
+                headersOnly: true,
+            });
+            expect(response.status).to.equal(200);
+            expect(response.headers['content-length']).to.equal('100000');
+            expect(response.body).to.have.length(0);
+            for (let i = 0; i < 50 && !closed; i++) {
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+            expect(closed).to.equal(true);
+        } finally {
+            server.close();
         }
     });
 });
