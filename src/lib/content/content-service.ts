@@ -296,6 +296,8 @@ export class ContentService {
     private readonly timers: Timers;
     private readonly noLayoutLimits: boolean;
     private readonly retriggering = new Set<string>();
+    /** Upload answered, `content.state` not yet written: "same image" waits like during the upload. */
+    private readonly finishing = new Set<string>();
     private readonly sameImagePending = new Map<
         string,
         { mac: string; confirmed: boolean; done?: (confirmed: boolean) => void }
@@ -1298,7 +1300,7 @@ export class ContentService {
         if (!check || check.target !== apKey || updatingAt < check.since || this.retriggering.has(mac)) {
             return;
         }
-        if (this.sending.has(mac)) {
+        if (this.sending.has(mac) || this.finishing.has(mac)) {
             content.sameImageWhileSending = apKey;
             return;
         }
@@ -1496,6 +1498,7 @@ export class ContentService {
             }
         }
         this.sending.add(mac);
+        this.finishing.delete(mac);
         content.completedWhileSending = false;
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;
@@ -1534,6 +1537,7 @@ export class ContentService {
         } finally {
             this.sending.delete(mac);
         }
+        this.finishing.add(mac);
         if (record) {
             this.host.registry.update(target, record);
         }
@@ -1602,6 +1606,7 @@ export class ContentService {
         this.host.log.info(
             `Tag ${mac}: ${what}${retrigger ? ' as re-trigger' : ''}${resend ? ' as re-send' : ''}, content mode ${record?.contentMode ?? '?'}`,
         );
+        this.finishing.delete(mac);
         const sameWhileSending = content.sameImageWhileSending;
         content.sameImageWhileSending = undefined;
         if (shown) {
