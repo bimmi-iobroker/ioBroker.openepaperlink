@@ -203,6 +203,38 @@ describe('Layout compiler', () => {
         expect(items.map(item => item.text[1])).to.deep.equal(lines.map((_, index) => 10 + index * 24));
     });
 
+    it('keeps number and unit of a wrapped "time since" text on one line', () => {
+        const now = new Date(2026, 11, 20, 12).getTime();
+        const layout = (since?: 'day'): Layout => ({
+            schema: 1,
+            elements: [
+                {
+                    type: 'value',
+                    x: 60,
+                    y: 10,
+                    source: since ? { state: 'a.0.done' } : { value: 'il y a 3 jours' },
+                    format: since ? { since } : undefined,
+                    font: 'Barlow-Regular.ttf',
+                    size: 20,
+                    align: 'center',
+                    maxWidth: 90,
+                    wrap: true,
+                },
+            ],
+        });
+        const lines = (since?: 'day'): unknown[] =>
+            parse(
+                compileLayout(layout(since), {
+                    ...context(),
+                    states: { 'a.0.done': { val: now - 3 * 24 * 60 * 60_000 } },
+                    now,
+                    language: 'fr',
+                }).json,
+            ).map(item => item.text[2]);
+        expect(lines('day')).to.deep.equal(['il y a', '3 jours']);
+        expect(lines()).to.deep.equal(['il y a 3', 'jours']);
+    });
+
     it('keeps at most maxLines lines and ends the last one with an ellipsis', () => {
         const layout: Layout = {
             schema: 1,

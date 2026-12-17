@@ -3,7 +3,7 @@ import { drawChart } from './chart';
 import { firmwareColor, type Rgb } from './colors';
 import { evaluateCondition, type ConditionContext } from './conditions';
 import { applyParams, applyStates, formatValue, snapshotValue, thresholdColor } from './format';
-import type { TimeContext } from './since';
+import { keepNumberAndUnit, type TimeContext } from './since';
 import type {
     BarElement,
     BoxElement,
@@ -956,7 +956,7 @@ export function textLines(
     const metrics = font && font !== 'vlw' ? font : undefined;
     const all =
         element.wrap && metrics
-            ? wrapWords(metrics, sanitizeText(rawText).replace(/\s+/g, ' ').trim(), element.size, available)
+            ? wrapWords(metrics, wrappedText(element, rawText), element.size, available)
             : sanitizeText(rawText).split('\n');
     const limit = element.maxLines !== undefined && element.maxLines >= 1 ? Math.floor(element.maxLines) : undefined;
     const lines = limit === undefined ? all : limitLines(all, limit);
@@ -1038,9 +1038,14 @@ function compileText(
     return result;
 }
 
+function wrappedText(element: TextElement | ValueElement, rawText: string): string {
+    const text = sanitizeText(rawText).replace(/\s+/g, ' ').trim();
+    return element.type === 'value' && element.format?.since ? keepNumberAndUnit(text) : text;
+}
+
 /**
  * Splits a text into lines at word boundaries so that each line fits `available` pixels (a single longer word keeps its
- * own line); used for `wrap`.
+ * own line); used for `wrap`. A no-break space is no boundary and becomes a normal space.
  *
  * @param font - font metrics
  * @param text - text without line breaks
@@ -1050,7 +1055,8 @@ function compileText(
 export function wrapWords(font: FontMetrics, text: string, size: number, available: number): string[] {
     const lines: string[] = [];
     let line = '';
-    for (const word of text.split(' ').filter(Boolean)) {
+    for (const part of text.split(' ').filter(Boolean)) {
+        const word = part.replace(/\u00a0/g, ' ');
         const candidate = line ? `${line} ${word}` : word;
         if (!line || textWidth(font, candidate, size) <= available) {
             line = candidate;

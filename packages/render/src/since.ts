@@ -63,6 +63,16 @@ export function sinceText(at: number, since: SinceUnit, time: TimeContext = {}):
 }
 
 /**
+ * Keeps a number and the word behind it on one line when the text wraps ("il y a" / "3 jours"): joins them with a no-break
+ * space, which `wrapWords` draws as a normal one.
+ *
+ * @param text - text of `sinceText`
+ */
+export function keepNumberAndUnit(text: string): string {
+    return text.replace(/(\d) (?=\S)/g, '$1\u00a0');
+}
+
+/**
  * Time at which the text of `sinceText` changes next: the next full hour since the time, or the next midnight.
  *
  * @param at - time in ms

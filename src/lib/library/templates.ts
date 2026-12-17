@@ -1,5 +1,6 @@
 import { AI_WEATHER_RULES } from '../../../packages/render/src/ai-prompt';
 import type { Condition, LayoutElement, ParamDef, ioBrokerLikeValue } from '../../../packages/render/src/model';
+import { keepNumberAndUnit } from '../../../packages/render/src/since';
 import {
     bar,
     chart,
@@ -1529,7 +1530,7 @@ function acknowledge(t: Words): TemplateSpec {
                 format: { since: 'day', date: 'DD.MM.YYYY' },
                 fallback: t('neverDone')[0],
                 colorIf: [{ prop: 'color', when: due, color: 'accent' }],
-                alts: words(t('daysAgo')[0]),
+                alts: words(keepNumberAndUnit(t('daysAgo')[0])),
             }),
             text(t('due')[0], {
                 id: 'due',
