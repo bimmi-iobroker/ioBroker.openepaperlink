@@ -61,6 +61,22 @@ Im Etikett-Dialog erscheinen dazu Hinweise wie "Nicht angezeigt: Der Inhalt lieg
 aber mit ... verbunden. Den zeichnenden AP in den Einstellungen des Etiketts wechseln." oder "Nicht gesendet: Das Etikett zeigt diesen
 Inhalt schon. Der Datenpunkt cmd.send sendet ihn erneut."
 
+## Tasten und LED
+
+| Meldung oder Beobachtung | Bedeutung und Abhilfe |
+|---|---|
+| Ein Druck kommt nicht an | Ist der AP per WebSocket verbunden (Reiter **Verbindung**)? Bei der Abfrage im Takt gehen die meisten Drücke verloren. Zwei Drücke innerhalb einer Sekunde zählen als einer. |
+| Ein Druck zählt doppelt | Das Etikett hat die Antwort des AP nicht empfangen und sich noch einmal gemeldet. Statt "Umschalten" einen festen Wert schreiben, siehe [Tasten und LED](14-buttons-and-led.md#tasten). |
+| `Tag <mac>: button <n>: <id> does not exist` (auch in `events.lastError`) | Der Datenpunkt der Taste fehlt, ist schreibgeschützt oder passt nicht zum Wert. Im Etikett-Dialog unter **Tasten** korrigieren. Die anderen Aktionen laufen. |
+| `Tag <mac>: button <n>: message not sent: <grund>` | Der Melder-Adapter hat die Nachricht abgelehnt. Läuft die Instanz, stimmt der Empfänger? Mit **Testnachricht senden** prüfen. |
+| `<instanz> did not confirm the message` | Info: Die Nachricht ist übergeben, der Melder-Adapter hat innerhalb von 10 s nicht geantwortet. |
+| `Tag <mac>: button <n> was pressed more than 5 min ago, state and message left out` | Der Druck fiel in eine Verbindungslücke. Der Adapter schreibt nur die Zeiten und quittiert. |
+| `Tag <mac>: <n> images after a button press above the daily limit sent today, the next one comes tomorrow` | Info: Die Obergrenze für Bilder nach einem Druck ist erreicht. Aktionen laufen weiter, das Bild kommt am nächsten Tag. |
+| `Tag <mac>: LED rule waits, no value in <ids>` | Ein Datenpunkt der LED-Bedingung fehlt oder hat keinen Wert. Solange blinkt nichts. |
+| `Tag <mac>: LED rule stopped for today after <n> minutes of flashing` | Info: **Höchstens je Tag (min)** ist erreicht. |
+| `this tag has no LED` | Der Etikettentyp nennt keine LED. |
+| Die LED blinkt erst nach einer Weile | Das Etikett holt den Befehl beim nächsten Check-in ab, und ein offenes Bild geht vor. |
+
 ## Layouts und Datenpunkte
 
 | Meldung | Bedeutung und Abhilfe |

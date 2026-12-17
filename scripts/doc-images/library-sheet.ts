@@ -11,6 +11,7 @@ import {
     type LibrarySize,
 } from '../../src/lib/library/catalog';
 import { sampleOf } from '../../src/lib/library/sample';
+import { EXAMPLE_DATE } from '../../src/lib/library/templates';
 import { libraryLanguage, type LibraryLanguage } from '../../src/lib/library/texts';
 
 /** One picture of a sheet: a template in a size and palette with a caption. */
@@ -32,7 +33,12 @@ function render(cell: SheetCell): { width: number; height: number; rgb: Uint8Arr
     if (!built.available) {
         return undefined;
     }
-    const sample = sampleOf(built.layout, { palette: cell.palette, bpp: cell.bpp, values: cell.values });
+    const sample = sampleOf(built.layout, {
+        palette: cell.palette,
+        bpp: cell.bpp,
+        values: cell.values,
+        language: cell.language,
+    });
     const { raster } = renderLayout(sample.layout, sample.context);
     return { width: raster.width, height: raster.height, rgb: rasterToRgb(raster) };
 }
@@ -142,6 +148,27 @@ export function turnedRows(language: LibraryLanguage): SheetCell[][] {
     return [kinds.map(kind => ({ kind, size: { w: 128, h: 296 }, palette: BWR, language }))];
 }
 
+/**
+ * Row of `examples/acknowledge.png`: the template "Acknowledge" three days after the press and when it is due.
+ *
+ * @param language - language of the texts
+ */
+export function acknowledgeRows(language: LibraryLanguage): SheetCell[][] {
+    const days = (count: number): Record<string, unknown> => ({
+        '{{param.done}}': EXAMPLE_DATE - count * 86_400_000,
+        '{{param.dueDays}}': 7,
+    });
+    return [
+        [3, 8].map(count => ({
+            kind: 'acknowledge',
+            size: { w: 296, h: 128 },
+            palette: BWR,
+            values: days(count),
+            language,
+        })),
+    ];
+}
+
 /** Sizes of the pictures in `docs/images/examples/`: one template per picture, small, medium and large tag. */
 export const EXAMPLE_SIZES: readonly (readonly [number, number])[] = [
     [296, 128],
@@ -180,6 +207,10 @@ function main(): void {
         writeSheet(turnedRows(language), args[1]);
         return;
     }
+    if (args[0] === '--acknowledge' && args[1]) {
+        writeSheet(acknowledgeRows(language), args[1]);
+        return;
+    }
     if (args[0] === '--examples' && args[1]) {
         writeExamples(args[1], args.slice(2) as LibraryKind[], language);
         return;
@@ -187,7 +218,7 @@ function main(): void {
     const [file, ...sizes] = args;
     if (!file || sizes.length === 0) {
         throw new Error(
-            'usage: [LIBRARY_LANGUAGE=de] library-sheet.ts --doc <file.png> | --turned <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
+            'usage: [LIBRARY_LANGUAGE=de] library-sheet.ts --doc <file.png> | --turned <file.png> | --acknowledge <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
         );
     }
     const rows = sizes.map(text => {

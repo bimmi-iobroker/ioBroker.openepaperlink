@@ -1,6 +1,7 @@
 # Examples
 
-[Back to the overview](README.md) | Previous: [Troubleshooting](12-troubleshooting.md)
+[Back to the overview](README.md) | Previous: [Troubleshooting](12-troubleshooting.md) | Next:
+[Buttons and LED](14-buttons-and-led.md)
 
 The examples connect a library template with data from other adapters: shopping lists, calendars, Telegram, weather,
 solar power, heating and devices. Where the

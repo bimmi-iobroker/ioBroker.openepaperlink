@@ -230,11 +230,18 @@ openepaperlink.0
                                               `/current/<MAC>.raw` am AP), sonst gilt der Inhalt als `shown`; weicht
                                               der Hash des zeichnenden AP vom Link-AP ab, nie `shown`
     cmd.refresh, cmd.clear, cmd.reboot, cmd.scan, cmd.deepSleep   button
-    cmd.led                          json     Muster (3.11), cmd.ledStop button
+    cmd.led                          json     Muster (3.11), cmd.ledStop button; nur Etiketten mit LED
     cmd.notice                       json     Hinweisseite (3.13)
-    events.button1, events.button2, events.button3   date    letzter Druck
-    events.lastButton                value    1-3
-    events.buttonCount               value    seit Adapterstart
+    events.button1 bis events.button10   date   letzter Druck; 1 und 2 bei Etiketten mit Taste, weitere beim ersten Druck
+    events.lastButton                value    1 bis 10
+    events.buttonCount               value    Zähler über alle Tasten, bleibt über Neustarts
+    events.acknowledged              date     letzte Quittierung, schreibbar
+    events.nfc                       date     Handy ans Etikett gehalten
+    events.imageDue                  indicator   Bild nach einem Druck steht noch aus
+    events.lastError                 text     letzter Fehler einer Aktion
+    settings.buttons, settings.led   json     Aktionen je Taste (3.12), LED-Regel (3.11), schreibbar
+    status.ledActive, status.ledMinutesToday   indicator / value
+    content.sendsTodayPress          value    Bilder nach einem Druck über der Tagesgrenze
     preview.url                      text.url  PNG im Datei-Speicher
     preview.png                      text      optional (Vorgabe aus): PNG als data:-URL, siehe E9
     preview.apUrl                    text.url  dekodierte AP-Vorschau (leer, wenn die letzte Vorschau scheiterte)
@@ -814,20 +821,47 @@ Rohwert vor `windowMin` Minuten (`aggregate: "none"`, `count: 1`, `returnNewestE
 Beleg Etappe 5: Kurve am Test-Etikett mit echten Werten aus `influxdb.0`, die im dev-server über eine Kopie in `history.0`
 gelesen wurden (das Produktivsystem bleibt lesend; Abfrageformat von `influxdb` und `sql` per Unit-Test).
 
-## 3.11 LED-Benachrichtigung
+## 3.11 LED (gebaut 17.12.2026, Version 0.9.0)
 
-`cmd.led` nimmt `{color: "#rrggbb" | [3 Farben], count, speed, pause, repeats}` (ein Helligkeitsfeld gibt es in der Struktur
-nicht) und baut das 12-Byte-Muster für
-`/led_flash` (01, 1.9). Weil die Einheiten nicht belegt sind, misst Etappe 6 sie am Test-Etikett und legt Vorgaben fest.
-`cmd.ledStop` sendet Muster mit Modus 0. Nur bei Etiketten mit `led`.
+**Befehl:** `cmd.led` und `sendTo('led')` nehmen `{color: "#rrggbb" | [bis 3 Farben], count, speed, pause, repeats, flash}` und bauen das
+12-Byte-Muster für `/led_flash` (01, 1.9): je Gruppe Farbe in RGB332, ein Byte mit Abstand (hohes Halbbyte) und Anzahl (niedriges), Pause,
+am Ende Runden minus 1, Zeiten je 100 ms. `cmd.ledStop` sendet Modus 0 mit einem gefüllten, unbenutzten Byte, denn der AP trägt die ersten
+acht Byte als `hash` des Etiketts, und lauter Nullen sehen aus wie ein neu gestartetes Etikett. "Ohne Ende" und Dauerlicht gibt es nicht: Ein
+ausgefallener Adapter könnte sie nicht beenden. Nur bei Etiketten mit `led`.
 
-## 3.12 Tasten-Ereignisse
+**Nacheinander mit den Bildern:** Der AP meldet "xfer complete" für Bild und LED gleich. Ein LED-Befehl geht deshalb erst hinaus, wenn an
+keinem AP etwas offen ist, es wartet höchstens ein Muster (das neueste), und ein neues Bild wartet höchstens 2 Minuten auf den Abschluss.
+`/led_flash` ist ein GET und wird nie wiederholt.
 
-Quelle ist WS `tags` (jeder Check-in), Feld `wakeupReason` 4/5/6. Der Adapter schreibt `events.buttonN` (Zeitstempel),
-`events.lastButton`, `events.buttonCount`. Gezählt wird ein Ereignis nur, wenn sich das Paar (MAC, `lastseen`) geändert hat und
-`wakeupReason` 4 bis 6 ist: Der Wert bleibt bis zum nächsten Neuzeichnen stehen und kommt mit jeder weiteren `tags`-Meldung
-wieder, und beide APs melden dasselbe `lastseen` (01, 1.9). Ein Zeitfenster allein würde doppelt zählen.
-Optional: Taste blättert die Seiten (3.13). Inhaltsart 26 des AP wird nicht benötigt.
+**Regel** (`settings.led`): blinkt, solange eine Bedingung gilt, in Mustern von rund 10 Minuten, die der Adapter vor ihrem Ende erneuert. Ein
+Tastendruck heißt "gesehen" und schaltet sie aus, bis die Bedingung einmal falsch war. Obergrenze `maxMinutesPerDay` (10 bis 1440, Vorgabe
+240), Ruhezeit des Etiketts als Vorgabe. Über Check-ins hinweg spielen Muster nur M3-Etiketten mit nRF-Firmware ab 44. Andere bekommen
+Muster von rund 2 Minuten. Den Chip nennt der Typ nicht eindeutig; heute trennt die Versionsnummer, weil die EFR32-Firmware unter 44 liegt.
+
+## 3.12 Tasten (gebaut 17.12.2026, Version 0.9.0)
+
+Quelle ist WS `tags`, Feld `wakeupReason` (4 bis 13 = Taste 1 bis 10, 3 = NFC). Der Adapter schreibt `events.buttonN`, `events.lastButton`,
+`events.buttonCount` und `events.nfc`.
+
+**Zählregel:** Das Paar (MAC, `lastseen`) reicht nicht: Ein stehender Weckgrund bekommt neue `lastseen`, und zwei APs können für denselben
+Check-in verschiedene Zeiten melden. Es zählt die Meldung des verbindenden AP, und zwar der Wechsel des Weckgrunds auf 3 bis 13, außer
+derselbe Wert steht an einem anderen, verbundenen AP schon länger als 2 s. Bleibt er stehen, ist ein neues `lastseen` nur bei 3 bis 5 ein weiterer Druck, und nur 1
+bis 15 s nach dem zuletzt gezählten. Nach einem Neustart zählt ein stehender Weckgrund nur mit `lastseen` mehr als 5 s nach dem gespeicherten
+Zeitpunkt, bei den Weckgründen 6 bis 13 mehr als 6 Minuten.
+
+**Aktionen** (`settings.buttons`): quittieren (`events.acknowledged`), einen Datenpunkt setzen oder umschalten, eine Nachricht über `telegram`,
+`pushover`, `signal-cmb`, `whatsapp-cmb`, `email`, `pushsafer` oder `gotify`. Ein Druck, der älter als 5 Minuten ist, quittiert nur.
+
+**Bild nach dem Druck:** Der Adapter zeichnet das zugewiesene Layout neu und sendet es bei Änderung, ohne Mindestabstand und Ruhezeit. Über
+der Tagesgrenze gehen höchstens `maxPressSendsPerDay` (Vorgabe 20) solcher Bilder hinaus, danach wartet das Bild bis zum Folgetag
+(`events.imageDue`). Inhaltsart 26 des AP wird nicht benötigt. Seiten per Taste: 3.13.
+
+**"Zeit seit":** `format.since` (`day`, `hour`, `auto`) zeigt einen Zeitstempel als "vor 3 Tagen" in der Systemsprache, `use: "days"` vergleicht
+Kalendertage in Bedingungen. Im Auslöser `change` zeichnet ein eigener Takt neu, sobald sich der Text ändert. Vorlage `acknowledge`.
+Versionen bis 0.8.0 zeigen statt "Zeit seit" das Datum (`format.date`).
+
+**NFC:** Einen Link auf den Chip zu schreiben, entfällt. In der Probe am M3-Etikett (Firmware 45) kam er beim Etikett an, die Firmware schreibt
+ihn aber nicht auf den Chip (der Aufruf ist auskommentiert) und meldet trotzdem Erfolg.
 
 ## 3.13 Seiten, Hinweisseite, Vorlagen
 

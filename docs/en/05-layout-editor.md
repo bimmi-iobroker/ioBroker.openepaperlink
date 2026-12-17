@@ -59,11 +59,28 @@ state field directly, and a Chart has one per series. In a Text, **Insert data p
 state is missing or has no value, the element shows the fallback text and the adapter writes a hint into `content.warning`
 of the tag.
 
+### Time since
+
+If a value shows a point in time (time stamp in milliseconds, date text, "Updated" or "Changed"), the format **Time since** turns it
+into a text in the system language. From version 0.9.0:
+
+| Choice | Display |
+|---|---|
+| **In days** | today, yesterday, 3 days ago; changes at midnight |
+| **In hours** | 5 hours ago, below one hour the time of day |
+| **In hours on the first day, then in days** | both, one after the other |
+
+The languages are those of the [template texts](#language-of-the-template-texts), otherwise English. With the trigger "On change" the
+adapter draws the tag again as soon as the text changes, respecting minimum interval, quiet time and daily limit. Versions up to
+0.8.0 show the date instead.
+
 ### Colour by condition and visibility
 
 - **Colour by condition** and **Colour by own value** colour an element depending on the value, for example red above a
   threshold.
 - **Visible if** shows an element only when the conditions are met ("All of (and)" or "Any of (or)").
+- **Days since** compares the calendar days since a point in time, for example "Days since >= 7" for "not done for a week".
+  Versions up to 0.8.0 compare the time stamp itself there; the condition is then mostly true.
 
 ## Test values, live values and target tag
 
@@ -131,9 +148,9 @@ own values.
 
 ![Dialog "Template from the library"](../../docs/images/en/library.png)
 
-**From library** opens 28 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
+**From library** opens 29 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
 level, chart, notice), complete examples (Water level, Plant care, Greeting with reminder, Quote of the day, Doors and
-windows, Device status, Now playing), the AI weather picture with temperature and templates for the
+windows, Device status, Now playing), [Acknowledge](14-buttons-and-led.md#template-acknowledge) for tags with a button, the AI weather picture with temperature and templates for the
 [examples](13-examples.md) with scripts (Meal plan, Shopping list Bring and Alexa, Pinboard, Waste and appointments,
 Weather of the day, Countdown, Solar power, Heating by room, Ventilation hint, Battery watch, Grill thermometer,
 Server status). They come in all 44 sizes of the OpenEPaperLink tags.

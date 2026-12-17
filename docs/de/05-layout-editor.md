@@ -61,11 +61,28 @@ Datenpunktfeld direkt, eine Kurve eines je Reihe. In einen Text setzt **Datenpun
 Datenpunkt oder hat er keinen Wert, zeigt das Element den Ersatztext und der Adapter schreibt einen Hinweis in
 `content.warning` des Etiketts.
 
+### Zeit seit
+
+Zeigt ein Wert einen Zeitpunkt (Zeitstempel in Millisekunden, Datumstext, "Aktualisiert" oder "Geändert"), macht das Format **Zeit
+seit** daraus einen Text in der Systemsprache. Ab Version 0.9.0:
+
+| Auswahl | Anzeige |
+|---|---|
+| **In Tagen** | heute, gestern, vor 3 Tagen; wechselt um Mitternacht |
+| **In Stunden** | vor 5 Stunden, unter einer Stunde die Uhrzeit |
+| **Am ersten Tag in Stunden, dann in Tagen** | beides nacheinander |
+
+Die Sprachen sind die der [Vorlagentexte](#sprache-der-vorlagentexte), sonst Englisch. Beim Auslöser "Bei Änderung" zeichnet der
+Adapter das Etikett neu, sobald sich der Text ändert, mit Rücksicht auf Mindestabstand, Ruhezeit und Tagesgrenze. Versionen bis
+0.8.0 zeigen stattdessen das Datum.
+
 ### Farbe nach Bedingung und Sichtbarkeit
 
 - **Farbe nach Bedingung** und **Farbe nach eigenem Wert** färben ein Element je nach Wert, zum Beispiel rot über einem
   Schwellwert.
 - **Sichtbar wenn** blendet ein Element nur bei erfüllten Bedingungen ein ("Alle (und)" oder "Eine davon (oder)").
+- **Tage seit** vergleicht die Kalendertage seit einem Zeitpunkt, zum Beispiel "Tage seit >= 7" für "seit einer Woche nicht
+  erledigt". Versionen bis 0.8.0 vergleichen dort den Zeitstempel selbst; die Bedingung ist dann meist wahr.
 
 ## Testwerte, Live-Werte und Ziel-Etikett
 
@@ -133,9 +150,9 @@ dasselbe Layout mit eigenen Werten.
 
 ![Dialog "Vorlage aus der Bibliothek"](../../docs/images/de/library.png)
 
-**Aus Bibliothek** öffnet 28 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
+**Aus Bibliothek** öffnet 29 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
 Kurve, Hinweis), vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
-Gerätestatus, Gerade läuft), das KI-Wetterbild mit Temperatur und Vorlagen für die [Beispiele](13-examples.md) mit
+Gerätestatus, Gerade läuft), [Quittieren](14-buttons-and-led.md#vorlage-quittieren) für Etiketten mit Taste, das KI-Wetterbild mit Temperatur und Vorlagen für die [Beispiele](13-examples.md) mit
 Skripten (Essensplan, Einkaufsliste Bring und Alexa, Pinnwand, Müll und Termine, Wetter des Tages, Countdown,
 Solarstrom, Heizung nach Räumen, Lüftungshinweis, Batterie-Wächter, Grillthermometer, Serverstatus). Es gibt sie in
 allen 44 Größen der OpenEPaperLink-Etiketten.

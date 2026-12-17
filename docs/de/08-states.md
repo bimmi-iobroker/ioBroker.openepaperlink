@@ -170,6 +170,8 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `linkAp` | Verbindender AP | string |
 | `drawingAp` | Zeichnender AP (gemeldet) | string |
 | `suggestedDrawingAp` | Vorgeschlagener zeichnender AP (Funkweg geändert) | string |
+| `ledActive` | LED-Regel aktiv (nur mit LED, ab 0.9.0) | boolean |
+| `ledMinutesToday` | Minuten, die die LED heute nach der Regel geblinkt hat | number, min |
 
 ### `tags.<MAC>.settings.*`
 
@@ -183,6 +185,8 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `invert` | Farben umkehren | boolean, schreibbar |
 | `drawingAp` | Zeichnender AP (Einstellung) | string, schreibbar |
 | `drawingApWanted` | Gewünschter zeichnender AP (mit der nächsten Sendung) | string, schreibbar |
+| `buttons` | Aktionen der Tasten (JSON, nur mit Taste, ab 0.9.0) | string, schreibbar |
+| `led` | LED-Regel (JSON, nur mit LED, ab 0.9.0) | string, schreibbar |
 
 ### `tags.<MAC>.content.*`
 
@@ -199,6 +203,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `renderEstimate` | Geschätzte Renderzeit | number, s |
 | `sendsToday` | Sendungen heute | number |
 | `sendsTodayAuto` | Automatische Sendungen heute (Teil von `sendsToday`, der Rest kam von Hand: Probe, Editor, Befehl) | number |
+| `sendsTodayPress` | Bilder nach einem Tastendruck über der Tagesgrenze heute (nur mit Taste) | number |
 | `lastSent` | Zuletzt gesendet | number |
 | `lastShown` | Zuletzt angezeigt | number |
 | `expectedAt` | Erwartete Anzeige | number |
@@ -216,6 +221,22 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `reboot` | Etikett neu starten | boolean, schreibbar |
 | `scan` | Kanäle suchen | boolean, schreibbar |
 | `deepSleep` | Tiefschlaf | boolean, schreibbar |
+| `led` | LED blinken (JSON, nur mit LED, ab 0.9.0), siehe [LED aus Skripten](14-buttons-and-led.md#led-aus-skripten) | string, schreibbar |
+| `ledStop` | LED stoppen (nur mit LED, ab 0.9.0) | boolean, schreibbar |
+
+### `tags.<MAC>.events.*`
+
+Nur bei Etiketten mit Taste (`nfc` beim ersten Ereignis), ab 0.9.0, siehe [Tasten und LED](14-buttons-and-led.md#tasten).
+
+| Datenpunkt | Bedeutung | Typ |
+|---|---|---|
+| `button1`, `button2` | Zeit des letzten Drucks dieser Taste; `button3` bis `button10` entstehen beim ersten Druck | number |
+| `lastButton` | Zuletzt gedrückte Taste | number |
+| `buttonCount` | Tastendrücke (Zähler über alle Tasten) | number |
+| `acknowledged` | Zuletzt quittiert | number, schreibbar |
+| `nfc` | Handy ans Etikett gehalten | number |
+| `imageDue` | Bild nach einem Druck steht noch aus | boolean |
+| `lastError` | Letzter Fehler einer Aktion, leer nach einem fehlerfreien Druck | string |
 
 ### `tags.<MAC>.preview.*`
 
@@ -250,5 +271,10 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
   `missing: <ids>; noValue: <ids>` (Datenpunkte ohne Objekt oder ohne Wert).
 - `tags.<MAC>.cmd.send` sendet auch ohne Änderung des Inhalts. Eine solche Sendung zählt gegen die Tagesgrenze und
   entfällt darüber.
+- `tags.<MAC>.settings.buttons` und `settings.led` sind JSON-Texte. Einfacher stellst du sie im
+  [Etikett-Dialog](14-buttons-and-led.md) ein. Beispiele:
+  `{"1":{"acknowledge":true,"set":{"id":"0_userdata.0.licht","mode":"toggle"}},"2":{"set":{"id":"0_userdata.0.szene","mode":"value","value":3}}}`
+  und `{"when":{"source":{"state":"0_userdata.0.alarm"},"op":"==","value":true},"color":"#ff0000","maxMinutesPerDay":240,"quiet":true}`.
+  Ungültige Einträge lehnt der Adapter mit einer Warnung ab und stellt den alten Wert zurück.
 - `tags.<MAC>.settings.drawingApWanted`: der AP, der ab der nächsten Sendung zeichnen soll. Erlaubt ist nur der AP, mit
   dem das Etikett verbunden ist.

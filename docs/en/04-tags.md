@@ -92,6 +92,11 @@ today yet (for example right after the update to 0.8.0), it shows only the total
 Below the assignment are the settings of the tag at the AP: **Rotation**, **Refresh mode** (Default, Always full
 refresh, Fast without red, Fast) and **Invert**. **Save tag settings** writes them to the AP.
 
+### Buttons and LED
+
+If the tag has buttons or an LED, the dialog shows own sections for them, see [Buttons and LED](14-buttons-and-led.md). Each has its
+own button to save.
+
 ### Mount a tag turned
 
 - **Upside down (180°):** set **Rotation** to 180°. The assigned layout stays the same.
@@ -124,6 +129,10 @@ Every transfer costs battery. So for automatic sends (triggers "On change" and "
 - **Quiet time** per tag and the time "No updates between" of the AP: no sends, caught up afterwards.
 - **Daily limit:** at most 48 sends per tag and day (instance setting). Every send counts, also probe, editor and
   command (`content.sendsToday`, of these automatic: `content.sendsTodayAuto`). At the limit, automatic sends stop until midnight, and `cmd.send` then sends only new content.
+  After a button press, up to 20 more images still go out above it (`content.sendsTodayPress`).
+
+A [button press](14-buttons-and-led.md#the-image-after-a-press) is not an automatic send: minimum interval and quiet time do not hold its
+image back.
 
 For all sends: while a transfer is open, the adapter does not send. It keeps the newest result and sends it afterwards.
 
@@ -135,6 +144,7 @@ For all sends: while a transfer is open, the adapter does not send. It keeps the
 |---|---|---|
 | Minimum interval between automatic sends (min, 0 = longest sleep time set at the AP) | 0 | see above |
 | Sends per tag and day | 48 | Daily limit |
+| Images per tag and day after a button press, above the daily limit (0 = none) | 20 | see [Buttons and LED](14-buttons-and-led.md#the-image-after-a-press) |
 | Layout as JSON at most (bytes) | 32768 | Above it, the layout goes as an image. |
 | Layout as JSON at most (elements) | 1200 | Above it, the layout goes as an image. |
 | Estimated render time on the AP at most (s) | 4.8 | Above it, the layout goes as an image. |

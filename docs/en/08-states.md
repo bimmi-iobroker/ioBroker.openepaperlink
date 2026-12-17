@@ -170,6 +170,8 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `linkAp` | Linked AP | string |
 | `drawingAp` | Drawing AP (reported) | string |
 | `suggestedDrawingAp` | Suggested drawing AP (radio path changed) | string |
+| `ledActive` | LED rule active (only with LED, from 0.9.0) | boolean |
+| `ledMinutesToday` | Minutes the LED flashed today by the rule | number, min |
 
 ### `tags.<MAC>.settings.*`
 
@@ -183,6 +185,8 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `invert` | Invert colours | boolean, writable |
 | `drawingAp` | Drawing AP (setting) | string, writable |
 | `drawingApWanted` | Wanted drawing AP (with the next send) | string, writable |
+| `buttons` | Actions of the buttons (JSON, only with a button, from 0.9.0) | string, writable |
+| `led` | LED rule (JSON, only with LED, from 0.9.0) | string, writable |
 
 ### `tags.<MAC>.content.*`
 
@@ -199,6 +203,7 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `renderEstimate` | Estimated render time | number, s |
 | `sendsToday` | Sends today | number |
 | `sendsTodayAuto` | Automatic sends today (part of `sendsToday`, the rest came by hand: probe, editor, command) | number |
+| `sendsTodayPress` | Images after a button press above the daily limit today (only with a button) | number |
 | `lastSent` | Last sent | number |
 | `lastShown` | Last shown | number |
 | `expectedAt` | Expected display | number |
@@ -216,6 +221,22 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `reboot` | Restart the tag | boolean, writable |
 | `scan` | Scan channels | boolean, writable |
 | `deepSleep` | Deep sleep | boolean, writable |
+| `led` | Flash the LED (JSON, only with LED, from 0.9.0), see [LED from scripts](14-buttons-and-led.md#led-from-scripts) | string, writable |
+| `ledStop` | Stop the LED (only with LED, from 0.9.0) | boolean, writable |
+
+### `tags.<MAC>.events.*`
+
+Only for tags with a button (`nfc` with the first event), from 0.9.0, see [Buttons and LED](14-buttons-and-led.md#buttons).
+
+| State | Meaning | Type |
+|---|---|---|
+| `button1`, `button2` | Time of the last press of this button; `button3` to `button10` appear with their first press | number |
+| `lastButton` | Last button | number |
+| `buttonCount` | Button presses (counter over all buttons) | number |
+| `acknowledged` | Last acknowledged | number, writable |
+| `nfc` | Phone held to the tag | number |
+| `imageDue` | Image after a press is still to come | boolean |
+| `lastError` | Last error of an action, empty after a press without errors | string |
 
 ### `tags.<MAC>.preview.*`
 
@@ -250,5 +271,10 @@ The adapter fills `display.*` only for access points with their own screen. Othe
   `missing: <ids>; noValue: <ids>` (states without an object or without a value).
 - `tags.<MAC>.cmd.send` sends even without a change of the content. Such a send counts against the daily limit and is
   dropped above it.
+- `tags.<MAC>.settings.buttons` and `settings.led` are JSON texts. It is easier to set them in the
+  [tag dialog](14-buttons-and-led.md). Examples:
+  `{"1":{"acknowledge":true,"set":{"id":"0_userdata.0.light","mode":"toggle"}},"2":{"set":{"id":"0_userdata.0.scene","mode":"value","value":3}}}`
+  and `{"when":{"source":{"state":"0_userdata.0.alarm"},"op":"==","value":true},"color":"#ff0000","maxMinutesPerDay":240,"quiet":true}`.
+  The adapter rejects invalid entries with a warning and restores the old value.
 - `tags.<MAC>.settings.drawingApWanted`: the AP that should draw from the next send on. Only the AP that the tag is linked
   to is allowed.

@@ -96,6 +96,11 @@ Wert von heute (etwa direkt nach dem Update auf 0.8.0), steht dort nur die Summe
 Unter der Zuweisung stehen die Einstellungen des Etiketts am AP: **Drehung**, **Aktualisierungsart** (Standard, Immer
 voll, Schnell ohne Rot, Schnell) und **Invertieren**. **Etikett-Einstellungen speichern** schreibt sie an den AP.
 
+### Tasten und LED
+
+Hat das Etikett Tasten oder eine LED, zeigt der Dialog dafür eigene Abschnitte, siehe [Tasten und LED](14-buttons-and-led.md). Jeder hat
+einen eigenen Knopf zum Speichern.
+
 ### Etikett gedreht montieren
 
 - **Auf dem Kopf (180°):** **Drehung** auf 180° stellen. Das zugewiesene Layout bleibt gleich.
@@ -129,7 +134,10 @@ Jede Übertragung kostet Batterie. Für automatische Sendungen (Auslöser "Bei �
 - **Ruhezeit** je Etikett und die Zeit "Keine Updates zwischen" des AP: keine Sendungen, danach nachgeholt.
 - **Tagesgrenze:** höchstens 48 Sendungen je Etikett und Tag (Instanzeinstellung). Jede Sendung zählt, auch Probe,
   Editor und Befehl (`content.sendsToday`, davon automatisch: `content.sendsTodayAuto`). An der Grenze stoppen bis Mitternacht die automatischen Sendungen; `cmd.send` sendet dann nur noch
-  neuen Inhalt.
+  neuen Inhalt. Nach einem Tastendruck gehen darüber noch bis zu 20 Bilder hinaus (`content.sendsTodayPress`).
+
+Ein [Tastendruck](14-buttons-and-led.md#das-bild-nach-dem-druck) zählt nicht als automatische Sendung: Mindestabstand und Ruhezeit
+bremsen sein Bild nicht.
 
 Für alle Sendungen gilt: Solange eine Übertragung offen ist, sendet der Adapter nicht; er hebt das neueste Ergebnis auf
 und sendet es danach.
@@ -142,6 +150,7 @@ und sendet es danach.
 |---|---|---|
 | Mindestabstand automatischer Sendungen (min, 0 = längste Schlafzeit laut AP) | 0 | siehe oben |
 | Sendungen je Etikett und Tag | 48 | Tagesgrenze |
+| Bilder je Etikett und Tag nach einem Tastendruck, über der Tagesgrenze (0 = keine) | 20 | siehe [Tasten und LED](14-buttons-and-led.md#das-bild-nach-dem-druck) |
 | Layout als JSON höchstens (Bytes) | 32768 | Darüber geht das Layout als Bild. |
 | Layout als JSON höchstens (Elemente) | 1200 | Darüber geht das Layout als Bild. |
 | Geschätzte Renderzeit am AP höchstens (s) | 4,8 | Darüber geht das Layout als Bild. |

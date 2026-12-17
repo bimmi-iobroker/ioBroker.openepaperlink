@@ -347,6 +347,8 @@ def render_examples(admin: Admin, tags: list[dict], lang: str) -> None:
     sheet(lang, "--examples", str(out), *SHEET_EXAMPLES)
     for kind in SHEET_EXAMPLES:
         shrink(out / f"{re.sub('[A-Z]', lambda match: '-' + match[0].lower(), kind)}.png")
+    sheet(lang, "--acknowledge", str(out / "acknowledge.png"))
+    shrink(out / "acknowledge.png")
     (IMAGES / lang).mkdir(parents=True, exist_ok=True)
     sheet(lang, "--turned", str(IMAGES / lang / "library-turned.png"))
     shrink(IMAGES / lang / "library-turned.png")
@@ -378,6 +380,44 @@ def motif_tag_dialog(admin: Admin, tags: list[dict]) -> None:
     time.sleep(3)
     admin.shot("tag-dialog")
     admin.page.keyboard.press("Escape")
+
+
+def open_actions(admin: Admin, tags: list[dict], section: str, message: dict) -> None:
+    mac = first_tag(tags, ASSIGNED_LARGE)
+    admin.open_config("tags")
+    answer = admin.send("setTagActions", {"mac": mac, **message})
+    if not answer.get("ok"):
+        raise RuntimeError(f"setTagActions: {answer.get('error')}")
+    time.sleep(3)
+    tag = next(tag for tag in tags if tag["mac"] == mac)
+    admin.page.locator(f'img[alt="{tag.get("alias") or mac}"]').click()
+    admin.page.locator(f'[data-testid="{section}"]').wait_for(timeout=30000)
+    time.sleep(3)
+
+
+def motif_tag_buttons(admin: Admin, tags: list[dict]) -> None:
+    switch = f"{EXAMPLE_ROOT}.light"
+    admin.open_config("tags")
+    admin.emit("setObject", switch, {"type": "state", "native": {}, "common": {
+        "name": "light", "type": "boolean", "role": "switch", "read": True, "write": True}})
+    open_actions(admin, tags, "tag-buttons", {
+        "buttons": {"1": {"acknowledge": True, "set": {"id": switch, "mode": "toggle"}}}})
+    if not admin.page.locator('[data-testid="tag-button-1-acknowledge"]').is_visible():
+        admin.page.locator('[data-testid="tag-button-1"] button').first.click()
+        time.sleep(1)
+    scroll_to(admin, '[data-testid="tag-buttons"]')
+    admin.shot("tag-buttons")
+    admin.page.keyboard.press("Escape")
+    admin.send("setTagActions", {"mac": first_tag(tags, ASSIGNED_LARGE), "buttons": {}})
+
+
+def motif_tag_led(admin: Admin, tags: list[dict]) -> None:
+    open_actions(admin, tags, "tag-led", {"led": {
+        "when": {"source": {"state": f"{EXAMPLE_ROOT}.alarm"}, "op": "==", "value": True}, "quiet": True}})
+    scroll_to(admin, '[data-testid="tag-led"]')
+    admin.shot("tag-led")
+    admin.page.keyboard.press("Escape")
+    admin.send("setTagActions", {"mac": first_tag(tags, ASSIGNED_LARGE), "led": None})
 
 
 def motif_limits(admin: Admin, tags: list[dict]) -> None:
@@ -478,6 +518,8 @@ MOTIFS: dict[str, Callable[..., None]] = {
     "ap-settings": motif_ap_settings,
     "tags": motif_tags,
     "tag-dialog": motif_tag_dialog,
+    "tag-buttons": motif_tag_buttons,
+    "tag-led": motif_tag_led,
     "limits": motif_limits,
     "monitoring": motif_monitoring,
     "ai-settings": motif_ai_settings,

@@ -73,6 +73,17 @@ sendTo('openepaperlink.0', 'tagCmd', { mac, cmd: 'refresh' });
 `cmd`: `refresh`, `clear`, `reboot`, `scan` oder `deepsleep`. `reboot` und `scan` gehen nur bei Etiketten, die mit
 einem der eingetragenen APs verbunden sind. Befehle erreichen das Etikett beim nächsten Check-in.
 
+### LED
+
+```js
+sendTo('openepaperlink.0', 'led', { mac, color: '#00ff00', count: 2 });
+sendTo('openepaperlink.0', 'ledStop', { mac });
+```
+
+Lässt die LED blinken und beendet das Blinken (ab 0.9.0). Felder und Grenzen stehen unter
+[LED aus Skripten](14-buttons-and-led.md#led-aus-skripten). Auf Tastendrücke reagiert ein Skript über die Datenpunkte unter
+[`events`](14-buttons-and-led.md#ereignisse-in-skripten).
+
 ### KI-Bild
 
 ```js

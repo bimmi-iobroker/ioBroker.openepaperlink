@@ -1,6 +1,7 @@
 # Beispiele
 
-[Zurück zur Übersicht](README.md) | Zurück: [Fehlerbehebung](12-troubleshooting.md)
+[Zurück zur Übersicht](README.md) | Zurück: [Fehlerbehebung](12-troubleshooting.md) | Weiter:
+[Tasten und LED](14-buttons-and-led.md)
 
 Die Beispiele verbinden eine Vorlage der Bibliothek mit Daten aus anderen Adaptern: Einkaufslisten, Kalender, Telegram,
 Wetter, Solarstrom, Heizung und Geräte.

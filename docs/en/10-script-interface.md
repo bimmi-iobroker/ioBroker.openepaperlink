@@ -72,6 +72,16 @@ sendTo('openepaperlink.0', 'tagCmd', { mac, cmd: 'refresh' });
 `cmd`: `refresh`, `clear`, `reboot`, `scan` or `deepsleep`. `reboot` and `scan` work only for tags that are linked to one
 of the entered APs. Commands reach the tag at its next check-in.
 
+### LED
+
+```js
+sendTo('openepaperlink.0', 'led', { mac, color: '#00ff00', count: 2 });
+sendTo('openepaperlink.0', 'ledStop', { mac });
+```
+
+Flashes the LED and ends the flashing (from 0.9.0). Fields and limits are in [LED from scripts](14-buttons-and-led.md#led-from-scripts).
+A script reacts to button presses through the states below [`events`](14-buttons-and-led.md#events-for-scripts).
+
 ### AI picture
 
 ```js

@@ -61,6 +61,22 @@ In the tag dialog you also see hints such as "Not shown: the content waits at th
 connected to .... Switch the drawing AP in the tag settings." or "Not sent: the tag already shows this content. The data
 point cmd.send sends it again."
 
+## Buttons and LED
+
+| Message or observation | Meaning and remedy |
+|---|---|
+| A press does not arrive | Is the AP connected by WebSocket (tab **Connection**)? With polling, most presses are lost. Two presses within one second count as one. |
+| A press counts twice | The tag did not receive the answer of the AP and reported again. Write a fixed value instead of "Toggle", see [Buttons and LED](14-buttons-and-led.md#buttons). |
+| `Tag <mac>: button <n>: <id> does not exist` (also in `events.lastError`) | The state of the button is missing, read-only or does not fit the value. Correct it in the tag dialog under **Buttons**. The other actions run. |
+| `Tag <mac>: button <n>: message not sent: <reason>` | The messaging adapter rejected the message. Is the instance running, is the recipient right? Check with **Send test message**. |
+| `<instance> did not confirm the message` | Info: the message is handed over, the messaging adapter did not answer within 10 s. |
+| `Tag <mac>: button <n> was pressed more than 5 min ago, state and message left out` | The press fell into a connection gap. The adapter only writes the times and acknowledges. |
+| `Tag <mac>: <n> images after a button press above the daily limit sent today, the next one comes tomorrow` | Info: the limit of images after a press is reached. Actions continue, the image comes on the next day. |
+| `Tag <mac>: LED rule waits, no value in <ids>` | A state of the LED condition is missing or has no value. Nothing flashes until then. |
+| `Tag <mac>: LED rule stopped for today after <n> minutes of flashing` | Info: **At most per day (min)** is reached. |
+| `this tag has no LED` | The tag type names no LED. |
+| The LED flashes only after a while | The tag fetches the command at its next check-in, and an open image goes first. |
+
 ## Layouts and states
 
 | Message | Meaning and remedy |

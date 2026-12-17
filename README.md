@@ -44,7 +44,9 @@ values to ioBroker states, and the adapter sends the content when the states cha
 - Error reporting of crashes and unexpected program errors through Sentry, without personal data and switchable off.
 - AI picture: a picture from Google Gemini or OpenAI (experimental, not tested), chosen by rules from a state value
   and drawn in the colours of the tag, with daily limit, cost estimate and reuse of stored pictures.
-- Templates with parameters and a library of 28 ready layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, export and import
+- Buttons of the tags: acknowledge, switch a state, send a message through a messaging adapter; LED on command or as long
+  as a condition holds.
+- Templates with parameters and a library of 29 ready layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
 - Script interface by `sendTo`.
@@ -67,6 +69,7 @@ The user guide explains every part step by step, with screenshots:
 11. [Sentry and privacy](docs/en/11-sentry-and-privacy.md)
 12. [Troubleshooting](docs/en/12-troubleshooting.md)
 13. [Examples](docs/en/13-examples.md)
+14. [Buttons and LED](docs/en/14-buttons-and-led.md)
 
 ![Library templates drawn by the adapter](docs/images/library.png)
 
@@ -143,6 +146,9 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: actions per button (`tags.<MAC>.settings.buttons`): acknowledge, write or toggle a state, send a message through an installed messaging adapter (telegram, pushover, signal-cmb, whatsapp-cmb, email, pushsafer, gotify)
 - (bimmi) new: after a button press the adapter sends the assigned layout again when it changed, also in the quiet time and within the minimum interval; above the daily limit at most 20 such images per tag and day (instance setting), a held back one comes later (`events.imageDue`)
 - (bimmi) new: value format "Time since" ("3 days ago", "5 hours ago") and "Days since" in conditions; with the trigger "On change" the tag is redrawn when such a text changes
+- (bimmi) new: library template "Acknowledge": shows how long ago a button was last pressed, with a bar "due" after a number of days; the tag dialog fills in the state of the tag
+- (bimmi) new: LED of the tags by `cmd.led`, `cmd.ledStop` and `sendTo` (`led`, `ledStop`), and by a rule (`tags.<MAC>.settings.led`) that flashes as long as a condition holds, stops after a button press and has a daily limit; LED commands and images go to the tag one after the other
+- (bimmi) new: sections "Buttons" and "LED" in the tag dialog, user guide chapter "Buttons and LED"
 
 ### 0.8.0 (2026-12-17)
 - (bimmi) fix: `cmd.send` with unchanged content makes the tag draw it again (AP command "refresh" after the upload, for image content when the AP keeps `/current/<MAC>.raw`) and no longer ends in "not shown in time"

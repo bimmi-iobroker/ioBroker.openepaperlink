@@ -31,7 +31,8 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 - Zwei Wege zum Etikett: Firmware-JSON, das der Access Point zeichnet, oder ein Bild, das der Adapter selbst rendert.
 - Auslöser je Etikett: bei Änderung, im Takt oder per Cron, oder nur per Befehl.
 - Batterieschutz: Sammelpause, Mindestabstand, kein doppeltes Bild, Ruhezeit, Tagesgrenze.
-- Bibliothek mit 28 fertigen Layouts in allen 44 Größen der OpenEPaperLink-Etiketten, Beispiele mit Skripten, Vorlagen mit Parametern, Export und Import, Import von VIS-1-Ansichten.
+- Tasten der Etiketten: quittieren, Datenpunkt schalten, Nachricht senden; LED auf Befehl oder nach einer Regel.
+- Bibliothek mit 29 fertigen Layouts in allen 44 Größen der OpenEPaperLink-Etiketten, Beispiele mit Skripten, Vorlagen mit Parametern, Export und Import, Import von VIS-1-Ansichten.
 - Pixelschriften für kleine Texte, Textsatz passend zur Firmware des Access Points.
 - KI-Bild von Google Gemini oder OpenAI (experimentell, nicht getestet), mit Tagesgrenze und Kostenschätzung.
 - Überwachung der Access Points mit Benachrichtigungen, wahlweise Hinweis auf neue Firmware.
@@ -52,6 +53,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 11. [Sentry und Datenschutz](11-sentry-and-privacy.md)
 12. [Fehlerbehebung](12-troubleshooting.md)
 13. [Beispiele](13-examples.md)
+14. [Tasten und LED](14-buttons-and-led.md)
 
 ## Schnellstart
 
