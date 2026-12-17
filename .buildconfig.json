@@ -4,6 +4,7 @@
     "typescriptCompileTarget": "node22",
     "typescriptRaw": {
         "packages": "external",
-        "charset": "utf8"
+        "charset": "utf8",
+        "sourcesContent": false
     }
 }
