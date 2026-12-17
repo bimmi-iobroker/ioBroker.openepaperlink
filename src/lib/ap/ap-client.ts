@@ -541,6 +541,30 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     }
 
     /**
+     * Gives an LED pattern to a tag (`/led_flash`); the tag fetches it with its next check-in. Must go to the AP the tag
+     * is connected to. The request is never repeated, because a second one would count as a second transfer.
+     *
+     * @param mac - tag MAC
+     * @param hex - pattern, twelve bytes as hex text
+     */
+    public async ledFlash(mac: string, hex: string): Promise<string> {
+        this.assertWritable();
+        if (!/^[0-9a-f]{24}$/i.test(hex)) {
+            throw new WriteBlockedError('LED pattern must have twelve bytes');
+        }
+        if (this.options.guard && !this.options.guard.allowTag(mac)) {
+            throw new WriteBlockedError(`command to tag ${mac} blocked by write guard`);
+        }
+        return (
+            await this.queue.enqueue({
+                method: 'GET',
+                path: `/led_flash?mac=${encodeURIComponent(mac)}&pattern=${hex}`,
+                once: true,
+            })
+        ).body.toString('utf8');
+    }
+
+    /**
      * Uploads a JSON template (`/jsonupload`); the AP switches the tag to content mode 19.
      *
      * @param mac - tag MAC

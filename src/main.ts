@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
 import { parseApEntries, type ApEntry } from './lib/ap/ap-config';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
+import { HttpStatusError } from './lib/ap/http';
 import { checkDevMode, devTriggersEnabled, type DevMode } from './lib/ap/dev-mode';
 import { readDevSettings, type DevSettings } from './lib/ap/dev-settings';
 import { discoverByUdp, discoveryAnswer, fromApItem, mergeDiscovered, type DiscoveredAp } from './lib/ap/discovery';
@@ -48,17 +49,23 @@ import { PixelVlwFiles } from './lib/content/pixel-vlw-files';
 import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
 import { HistoryReader } from './lib/history/history-reader';
 import { ButtonActions } from './lib/events/button-actions';
-import { buttonsJson, parseButtons } from './lib/events/button-config';
+import { buttonsJson, parseButtons, type ButtonMessage, type ButtonsConfig } from './lib/events/button-config';
 import { ButtonEvents } from './lib/events/button-events';
 import { PressImages } from './lib/events/press-images';
-import { Notifier } from './lib/notify/notifier';
+import { encodeLedPattern, LED_STOP, parseLedPattern } from './lib/led/led-pattern';
+import { LedQueue, type LedAnswer } from './lib/led/led-queue';
+import { LedRules } from './lib/led/led-rule';
+import { ledRuleJson, parseLedRule, type LedRuleConfig } from './lib/led/led-rule-config';
+import { Notifier, type NotifyInstance, type NotifyResult } from './lib/notify/notifier';
 import { NOTIFY_FORMATS } from './lib/notify/formats';
 import {
     AP_SETTINGS,
     BUTTON_STATES,
+    LED_STATES,
     CHANNEL_NAMES,
     apStateDefs,
     buttonStateDefs,
+    ledStateDefs,
     tagStateDefs,
     type StateDef,
 } from './lib/objects/object-defs';
@@ -93,6 +100,7 @@ import { AiApi } from './lib/ai/ai-api';
 import { AiService } from './lib/ai/ai-service';
 
 const UNLOAD_FLUSH_MS = 1000;
+const NO_LED = 'this tag has no LED';
 
 const TAG_FIELD_MAP: Record<string, 'alias' | 'contentmode' | 'modecfgjson' | 'rotate' | 'lut' | 'invert'> = {
     alias: 'alias',
@@ -228,6 +236,61 @@ class Openepaperlink extends utils.Adapter {
         },
         this.clock,
     );
+    /** LED commands of the tags, one after the other with the images. */
+    public readonly led = new LedQueue(
+        {
+            log: {
+                info: text => this.log.info(text),
+                debug: text => this.log.debug(text),
+                warn: text => this.log.warn(text),
+            },
+            tag: mac => this.registry.get(mac),
+            flash: async (apKey, mac, hex) => {
+                const client = this.clients.get(apKey);
+                if (!client) {
+                    throw new WriteBlockedError(`unknown AP ${apKey}`);
+                }
+                await client.ledFlash(mac, hex);
+            },
+            refused: error => error instanceof WriteBlockedError || error instanceof HttpStatusError,
+            imageBusy: mac => this.isWritingTag(mac) || this.content.isTransferOpen(mac),
+            released: mac => this.content.afterLed(mac),
+            imageCompleted: (mac, apKey) => this.transferCompleted(mac, apKey),
+            taken: (mac, hex) => this.ledRules.onTaken(mac, hex),
+        },
+        this.clock,
+    );
+    /** Rules that let the LED of a tag flash while a condition holds. */
+    public readonly ledRules = new LedRules(
+        {
+            log: {
+                info: text => this.log.info(text),
+                debug: text => this.log.debug(text),
+                warn: text => this.log.warn(text),
+            },
+            getForeignState: async id => (await this.getForeignStateAsync(id)) ?? undefined,
+            subscribe: id => this.watchForeignState(id),
+            unsubscribe: id => this.unwatchForeignState(id),
+            getState: async id => (await this.getStateAsync(id)) ?? undefined,
+            setState: (id, value) => this.writeOwnState(id, value, true),
+            flash: (mac, hex) => this.flashLed(mac, hex),
+            flashOpen: mac => this.led.busy(mac),
+            quiet: async mac => (await this.content.quietUntil(mac)) !== undefined,
+            allowed: mac => this.actionsAllowed(mac),
+            tag: mac => {
+                const measurement = this.registry.get(mac)?.measurement;
+                if (!measurement) {
+                    return undefined;
+                }
+                const { hwType, ver, nextcheckin, lastseen } = measurement;
+                const known = nextcheckin > lastseen && nextcheckin < NEVER_TIMESTAMP;
+                return { hwType, version: ver, checkinMs: known ? (nextcheckin - lastseen) * 1000 : undefined };
+            },
+        },
+        this.clock,
+    );
+    /** Users per foreign state: the triggers and the LED rules may watch the same one. */
+    private readonly foreignWatches = new Map<string, number>();
     /** Actions of the tag buttons. */
     public readonly actions = new ButtonActions({
         log: {
@@ -370,7 +433,10 @@ class Openepaperlink extends utils.Adapter {
         const triggersOn = devTriggersEnabled(this.devMode, devSettings);
         this.triggersOn = triggersOn;
         await this.loadButtons();
-        this.buttons.onPress(press => this.actions.run(press));
+        await this.loadLedRules();
+        this.buttons.onPress(async press => {
+            await Promise.all([this.ledRules.onPress(press), this.actions.run(press)]);
+        });
         this.buttons.onPress(press => this.pressImages.onPress(press));
         this.scheduler = new TriggerScheduler(this.schedulerHost(), {
             enabled: triggersOn,
@@ -683,8 +749,8 @@ class Openepaperlink extends utils.Adapter {
             getStatesAsync: pattern => this.getStatesAsync(pattern),
             setState: (id, value, ack) => this.writeOwnState(id, value, ack),
             getForeignStateAsync: id => this.getForeignStateAsync(id),
-            subscribeForeignStatesAsync: id => this.subscribeForeignStatesAsync(id),
-            unsubscribeForeignStatesAsync: id => this.unsubscribeForeignStatesAsync(id),
+            subscribeForeignStatesAsync: id => this.watchForeignState(id),
+            unsubscribeForeignStatesAsync: id => this.unwatchForeignState(id),
             loadLayout: input => this.content.loadLayout(input),
             sendAssigned: (mac, extra) => this.content.sendAssigned(mac, extra),
             maxSleepMin: mac => {
@@ -701,6 +767,24 @@ class Openepaperlink extends utils.Adapter {
                 return next && next > 0 && next < NEVER_TIMESTAMP ? next * 1000 : undefined;
             },
         };
+    }
+
+    private async watchForeignState(id: string): Promise<void> {
+        const users = this.foreignWatches.get(id) ?? 0;
+        this.foreignWatches.set(id, users + 1);
+        if (users === 0) {
+            await this.subscribeForeignStatesAsync(id);
+        }
+    }
+
+    private async unwatchForeignState(id: string): Promise<void> {
+        const users = this.foreignWatches.get(id) ?? 0;
+        if (users > 1) {
+            this.foreignWatches.set(id, users - 1);
+            return;
+        }
+        this.foreignWatches.delete(id);
+        await this.unsubscribeForeignStatesAsync(id);
     }
 
     private configuredAps(): ApEntry[] {
@@ -975,9 +1059,13 @@ class Openepaperlink extends utils.Adapter {
             await this.checkConflict(merged, previous.drawing, previous.mode);
             const updates = merged.entries.get(apKey)?.updatecount;
             if (previous.updates !== undefined && updates !== undefined && updates > previous.updates) {
-                await this.content.onTransferComplete(mac, apKey);
-                await this.previews.onTransferComplete(mac);
+                const first = this.led.complete(mac, apKey, merged.entries.get(apKey)?.hash ?? '');
+                if (first === 'image' || updates - previous.updates > 1) {
+                    await this.content.onTransferComplete(mac, apKey);
+                    await this.previews.onTransferComplete(mac);
+                }
             }
+            await this.led.onTag(mac, apKey);
         }
         await this.setStateChangedAsync(`aps.${apKey}.info.tagCount`, tags.length, true);
         if (!this.initialSyncs.has(apKey)) {
@@ -1003,6 +1091,7 @@ class Openepaperlink extends utils.Adapter {
         if (!merged.isApDisplay) {
             await this.checkConflict(merged, previousDrawing, previousMode);
             await this.content.onTagUpdate(merged, apKey, record);
+            await this.led.onTag(merged.mac, apKey);
         }
     }
 
@@ -1059,6 +1148,7 @@ class Openepaperlink extends utils.Adapter {
             await this.writeReachable(`tags.${tag.mac}`, 'status.available', state.available);
         }
         await this.content.tick();
+        await this.led.tick();
         this.safe('AP health', this.health.tick(Date.now()));
         for (const [apKey, client] of this.clients) {
             if (client.isOnline && this.firmware.due(apKey)) {
@@ -1202,6 +1292,9 @@ class Openepaperlink extends utils.Adapter {
         if (hasButton) {
             await this.ensureOptionalStates(merged.mac, BUTTON_STATES);
         }
+        if ((type?.options ?? []).includes('led')) {
+            await this.ensureOptionalStates(merged.mac, LED_STATES);
+        }
         if (!type) {
             return;
         }
@@ -1224,7 +1317,7 @@ class Openepaperlink extends utils.Adapter {
         await this.ensureTagObjects(merged);
         await this.createStates(
             `tags.${mac}`,
-            buttonStateDefs().filter(def => missing.includes(def.id)),
+            [...buttonStateDefs(), ...ledStateDefs()].filter(def => missing.includes(def.id)),
         );
         missing.forEach(id => created.add(id));
         this.createdOptional.set(mac, created);
@@ -1286,6 +1379,88 @@ class Openepaperlink extends utils.Adapter {
         this.actions.configure(mac, parsed.config);
         await this.setState(`tags.${mac}.settings.buttons`, buttonsJson(parsed.config), true);
         return { ok: true };
+    }
+
+    private async loadLedRules(): Promise<void> {
+        const states = await this.getStatesAsync('tags.*.settings.led');
+        for (const [id, state] of Object.entries(states ?? {})) {
+            const mac = id.split('.')[3];
+            const parsed = parseLedRule(state?.val);
+            if (!parsed.ok) {
+                this.log.warn(`Tag ${mac}: settings.led ignored (${parsed.error})`);
+            } else if (parsed.rule) {
+                await this.ledRules.configure(mac, parsed.rule, true);
+            }
+        }
+    }
+
+    /**
+     * Checks and stores the LED rule of a tag (`settings.led`).
+     *
+     * @param mac - tag MAC
+     * @param value - JSON text or object, empty or `{}` removes the rule
+     */
+    public async setLedRule(mac: string, value: unknown): Promise<{ ok: boolean; error?: string }> {
+        const parsed = parseLedRule(value);
+        if (!parsed.ok) {
+            return { ok: false, error: parsed.error };
+        }
+        if (parsed.rule && (await this.lacksLed(mac))) {
+            return { ok: false, error: NO_LED };
+        }
+        await this.ensureOptionalStates(mac, LED_STATES);
+        await this.setState(`tags.${mac}.settings.led`, ledRuleJson(parsed.rule), true);
+        await this.ledRules.configure(mac, parsed.rule);
+        return { ok: true };
+    }
+
+    /**
+     * Actions of the buttons of a tag.
+     *
+     * @param mac - tag MAC
+     */
+    public buttonsOf(mac: string): ButtonsConfig | undefined {
+        return this.actions.configOf(mac);
+    }
+
+    /**
+     * LED rule of a tag.
+     *
+     * @param mac - tag MAC
+     */
+    public ledRuleOf(mac: string): LedRuleConfig | undefined {
+        return this.ledRules.ruleOf(mac);
+    }
+
+    /** Instances of the supported messaging adapters. */
+    public notifyInstances(): Promise<NotifyInstance[]> {
+        return this.notifier.instances();
+    }
+
+    /**
+     * Sends the message of a button now.
+     *
+     * @param mac - tag MAC
+     * @param message - message
+     * @param button - button number for the placeholder
+     */
+    public sendButtonMessage(mac: string, message: ButtonMessage, button: number): Promise<NotifyResult> {
+        return this.actions.sendMessage(mac, message, button, Date.now());
+    }
+
+    private async lacksLed(mac: string): Promise<boolean> {
+        const merged = this.registry.get(mac);
+        const type = merged && (await this.tagType(merged.measurement.hwType, merged.linkAp ?? merged.drawingAp));
+        return type !== undefined && !(type.options ?? []).includes('led');
+    }
+
+    /**
+     * Open LED command of a tag, see `LedQueue.holds`.
+     *
+     * @param mac - tag MAC
+     */
+    public ledHold(mac: string): 'wait' | 'pass' | undefined {
+        return this.led.holds(mac);
     }
 
     /**
@@ -1472,10 +1647,18 @@ class Openepaperlink extends utils.Adapter {
 
     private async onApLog(apKey: string, text: string): Promise<void> {
         this.log.debug(`AP ${apKey}: ${text}`);
-        await this.content.onApLog(apKey, text);
         const match = /^([0-9A-F]{16}) reports xfer complete/.exec(text);
-        if (match && this.registry.get(match[1])?.linkAp === apKey) {
-            await this.previews.onTransferComplete(match[1]);
+        if (!match) {
+            await this.content.onApLog(apKey, text);
+        } else if (this.led.complete(match[1], apKey) === 'image') {
+            await this.transferCompleted(match[1], apKey);
+        }
+    }
+
+    private async transferCompleted(mac: string, apKey: string): Promise<void> {
+        await this.content.onApLog(apKey, `${mac} reports xfer complete`);
+        if (this.registry.get(mac)?.linkAp === apKey) {
+            await this.previews.onTransferComplete(mac);
         }
     }
 
@@ -1527,6 +1710,7 @@ class Openepaperlink extends utils.Adapter {
 
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
         this.scheduler?.onStateChange(id, state);
+        await this.ledRules.onStateChange(id, state);
         if (!state || !id.startsWith(`${this.namespace}.`)) {
             return;
         }
@@ -1550,6 +1734,8 @@ class Openepaperlink extends utils.Adapter {
             const mac = parts[3];
             if (parts[4] === 'settings') {
                 await this.writeTagSetting(mac, parts[5], state.val, id);
+            } else if (parts[4] === 'cmd' && parts[5] === 'led') {
+                await this.runLedCommand(mac, state.val, id);
             } else if (parts[4] === 'cmd' && state.val) {
                 await this.runTagCommand(mac, parts[5], id);
             } else if (parts[4] === 'content' && parts[5] === 'trigger') {
@@ -1840,6 +2026,14 @@ class Openepaperlink extends utils.Adapter {
             }
             return;
         }
+        if (setting === 'led') {
+            const result = await this.setLedRule(mac, value);
+            if (!result.ok) {
+                this.log.warn(`Tag ${mac}: settings.led not accepted: ${result.error}`);
+                await this.setState(id, ledRuleJson(this.ledRules.ruleOf(mac)), true);
+            }
+            return;
+        }
         const field = TAG_FIELD_MAP[setting];
         if (!field) {
             return;
@@ -1994,13 +2188,48 @@ class Openepaperlink extends utils.Adapter {
         }
     }
 
+    private async runLedCommand(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        if (typeof value === 'string' && value.trim() !== '') {
+            const result = await this.ledCommand(mac, value);
+            if (!result.ok) {
+                this.log.warn(`Tag ${mac}: command led failed: ${result.error}`);
+            }
+        }
+        await this.setState(id, value, true);
+    }
+
+    /**
+     * Flashes the LED of a tag.
+     *
+     * @param mac - tag MAC
+     * @param value - pattern as JSON text or object, see `parseLedPattern`
+     */
+    public async ledCommand(mac: string, value: unknown): Promise<LedAnswer> {
+        const parsed = parseLedPattern(value);
+        return parsed.ok ? this.flashLed(mac, encodeLedPattern(parsed.pattern)) : parsed;
+    }
+
+    /**
+     * Gives an LED pattern to a tag, after an open transfer.
+     *
+     * @param mac - tag MAC
+     * @param hex - pattern as hex text
+     */
+    public async flashLed(mac: string, hex: string): Promise<LedAnswer> {
+        if (await this.lacksLed(mac)) {
+            return { ok: false, error: NO_LED };
+        }
+        return this.led.request(mac, hex);
+    }
+
     private async runTagCommand(mac: string, command: string, id: string): Promise<void> {
         try {
             if (command === 'send') {
                 await this.content.sendByCommand(mac);
                 return;
             }
-            const result = await this.tagCommand(mac, command);
+            const result =
+                command === 'ledStop' ? await this.flashLed(mac, LED_STOP) : await this.tagCommand(mac, command);
             if (!result.ok) {
                 this.log.warn(`Tag ${mac}: command ${command} failed: ${result.error}`);
                 await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);
@@ -2231,6 +2460,10 @@ class Openepaperlink extends utils.Adapter {
                 };
             case 'tagCmd':
                 return this.tagCommand(mac, typeof message.cmd === 'string' ? message.cmd : '');
+            case 'led':
+                return this.ledCommand(mac, message);
+            case 'ledStop':
+                return this.flashLed(mac, LED_STOP);
             case 'render':
                 return { ...(await this.content.render(mac, message)) };
             case 'help':
@@ -2240,6 +2473,8 @@ class Openepaperlink extends utils.Adapter {
                     commands: [
                         { command: 'render', write: true },
                         { command: 'tagCmd', write: true },
+                        { command: 'led', write: true },
+                        { command: 'ledStop', write: true },
                         { command: 'setTagConfig', write: true },
                         { command: 'getTags', write: false },
                         { command: 'getTag', write: false },
@@ -2248,6 +2483,9 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'setApConfig', write: true },
                         { command: 'rebootAp', write: true },
                         { command: 'tagCommand', write: true },
+                        { command: 'setTagActions', write: true },
+                        { command: 'getNotifyInstances', write: false },
+                        { command: 'sendTestMessage', write: true },
                         { command: 'sendProbe', write: true },
                         { command: 'setAssignment', write: true },
                         { command: 'setLayout', write: true },
@@ -2302,6 +2540,8 @@ class Openepaperlink extends utils.Adapter {
         this.health?.forgetTag(mac);
         void this.scheduler?.forget(mac);
         this.pressImages.forget(mac);
+        this.led.forget(mac);
+        void this.ledRules.forget(mac);
     }
 
     /** Names of the content modes from the AP web interface. */
@@ -2377,6 +2617,8 @@ class Openepaperlink extends utils.Adapter {
         try {
             this.stopDevTests?.();
             this.pressImages.stop();
+            this.led.stop();
+            this.ledRules.stop();
             if (this.tickTimer) {
                 this.clearInterval(this.tickTimer);
             }

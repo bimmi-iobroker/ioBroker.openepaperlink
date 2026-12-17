@@ -1,4 +1,6 @@
 import { WriteBlockedError, type ApClient, type UiTagCommandName } from '../ap/ap-client';
+import { encodeLedPattern, LED_STOP, UI_LED_PATTERNS } from '../led/led-pattern';
+import type { LedAnswer } from '../led/led-queue';
 import type { ApConfig, TagRecord, TagType } from '../ap/types';
 import type { TagRegistry, MergedTag } from '../tags/tag-registry';
 import { planApWrite, schemaFor } from './ap-fields';
@@ -10,6 +12,7 @@ import { BARLOW_JSON_APPROVED } from './font-policy';
 import { checkLayout, isLayoutId } from './layout-api';
 import { findGhosts } from './ghosts';
 import { planTagRemoval } from './custom-guard';
+import { sendTestMessage, setTagActions, tagActionsView, type TagActionsHost } from './tag-actions-api';
 import { handleLibraryMessage, LIBRARY_COMMANDS } from './library-api';
 import type { LibraryLanguage } from '../library/texts';
 import { filterContentCards, rotationsFor, tagCommandsFor } from './tag-helpers';
@@ -38,7 +41,7 @@ function isGuardBlock(error: unknown): boolean {
 type Answer = UiAnswer & Record<string, unknown>;
 
 /** Adapter functions the UI commands use. */
-export interface UiHost {
+export interface UiHost extends TagActionsHost {
     readonly namespace: string;
     readonly config: ioBroker.AdapterConfig;
     readonly clients: Map<string, ApClient>;
@@ -65,6 +68,8 @@ export interface UiHost {
     setTagConfigMessage(mac: string, message: Record<string, unknown>): Promise<Record<string, unknown>>;
     onFullSync(apKey: string, tags: TagRecord[]): Promise<void>;
     forgetTag(mac: string): void;
+    /** Gives an LED pattern (hex text) to the tag, after an open transfer. */
+    flashLed(mac: string, hex: string): Promise<LedAnswer>;
     contentModeNames(): Record<string, string>;
     /** Minimum interval of the tag without its own value (instance value or sleep time of the AP), in minutes. */
     baseMinIntervalMin?(mac: string): number | undefined;
@@ -158,6 +163,12 @@ export class UiApi {
                 return this.sendProbe(mac, message.forceImage === true);
             case 'setAssignment':
                 return this.setAssignment(mac, message);
+            case 'setTagActions':
+                return this.known(mac, () => setTagActions(this.host, mac, message));
+            case 'getNotifyInstances':
+                return { ok: true, instances: await this.host.notifyInstances() };
+            case 'sendTestMessage':
+                return this.known(mac, () => sendTestMessage(this.host, mac, message));
             case 'setLayout':
                 return this.setLayout(mac, message);
             case 'getLayouts':
@@ -178,6 +189,13 @@ export class UiApi {
             default:
                 return LIBRARY_COMMANDS.has(command) ? this.library(command, message) : undefined;
         }
+    }
+
+    private known(mac: string, run: () => Promise<Answer>): Promise<Answer> {
+        const merged = this.host.registry.get(mac);
+        return merged && !merged.isApDisplay
+            ? run()
+            : Promise.resolve({ ok: false, code: 'unknown', error: `unknown tag ${mac}` });
     }
 
     private async library(command: string, message: Record<string, unknown>): Promise<Answer> {
@@ -335,6 +353,7 @@ export class UiApi {
                 sendsToday: valueOfToday(s('content.sendsToday')) ?? 0,
                 sendsTodayAuto:
                     valueOfToday(s('content.sendsToday')) === null ? 0 : valueOfToday(s('content.sendsTodayAuto')),
+                sendsTodayPress: valueOfToday(s('content.sendsTodayPress')) ?? 0,
                 baseMinIntervalMin: this.host.baseMinIntervalMin?.(mac) ?? null,
                 dailyLimit: dailyLimitOf(this.host.config.maxSendsPerDay, trigger).limit,
                 triggerMode: trigger?.mode ?? 'command',
@@ -402,6 +421,11 @@ export class UiApi {
             rotations: rotationsFor(width, height),
             turned: view.source === 'layout' && (await this.isTurned(text(layout ?? undefined), width, height)),
             hasLed,
+            actions: await tagActionsView(this.host, mac, {
+                hasLed,
+                hwType: merged.measurement.hwType,
+                version: merged.measurement.ver,
+            }),
             assignment: { layout: text(layout ?? undefined), params: text(params ?? undefined) },
             drawingApWanted: text((await this.host.getStateAsync(`tags.${mac}.settings.drawingApWanted`)) ?? undefined),
             customStates: await this.customStatesOf(mac),
@@ -627,6 +651,16 @@ export class UiApi {
         }
         if ((cmd === 'reboot' || cmd === 'scan') && !merged.linkAp) {
             return { ok: false, code: 'invalid', error: `${cmd} needs a locally connected tag` };
+        }
+        if (cmd === 'ledflash_stop' || UI_LED_PATTERNS[cmd]) {
+            const answer = await this.host.flashLed(
+                mac,
+                cmd === 'ledflash_stop' ? LED_STOP : encodeLedPattern(UI_LED_PATTERNS[cmd]),
+            );
+            return {
+                ...answer,
+                code: answer.ok ? undefined : GUARD_TEXT.test(answer.error ?? '') ? 'blocked' : 'failed',
+            };
         }
         try {
             if (cmd === 'del') {

@@ -2,6 +2,8 @@
  * Message contract between the admin components (`src-admin/components`) and the adapter (`sendTo`).
  * This file contains types only, so it can be imported by the browser build and by the adapter.
  */
+import type { Condition } from '../../../packages/render/src/model';
+import type { ButtonAction } from '../events/button-config';
 
 export type Translatable = string | Record<string, string>;
 
@@ -35,6 +37,8 @@ export interface TagView {
     sendsToday: number;
     /** Automatic sends today (`content.sendsTodayAuto`), part of `sendsToday`; `null` without a value of today. */
     sendsTodayAuto: number | null;
+    /** Sends after a press above the daily limit today (`content.sendsTodayPress`), not part of `sendsToday`. */
+    sendsTodayPress: number;
     /** Minimum interval without the own value of the tag (instance value or sleep time of the AP), null when unknown. */
     baseMinIntervalMin: number | null;
     /** Daily limit of automatic sends of this tag (own `maxPerDay` or the instance value). */
@@ -122,6 +126,55 @@ export type UiTagCommand =
     | 'ledflash_stop'
     | 'del';
 
+/** A button in the tag dialog. */
+export interface TagButtonView {
+    button: number;
+    lastPress: number | null;
+    action: ButtonAction;
+}
+
+/** LED rule as stored in `settings.led`; `{}` without one. */
+export interface TagLedRule {
+    when?: Condition;
+    color?: string | string[];
+    count?: number;
+    speed?: number;
+    pause?: number;
+    maxMinutesPerDay?: number;
+    quiet?: boolean;
+}
+
+/** Sections "Buttons" and "LED" of the tag dialog, `null` without the ability. */
+export interface TagActionsView {
+    buttons: {
+        list: TagButtonView[];
+        /** Own limit of images after a press above the daily limit, `null` = instance value. */
+        maxPressSendsPerDay: number | null;
+        acknowledged: number | null;
+        lastError: string;
+    } | null;
+    led: {
+        rule: TagLedRule;
+        active: boolean;
+        minutesToday: number;
+        /** A pattern plays on across check-ins and ends with a press. */
+        playsOn: boolean;
+        /** Firmware version of the tag from which patterns play on, `null` when it has it or never gets it. */
+        needsVersion: number | null;
+    } | null;
+}
+
+/** `getNotifyInstances` */
+export interface GetNotifyInstancesAnswer extends UiAnswer {
+    instances: { id: string; adapter: string; alive: boolean }[];
+}
+
+/** `sendTestMessage` with `{mac, button, message}` */
+export interface SendTestMessageAnswer extends UiAnswer {
+    /** The messaging adapter answered. */
+    confirmed?: boolean;
+}
+
 /** `getTag` with `{mac}` */
 export interface GetTagAnswer extends UiAnswer {
     tag: TagView;
@@ -139,6 +192,7 @@ export interface GetTagAnswer extends UiAnswer {
     /** The assigned layout is for a tag mounted turned by 90 degrees; rotation 0 and 2 are the two directions. */
     turned?: boolean;
     hasLed: boolean;
+    actions: TagActionsView;
     assignment: { layout: string; params: string };
     /** Wanted drawing AP (`settings.drawingApWanted`), empty without one */
     drawingApWanted: string;

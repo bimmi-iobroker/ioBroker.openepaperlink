@@ -642,6 +642,9 @@ export const BUTTON_STATES = [
     'content.sendsTodayPress',
 ];
 
+/** States every tag with an LED gets. */
+export const LED_STATES = ['cmd.led', 'cmd.ledStop', 'settings.led', 'status.ledActive', 'status.ledMinutesToday'];
+
 /** Definitions of the states only tags with a button have. */
 export function buttonStateDefs(): StateDef[] {
     const date = { type: 'number', role: 'date' } as const;
@@ -685,6 +688,44 @@ export function buttonStateDefs(): StateDef[] {
             ),
             type: 'number',
             role: 'value',
+        },
+    ];
+}
+
+/** Definitions of the states only tags with an LED have. */
+export function ledStateDefs(): StateDef[] {
+    return [
+        {
+            id: 'cmd.led',
+            name: t('Flash the LED', 'LED blinken lassen'),
+            type: 'string',
+            role: 'json',
+            write: true,
+            def: '',
+        },
+        {
+            id: 'cmd.ledStop',
+            name: t('Stop the LED', 'LED stoppen'),
+            type: 'boolean',
+            role: 'button',
+            read: false,
+            write: true,
+        },
+        {
+            id: 'settings.led',
+            name: t('LED rule', 'Regel für die LED'),
+            type: 'string',
+            role: 'json',
+            write: true,
+            def: '{}',
+        },
+        { id: 'status.ledActive', name: t('LED rule active', 'LED-Regel aktiv'), type: 'boolean', role: 'indicator' },
+        {
+            id: 'status.ledMinutesToday',
+            name: t('Flashing time of the LED rule today', 'Blinkdauer der LED-Regel heute'),
+            type: 'number',
+            role: 'value',
+            unit: 'min',
         },
     ];
 }

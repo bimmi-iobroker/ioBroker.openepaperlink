@@ -912,6 +912,107 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(await state(`${base}.imageDue`)).to.equal(false);
             });
 
+            it('flashes the LED and keeps it apart from the images, though another access point draws', async () => {
+                const tag = `tags.${TEST_TAG}`;
+                const flashes = (): number => ap2.callsTo('/led_flash').length;
+                const uploads = (): number => ap1.callsTo('/jsonupload').length + ap2.callsTo('/jsonupload').length;
+                const command = (name: string, val: ioBroker.StateValue): Promise<unknown> =>
+                    harness.states.setStateAsync(`${NS}.${tag}.cmd.${name}`, { val, ack: false });
+                const shown = async (): Promise<boolean> => (await state(`${tag}.content.state`)) === 'shown';
+                await waitFor(() => exists(`${tag}.cmd.ledStop`));
+                await waitFor(shown);
+                expect(await state(`${tag}.status.linkAp`)).to.equal('ap2');
+                expect(await state(`${tag}.status.drawingAp`)).to.equal('ap1');
+                network.autoTransfer = false;
+                try {
+                    await command('led', '{"count":16}');
+                    await waitFor(
+                        async () => (await harness.states.getStateAsync(`${NS}.${tag}.cmd.led`))?.ack === true,
+                    );
+                    expect(flashes()).to.equal(0);
+                    await command('led', '{}');
+                    await waitFor(() => Promise.resolve(flashes() === 1));
+                    const before = uploads();
+                    const lastShown = await state(`${tag}.content.lastShown`);
+                    await command('send', true);
+                    await waitFor(async () => (await state(`${tag}.content.state`)) === 'waiting');
+                    await command('ledStop', true);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    expect(uploads()).to.equal(before);
+                    expect(flashes()).to.equal(1);
+
+                    network.checkIn(TEST_TAG, ap2, 0);
+                    await waitFor(() => Promise.resolve(uploads() === before + 1));
+                    await waitFor(() => Promise.resolve((ap1.queues.get(TEST_TAG)?.length ?? 0) === 1));
+                    expect(await state(`${tag}.content.lastShown`)).to.equal(lastShown);
+                    await waitFor(async () => (await state(`${tag}.content.state`)) === 'sent');
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    expect(flashes()).to.equal(1);
+
+                    network.checkIn(TEST_TAG, ap2, 0);
+                    await waitFor(shown);
+                    await waitFor(() => Promise.resolve(flashes() === 2));
+                    expect(ap1.callsTo('/led_flash')).to.have.length(0);
+                    network.checkIn(TEST_TAG, ap2, 0);
+                    await waitFor(() => Promise.resolve(network.ledsTaken.length === 2));
+                    expect(network.ledsTaken.map(entry => entry.pattern)).to.deep.equal([
+                        '21e0321e0000000000000900',
+                        '000100000000000000000000',
+                    ]);
+                } finally {
+                    network.autoTransfer = true;
+                }
+            });
+
+            it('lets the LED flash while a condition holds, until a press', async () => {
+                const tag = `tags.${TEST_TAG}`;
+                const alarm = '0_userdata.0.oepl_alarm';
+                const id = `${NS}.${tag}.settings.led`;
+                const stop = '000100000000000000000000';
+                const taken = (): string[] => network.ledsTaken.map(entry => entry.pattern);
+                const write = async (value: unknown): Promise<ioBroker.StateValue | undefined> => {
+                    await harness.states.setStateAsync(id, { val: JSON.stringify(value), ack: false });
+                    await waitFor(async () => (await harness.states.getStateAsync(id))?.ack === true);
+                    return state(`${tag}.settings.led`);
+                };
+                const set = (val: boolean): Promise<unknown> => harness.states.setStateAsync(alarm, { val, ack: true });
+                const active = async (): Promise<boolean> => (await state(`${tag}.status.ledActive`)) === true;
+                await harness.objects.setObjectAsync(alarm, {
+                    type: 'state',
+                    common: { name: 'Alarm', type: 'boolean', role: 'indicator', read: true, write: true },
+                    native: {},
+                });
+                await set(false);
+                for (const ap of [ap1, ap2]) {
+                    Object.assign(ap.tags.get(TEST_TAG)!, { ver: 45 });
+                }
+                network.checkIn(TEST_TAG, ap2, 0);
+                const when = { source: { state: alarm }, op: '==', value: true };
+                expect(await write({ when, count: 99 })).to.equal('{}');
+                expect(JSON.parse(String(await write({ when, count: 3 })))).to.deep.include({ when, count: 3 });
+                const before = taken().length;
+                await set(true);
+                await waitFor(active);
+                await waitFor(() => Promise.resolve(taken().length === before + 1), 30000);
+                expect(taken()[before])
+                    .to.match(/^[0-9a-f]{24}$/)
+                    .and.not.equal(stop);
+
+                network.checkIn(TEST_TAG, ap2, 4);
+                await waitFor(async () => !(await active()));
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                expect(taken()).to.have.length(before + 1);
+
+                await set(false);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                await set(true);
+                await waitFor(active);
+                await waitFor(() => Promise.resolve(taken().length === before + 2), 30000);
+                expect(await write({})).to.equal('{}');
+                await waitFor(() => Promise.resolve(taken()[before + 2] === stop), 30000);
+                await waitFor(async () => !(await active()));
+            });
+
             it('accepts an own time for "acknowledged", refuses others and removes it with 0', async () => {
                 const write = (val: ioBroker.StateValue): Promise<unknown> =>
                     harness.states.setStateAsync(`${NS}.${base}.acknowledged`, { val, ack: false });

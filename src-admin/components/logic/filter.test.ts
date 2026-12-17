@@ -30,6 +30,7 @@ function makeTag(overrides: Partial<TagView>): TagView {
         contentState: 'shown',
         sendsToday: 0,
         sendsTodayAuto: 0,
+        sendsTodayPress: 0,
         baseMinIntervalMin: null,
         dailyLimit: 48,
         triggerMode: 'command',

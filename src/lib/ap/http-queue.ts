@@ -21,6 +21,8 @@ export interface QueuedRequest {
     upload?: boolean;
     maxConflictRetries?: number;
     headersOnly?: boolean;
+    /** Never repeat the request after a failure, also not a GET: it starts something at the AP. */
+    once?: boolean;
 }
 
 export interface RequestAttempt {
@@ -38,7 +40,7 @@ export type Transport = (address: string, options: HttpRequestOptions) => Promis
 /**
  * Serial request queue for one AP: one request at a time, a pause after uploads, timeouts and backoff.
  * GET requests are retried on any failure; POST requests only after a 409 "come back later", because after
- * a timeout it is unknown whether the AP already executed them.
+ * a timeout it is unknown whether the AP already executed them. The same goes for a GET marked `once`.
  */
 export class HttpQueue {
     private tail: Promise<unknown> = Promise.resolve();
@@ -130,7 +132,7 @@ export class HttpQueue {
                     throw error;
                 }
                 this.report(request, attempt, 'error', (error as Error).message);
-                if (request.method !== 'GET' || failures >= this.timing.backoffMs.length) {
+                if (request.method !== 'GET' || request.once || failures >= this.timing.backoffMs.length) {
                     throw error;
                 }
                 await this.timers.delay(this.timing.backoffMs[failures]);

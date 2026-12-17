@@ -21,6 +21,8 @@ export interface MockCall {
 export interface QueueItem {
     md5: string;
     raw: Buffer;
+    /** LED pattern (hex) of a command; a command has no image. */
+    led?: string;
 }
 
 /** Restart of the mock AP as `MockAp.restart` plays it. */
@@ -335,6 +337,23 @@ export class MockAp {
             const all = [...this.tags.values()];
             const page = all.slice(pos, pos + this.pageSize);
             replyJson(res, page.length > 0 ? { tags: page, continu: pos + page.length } : { tags: [] });
+            return;
+        }
+        if (p === '/led_flash') {
+            const mac = url.searchParams.get('mac') ?? '';
+            const led = url.searchParams.get('pattern') ?? '';
+            const tag = this.tags.get(mac);
+            if (!tag || !/^[0-9a-f]{24}$/i.test(led)) {
+                reply(res, 400, 'parameters are missing');
+                return;
+            }
+            const queue = this.queues.get(mac) ?? [];
+            queue.push({ md5: led.slice(0, 16), raw: Buffer.alloc(0), led });
+            this.queues.set(mac, queue);
+            tag.pending = (tag.pending ?? 0) + 1;
+            reply(res, 200, 'ok, request transmitted');
+            this.emitTag(mac);
+            this.network?.scheduleTransfer(this, mac);
             return;
         }
         if (p === '/sysinfo') {
@@ -823,6 +842,8 @@ export class MockNetwork {
     public xferDelayMs = 30;
     public autoTransfer = true;
     public readonly transfers: { mac: string; drawing: string; time: number }[] = [];
+    /** LED patterns the tags took. */
+    public readonly ledsTaken: { mac: string; pattern: string }[] = [];
     /** Number of UDP notifications to the connecting AP that get lost (-1: all). */
     public dropNotifications = 0;
     /** Number of "xfer complete" reports to the drawing AP that get lost. */
@@ -1020,12 +1041,16 @@ export class MockNetwork {
     private transfer(mac: string, link: MockAp, item: QueueItem): void {
         const time = now();
         const drawing = this.drawingApOf(mac) ?? link;
-        link.previews.set(mac, item.raw);
+        if (item.led) {
+            this.ledsTaken.push({ mac, pattern: item.led });
+        } else {
+            link.previews.set(mac, item.raw);
+            this.transfers.push({ mac, drawing: drawing.name, time: Date.now() });
+        }
         const linkRecord = link.tags.get(mac);
         if (linkRecord) {
             linkRecord.pending = link.queues.get(mac)?.length ?? 0;
         }
-        this.transfers.push({ mac, drawing: drawing.name, time: Date.now() });
         link.log(`${mac} reports xfer complete`);
         const reportLost = drawing !== link && this.dropTransferReports > 0;
         if (reportLost) {
@@ -1040,7 +1065,9 @@ export class MockNetwork {
             const record = drawing.tags.get(mac);
             if (record) {
                 record.pending = drawing.queues.get(mac)?.length ?? 0;
-                record.hash = `${(dequeued ?? item).md5}${'0'.repeat(16)}`;
+                if (dequeued || !item.led) {
+                    record.hash = `${(dequeued ?? item).md5}${'0'.repeat(16)}`;
+                }
             }
         }
         for (const ap of this.aps) {

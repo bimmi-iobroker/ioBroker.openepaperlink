@@ -66,6 +66,7 @@ import {
 import { reportsTagAfterSameImage, vlwGzBlocked, type EngineChoice } from '../ap/firmware';
 import type { PixelVlwFiles } from './pixel-vlw-files';
 import type { DecodedImage } from '../preview/raw-decoder';
+import { isLedHash } from '../led/led-pattern';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
 import { StuckPendingWatcher, parseTransferError, parseTransferLog, STUCK_TOLERANCE_MS } from './stuck-pending';
 import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
@@ -106,6 +107,8 @@ export interface ContentHost {
     afterContentSent?(mac: string, target: string): Promise<void>;
     /** True while settings of the tag are being written to an AP. */
     isWritingTag?(mac: string): boolean;
+    /** Open LED command of the tag: images wait for it (`wait`) or may overtake it after a while (`pass`). */
+    ledHold?(mac: string): 'wait' | 'pass' | undefined;
     /** False when a write guard blocks writes to the tag (nothing is rendered, sent or re-triggered then). */
     writeAllowed?(mac: string): boolean;
     /** Text engine of an AP from its firmware; without it the renderer uses the `classic` engine. */
@@ -552,6 +555,41 @@ export class ContentService {
      */
     public isSending(mac: string): boolean {
         return this.sending.has(mac) || this.retriggering.has(mac);
+    }
+
+    /**
+     * True while an image of the adapter is on its way to the tag or waits for it (an LED command waits then).
+     *
+     * @param mac - tag MAC
+     */
+    public isTransferOpen(mac: string): boolean {
+        const content = this.tags.get(mac);
+        return (
+            this.isSending(mac) ||
+            this.finishing.has(mac) ||
+            this.checkingRotation.has(mac) ||
+            (!!content && (content.state === 'sent' || content.queued !== undefined))
+        );
+    }
+
+    /**
+     * No LED command holds back the images of the tag any more: sends what waited.
+     *
+     * @param mac - tag MAC
+     */
+    public async afterLed(mac: string): Promise<void> {
+        const merged = this.host.registry.get(mac);
+        if (!merged) {
+            return;
+        }
+        const content = this.content(mac);
+        const reason = content.resendAfter;
+        if (reason && !this.isSending(mac)) {
+            content.resendAfter = undefined;
+            await this.resendImage(merged, reason);
+            return;
+        }
+        await this.sendQueued(merged);
     }
 
     /**
@@ -1358,12 +1396,17 @@ export class ContentService {
         if (this.sending.has(merged.mac) || this.retriggering.has(merged.mac) || this.watcher.inFlight(merged.mac)) {
             return true;
         }
+        const led = this.host.ledHold?.(merged.mac);
+        if (led === 'wait') {
+            return true;
+        }
+        const allowed = led === 'pass' ? 1 : 0;
         const target = this.drawingOf(merged);
         const record = target ? merged.entries.get(target) : undefined;
         if (record) {
-            return (record.pending ?? 0) > 0;
+            return (record.pending ?? 0) > allowed;
         }
-        return Math.max(0, ...[...merged.entries.values()].map(r => r.pending ?? 0)) > 0;
+        return Math.max(0, ...[...merged.entries.values()].map(r => r.pending ?? 0)) > allowed;
     }
 
     private lastSeen(merged: MergedTag): number {
@@ -1375,6 +1418,9 @@ export class ContentService {
         const drawing = merged.drawingAp;
         const link = merged.linkAp;
         if (!drawing || !link || drawing === link || this.retriggering.has(mac) || this.sending.has(mac)) {
+            return;
+        }
+        if (this.host.ledHold?.(mac)) {
             return;
         }
         if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
@@ -1691,7 +1737,7 @@ export class ContentService {
             return undefined;
         }
         const known = (hash: string | undefined): string | undefined =>
-            hash && /[1-9a-f]/i.test(hash) ? hash.toLowerCase() : undefined;
+            hash && /[1-9a-f]/i.test(hash) && !isLedHash(hash) ? hash.toLowerCase() : undefined;
         const drawing = known(merged.entries.get(apKey)?.hash);
         const linked = known(merged.entries.get(link)?.hash);
         return drawing && linked && drawing !== linked ? link : undefined;
@@ -1705,6 +1751,10 @@ export class ContentService {
         const mac = merged.mac;
         const content = this.content(mac);
         if (this.sending.has(mac) || this.retriggering.has(mac)) {
+            return;
+        }
+        if (this.host.ledHold?.(mac) === 'wait') {
+            content.resendAfter = reason;
             return;
         }
         const source = await this.host.getStateAsync(`tags.${mac}.content.source`);
