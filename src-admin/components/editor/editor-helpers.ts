@@ -1,4 +1,11 @@
-import type { Layout, LayoutElement, ParamDef, ioBrokerLikeValue } from '../../../packages/render/src/model';
+import type {
+    Layout,
+    LayoutElement,
+    ParamDef,
+    StateBinding,
+    StateUse,
+    ioBrokerLikeValue,
+} from '../../../packages/render/src/model';
 import { pixelFontSizes } from '../../../packages/render/src/pixel-font';
 import type { UiAnswer } from '../../../src/lib/ui/ui-types';
 import { request } from '../api';
@@ -40,6 +47,32 @@ export const ADDABLE_TYPES = [
 
 /** Element type offered in the building box. */
 export type AddableType = (typeof ADDABLE_TYPES)[number];
+
+/**
+ * Choices of the part of a data point an element or condition reads.
+ *
+ * @param ctx UI context
+ * @returns value and label
+ */
+export function stateUseOptions(ctx: UiContext): { value: StateUse; label: string }[] {
+    return [
+        { value: 'val', label: ctx.t('Value') },
+        { value: 'ts', label: ctx.t('Updated') },
+        { value: 'lc', label: ctx.t('Changed') },
+        { value: 'days', label: ctx.t('Days since') },
+    ];
+}
+
+/**
+ * Binding with the chosen part of the data point; the value itself needs no entry.
+ *
+ * @param state state id
+ * @param use chosen part
+ * @returns the binding
+ */
+export function bindingWithUse(state: string, use: string): StateBinding {
+    return use === 'val' ? { state } : { state, use: use as StateUse };
+}
 
 /**
  * Sends a command to the adapter and never rejects; the answer may carry any reason code.

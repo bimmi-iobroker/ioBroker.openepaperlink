@@ -33,12 +33,14 @@ import type {
     UiTagCommand,
 } from '../../src/lib/ui/ui-types';
 import { request } from './api';
+import ButtonSection from './ButtonSection';
 import CardParamsForm from './CardParamsForm';
 import ConfirmDialog from './ConfirmDialog';
 import CustomStatesNotice from './CustomStatesNotice';
 import Feedback, { type FeedbackMessage } from './Feedback';
 import { useIsPhone } from './hooks';
 import LayoutSection from './LayoutSection';
+import LedSection from './LedSection';
 import {
     LAYOUT_CHOICE,
     LUT_OPTIONS,
@@ -439,6 +441,7 @@ export default function TagSettingsDialog(props: {
                                     layouts={loaded.layouts}
                                     assignment={loaded.tag.assignment}
                                     tag={loaded.tag.tag}
+                                    actions={loaded.tag.actions}
                                     aps={props.aps}
                                     drawingApWanted={loaded.tag.drawingApWanted ?? ''}
                                     onMessage={setMessage}
@@ -449,6 +452,31 @@ export default function TagSettingsDialog(props: {
                                 />
                             )}
                         </Box>
+                        {loaded.tag.actions.buttons ? (
+                            <>
+                                <Divider sx={{ my: 2 }} />
+                                <ButtonSection
+                                    ctx={ctx}
+                                    mac={mac}
+                                    buttons={loaded.tag.actions.buttons}
+                                    sendsTodayPress={tag.sendsTodayPress}
+                                    onMessage={setMessage}
+                                    onSaved={() => setChanged(true)}
+                                />
+                            </>
+                        ) : null}
+                        {loaded.tag.actions.led ? (
+                            <>
+                                <Divider sx={{ my: 2 }} />
+                                <LedSection
+                                    ctx={ctx}
+                                    mac={mac}
+                                    led={loaded.tag.actions.led}
+                                    onMessage={setMessage}
+                                    onSaved={() => setChanged(true)}
+                                />
+                            </>
+                        ) : null}
                         <Divider sx={{ my: 2 }} />
                         <Grid
                             container

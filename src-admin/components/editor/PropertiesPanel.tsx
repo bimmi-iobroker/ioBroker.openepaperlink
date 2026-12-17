@@ -21,7 +21,7 @@ import {
     ThresholdEditor,
     VisibleIfEditor,
 } from './ConditionEditor';
-import { defaultFont, parseValue, SYMBOL_FONTS, valueText } from './editor-helpers';
+import { bindingWithUse, defaultFont, parseValue, stateUseOptions, SYMBOL_FONTS, valueText } from './editor-helpers';
 import type { EditorAction, EditorState, ElementPatch } from './logic/editor-state';
 import { paramListIssues, parseParamDefault, sanitizeParamKey, type ParamType } from './logic/params';
 import { findElement } from './logic/tree';
@@ -183,16 +183,8 @@ function StateBindingFields(props: {
                 <SelectProp
                     label={ctx.t('Use')}
                     value={value.use ?? 'val'}
-                    options={[
-                        { value: 'val', label: ctx.t('Value') },
-                        { value: 'ts', label: ctx.t('Updated') },
-                        { value: 'lc', label: ctx.t('Changed') },
-                    ]}
-                    onChange={use =>
-                        props.onChange(
-                            use === 'val' ? { state: value.state } : { state: value.state, use: use as 'ts' | 'lc' },
-                        )
-                    }
+                    options={stateUseOptions(ctx)}
+                    onChange={use => props.onChange(bindingWithUse(value.state, use))}
                 />
             </Box>
         </Box>
@@ -256,6 +248,24 @@ function FormatEditor(props: {
                     value={format.date}
                     helperText={ctx.t('Tokens YYYY, YY, MM, DD, hh, mm, ss, e.g. DD.MM.YYYY hh:mm')}
                     onChange={date => set({ date })}
+                />
+            </Box>
+            <Box sx={{ gridColumn: 'span 2' }}>
+                <SelectProp
+                    label={ctx.t('Time since')}
+                    value={format.since ?? ''}
+                    options={[
+                        { value: '', label: ctx.t('Off') },
+                        { value: 'day', label: ctx.t('In days (today, 3 days ago)') },
+                        { value: 'hour', label: ctx.t('In hours (below one hour the time of day)') },
+                        { value: 'auto', label: ctx.t('In hours on the first day, then in days') },
+                    ]}
+                    onChange={since =>
+                        set({
+                            since: (since || undefined) as ValueFormat['since'],
+                            date: since ? (format.date ?? 'DD.MM.YYYY') : format.date,
+                        })
+                    }
                 />
             </Box>
         </Grid2>

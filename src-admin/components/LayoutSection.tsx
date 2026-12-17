@@ -20,6 +20,7 @@ import type {
     LayoutFile,
     SendProbeAnswer,
     SetAssignmentAnswer,
+    TagActionsView,
     TagView,
 } from '../../src/lib/ui/ui-types';
 import { request } from './api';
@@ -47,6 +48,7 @@ import {
     probeSummary,
     type ProbeLine,
 } from './logic/probe-status';
+import { needsAcknowledge, suggestedState } from './logic/tag-actions';
 import { colorChoices } from './editor/logic/params';
 import ParamsForm from './ParamsForm';
 import TriggerFields from './TriggerFields';
@@ -163,6 +165,7 @@ function useStoredTrigger(ctx: UiContext, mac: string, given: string | undefined
  * @param props.assignment.params parameters as JSON text
  * @param props.assignment.trigger trigger as JSON text (read from `content.trigger` when missing)
  * @param props.tag tag with linked and drawing AP (suggestion of the drawing AP, 3.2)
+ * @param props.actions buttons of the tag (suggested data points)
  * @param props.aps access points for names
  * @param props.drawingApWanted stored wish for the drawing AP
  * @param props.onMessage shows a message
@@ -175,6 +178,7 @@ export default function LayoutSection(props: {
     layouts: LayoutFile[];
     assignment: { layout: string; params: string; trigger?: string };
     tag: TagView;
+    actions: TagActionsView;
     aps: ApView[];
     drawingApWanted: string;
     onMessage: (message: FeedbackMessage) => void;
@@ -256,6 +260,7 @@ export default function LayoutSection(props: {
         }
     }, [storedTrigger, triggerTouched, limits]);
 
+    const ctxInstance = ctx.instance;
     const paramsTextRef = useLatest(paramsText);
     useEffect(() => {
         if (!info) {
@@ -264,14 +269,19 @@ export default function LayoutSection(props: {
         }
         const parsed = paramValuesFromJson(info.fields, paramsTextRef.current);
         if (parsed.ok) {
-            setValues(parsed.values);
+            const base = `openepaperlink.${ctxInstance}.tags.${props.mac}`;
+            const offered = { ...parsed.values };
+            for (const field of info.fields) {
+                offered[field.key] ||= suggestedState(field.suggest, base, props.actions);
+            }
+            setValues(offered);
             setExtra(parsed.extra);
             setFormReady(true);
         } else {
             setJsonMode(true);
             setFormReady(false);
         }
-    }, [info, paramsTextRef]);
+    }, [info, paramsTextRef, ctxInstance, props.mac, props.actions]);
 
     const fields = info?.fields ?? [];
     const formErrors = checkParamValues(fields, values, {
@@ -463,6 +473,20 @@ export default function LayoutSection(props: {
                             onChange={(key, value) => setValues(prev => ({ ...prev, [key]: value }))}
                         />
                     )}
+                    {needsAcknowledge(
+                        fields.map(field => field.suggest),
+                        props.actions,
+                    ) ? (
+                        <Alert
+                            severity="info"
+                            sx={{ mt: 1 }}
+                            data-testid="tag-needs-acknowledge"
+                        >
+                            {ctx.t(
+                                'This layout shows when a button was last pressed. Switch on "Acknowledge" for a button below.',
+                            )}
+                        </Alert>
+                    ) : null}
                     {!jsonMode && Object.keys(extra).length ? (
                         <Typography
                             variant="caption"

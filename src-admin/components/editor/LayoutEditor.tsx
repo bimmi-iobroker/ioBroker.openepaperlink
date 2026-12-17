@@ -358,8 +358,8 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                 measured[def.key] = def.default;
             }
         }
-        return { states, params: { ...measured, ...params }, width: drawnWidth };
-    }, [stateIds, values, renderLayout.params, params, drawnWidth]);
+        return { states, params: { ...measured, ...params }, width: drawnWidth, language: setup?.language };
+    }, [stateIds, values, renderLayout.params, params, drawnWidth, setup?.language]);
     useEffect(() => {
         editorDispatch({ type: 'setMeasureValues', values: measureValues });
     }, [measureValues, openId, editorDispatch]);

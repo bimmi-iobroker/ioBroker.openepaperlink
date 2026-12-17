@@ -461,6 +461,38 @@ describe('editor state: measuring with preview values and centring', () => {
         expect(absoluteElementBounds(plain, plain.layout, 'joke')?.w).to.equal(20);
     });
 
+    it('frames a "time since" text in the language of the preview', () => {
+        const since: Layout = {
+            ...layout(),
+            elements: [
+                {
+                    type: 'value',
+                    id: 'since',
+                    x: 10,
+                    y: 30,
+                    source: { state: 'a.0.done' },
+                    format: { since: 'day', date: 'DD.MM.YYYY' },
+                    font: 'test.ttf',
+                    size: 20,
+                },
+            ],
+        };
+        const width = (language?: string): number => {
+            const state = run(
+                createEditorState(since, { labelSize: { w: 384, h: 168 }, fonts: { 'test.ttf': halfWidth } }),
+                {
+                    type: 'setMeasureValues',
+                    values: { states: { 'a.0.done': { val: Date.now() } }, params: {}, width: 384, language },
+                },
+            );
+            return absoluteElementBounds(state, state.layout, 'since')?.w ?? 0;
+        };
+        const letters = (text: string): number => text.length * 10;
+        expect(width('de')).to.be.closeTo(letters('heute'), 6);
+        expect(width('fr')).to.be.closeTo(letters("aujourd'hui"), 6);
+        expect(width()).to.equal(width('en'));
+    });
+
     it('keeps the values over a load', () => {
         const state = run(start(), { type: 'load', layout: layout() });
         expect(state.measureValues).to.equal(values);

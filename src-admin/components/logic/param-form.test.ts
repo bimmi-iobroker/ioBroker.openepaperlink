@@ -66,6 +66,19 @@ describe('parameter form', () => {
         expect(paramFields(undefined)).to.deep.equal([]);
     });
 
+    it('offers the state below the tag a parameter suggests, only for states', () => {
+        const fields = paramFields({
+            params: [
+                { key: 'done', type: 'state', suggest: 'events.lastAck' },
+                { key: 'title', type: 'string', suggest: 'events.lastAck' },
+                { key: 'other', type: 'state' },
+            ],
+            elements: [],
+        });
+        expect(fields.map(field => field.suggest)).to.deep.equal(['events.lastAck', undefined, undefined]);
+        expect('suggest' in fields[2]).to.equal(false);
+    });
+
     it('reads stored values and keeps undeclared keys', () => {
         const fields = paramFields(layout);
         expect(paramValuesFromJson(fields, '')).to.deep.equal({ ok: true, values: {}, extra: {} });

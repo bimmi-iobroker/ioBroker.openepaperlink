@@ -10,6 +10,8 @@ export interface ParamField {
     required: boolean;
     /** Symbol fonts the parameter is used with (for the symbol choice). */
     fonts: string[];
+    /** State below the tag the dialog offers (`ParamDef.suggest`). */
+    suggest?: string;
 }
 
 /** Values of the form as typed text by parameter key. */
@@ -71,6 +73,7 @@ export function paramFields(layout: Pick<Layout, 'params' | 'elements'> | undefi
             defaultText: def.default === undefined ? '' : String(def.default),
             required: def.default === undefined,
             fonts: [...fonts],
+            ...(def.type === 'state' && def.suggest ? { suggest: def.suggest } : {}),
         });
     }
     return result;

@@ -45,6 +45,8 @@ export interface MeasureOptions {
      * fixed value or fallback.
      */
     states?: Readonly<Record<string, StateSnapshot | undefined>>;
+    /** Language of "time since" texts, as the preview uses it. */
+    language?: string;
     /**
      * Tag width in pixels: texts without `maxWidth` wrap and are shortened within the width the AP leaves them, like
      * the renderer. Without it only `maxWidth` limits a text.
@@ -95,7 +97,9 @@ function displayText(element: TextLike, options: MeasureOptions): string {
         return options.textOf(element);
     }
     if (options.states) {
-        return elementText(withParams(element, options.params), options.states, options.params ?? {});
+        return elementText(withParams(element, options.params), options.states, options.params ?? {}, {
+            language: options.language,
+        });
     }
     if (element.type === 'value') {
         return sampleValueText(element);

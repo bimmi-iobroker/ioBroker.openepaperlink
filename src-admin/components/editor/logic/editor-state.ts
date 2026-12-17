@@ -92,6 +92,8 @@ export interface MeasureValues {
     readonly states: Readonly<Record<string, StateSnapshot | undefined>>;
     readonly params: Readonly<Record<string, unknown>>;
     readonly width: number;
+    /** Language of "time since" texts. */
+    readonly language?: string;
 }
 
 /** Settings of a new editor state. */
@@ -215,7 +217,14 @@ function clampZoom(zoom: number): number {
 export function measureOptions(state: EditorState, originX = 0): MeasureOptions {
     const values = state.measureValues;
     return values
-        ? { fonts: state.fonts, states: values.states, params: values.params, tagWidth: values.width, originX }
+        ? {
+              fonts: state.fonts,
+              states: values.states,
+              params: values.params,
+              tagWidth: values.width,
+              language: values.language,
+              originX,
+          }
         : { fonts: state.fonts, originX };
 }
 

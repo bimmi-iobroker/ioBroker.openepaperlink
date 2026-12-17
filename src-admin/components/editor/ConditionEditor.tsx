@@ -13,7 +13,7 @@ import type {
     ioBrokerLikeValue,
 } from '../../../packages/render/src/model';
 import type { UiContext } from '../types';
-import { parseCompareValue, parseValue, valueText } from './editor-helpers';
+import { bindingWithUse, parseCompareValue, parseValue, stateUseOptions, valueText } from './editor-helpers';
 import { ColorField, SelectProp, StateField, ValueTextField } from './PropertyFields';
 
 const OPERATORS: readonly CompareOp[] = ['==', '!=', '<', '<=', '>', '>='];
@@ -48,6 +48,8 @@ export interface ConditionEditorProps {
     onChange: (value: Condition) => void;
     onRemove?: () => void;
     depth?: number;
+    /** Offers only data points on the left side, no parameters and fixed values. */
+    statesOnly?: boolean;
 }
 
 /**
@@ -118,6 +120,7 @@ export function ConditionEditor(props: ConditionEditorProps): React.JSX.Element 
                     ctx={ctx}
                     value={value as Comparison}
                     params={props.params}
+                    statesOnly={props.statesOnly}
                     onChange={props.onChange}
                 />
             ) : (
@@ -129,6 +132,7 @@ export function ConditionEditor(props: ConditionEditorProps): React.JSX.Element 
                             value={part}
                             params={props.params}
                             depth={depth + 1}
+                            statesOnly={props.statesOnly}
                             onChange={next => {
                                 const parts = [...partsOf(value)];
                                 parts[index] = next;
@@ -155,6 +159,7 @@ function ComparisonFields(props: {
     ctx: UiContext;
     value: Comparison;
     params: readonly ParamDef[] | undefined;
+    statesOnly?: boolean;
     onChange: (value: Comparison) => void;
 }): React.JSX.Element {
     const { ctx, value } = props;
@@ -176,16 +181,18 @@ function ComparisonFields(props: {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <SelectProp
-                label={ctx.t('Compare')}
-                value={sourceKind}
-                options={[
-                    { value: 'state', label: ctx.t('Data point') },
-                    { value: 'param', label: ctx.t('Parameter') },
-                    { value: 'value', label: ctx.t('Fixed value') },
-                ]}
-                onChange={setSourceKind}
-            />
+            {props.statesOnly ? null : (
+                <SelectProp
+                    label={ctx.t('Compare')}
+                    value={sourceKind}
+                    options={[
+                        { value: 'state', label: ctx.t('Data point') },
+                        { value: 'param', label: ctx.t('Parameter') },
+                        { value: 'value', label: ctx.t('Fixed value') },
+                    ]}
+                    onChange={setSourceKind}
+                />
+            )}
             {'state' in source ? (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
                     <Box sx={{ flexGrow: 1 }}>
@@ -199,20 +206,8 @@ function ComparisonFields(props: {
                         <SelectProp
                             label={ctx.t('Use')}
                             value={source.use ?? 'val'}
-                            options={[
-                                { value: 'val', label: ctx.t('Value') },
-                                { value: 'ts', label: ctx.t('Updated') },
-                                { value: 'lc', label: ctx.t('Changed') },
-                            ]}
-                            onChange={use =>
-                                props.onChange({
-                                    ...value,
-                                    source:
-                                        use === 'val'
-                                            ? { state: source.state }
-                                            : { state: source.state, use: use as 'ts' | 'lc' },
-                                })
-                            }
+                            options={stateUseOptions(ctx)}
+                            onChange={use => props.onChange({ ...value, source: bindingWithUse(source.state, use) })}
                         />
                     </Box>
                 </Box>
