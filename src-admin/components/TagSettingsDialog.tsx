@@ -28,6 +28,7 @@ import type {
     ListLayoutsAnswer,
     SetAssignmentAnswer,
     SetTagConfigAnswer,
+    TagActionsView,
     TagCommandAnswer,
     TagSettings,
     UiTagCommand,
@@ -312,6 +313,12 @@ export default function TagSettingsDialog(props: {
         }
     };
 
+    const actionsSaved = (actions: TagActionsView | undefined): void => {
+        setChanged(true);
+        if (actions) {
+            setLoaded(prev => prev && { ...prev, tag: { ...prev.tag, actions } });
+        }
+    };
     const tag = loaded?.tag.tag;
     const title = tag ? tag.alias || tag.mac : mac;
 
@@ -461,7 +468,7 @@ export default function TagSettingsDialog(props: {
                                     buttons={loaded.tag.actions.buttons}
                                     sendsTodayPress={tag.sendsTodayPress}
                                     onMessage={setMessage}
-                                    onSaved={() => setChanged(true)}
+                                    onSaved={actionsSaved}
                                 />
                             </>
                         ) : null}
@@ -473,7 +480,7 @@ export default function TagSettingsDialog(props: {
                                     mac={mac}
                                     led={loaded.tag.actions.led}
                                     onMessage={setMessage}
-                                    onSaved={() => setChanged(true)}
+                                    onSaved={actionsSaved}
                                 />
                             </>
                         ) : null}

@@ -24,6 +24,7 @@ import type {
     ContentStateName,
     GhostObject,
     LayoutFile,
+    TagActionsView,
     TagSettings,
     TagView,
     UiAnswer,
@@ -164,7 +165,7 @@ export class UiApi {
             case 'setAssignment':
                 return this.setAssignment(mac, message);
             case 'setTagActions':
-                return this.known(mac, () => setTagActions(this.host, mac, message));
+                return this.known(mac, () => this.setTagActions(mac, message));
             case 'getNotifyInstances':
                 return { ok: true, instances: await this.host.notifyInstances() };
             case 'sendTestMessage':
@@ -189,6 +190,21 @@ export class UiApi {
             default:
                 return LIBRARY_COMMANDS.has(command) ? this.library(command, message) : undefined;
         }
+    }
+
+    private actionsOf(merged: MergedTag, hasLed: boolean): Promise<TagActionsView> {
+        const { hwType, ver } = merged.measurement;
+        return tagActionsView(this.host, merged.mac, { hasLed, hwType, version: ver });
+    }
+
+    private async setTagActions(mac: string, message: Record<string, unknown>): Promise<Answer> {
+        const answer = await setTagActions(this.host, mac, message);
+        const merged = this.host.registry.get(mac);
+        if (!answer.ok || !merged) {
+            return answer;
+        }
+        const hasLed = (await this.host.getStateAsync(`tags.${mac}.info.hasLed`))?.val === true;
+        return { ...answer, actions: await this.actionsOf(merged, hasLed) };
     }
 
     private known(mac: string, run: () => Promise<Answer>): Promise<Answer> {
@@ -421,11 +437,7 @@ export class UiApi {
             rotations: rotationsFor(width, height),
             turned: view.source === 'layout' && (await this.isTurned(text(layout ?? undefined), width, height)),
             hasLed,
-            actions: await tagActionsView(this.host, mac, {
-                hasLed,
-                hwType: merged.measurement.hwType,
-                version: merged.measurement.ver,
-            }),
+            actions: await this.actionsOf(merged, hasLed),
             assignment: { layout: text(layout ?? undefined), params: text(params ?? undefined) },
             drawingApWanted: text((await this.host.getStateAsync(`tags.${mac}.settings.drawingApWanted`)) ?? undefined),
             customStates: await this.customStatesOf(mac),

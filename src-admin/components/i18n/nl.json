@@ -862,5 +862,6 @@
     "Enter a text": "Voer een tekst in",
     "Choose a data point for every condition": "Kies een datapunt voor elke voorwaarde",
     "Enter 10 to 1440 minutes": "Voer 10 tot 1440 minuten in",
-    "Enter a whole number from 0 to 500": "Voer een geheel getal van 0 tot 500 in"
+    "Enter a whole number from 0 to 500": "Voer een geheel getal van 0 tot 500 in",
+    "The settings were changed elsewhere in the meantime. Nothing was saved: close the dialog and open it again.": "De instellingen zijn intussen elders gewijzigd. Er is niets opgeslagen: sluit het venster en open het opnieuw."
 }

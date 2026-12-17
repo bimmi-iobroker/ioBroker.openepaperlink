@@ -4,8 +4,10 @@ import type { TagPress } from './button-events';
 
 /** Wait after the start before a missing image is caught up, so that the APs have reported their tags. */
 export const START_DELAY_MS = 60_000;
-/** Wait after a failed catch-up. */
+/** Wait after a failed image before it is tried again. */
 export const RETRY_MS = 30 * 60_000;
+/** A failing image is tried again this often; afterwards it waits for the next press, send or start of the adapter. */
+export const MAX_RETRIES = 8;
 
 /** What the images after a press need from the adapter (own state ids are relative to the namespace). */
 export interface PressImageHost {
@@ -38,6 +40,9 @@ interface Held {
  */
 export class PressImages {
     private readonly held = new Map<string, Held>();
+    /** The last image of the tag after a press has to respect the quiet time, also when it is held back once more. */
+    private readonly afterQuiet = new Map<string, boolean>();
+    private readonly failures = new Map<string, number>();
     private stopped = false;
 
     /**
@@ -87,7 +92,8 @@ export class PressImages {
      */
     public async onPress(press: TagPress): Promise<void> {
         if (press.kind === 'button') {
-            await this.draw(press.mac, press.late, false);
+            this.failures.delete(press.mac);
+            await this.draw(press.mac, press.late);
         }
     }
 
@@ -101,7 +107,7 @@ export class PressImages {
         if (this.stopped) {
             return;
         }
-        this.plan(mac, held.at, held.quiet);
+        this.plan(mac, held.at, held.quiet || this.afterQuiet.get(mac) === true);
         this.host.log.debug(
             `Tag ${mac}: image after a press held back (${held.why}) until ${new Date(held.at).toLocaleString()}`,
         );
@@ -116,6 +122,8 @@ export class PressImages {
     public async done(mac: string): Promise<void> {
         const planned = this.held.has(mac);
         this.forget(mac);
+        this.afterQuiet.delete(mac);
+        this.failures.delete(mac);
         if (planned || (await this.host.getState(`tags.${mac}.events.imageDue`)) === true) {
             await this.host.setState(`tags.${mac}.events.imageDue`, false);
         }
@@ -133,17 +141,28 @@ export class PressImages {
                 return;
             }
             try {
-                await this.draw(mac, quiet, true);
+                await this.draw(mac, quiet);
             } catch (error) {
                 this.host.log.warn(`Tag ${mac}: image after a press failed: ${(error as Error).message}`);
-                this.plan(mac, this.clock.now() + RETRY_MS, quiet);
+                await this.retry(mac).catch(() => undefined);
             }
         };
         entry.handle = this.clock.setTimeout(run, Math.min(Math.max(0, at - this.clock.now()), MAX_TIMER_MS));
         this.held.set(mac, entry);
     }
 
-    private async draw(mac: string, quiet: boolean, catchUp: boolean): Promise<void> {
+    private async retry(mac: string): Promise<void> {
+        const failures = (this.failures.get(mac) ?? 0) + 1;
+        this.failures.set(mac, failures);
+        if (failures <= MAX_RETRIES) {
+            await this.hold(mac, { at: this.clock.now() + RETRY_MS, why: 'sending failed', quiet: true });
+        } else {
+            this.forget(mac);
+            this.host.log.info(`Tag ${mac}: image after a press failed ${failures} times, not tried again`);
+        }
+    }
+
+    private async draw(mac: string, quiet: boolean): Promise<void> {
         if (!this.host.allowed(mac)) {
             return;
         }
@@ -152,6 +171,7 @@ export class PressImages {
             await this.done(mac);
             return;
         }
+        this.afterQuiet.set(mac, quiet);
         const quietUntil = quiet ? await this.host.quietUntil(mac) : undefined;
         if (quietUntil !== undefined) {
             await this.hold(mac, { at: quietUntil, why: 'quiet time of the tag', quiet: true });
@@ -163,9 +183,7 @@ export class PressImages {
             `Tag ${mac}: image after a press: ${answer.ok ? (answer.skipped ?? (answer.queued ? 'queued' : 'sent')) : `failed (${answer.error})`}`,
         );
         if (!answer.ok) {
-            if (catchUp) {
-                this.plan(mac, this.clock.now() + RETRY_MS, quiet);
-            }
+            await this.retry(mac);
             return;
         }
         const unchanged = answer.skipped === 'unchanged';

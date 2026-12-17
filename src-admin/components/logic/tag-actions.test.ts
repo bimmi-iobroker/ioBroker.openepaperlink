@@ -15,6 +15,7 @@ import {
     ledToForm,
     needsAcknowledge,
     pressLimitError,
+    saveErrorText,
     suggestedState,
 } from './tag-actions';
 
@@ -23,6 +24,7 @@ const WHEN = { source: { state: 'a.0.b' }, op: '==', value: true } as const;
 function view(acknowledge?: boolean): TagActionsView {
     return {
         buttons: {
+            stored: '{}',
             list: [{ button: 1, lastPress: null, action: acknowledge ? { acknowledge } : {} }],
             maxPressSendsPerDay: null,
             acknowledged: null,
@@ -96,5 +98,12 @@ describe('tag actions form', () => {
         expect(needsAcknowledge(['events.acknowledged'], view())).to.equal(true);
         expect(needsAcknowledge(['events.acknowledged'], view(true))).to.equal(false);
         expect(needsAcknowledge([undefined], view())).to.equal(false);
+    });
+
+    it('names a change made elsewhere in the language of the admin, other reasons as given', () => {
+        const t = (text: string): string => `t(${text})`;
+        expect(saveErrorText({ code: 'conflict', error: 'x' }, t)).to.match(/^t\(The settings were changed elsewhere/);
+        expect(saveErrorText({ code: 'invalid', error: 'x' }, t)).to.equal('x');
+        expect(saveErrorText({}, t)).to.equal('t(Unknown error)');
     });
 });

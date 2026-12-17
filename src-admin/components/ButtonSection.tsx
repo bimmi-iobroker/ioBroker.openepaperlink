@@ -20,7 +20,7 @@ import type {
     GetNotifyInstancesAnswer,
     SendTestMessageAnswer,
     TagActionsView,
-    UiAnswer,
+    SetTagActionsAnswer,
 } from '../../src/lib/ui/ui-types';
 import { request } from './api';
 import { StateField } from './editor/PropertyFields';
@@ -32,6 +32,7 @@ import {
     formsToButtons,
     messageOf,
     pressLimitError,
+    saveErrorText,
     type ButtonForm,
 } from './logic/tag-actions';
 import TimeText from './TimeText';
@@ -48,7 +49,7 @@ export interface ButtonSectionProps {
     buttons: Buttons;
     sendsTodayPress: number;
     onMessage: (message: FeedbackMessage) => void;
-    onSaved: () => void;
+    onSaved: (actions: TagActionsView | undefined) => void;
 }
 
 /**
@@ -88,15 +89,19 @@ export default function ButtonSection(props: ButtonSectionProps): React.JSX.Elem
 
     const save = async (): Promise<void> => {
         setBusy(true);
-        const answer = await request<UiAnswer>(ctx, 'setTagActions', { mac: props.mac, buttons: current });
+        const answer = await request<SetTagActionsAnswer>(ctx, 'setTagActions', {
+            mac: props.mac,
+            buttons: current,
+            buttonsBefore: buttons.stored,
+        });
         setBusy(false);
         if (!answer.ok) {
-            props.onMessage({ severity: 'error', text: answer.error ?? ctx.t('Unknown error') });
+            props.onMessage({ severity: 'error', text: saveErrorText(answer, ctx.t) });
             return;
         }
         setSaved(JSON.stringify(current));
         props.onMessage({ severity: 'success', text: ctx.t('Buttons saved') });
-        props.onSaved();
+        props.onSaved(answer.actions);
     };
 
     const test = async (form: ButtonForm): Promise<void> => {

@@ -11,7 +11,7 @@ export type Translatable = string | Record<string, string>;
 export interface UiAnswer {
     ok: boolean;
     error?: string;
-    code?: 'blocked' | 'confirm' | 'invalid' | 'unknown' | 'failed';
+    code?: 'blocked' | 'confirm' | 'invalid' | 'unknown' | 'failed' | 'conflict';
 }
 
 export type ContentStateName = 'waiting' | 'sent' | 'shown' | 'error' | '';
@@ -147,6 +147,8 @@ export interface TagLedRule {
 /** Sections "Buttons" and "LED" of the tag dialog, `null` without the ability. */
 export interface TagActionsView {
     buttons: {
+        /** Stored actions as text; `setTagActions` gets it back as `buttonsBefore`. */
+        stored: string;
         list: TagButtonView[];
         /** Own limit of images after a press above the daily limit, `null` = instance value. */
         maxPressSendsPerDay: number | null;
@@ -154,6 +156,8 @@ export interface TagActionsView {
         lastError: string;
     } | null;
     led: {
+        /** Stored rule as text; `setTagActions` gets it back as `ledBefore`. */
+        stored: string;
         rule: TagLedRule;
         active: boolean;
         minutesToday: number;
@@ -162,6 +166,12 @@ export interface TagActionsView {
         /** Firmware version of the tag from which patterns play on, `null` when it has it or never gets it. */
         needsVersion: number | null;
     } | null;
+}
+
+/** `setTagActions` with `{mac, buttons?, buttonsBefore?, led?, ledBefore?}` */
+export interface SetTagActionsAnswer extends UiAnswer {
+    /** What the dialog shows after saving. */
+    actions?: TagActionsView;
 }
 
 /** `getNotifyInstances` */

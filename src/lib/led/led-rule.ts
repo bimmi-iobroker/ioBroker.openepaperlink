@@ -66,6 +66,8 @@ interface RuleEntry {
     /** The user pressed a button: no flashing until the condition was false once. */
     seen: boolean;
     active: boolean;
+    /** Since when the condition holds, unset while it does not. */
+    since?: number;
     run?: Run;
     day: string;
     flashedMs: number;
@@ -179,12 +181,20 @@ export class LedRules {
         await Promise.all(
             [...this.entries]
                 .filter(([, entry]) => entry.ids.includes(id))
-                .map(([mac, entry]) => this.serial(entry, () => this.update(mac, entry))),
+                .map(([mac, entry]) =>
+                    this.serial(entry, async () => {
+                        await this.update(mac, entry);
+                        if (entry.seen) {
+                            await this.host.setState(`tags.${mac}.status.ledActive`, false);
+                        }
+                    }),
+                ),
         );
     }
 
     /**
-     * A button press means "seen": the LED stops until the condition was false once.
+     * A button press means "seen": the LED stops until the condition was false once. A press from before the condition
+     * held, found late, does not count.
      *
      * @param press - press
      */
@@ -194,7 +204,7 @@ export class LedRules {
             return;
         }
         await this.serial(entry, async () => {
-            if (!entry.active) {
+            if (!entry.active || press.at < (entry.since ?? 0)) {
                 return;
             }
             entry.seen = true;
@@ -243,8 +253,8 @@ export class LedRules {
         for (const id of entry.ids) {
             if (![...this.entries.values()].some(other => other.ids.includes(id))) {
                 this.values.delete(id);
-                await this.host.unsubscribe(id);
             }
+            await this.host.unsubscribe(id);
         }
         if (removed) {
             await this.end(mac, entry);
@@ -262,12 +272,17 @@ export class LedRules {
             return;
         }
         entry.active = active.val === true;
+        if (restored) {
+            entry.since = entry.active
+                ? active.lc
+                : Math.max(...entry.ids.map(id => this.values.get(id)?.lc ?? this.clock.now()));
+        }
         if (entry.active) {
             entry.run = { hex: '', lastsMs: 0, until: this.clock.now() + MIN_LEAD_MS, asked: false };
         } else if (restored) {
             entry.seen =
-                this.holds(entry, active.lc) &&
-                entry.ids.every(id => (this.values.get(id)?.lc ?? Infinity) <= active.lc);
+                this.holds(entry, active.ts) &&
+                entry.ids.every(id => (this.values.get(id)?.lc ?? Infinity) <= active.ts);
         }
     }
 
@@ -292,6 +307,7 @@ export class LedRules {
         this.noteMissing(mac, entry);
         const holds = this.holds(entry, now);
         entry.seen = entry.seen && holds;
+        entry.since = holds ? (entry.since ?? now) : undefined;
         const active = holds && !entry.seen;
         if (active !== entry.active || (await this.host.getState(`tags.${mac}.status.ledActive`)) === undefined) {
             entry.active = active;

@@ -1,5 +1,5 @@
 import type { ButtonMessage, ButtonsConfig } from '../events/button-config';
-import { parseButtons } from '../events/button-config';
+import { buttonsJson, parseButtons } from '../events/button-config';
 import { playsOn, M3_LASTING_VERSION } from '../led/led-rule';
 import type { LedRuleConfig } from '../led/led-rule-config';
 import { ledRuleJson, parseLedRule } from '../led/led-rule-config';
@@ -60,6 +60,7 @@ export async function tagActionsView(
             }
         }
         view.buttons = {
+            stored: buttonsJson(config),
             list,
             maxPressSendsPerDay: config.maxPressSendsPerDay ?? null,
             acknowledged: await time('events.acknowledged'),
@@ -69,6 +70,7 @@ export async function tagActionsView(
     if (tag.hasLed) {
         const minutes = await read('status.ledMinutesToday');
         view.led = {
+            stored: ledRuleJson(host.ledRuleOf(mac)),
             rule: JSON.parse(ledRuleJson(host.ledRuleOf(mac))) as TagLedRule,
             active: (await read('status.ledActive')) === true,
             minutesToday: typeof minutes === 'number' ? minutes : 0,
@@ -83,11 +85,12 @@ export async function tagActionsView(
 }
 
 /**
- * Stores the actions of the buttons and the LED rule. Both are checked before either is stored.
+ * Stores the actions of the buttons and the LED rule. Both are checked before either is stored. With `buttonsBefore` or
+ * `ledBefore` nothing is stored when the settings are no longer the given ones (code `conflict`).
  *
  * @param host - adapter
  * @param mac - tag MAC
- * @param message - `buttons` and `led`, each optional
+ * @param message - `buttons` and `led`, each optional, and `buttonsBefore` and `ledBefore`
  */
 export async function setTagActions(
     host: TagActionsHost,
@@ -105,6 +108,13 @@ export async function setTagActions(
     const checkedLed = led === undefined ? undefined : parseLedRule(led);
     if (checkedLed && !checkedLed.ok) {
         return { ok: false, code: 'invalid', error: checkedLed.error };
+    }
+    const { buttonsBefore, ledBefore } = message;
+    if (
+        (buttonsBefore !== undefined && buttonsBefore !== buttonsJson(host.buttonsOf(mac) ?? { actions: {} })) ||
+        (ledBefore !== undefined && ledBefore !== ledRuleJson(host.ledRuleOf(mac)))
+    ) {
+        return { ok: false, code: 'conflict', error: 'the settings were changed in the meantime' };
     }
     for (const store of [
         ...(buttons === undefined ? [] : [() => host.setButtons(mac, buttons)]),

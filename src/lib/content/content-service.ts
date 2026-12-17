@@ -265,7 +265,15 @@ interface TagContent {
     lastPrepared?: Prepared;
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
-    queued?: { prepared: Prepared; since: number; origin: RenderOrigin; compareNeutral: boolean; force?: boolean };
+    queued?: {
+        prepared: Prepared;
+        since: number;
+        origin: RenderOrigin;
+        compareNeutral: boolean;
+        force?: boolean;
+        /** `state` before the first result had to wait. */
+        before?: TagContent['state'];
+    };
     counterLoaded?: boolean;
     completedWhileSending?: boolean;
     sendsToday: number;
@@ -369,6 +377,8 @@ export class ContentService {
     private readonly sameImagePending = new Map<string, SameImagePending>();
     private readonly guardNoted = new Set<string>();
     private readonly checkingRotation = new Set<string>();
+    /** Tags whose waiting result is being handed out right now, before its upload starts. */
+    private readonly handing = new Set<string>();
     private readonly history?: HistorySource;
     private readonly symbols: () => Promise<SymbolCatalog>;
     private readonly historyWarned = new Set<string>();
@@ -568,6 +578,7 @@ export class ContentService {
             this.isSending(mac) ||
             this.finishing.has(mac) ||
             this.checkingRotation.has(mac) ||
+            this.handing.has(mac) ||
             (!!content && (content.state === 'sent' || content.queued !== undefined))
         );
     }
@@ -586,7 +597,7 @@ export class ContentService {
         const reason = content.resendAfter;
         if (reason && !this.isSending(mac)) {
             content.resendAfter = undefined;
-            await this.resendImage(merged, reason);
+            await this.handOut(mac, () => this.resendImage(merged, reason));
             return;
         }
         await this.sendQueued(merged);
@@ -872,6 +883,15 @@ export class ContentService {
         }
     }
 
+    private async handOut<T>(mac: string, work: () => Promise<T>): Promise<T> {
+        this.handing.add(mac);
+        try {
+            return await work();
+        } finally {
+            this.handing.delete(mac);
+        }
+    }
+
     private async sendQueued(merged: MergedTag): Promise<boolean> {
         const content = this.content(merged.mac);
         const queued = content.queued;
@@ -879,6 +899,14 @@ export class ContentService {
             return false;
         }
         content.queued = undefined;
+        return this.handOut(merged.mac, () => this.sendWaiting(merged, content, queued));
+    }
+
+    private async sendWaiting(
+        merged: MergedTag,
+        content: TagContent,
+        queued: NonNullable<TagContent['queued']>,
+    ): Promise<boolean> {
         const same = this.unchanged(merged, content, queued.prepared, queued.compareNeutral);
         if (same) {
             if (!queued.force) {
@@ -1224,9 +1252,12 @@ export class ContentService {
         const unchanged = this.unchanged(this.host.registry.get(mac) ?? merged, content, prepared, compareNeutral);
         if (!message.force && unchanged) {
             if (origin === 'press' && content.queued && content.queued.origin !== 'command') {
+                const before =
+                    content.queued.before ??
+                    (this.blockedByImage(merged, this.host.ledHold?.(mac) ? 1 : 0) ? 'sent' : 'shown');
                 content.queued = undefined;
-                content.state = 'sent';
-                await this.host.setState(`tags.${mac}.content.state`, 'sent', true);
+                content.state = before;
+                await this.host.setState(`tags.${mac}.content.state`, before, true);
             }
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
@@ -1249,6 +1280,7 @@ export class ContentService {
                 origin: kept?.origin ?? origin,
                 compareNeutral: kept ? false : compareNeutral,
                 force: message.force === true || kept?.force === true,
+                before: held ? held.before : content.state,
             };
             await this.host.setState(`tags.${mac}.content.state`, 'waiting', true);
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
@@ -1393,14 +1425,14 @@ export class ContentService {
     }
 
     private blocked(merged: MergedTag): boolean {
+        const led = this.host.ledHold?.(merged.mac);
+        return led === 'wait' || this.blockedByImage(merged, led === 'pass' ? 1 : 0);
+    }
+
+    private blockedByImage(merged: MergedTag, allowed = 0): boolean {
         if (this.sending.has(merged.mac) || this.retriggering.has(merged.mac) || this.watcher.inFlight(merged.mac)) {
             return true;
         }
-        const led = this.host.ledHold?.(merged.mac);
-        if (led === 'wait') {
-            return true;
-        }
-        const allowed = led === 'pass' ? 1 : 0;
         const target = this.drawingOf(merged);
         const record = target ? merged.entries.get(target) : undefined;
         if (record) {
@@ -1859,6 +1891,7 @@ export class ContentService {
             }
         }
         this.sending.add(mac);
+        this.handing.delete(mac);
         content.completedWhileSending = false;
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;

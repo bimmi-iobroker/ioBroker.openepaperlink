@@ -17,6 +17,7 @@ interface Setup {
     records: Record<string, { pending: number; hash: string; lastseen: number }>;
     state: { busy: boolean; failure: Error | undefined; linkAp: string | undefined };
     queue: LedQueue;
+    releasing: { work: () => Promise<void> };
 }
 
 function setup(drawing = 'one'): Setup {
@@ -27,6 +28,7 @@ function setup(drawing = 'one'): Setup {
         two: { pending: 0, hash: 'ab'.repeat(8), lastseen: 0 },
     };
     const state: Setup['state'] = { busy: false, failure: undefined, linkAp: 'one' };
+    const releasing = { work: () => Promise.resolve() };
     const queue: LedQueue = new LedQueue(
         {
             log: { debug: () => undefined, info: () => undefined, warn: text => events.push(`warn ${text}`) },
@@ -48,7 +50,7 @@ function setup(drawing = 'one'): Setup {
             imageBusy: () => state.busy,
             released: () => {
                 events.push(`released ${queue.holds(MAC) ?? 'free'}`);
-                return Promise.resolve();
+                return releasing.work();
             },
             imageCompleted: (_mac, ap) => {
                 events.push(`image ${ap}`);
@@ -58,7 +60,7 @@ function setup(drawing = 'one'): Setup {
         },
         clock,
     );
-    return { clock, events, records, state, queue };
+    return { clock, events, records, state, queue, releasing };
 }
 
 describe('LED commands between the images', () => {
@@ -175,6 +177,64 @@ describe('LED commands between the images', () => {
         expect(queue.holds(MAC)).to.equal(undefined);
         expect(events).to.not.include(`taken ${RED}`);
         expect(events.pop()).to.equal('released free');
+    });
+
+    it('gives up a lost pattern although the tag checks in every 40 s, and leaves the next report to the image', async () => {
+        const { clock, events, queue, records } = setup();
+        await queue.request(MAC, RED);
+        for (let passed = 0; passed < 160; passed += 40) {
+            await clock.advance(40_000);
+            records.one.lastseen = clock.now() / 1000;
+            await queue.onTag(MAC, 'one');
+        }
+        expect(queue.holds(MAC)).to.equal(undefined);
+        expect(events).to.not.include(`taken ${RED}`);
+        expect(queue.complete(MAC, 'one')).to.equal('image');
+        expect(queue.complete(MAC, 'two', 'cd'.repeat(8))).to.equal('image');
+        expect(await queue.request(MAC, GREEN)).to.include({ ok: true, ap: 'one' });
+    });
+
+    it('does not take a late report of the image before for the LED command', async () => {
+        const { clock, queue } = setup('two');
+        expect(queue.complete(MAC, 'one')).to.equal('image');
+        await queue.request(MAC, RED);
+        expect(queue.complete(MAC, 'two')).to.equal('image');
+        expect(queue.holds(MAC)).to.equal('wait');
+        expect(queue.complete(MAC, 'one')).to.equal('led');
+        await clock.advance(11 * 60_000);
+        expect(queue.complete(MAC, 'two', 'cd'.repeat(8))).to.equal('image');
+    });
+
+    it('sends a waiting pattern when the image is done after the tag message of the same check-in', async () => {
+        const { events, queue, state } = setup();
+        state.busy = true;
+        await queue.request(MAC, RED);
+        await queue.onTag(MAC, 'one');
+        expect(events).to.deep.equal([]);
+        state.busy = false;
+        await queue.afterImage(MAC);
+        expect(events).to.deep.equal([`flash one ${RED}`]);
+    });
+
+    it('hands out what waited before it sends the next pattern', async () => {
+        const { events, queue, records, releasing } = setup();
+        await queue.request(MAC, RED);
+        await queue.request(MAC, GREEN);
+        let sent = (): void => undefined;
+        releasing.work = () =>
+            new Promise<void>(resolve => {
+                sent = () => {
+                    events.push('image sent');
+                    resolve();
+                };
+            });
+        records.one.hash = RED.slice(0, 16);
+        const told = queue.onTag(MAC, 'one');
+        await new Promise(resolve => setImmediate(resolve));
+        expect(events).to.not.include(`flash one ${GREEN}`);
+        sent();
+        await told;
+        expect(events.slice(-2)).to.deep.equal(['image sent', `flash one ${GREEN}`]);
     });
 
     it('frees the images at once when the AP refuses, but not when the answer is missing', async () => {

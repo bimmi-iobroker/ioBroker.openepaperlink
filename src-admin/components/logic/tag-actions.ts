@@ -280,3 +280,19 @@ export function needsAcknowledge(suggests: readonly (string | undefined)[], acti
         !actions.buttons.list.some(entry => entry.action.acknowledge)
     );
 }
+
+/**
+ * Text for a failed save of the buttons or the LED rule.
+ *
+ * @param answer - answer of the adapter
+ * @param answer.code - error code
+ * @param answer.error - reason
+ * @param t - translation
+ */
+export function saveErrorText(answer: { code?: string; error?: string }, t: (text: string) => string): string {
+    return answer.code === 'conflict'
+        ? t(
+              'The settings were changed elsewhere in the meantime. Nothing was saved: close the dialog and open it again.',
+          )
+        : (answer.error ?? t('Unknown error'));
+}

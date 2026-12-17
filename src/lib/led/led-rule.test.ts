@@ -29,9 +29,10 @@ interface Setup {
     own: Map<string, { val: unknown; ts: number; lc: number }>;
     foreign: Map<string, StateSnapshot>;
     subscribed: Set<string>;
+    users: Record<string, number>;
     state: { version: number; hwType: number; takeAfterMs: number; quiet: boolean; allowed: boolean; known: boolean };
     set(id: string, val: unknown): Promise<void>;
-    press(): Promise<void>;
+    press(at?: number): Promise<void>;
 }
 
 function setup(previous?: Setup): Setup {
@@ -41,6 +42,7 @@ function setup(previous?: Setup): Setup {
     const sent = previous?.sent ?? [];
     const log: string[] = [];
     const subscribed = new Set<string>();
+    const users: Record<string, number> = {};
     const state = previous?.state ?? {
         version: 45,
         hwType: 0x33,
@@ -59,8 +61,14 @@ function setup(previous?: Setup): Setup {
                 warn: text => log.push(`warn ${text}`),
             },
             getForeignState: id => Promise.resolve(foreign.get(id)),
-            subscribe: id => Promise.resolve(void subscribed.add(id)),
-            unsubscribe: id => Promise.resolve(void subscribed.delete(id)),
+            subscribe: id => {
+                users[id] = (users[id] ?? 0) + 1;
+                return Promise.resolve(void subscribed.add(id));
+            },
+            unsubscribe: id => {
+                users[id]--;
+                return Promise.resolve(void subscribed.delete(id));
+            },
             getState: id => Promise.resolve(own.get(id)),
             setState: (id, val) => {
                 const old = own.get(id);
@@ -94,6 +102,7 @@ function setup(previous?: Setup): Setup {
         sent,
         log,
         subscribed,
+        users,
         state,
         rules,
         set: async (id, val) => {
@@ -102,7 +111,8 @@ function setup(previous?: Setup): Setup {
             foreign.set(id, value);
             await rules.onStateChange(id, value);
         },
-        press: () => rules.onPress({ mac: MAC, kind: 'button', button: 1, at: clock.now(), late: false } as TagPress),
+        press: (at = clock.now()) =>
+            rules.onPress({ mac: MAC, kind: 'button', button: 1, at, late: at < clock.now() } as TagPress),
     };
 }
 
@@ -319,6 +329,52 @@ describe('LED rule', () => {
         const changed = setup(seen);
         await changed.rules.configure(MAC, ruleOf(), true);
         expect(changed.sent).to.have.length(3);
+    });
+
+    it('keeps "seen" over a restart when the value changed after the press but the condition still held', async () => {
+        const warm = ruleOf({ when: { source: { state: ALARM }, op: '>', value: 30 } });
+        const first = setup();
+        await first.rules.configure(MAC, warm);
+        await first.set(ALARM, 31);
+        await first.clock.advance(MINUTE);
+        await first.press();
+        await first.clock.advance(MINUTE);
+        await first.set(ALARM, 31.5);
+        first.rules.stop();
+        await first.clock.advance(MINUTE);
+        const second = setup(first);
+        await second.rules.configure(MAC, warm, true);
+        await second.clock.advance(HOUR);
+        expect(second.sent).to.have.length(1);
+        expect(active(second)).to.equal(false);
+    });
+
+    it('a press from before the alarm, found late, does not silence it', async () => {
+        const env = setup();
+        await env.rules.configure(MAC, ruleOf());
+        await env.clock.advance(25 * MINUTE);
+        await env.set(ALARM, true);
+        await env.clock.advance(5 * MINUTE);
+        await env.press(env.clock.now() - 25 * MINUTE);
+        expect(active(env)).to.equal(true);
+        env.rules.stop();
+        const restarted = setup(env);
+        await restarted.rules.configure(MAC, ruleOf(), true);
+        await restarted.press(START + MINUTE);
+        expect(active(restarted)).to.equal(true);
+        await restarted.press(START + 26 * MINUTE);
+        expect(active(restarted)).to.equal(false);
+    });
+
+    it('gives every subscription back when two tags share a state', async () => {
+        const other = 'FFFF';
+        const env = setup();
+        await env.rules.configure(MAC, ruleOf());
+        await env.rules.configure(other, ruleOf());
+        expect(env.users).to.deep.equal({ [ALARM]: 2 });
+        await env.rules.configure(MAC, undefined);
+        await env.rules.configure(other, undefined);
+        expect(env.users).to.deep.equal({ [ALARM]: 0 });
     });
 
     it('stops a tag that still flashes after a restart once it is known again', async () => {

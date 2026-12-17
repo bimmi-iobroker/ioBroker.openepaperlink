@@ -105,6 +105,26 @@ describe('UI API: buttons and LED of a tag', () => {
         expect(calls).to.deep.equal(['buttons', 'led', 'buttons']);
     });
 
+    it('stores nothing over settings that were changed in the meantime', async () => {
+        const { host, states, calls } = setup();
+        states.set(`tags.${MAC}.info.hasButton`, true);
+        const stored = async (): Promise<[string, string]> => {
+            const view = await tagActionsView(host, MAC, { hasLed: true, hwType: 0x2e, version: 45 });
+            return [view.buttons!.stored, view.led!.stored];
+        };
+        const [buttonsBefore, ledBefore] = await stored();
+        const buttons = { 2: { acknowledge: true } };
+        expect(await setTagActions(host, MAC, { buttons, buttonsBefore })).to.include({ ok: true });
+        const late = await setTagActions(host, MAC, { buttons: {}, buttonsBefore });
+        expect(late).to.include({ ok: false, code: 'conflict' });
+        expect(await setTagActions(host, MAC, { led: { when: WHEN }, ledBefore })).to.include({ ok: true });
+        expect(await setTagActions(host, MAC, { led: {}, ledBefore })).to.include({ code: 'conflict' });
+        expect(calls).to.deep.equal(['buttons', 'led']);
+        const [buttonsNow, ledNow] = await stored();
+        expect(await setTagActions(host, MAC, { buttons: {}, buttonsBefore: buttonsNow })).to.include({ ok: true });
+        expect(await setTagActions(host, MAC, { led: {}, ledBefore: ledNow })).to.include({ ok: true });
+    });
+
     it('sends a test message only when it is complete', async () => {
         const { host, sent } = setup();
         const message = { instance: 'telegram.0', text: 'Button {{button}}' };

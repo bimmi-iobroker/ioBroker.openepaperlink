@@ -8,7 +8,9 @@ export const LED_HOLD_MS = 120_000;
 const REPORT_WINDOW_MS = 30_000;
 /** Time to wait for the tag message that tells whether the LED command or an image was completed. */
 const DECIDE_MS = 10_000;
-/** Time after a check-in without any report until an LED command counts as lost. */
+/** The same for a full read of the tags, after a gap in the connection to that AP. */
+const FULL_READ_WINDOW_MS = 10 * 60_000;
+/** Time after the first check-in without any report until an LED command counts as lost. */
 const LOST_AFTER_MS = 60_000;
 
 /** What the LED commands need from the adapter. */
@@ -45,7 +47,15 @@ interface OpenLed {
     sentAt: number;
     hashBefore: string | undefined;
     undecided: boolean;
+    /** First time the AP had nothing pending although the tag checked in after the command. */
+    missedAt?: number;
     timer: unknown;
+}
+
+/** A completed transfer and the APs that reported it. */
+interface Reported {
+    at: number;
+    by: Set<string>;
 }
 
 /**
@@ -57,7 +67,8 @@ interface OpenLed {
 export class LedQueue {
     private readonly open = new Map<string, OpenLed>();
     private readonly waiting = new Map<string, string>();
-    private readonly done = new Map<string, { at: number; reported: Set<string> }>();
+    private readonly done = new Map<string, Reported>();
+    private readonly images = new Map<string, Reported>();
     private stopped = false;
 
     /**
@@ -88,6 +99,7 @@ export class LedQueue {
         this.open.delete(mac);
         this.waiting.delete(mac);
         this.done.delete(mac);
+        this.images.delete(mac);
     }
 
     /**
@@ -142,19 +154,23 @@ export class LedQueue {
     public complete(mac: string, apKey: string, hash?: string): 'led' | 'image' | 'later' {
         const open = this.open.get(mac);
         if (!open) {
-            const done = this.done.get(mac);
-            if (
-                done &&
-                !done.reported.has(apKey) &&
-                (hash !== undefined || this.clock.now() - done.at < REPORT_WINDOW_MS)
-            ) {
-                done.reported.add(apKey);
+            const window = hash === undefined ? REPORT_WINDOW_MS : FULL_READ_WINDOW_MS;
+            if (this.reportedBefore(this.done.get(mac), apKey, window)) {
                 return 'led';
+            }
+            const image = this.images.get(mac);
+            if (image && !image.by.has(apKey) && this.clock.now() - image.at < REPORT_WINDOW_MS) {
+                image.by.add(apKey);
+            } else {
+                this.images.set(mac, { at: this.clock.now(), by: new Set([apKey]) });
             }
             return 'image';
         }
+        if (apKey !== open.ap && this.reportedBefore(this.images.get(mac), apKey, REPORT_WINDOW_MS)) {
+            return 'image';
+        }
         if (!this.overtaken(open)) {
-            this.finish(mac, open, apKey, true);
+            void this.finish(mac, open, apKey, true);
             return 'led';
         }
         if (apKey !== open.ap) {
@@ -164,7 +180,7 @@ export class LedQueue {
             if (!matches(hash, open.hex)) {
                 return 'image';
             }
-            this.finish(mac, open, apKey, true);
+            void this.finish(mac, open, apKey, true);
             return 'led';
         }
         if (!open.undecided) {
@@ -172,7 +188,7 @@ export class LedQueue {
             this.clock.clearTimeout(open.timer);
             open.timer = this.clock.setTimeout(() => {
                 if (this.open.get(mac) === open && open.undecided) {
-                    this.finish(mac, open, apKey, true);
+                    void this.finish(mac, open, apKey, true);
                 }
             }, DECIDE_MS);
         }
@@ -191,25 +207,33 @@ export class LedQueue {
         if (open && record && apKey === open.ap) {
             const taken = matches(record.hash, open.hex);
             const now = this.clock.now();
+            const missed = (record.pending ?? 0) === 0 && record.lastseen * 1000 > open.sentAt;
+            open.missedAt = missed ? (open.missedAt ?? Math.min(now, record.lastseen * 1000)) : undefined;
             if (open.undecided) {
                 open.undecided = false;
                 this.clock.clearTimeout(open.timer);
                 if (taken) {
-                    this.finish(mac, open, apKey, true);
+                    await this.finish(mac, open, apKey, true);
                 } else {
                     await this.host.imageCompleted(mac, apKey);
                 }
             } else if (taken && !matches(open.hashBefore, open.hex)) {
-                this.finish(mac, open, undefined, true);
-            } else if (
-                (record.pending ?? 0) === 0 &&
-                record.lastseen * 1000 > open.sentAt &&
-                now >= record.lastseen * 1000 + LOST_AFTER_MS
-            ) {
+                await this.finish(mac, open, undefined, true);
+            } else if (open.missedAt !== undefined && now >= open.missedAt + LOST_AFTER_MS) {
                 this.host.log.debug(`Tag ${mac}: LED command without a report, no longer waited for`);
-                this.finish(mac, open, undefined, false);
+                await this.finish(mac, open, undefined, false);
             }
         }
+        await this.pump(mac);
+    }
+
+    /**
+     * An image of the tag is done: sends the pattern that waited for it. The tag message of the same check-in may have
+     * come while the image still counted as open.
+     *
+     * @param mac - tag MAC
+     */
+    public async afterImage(mac: string): Promise<void> {
         await this.pump(mac);
     }
 
@@ -221,6 +245,14 @@ export class LedQueue {
         for (const mac of [...this.waiting.keys()]) {
             await this.pump(mac);
         }
+    }
+
+    private reportedBefore(transfer: Reported | undefined, apKey: string, window: number): boolean {
+        if (!transfer || transfer.by.has(apKey) || this.clock.now() - transfer.at >= window) {
+            return false;
+        }
+        transfer.by.add(apKey);
+        return true;
     }
 
     private overtaken(open: OpenLed): boolean {
@@ -268,14 +300,14 @@ export class LedQueue {
         }
     }
 
-    private finish(mac: string, open: OpenLed, apKey: string | undefined, taken: boolean): void {
+    private finish(mac: string, open: OpenLed, apKey: string | undefined, taken: boolean): Promise<void> {
         this.clock.clearTimeout(open.timer);
         this.open.delete(mac);
-        this.done.set(mac, { at: this.clock.now(), reported: new Set(apKey ? [apKey] : []) });
         if (taken) {
+            this.done.set(mac, { at: this.clock.now(), by: new Set(apKey ? [apKey] : []) });
             this.host.taken(mac, open.hex);
         }
-        void this.host
+        return this.host
             .released(mac)
             .catch((error: Error) => this.host.log.warn(`Tag ${mac}: after the LED command: ${error.message}`));
     }

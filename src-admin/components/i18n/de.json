@@ -862,5 +862,6 @@
     "Enter a text": "Text eingeben",
     "Choose a data point for every condition": "Für jede Bedingung einen Datenpunkt wählen",
     "Enter 10 to 1440 minutes": "10 bis 1440 Minuten eingeben",
-    "Enter a whole number from 0 to 500": "Ganze Zahl von 0 bis 500 eingeben"
+    "Enter a whole number from 0 to 500": "Ganze Zahl von 0 bis 500 eingeben",
+    "The settings were changed elsewhere in the meantime. Nothing was saved: close the dialog and open it again.": "Die Einstellungen wurden inzwischen an anderer Stelle geändert. Es wurde nichts gespeichert: Dialog schließen und neu öffnen."
 }

@@ -197,6 +197,7 @@ class Openepaperlink extends utils.Adapter {
         getState: async id => (await this.getStateAsync(id))?.val,
         setState: (id, value) => this.writeOwnState(id, value, true),
         ensureStates: (mac, ids) => this.ensureOptionalStates(mac, ids),
+        connected: apKey => this.clients.get(apKey)?.isOnline === true,
     });
     /** Messages through the messaging adapters of the system. */
     public readonly notifier = new Notifier({
@@ -209,7 +210,7 @@ class Openepaperlink extends utils.Adapter {
     });
     private readonly clock: Clock = {
         now: () => Date.now(),
-        setTimeout: (callback, ms) => this.setTimeout(() => void callback(), ms),
+        setTimeout: (callback, ms) => this.setTimeout(() => this.safe('timer', Promise.resolve().then(callback)), ms),
         clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
     };
     /** Images after a press of a tag button. */
@@ -298,7 +299,10 @@ class Openepaperlink extends utils.Adapter {
             warn: text => this.log.warn(text),
             debug: text => this.log.debug(text),
         },
-        setState: (id, value) => this.writeOwnState(id, value, true),
+        setState: async (id, value) => {
+            await this.writeOwnState(id, value, true);
+            this.noteAcknowledged(id, value);
+        },
         getForeignObject: id => this.getForeignObjectAsync(id),
         getForeignState: id => this.getForeignStateAsync(id),
         setForeignState: async (id, value) => {
@@ -1291,6 +1295,7 @@ class Openepaperlink extends utils.Adapter {
             (merged.measurement.capabilities & CAPABILITY_WAKE_BUTTON) !== 0;
         if (hasButton) {
             await this.ensureOptionalStates(merged.mac, BUTTON_STATES);
+            await this.setStateChangedAsync(`tags.${merged.mac}.info.hasButton`, true, true);
         }
         if ((type?.options ?? []).includes('led')) {
             await this.ensureOptionalStates(merged.mac, LED_STATES);
@@ -1355,6 +1360,16 @@ class Openepaperlink extends utils.Adapter {
             } else {
                 this.log.warn(`Tag ${mac}: settings.buttons ignored (${parsed.error})`);
             }
+        }
+        for (const [id, state] of Object.entries((await this.getStatesAsync('tags.*.events.acknowledged')) ?? {})) {
+            this.noteAcknowledged(id, state?.val);
+        }
+    }
+
+    private noteAcknowledged(id: string, value: unknown): void {
+        const mac = /(?:^|\.)tags\.([^.]+)\.events\.acknowledged$/.exec(id)?.[1];
+        if (mac && typeof value === 'number' && value > 0) {
+            this.lastAcknowledged.set(mac, value);
         }
     }
 
@@ -1657,6 +1672,7 @@ class Openepaperlink extends utils.Adapter {
 
     private async transferCompleted(mac: string, apKey: string): Promise<void> {
         await this.content.onApLog(apKey, `${mac} reports xfer complete`);
+        await this.led.afterImage(mac);
         if (this.registry.get(mac)?.linkAp === apKey) {
             await this.previews.onTransferComplete(mac);
         }
@@ -1814,6 +1830,7 @@ class Openepaperlink extends utils.Adapter {
 
     private async writeAcknowledged(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
         if (value === null || value === '' || value === 0) {
+            this.lastAcknowledged.delete(mac);
             await this.writeOwnState(id, null, true);
             return;
         }

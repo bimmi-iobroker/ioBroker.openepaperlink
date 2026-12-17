@@ -862,5 +862,6 @@
     "Enter a text": "请输入文本",
     "Choose a data point for every condition": "请为每个条件选择数据点",
     "Enter 10 to 1440 minutes": "请输入 10 至 1440 分钟",
-    "Enter a whole number from 0 to 500": "请输入 0 到 500 的整数"
+    "Enter a whole number from 0 to 500": "请输入 0 到 500 的整数",
+    "The settings were changed elsewhere in the meantime. Nothing was saved: close the dialog and open it again.": "设置在此期间已在其他地方被更改。未保存任何内容：请关闭对话框后重新打开。"
 }

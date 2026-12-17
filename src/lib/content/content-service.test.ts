@@ -2019,6 +2019,25 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(h.state('content.sendsTodayPress')).to.equal(1);
         });
 
+        it('goes back to "shown" when a second press undoes the first while an LED command is open', async () => {
+            await press(1);
+            await settled();
+            expect(h.state('content.state')).to.equal('shown');
+            const led: { hold: 'wait' | undefined } = { hold: 'wait' };
+            Object.assign(h, { ledHold: () => led.hold });
+            expect((await press(2)).queued).to.equal(true);
+            expect(h.content.isTransferOpen(TAG)).to.equal(true);
+            expect((await press(1)).skipped).to.equal('unchanged');
+            expect(h.state('content.state')).to.equal('shown');
+            expect(h.content.isTransferOpen(TAG)).to.equal(false);
+            expect((await press(2)).queued).to.equal(true);
+            led.hold = undefined;
+            const handedOut = h.content.afterLed(TAG);
+            expect(h.content.isTransferOpen(TAG)).to.equal(true);
+            await handedOut;
+            expect(sends()).to.equal(2);
+        });
+
         it('drops a waiting older result when a press leads back to the content on its way', async () => {
             network.autoTransfer = false;
             await press(1);

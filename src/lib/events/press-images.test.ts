@@ -3,7 +3,7 @@ import type { HeldPress, RenderAnswer } from '../content/content-service';
 import { ManualClock } from '../trigger/clock';
 import { pressLimitOf } from '../trigger/trigger-config';
 import type { TagPress } from './button-events';
-import { PressImages, RETRY_MS, START_DELAY_MS } from './press-images';
+import { MAX_RETRIES, PressImages, RETRY_MS, START_DELAY_MS } from './press-images';
 
 const MAC = '0000021EAABBCCDD';
 const DUE = `tags.${MAC}.events.imageDue`;
@@ -149,6 +149,37 @@ describe('images after a button press', () => {
         expect(b.sends).to.have.length(2);
         expect(b.states.get(DUE)).to.equal(false);
         expect(b.clock.pending()).to.equal(0);
+    });
+
+    it('tries a failed image after a press again, respects the quiet time then and gives up in the end', async () => {
+        b.answer = { ok: false, error: 'upload failed' };
+        await b.press();
+        expect(b.states.get(DUE)).to.equal(true);
+        b.quietEnd = START + HOUR;
+        await b.clock.advance(RETRY_MS);
+        expect(b.sends).to.deep.equal([START]);
+        await b.clock.advance(RETRY_MS);
+        expect(b.sends).to.deep.equal([START, START + HOUR]);
+        await b.clock.advance(48 * HOUR);
+        expect(b.sends).to.have.length(1 + MAX_RETRIES);
+        expect(b.clock.pending()).to.equal(0);
+        expect(b.states.get(DUE)).to.equal(true);
+        b.answer = { ok: true };
+        await b.press();
+        expect(b.states.get(DUE)).to.equal(false);
+    });
+
+    it('still respects the quiet time when the sleep time of the AP holds the image back once more', async () => {
+        b.states.set(DUE, true);
+        b.held = { at: START + 2 * HOUR, why: 'sleep', quiet: false };
+        await b.images.start();
+        await b.clock.advance(START_DELAY_MS);
+        b.held = undefined;
+        b.quietEnd = START + 6 * HOUR;
+        await b.clock.advanceTo(START + 2 * HOUR);
+        expect(b.sends).to.have.length(1);
+        await b.clock.advanceTo(b.quietEnd);
+        expect(b.sends).to.deep.equal([START + START_DELAY_MS, b.quietEnd]);
     });
 
     it('a press found too late waits for the end of the quiet time', async () => {

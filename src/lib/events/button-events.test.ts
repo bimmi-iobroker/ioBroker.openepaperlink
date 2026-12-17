@@ -16,6 +16,7 @@ class Bench {
     public registry = new TagRegistry(['ap1', 'ap2']);
     public events!: ButtonEvents;
     public readonly clock: Record<string, number> = { ap1: 0, ap2: 0 };
+    public readonly offline = new Set<string>();
 
     public constructor() {
         this.restart();
@@ -36,6 +37,7 @@ class Bench {
                     names.forEach(name => this.created.add(name));
                     return Promise.resolve();
                 },
+                connected: ap => !this.offline.has(ap),
             },
             () => this.time,
         );
@@ -158,6 +160,18 @@ describe('button events', () => {
         b.time += 1_000;
         await b.report('ap2', 4);
         expect(b.count).to.equal(1);
+    });
+
+    it('goes on counting while the other AP, which still holds the reason, is not connected', async () => {
+        await b.both(4);
+        b.offline.add('ap1');
+        for (let press = 0; press < 3; press++) {
+            b.time += 60_000;
+            await b.report('ap2', 0);
+            b.time += 60_000;
+            await b.report('ap2', 4);
+        }
+        expect(b.count).to.equal(4);
     });
 
     it('counts NFC as an event of its own, not as a button', async () => {

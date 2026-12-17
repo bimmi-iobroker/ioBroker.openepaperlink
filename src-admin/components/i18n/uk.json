@@ -862,5 +862,6 @@
     "Enter a text": "Введіть текст",
     "Choose a data point for every condition": "Виберіть точку даних для кожної умови",
     "Enter 10 to 1440 minutes": "Введіть від 10 до 1440 хвилин",
-    "Enter a whole number from 0 to 500": "Введіть ціле число від 0 до 500"
+    "Enter a whole number from 0 to 500": "Введіть ціле число від 0 до 500",
+    "The settings were changed elsewhere in the meantime. Nothing was saved: close the dialog and open it again.": "Тим часом налаштування було змінено в іншому місці. Нічого не збережено: закрийте вікно й відкрийте його знову."
 }

@@ -2,7 +2,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { Alert, Box, Button, FormControlLabel, Grid, MenuItem, Switch, TextField, Typography } from '@mui/material';
 import SaveIcon from '@mui/icons-material/Save';
-import type { TagActionsView, UiAnswer } from '../../src/lib/ui/ui-types';
+import type { SetTagActionsAnswer, TagActionsView } from '../../src/lib/ui/ui-types';
 import { request } from './api';
 import { ConditionEditor } from './editor/ConditionEditor';
 import type { FeedbackMessage } from './Feedback';
@@ -14,6 +14,7 @@ import {
     ledErrors,
     ledPattern,
     ledToForm,
+    saveErrorText,
     type LedForm,
 } from './logic/tag-actions';
 import type { UiContext } from './types';
@@ -26,7 +27,7 @@ export interface LedSectionProps {
     mac: string;
     led: NonNullable<TagActionsView['led']>;
     onMessage: (message: FeedbackMessage) => void;
-    onSaved: () => void;
+    onSaved: (actions: TagActionsView | undefined) => void;
 }
 
 /**
@@ -45,22 +46,21 @@ export default function LedSection(props: LedSectionProps): React.JSX.Element {
     const dirty = JSON.stringify(rule) !== saved;
     const update = (patch: Partial<LedForm>): void => setForm(prev => ({ ...prev, ...patch }));
 
-    const run = async (command: string, message: object, done: string): Promise<boolean> => {
+    const run = async (command: string, message: object, done: string): Promise<SetTagActionsAnswer> => {
         setBusy(true);
-        const answer = await request<UiAnswer>(ctx, command, { mac: props.mac, ...message });
+        const answer = await request<SetTagActionsAnswer>(ctx, command, { mac: props.mac, ...message });
         setBusy(false);
         props.onMessage(
-            answer.ok
-                ? { severity: 'success', text: done }
-                : { severity: 'error', text: answer.error ?? ctx.t('Unknown error') },
+            answer.ok ? { severity: 'success', text: done } : { severity: 'error', text: saveErrorText(answer, ctx.t) },
         );
-        return answer.ok;
+        return answer;
     };
 
     const save = async (): Promise<void> => {
-        if (await run('setTagActions', { led: rule }, ctx.t('LED rule saved'))) {
+        const answer = await run('setTagActions', { led: rule, ledBefore: led.stored }, ctx.t('LED rule saved'));
+        if (answer.ok) {
             setSaved(JSON.stringify(rule));
-            props.onSaved();
+            props.onSaved(answer.actions);
         }
     };
 

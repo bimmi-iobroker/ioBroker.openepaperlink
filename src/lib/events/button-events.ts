@@ -27,6 +27,8 @@ export interface EventHost {
     setState(id: string, value: ioBroker.StateValue): Promise<void>;
     /** Creates the given states (`events.<name>`) of a tag when they do not exist yet. */
     ensureStates(mac: string, ids: string[]): Promise<void>;
+    /** False while there is no connection to the AP: what it reported last may be outdated. */
+    connected(apKey: string): boolean;
 }
 
 /** Wake-up reasons of the tag firmware that stand for an event: NFC, button 1 to 10. */
@@ -177,6 +179,7 @@ export class ButtonEvents {
         return [...tag.aps].some(
             ([key, other]) =>
                 key !== report.apKey &&
+                this.host.connected(key) &&
                 other.reason === report.reason &&
                 report.receivedAt - other.since > COPIED_BACK_MS,
         );
