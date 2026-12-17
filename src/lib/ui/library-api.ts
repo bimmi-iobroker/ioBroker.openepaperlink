@@ -13,6 +13,8 @@ import {
 import { TEMPLATE_FONT } from '../library/blocks';
 import { FALLBACK_FONT, PREFERRED_FONT } from '../library/frame';
 import { TAG_SIZES } from '../library/sizes';
+import { markLibraryCopy } from '../library/language-update';
+import type { LibraryLanguage } from '../library/texts';
 import { LayoutApi, MAX_SIDE, type LayoutHost } from './layout-api';
 import { errors } from '../report/reporter';
 
@@ -65,6 +67,8 @@ export interface LibraryHost {
     writeFileAsync(adapter: string, path: string, data: string | Buffer): Promise<void>;
     /** Called after a layout was stored. */
     layoutsChanged?(): void;
+    /** Language of the template texts (default English). */
+    libraryLanguage?(): Promise<LibraryLanguage>;
 }
 
 /**
@@ -119,7 +123,7 @@ function sizeOf(value: unknown): LibrarySize | undefined {
         : undefined;
 }
 
-type LookupResult = { ok: true; layout: Layout } | { ok: false; code: string; error: string };
+type LookupResult = { ok: true; kind: LibraryKind; layout: Layout } | { ok: false; code: string; error: string };
 
 function withSuffix(id: string, n: number): string {
     if (n < 2) {
@@ -162,7 +166,7 @@ export class LibraryApi {
         try {
             switch (command) {
                 case 'getLibrary':
-                    return this.getLibrary(message.size);
+                    return await this.getLibrary(message.size);
                 case 'copyFromLibrary':
                     return await this.copyFromLibrary(message);
                 case 'exportLayout':
@@ -184,13 +188,18 @@ export class LibraryApi {
      *
      * @param id - library id
      * @param size - tag size (needed with the kind, ignored with an id that names a size)
+     * @param language - language of the texts
      */
-    public template(id: string, size?: unknown): Layout | undefined {
-        const found = this.lookup(id, size);
+    public template(id: string, size?: unknown, language: LibraryLanguage = 'en'): Layout | undefined {
+        const found = this.lookup(id, size, language);
         return found.ok ? found.layout : undefined;
     }
 
-    private lookup(id: string, size: unknown): LookupResult {
+    private async language(): Promise<LibraryLanguage> {
+        return (await this.host.libraryLanguage?.()) ?? 'en';
+    }
+
+    private lookup(id: string, size: unknown, language: LibraryLanguage): LookupResult {
         const parsed = parseLibraryId(id);
         if (!parsed) {
             return { ok: false, code: 'notFound', error: `library template ${id} not found` };
@@ -199,19 +208,20 @@ export class LibraryApi {
         if (!wanted) {
             return { ok: false, code: 'invalid', error: 'size missing or invalid' };
         }
-        const built = buildTemplate(parsed.info.kind, wanted);
+        const built = buildTemplate(parsed.info.kind, wanted, language);
         return built.available
-            ? { ok: true, layout: built.layout }
+            ? { ok: true, kind: parsed.info.kind, layout: built.layout }
             : { ok: false, code: 'notAvailable', error: `library template ${id}: ${built.reason}` };
     }
 
-    private getLibrary(given: unknown): Answer {
+    private async getLibrary(given: unknown): Promise<Answer> {
         const size = given === undefined ? { ...DEFAULT_LIBRARY_SIZE } : sizeOf(given);
         if (!size) {
             return { ok: false, code: 'invalid', error: 'invalid size' };
         }
+        const language = await this.language();
         const items: LibraryItem[] = LIBRARY_KINDS.map(info => {
-            const built = buildTemplate(info.kind, size);
+            const built = buildTemplate(info.kind, size, language);
             const item: LibraryItem = {
                 id: `${info.slug}-${size.w}x${size.h}`,
                 name: info.name,
@@ -269,7 +279,8 @@ export class LibraryApi {
 
     private async copyFromLibrary(message: Record<string, unknown>): Promise<Answer> {
         const libraryId = typeof message.libraryId === 'string' ? message.libraryId : '';
-        const found = this.lookup(libraryId, message.size);
+        const language = await this.language();
+        const found = this.lookup(libraryId, message.size, language);
         if (!found.ok) {
             return found;
         }
@@ -295,6 +306,7 @@ export class LibraryApi {
             ...replaceLibraryFont(template, font),
             id,
             name: typeof message.name === 'string' && message.name ? message.name : template.name,
+            library: markLibraryCopy(found.kind, template, language),
         };
         delete layout.version;
         const answer = await this.store(layout);

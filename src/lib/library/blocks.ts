@@ -63,7 +63,7 @@ export type Rank = 1 | 2 | 3;
 export interface Alt {
     sample: string;
     params?: Record<string, string>;
-    props?: Partial<Omit<ValueElement, 'type'>>;
+    props?: Partial<Omit<ValueElement, 'type'>> & { text?: string };
 }
 
 /** State of one template build. */
@@ -179,7 +179,12 @@ export class TextNode extends Node {
         super(options.rank ?? 1, options.weight ?? 1);
     }
 
-    private sample(alt: Alt): string {
+    /**
+     * The text a wording is measured with (numbers get two more digits).
+     *
+     * @param alt - wording
+     */
+    public measured(alt: Alt): string {
         return this.value?.format && !this.options.wrap ? `${alt.sample}${VALUE_RESERVE}` : alt.sample;
     }
 
@@ -201,7 +206,7 @@ export class TextNode extends Node {
         const fits = this.options.alts.some(alt =>
             this.options.wrap
                 ? Number.isFinite(build.measure.lines(alt.sample, MIN_FONT, inner))
-                : build.measure.width(this.sample(alt), MIN_FONT) <= inner,
+                : build.measure.width(this.measured(alt), MIN_FONT) <= inner,
         );
         if (!fits) {
             return Number.POSITIVE_INFINITY;
@@ -218,7 +223,7 @@ export class TextNode extends Node {
             : Number.POSITIVE_INFINITY;
         const byHeight = Math.min(cap, Math.floor(height / INK));
         if (!this.options.wrap) {
-            return build.measure.fit(this.sample(alt), width, byHeight);
+            return build.measure.fit(this.measured(alt), width, byHeight);
         }
         let low = MIN_FONT;
         let high = byHeight;

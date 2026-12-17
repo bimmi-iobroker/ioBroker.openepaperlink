@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { accentColor } from '../../../packages/render/src/colors';
-import { elementText, textLines, type FirmwareElement } from '../../../packages/render/src/compiler';
+import { compileLayout, elementText, textLines, type FirmwareElement } from '../../../packages/render/src/compiler';
 import { evaluateCondition } from '../../../packages/render/src/conditions';
 import { exportLayout, importLayout } from '../../../packages/render/src/exchange';
 import type { Layout, LayoutElement } from '../../../packages/render/src/model';
@@ -25,6 +25,7 @@ import {
 } from './catalog';
 import { sampleOf, SAMPLE_FONTS } from './sample';
 import { TAG_SIZES } from './sizes';
+import { LIBRARY_LANGUAGES } from './texts';
 import { TAG_PALETTES, type TagPalette } from './tag-palettes';
 
 const CHECKSUMS = path.join(__dirname, '..', '..', '..', 'test', 'fixtures', 'library-checksums.json');
@@ -36,9 +37,25 @@ const EXTRA_SIZES: (LibrarySize & { palettes: TagPalette[] })[] = [
 ];
 /** Templates that do not fit a size (decision E2; the extra sizes do not count against its limit). */
 const GAPS: readonly string[] = ['plantCare 100x250', 'heatingRooms 100x250'];
+/** Templates that do not fit a size of a tag mounted turned by 90 degrees. */
+const TURNED_GAPS: readonly string[] = [
+    'level 80x160',
+    'plantCare 80x160',
+    'doorsWindows 80x160',
+    'deviceStatus 80x160',
+    'nowPlaying 80x160',
+    'heatingRooms 80x160',
+    'grill 80x160',
+    'serverStatus 80x160',
+    'plantCare 104x212',
+    'heatingRooms 104x212',
+    'plantCare 122x250',
+];
 const E2_SIZES = new Set(['160x80', '128x128']);
 const E2_KINDS = new Set<LibraryKind>(['field4', 'plantCare', 'greeting', 'deviceStatus']);
 const ENGINES: TextEngine[] = ['classic', 'tinyttf'];
+/** Each font once with each engine would double the time; the texts of the languages differ only in their width. */
+const LANGUAGE_RUNS = Object.keys(SAMPLE_FONTS).map((font, i): [string, TextEngine] => [font, ENGINES[i % 2]]);
 const TEMPLATE_COLORS = new Set(['white', 'black', 'accent']);
 const AI_REASON = 'image needs the image way';
 /** Ten texts (title, three symbols, names and OPEN) as in 0.6.1: with every contact open the layout goes the image way. */
@@ -77,6 +94,14 @@ function allSizes(): (LibrarySize & { palettes: TagPalette[] })[] {
         ...TAG_SIZES.map(size => ({ w: size.w, h: size.h, palettes: [...TAG_PALETTES[sizeKey(size)]] })),
         ...EXTRA_SIZES,
     ];
+}
+
+function turnedSizes(): (LibrarySize & { palettes: TagPalette[] })[] {
+    return TAG_SIZES.filter(size => size.w !== size.h).map(size => ({
+        w: size.h,
+        h: size.w,
+        palettes: [TAG_PALETTES[sizeKey(size)][0]],
+    }));
 }
 
 function colorsOf(element: LayoutElement): string[] {
@@ -188,11 +213,16 @@ function problemsOf(
     engine: TextEngine,
     values: Record<string, unknown>,
     worst: boolean,
+    draw = true,
 ): string[] {
     const problems: string[] = [];
     const size = template.size as LibrarySize;
     const sample = sampleOf(template, { palette: palette.colors, bpp: palette.bpp, font, textEngine: engine, values });
-    const { compile, raster } = renderLayout(sample.layout, sample.context);
+    const turned = !TAG_SIZES.some(tag => tag.w === size.w && tag.h === size.h) && isTestedSize(size);
+    const context = { ...sample.context, turned };
+    const { compile, raster } = draw
+        ? renderLayout(sample.layout, context)
+        : { compile: compileLayout(sample.layout, context), raster: undefined };
     const shortens = new Set(
         (sample.layout.elements ?? [])
             .filter(element => (element.type === 'text' || element.type === 'value') && element.ellipsis)
@@ -277,7 +307,7 @@ function problemsOf(
             }
         }
     }
-    if (kind === 'doorsWindows' && worst) {
+    if (raster && kind === 'doorsWindows' && worst) {
         const accent = accentColor(palette.colors, palette.bpp);
         const colors = paletteColors(palette.colors);
         const index = nearestColorIndex(palette.colors[accent], colors);
@@ -294,10 +324,16 @@ describe('Library in every tag size', function () {
         ? (JSON.parse(fs.readFileSync(CHECKSUMS, 'utf8')) as Record<string, string>)
         : {};
     const found: Record<string, string> = {};
+    const checkSum = (key: string, sum: string): void => {
+        found[key] = sum.slice(0, 16);
+        if (process.env.UPDATE_LIBRARY_CHECKSUMS !== '1') {
+            expect(found[key], `checksum ${key}`).to.equal(checksums[key]);
+        }
+    };
 
     after(() => {
         if (process.env.UPDATE_LIBRARY_CHECKSUMS === '1') {
-            fs.writeFileSync(CHECKSUMS, `${JSON.stringify(found, null, 4)}\n`);
+            fs.writeFileSync(CHECKSUMS, `${JSON.stringify({ ...checksums, ...found }, null, 4)}\n`);
         }
     });
 
@@ -345,6 +381,18 @@ describe('Library in every tag size', function () {
                 expect(E2_SIZES.has(size) && E2_KINDS.has(kind as LibraryKind), gap).to.equal(true);
             }
         }
+    });
+
+    it('lists 39 sizes of tags mounted turned by 90 degrees as tested, with known gaps', () => {
+        const sizes = turnedSizes();
+        expect(sizes).to.have.length(39);
+        expect(sizes.every(size => isTestedSize(size))).to.equal(true);
+        const gaps = sizes.flatMap(size =>
+            LIBRARY_KINDS.filter(({ kind }) => !buildTemplate(kind, size).available).map(
+                ({ kind }) => `${kind} ${sizeKey(size)}`,
+            ),
+        );
+        expect(gaps).to.deep.equal(TURNED_GAPS);
     });
 
     it('offers no template below 128x64', () => {
@@ -432,7 +480,68 @@ describe('Library in every tag size', function () {
         expect(limit('shoppingBring').join()).to.include('estimated render time');
     });
 
-    for (const size of allSizes()) {
+    for (const language of LIBRARY_LANGUAGES.slice(1)) {
+        it(`keeps every template and all its parts in every size in ${language}`, () => {
+            const problems: string[] = [];
+            for (const size of [...allSizes(), ...turnedSizes()]) {
+                const sums: string[] = [];
+                for (const { kind } of LIBRARY_KINDS) {
+                    const english = buildTemplate(kind, size);
+                    const built = buildTemplate(kind, size, language);
+                    sums.push(built.available ? checksum(built.layout) : '');
+                    if (!english.available) {
+                        continue;
+                    }
+                    if (!built.available) {
+                        problems.push(`${kind} ${sizeKey(size)} not available`);
+                        continue;
+                    }
+                    const ids = new Set(built.layout.elements.map(element => element.id));
+                    const lost = english.layout.elements.filter(element => !ids.has(element.id));
+                    if (lost.length > 0) {
+                        problems.push(`${kind} ${sizeKey(size)} lacks ${lost.map(element => element.id).join()}`);
+                    }
+                    if (checkLayout(built.layout).length > 0 || validateLayout(built.layout).length > 0) {
+                        problems.push(`${kind} ${sizeKey(size)} not valid`);
+                    }
+                }
+                checkSum(`${language}-${sizeKey(size)}`, createHash('sha256').update(sums.join()).digest('hex'));
+            }
+            expect(problems).to.deep.equal([]);
+        });
+
+        it(`draws the texts in ${language} without overlap or cut text in every size`, () => {
+            const problems = new Set<string>();
+            for (const size of [...allSizes(), ...turnedSizes()]) {
+                for (const { kind } of LIBRARY_KINDS) {
+                    const built = buildTemplate(kind, size, language);
+                    if (!built.available) {
+                        continue;
+                    }
+                    for (const [font, engine] of LANGUAGE_RUNS) {
+                        for (const worst of [false, true]) {
+                            const values = worst ? worstValues(kind, language) : (built.layout.testValues ?? {});
+                            for (const problem of problemsOf(
+                                built.layout,
+                                kind,
+                                size.palettes[0],
+                                font,
+                                engine,
+                                values,
+                                worst,
+                                false,
+                            )) {
+                                problems.add(`${kind} ${sizeKey(size)}${worst ? ' worst' : ''}: ${problem}`);
+                            }
+                        }
+                    }
+                }
+            }
+            expect([...problems].slice(0, 30), `${problems.size} problems`).to.deep.equal([]);
+        });
+    }
+
+    for (const size of [...allSizes(), ...turnedSizes()]) {
         it(`draws every template in ${sizeKey(size)} with every palette, font, engine and value set`, () => {
             const problems = new Map<string, number>();
             for (const { kind, slug, name } of LIBRARY_KINDS) {
@@ -458,12 +567,7 @@ describe('Library in every tag size', function () {
                         expect(TEMPLATE_COLORS.has(color), `${where} ${element.id} ${color}`).to.equal(true);
                     }
                 }
-                found[`${kind}-${sizeKey(size)}`] = checksum(template);
-                if (process.env.UPDATE_LIBRARY_CHECKSUMS !== '1') {
-                    expect(found[`${kind}-${sizeKey(size)}`], `checksum ${where}`).to.equal(
-                        checksums[`${kind}-${sizeKey(size)}`],
-                    );
-                }
+                checkSum(`${kind}-${sizeKey(size)}`, checksum(template));
                 const valueSets = [
                     { values: template.testValues ?? {}, worst: false },
                     { values: worstValues(kind), worst: true },

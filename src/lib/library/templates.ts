@@ -18,6 +18,7 @@ import {
     TEMPLATE_FONT,
 } from './blocks';
 import { INK, LIBRARY_SYMBOL_FONTS, type Measure } from './frame';
+import { libraryTexts, type LibraryLanguage, type TextKey } from './texts';
 
 /** Kinds of library templates. */
 export type LibraryKind =
@@ -71,6 +72,9 @@ export interface TemplateSpec {
     custom?: (frame: Frame, measure: Measure) => LayoutElement[];
 }
 
+/** Wordings of a library text in the language of the template, longest first. */
+export type Words = (key: TextKey) => readonly string[];
+
 /** Date shown in the examples: 15 January 2026, 09:30 UTC. */
 export const EXAMPLE_DATE = Date.UTC(2026, 0, 15, 9, 30);
 
@@ -123,12 +127,27 @@ function listTestValues(rows: string[]): TestValues {
     return values;
 }
 
+function examples(t: Words, ...keys: TextKey[]): string[] {
+    return keys.map(key => t(key)[0]);
+}
+
 function words(...samples: string[]): Alt[] {
     return samples.map(sample => ({ sample }));
 }
 
 function choices(key: string, ...samples: string[]): Alt[] {
     return samples.map(sample => ({ sample, params: { [key]: sample } }));
+}
+
+function wordings(samples: readonly string[]): Alt[] {
+    return samples.map((sample, i) => (i === 0 ? { sample } : { sample, props: { text: sample } }));
+}
+
+function prefixes(samples: readonly string[], shown: string, withoutPrefix = false): Alt[] {
+    const alts: Alt[] = samples.map((prefix, i) =>
+        i === 0 ? { sample: `${prefix}${shown}` } : { sample: `${prefix}${shown}`, props: { prefix } },
+    );
+    return withoutPrefix ? [...alts, { sample: shown, props: { prefix: '' } }] : alts;
 }
 
 function header(key: string, ...samples: string[]): TextNode {
@@ -166,6 +185,10 @@ function field(n: string, label: string[], sample: string, unitKey: string, grou
     );
 }
 
+function numbered(samples: readonly string[], n: number): string[] {
+    return samples.map(sample => sample.replace('<n>', String(n)));
+}
+
 function fieldParams(n: string, label: string, unit: string): ParamDef[] {
     return [
         { key: `label${n}`, type: 'string', default: label },
@@ -174,19 +197,19 @@ function fieldParams(n: string, label: string, unit: string): ParamDef[] {
     ];
 }
 
-function date(): TemplateSpec {
+function date(t: Words): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'Date' },
-            { key: 'label', type: 'string', default: 'Today' },
+            { key: 'title', type: 'string', default: t('date')[0] },
+            { key: 'label', type: 'string', default: t('today')[0] },
             { key: 'value', type: 'state' },
             { key: 'dateFormat', type: 'string', default: 'DD.MM.YYYY' },
         ],
         testValues: { [param('value')]: EXAMPLE_DATE },
         worstValues: { [param('value')]: Date.UTC(2026, 11, 28, 9, 30) },
-        header: header('title', 'Date'),
+        header: header('title', ...t('date')),
         body: column([
-            text(param('label'), { id: 'label', rank: 2, weight: 1, alts: choices('label', 'Today') }),
+            text(param('label'), { id: 'label', rank: 2, weight: 1, alts: choices('label', ...t('today')) }),
             value({
                 id: 'value',
                 weight: 3,
@@ -202,14 +225,17 @@ function date(): TemplateSpec {
     };
 }
 
-function valueTrend(): TemplateSpec {
+function valueTrend(t: Words): TemplateSpec {
     return {
-        params: [{ key: 'title', type: 'string', default: 'Temperature' }, ...fieldParams('', 'Living room', ' °C')],
+        params: [
+            { key: 'title', type: 'string', default: t('temperature')[0] },
+            ...fieldParams('', t('livingRoom')[0], ' °C'),
+        ],
         testValues: { [param('value')]: 21.4 },
         worstValues: { [param('value')]: -88.8 },
-        header: header('title', 'Temperature', 'Temp.'),
+        header: header('title', ...t('temperature')),
         body: column([
-            text(param('label'), { id: 'label', rank: 2, weight: 1, alts: choices('label', 'Living room', 'Room') }),
+            text(param('label'), { id: 'label', rank: 2, weight: 1, alts: choices('label', ...t('livingRoom')) }),
             row(
                 [
                     value({
@@ -236,33 +262,33 @@ function valueTrend(): TemplateSpec {
     };
 }
 
-function field2(): TemplateSpec {
+function field2(t: Words): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'Overview' },
-            ...fieldParams('1', 'Label 1', ' °C'),
-            ...fieldParams('2', 'Label 2', ' %'),
+            { key: 'title', type: 'string', default: t('overview')[0] },
+            ...fieldParams('1', numbered(t('label'), 1)[0], ' °C'),
+            ...fieldParams('2', numbered(t('label'), 2)[0], ' %'),
         ],
         testValues: { [param('value1')]: 21.4, [param('value2')]: 54 },
         worstValues: { [param('value1')]: -88.8, [param('value2')]: 100 },
-        header: header('title', 'Overview'),
+        header: header('title', ...t('overview')),
         body: row(
             [
-                field('1', ['Label 1', 'L1'], '-88.8 °C', 'unit1', 'field'),
-                field('2', ['Label 2', 'L2'], '100.0 %', 'unit2', 'field'),
+                field('1', numbered(t('label'), 1), '-88.8 °C', 'unit1', 'field'),
+                field('2', numbered(t('label'), 2), '100.0 %', 'unit2', 'field'),
             ],
             { dividers: true },
         ),
     };
 }
 
-function field4(): TemplateSpec {
+function field4(t: Words): TemplateSpec {
     const units = [' °C', ' %', ' °C', ' %'];
     const samples = ['-88.8 °C', '100.0 %', '-88.8 °C', '100.0 %'];
     const cell = (i: number): Node =>
-        field(String(i + 1), [`Label ${i + 1}`, `L${i + 1}`], samples[i], `unit${i + 1}`, 'field');
+        field(String(i + 1), numbered(t('label'), i + 1), samples[i], `unit${i + 1}`, 'field');
     return {
-        params: [0, 1, 2, 3].flatMap(i => fieldParams(String(i + 1), `Label ${i + 1}`, units[i])),
+        params: [0, 1, 2, 3].flatMap(i => fieldParams(String(i + 1), numbered(t('label'), i + 1)[0], units[i])),
         testValues: {
             [param('value1')]: 21.4,
             [param('value2')]: 54,
@@ -281,17 +307,17 @@ function field4(): TemplateSpec {
     };
 }
 
-function level(): TemplateSpec {
+function level(t: Words): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'Tank' },
-            { key: 'label', type: 'string', default: 'Fill level' },
+            { key: 'title', type: 'string', default: t('tank')[0] },
+            { key: 'label', type: 'string', default: t('fillLevel')[0] },
             { key: 'value', type: 'state' },
             { key: 'unit', type: 'string', default: ' %' },
         ],
         testValues: { [param('value')]: 72 },
         worstValues: { [param('value')]: 100 },
-        header: header('title', 'Tank'),
+        header: header('title', ...t('tank')),
         body: column([
             row(
                 [
@@ -299,7 +325,7 @@ function level(): TemplateSpec {
                         id: 'label',
                         weight: 1,
                         group: 'line',
-                        alts: choices('label', 'Fill level', 'Level'),
+                        alts: choices('label', ...t('fillLevel')),
                     }),
                     value({
                         id: 'percent',
@@ -332,15 +358,15 @@ function level(): TemplateSpec {
     };
 }
 
-function chartTemplate(): TemplateSpec {
+function chartTemplate(t: Words): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'Last 24 hours' },
+            { key: 'title', type: 'string', default: t('last24Hours')[0] },
             { key: 'value', type: 'state' },
         ],
         testValues: { [param('value')]: 21.4 },
         worstValues: { [param('value')]: -88.8 },
-        header: header('title', 'Last 24 hours', '24 hours'),
+        header: header('title', ...t('last24Hours')),
         body: chart({
             id: 'chart',
             type: 'chart',
@@ -353,34 +379,34 @@ function chartTemplate(): TemplateSpec {
     };
 }
 
-function notice(): TemplateSpec {
+function notice(t: Words): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'Notice' },
-            { key: 'message', type: 'string', default: 'Back at 3 pm' },
+            { key: 'title', type: 'string', default: t('notice')[0] },
+            { key: 'message', type: 'string', default: t('noticeMessage')[0] },
         ],
         testValues: {},
         worstValues: {},
-        header: header('title', 'Notice'),
+        header: header('title', ...t('notice')),
         body: text(param('message'), {
             id: 'message',
             align: 'center',
             wrap: true,
-            alts: choices('message', 'Back at 3 pm'),
+            alts: choices('message', ...t('noticeMessage')),
         }),
     };
 }
 
-function waterLevel(): TemplateSpec {
+function waterLevel(t: Words): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'WATER LEVEL' },
+            { key: 'title', type: 'string', default: t('waterLevel')[0] },
             { key: 'value', type: 'state' },
             { key: 'unit', type: 'string', default: ' m' },
         ],
         testValues: { [param('value')]: 3.904 },
         worstValues: { [param('value')]: -88.888 },
-        header: header('title', 'WATER LEVEL', 'LEVEL'),
+        header: header('title', ...t('waterLevel')),
         body: column([
             row(
                 [
@@ -416,14 +442,14 @@ function waterLevel(): TemplateSpec {
                 bleed: true,
                 source: { state: param('value'), use: 'ts' },
                 format: { date: 'DD.MM.YYYY hh:mm' },
-                prefix: 'Updated: ',
-                alts: [{ sample: 'Updated: 28.12.2026 23:59' }, { sample: '28.12.2026 23:59', props: { prefix: '' } }],
+                prefix: t('updated')[0],
+                alts: prefixes(t('updated'), '28.12.2026 23:59', true),
             }),
         ]),
     };
 }
 
-function plantCare(code: (name: string) => number): TemplateSpec {
+function plantCare(t: Words, code: (name: string) => number): TemplateSpec {
     const range = (id: string, label: string, min: string, max: string, unit: string, sample: string): Node =>
         row(
             [
@@ -440,16 +466,16 @@ function plantCare(code: (name: string) => number): TemplateSpec {
                     group: 'range',
                     source: state(max),
                     format: { decimals: 1, unit },
-                    prefix: 'to ',
-                    alts: words(`to ${sample}${unit}`),
+                    prefix: t('rangeTo')[0],
+                    alts: prefixes(t('rangeTo'), `${sample}${unit}`),
                 }),
             ],
             { arrange: 'row' },
         );
     return {
         params: [
-            { key: 'title', type: 'string', default: 'HYDROPONICS Lettuce' },
-            { key: 'heading', type: 'string', default: 'Optimal values:' },
+            { key: 'title', type: 'string', default: t('hydroponics')[0] },
+            { key: 'heading', type: 'string', default: t('optimalValues')[0] },
             { key: 'ecMin', type: 'state' },
             { key: 'ecMax', type: 'state' },
             { key: 'phMin', type: 'state' },
@@ -467,7 +493,7 @@ function plantCare(code: (name: string) => number): TemplateSpec {
             [param('phMin')]: 88.8,
             [param('phMax')]: 88.8,
         },
-        header: header('title', 'HYDROPONICS Lettuce', 'Lettuce'),
+        header: header('title', ...t('hydroponics')),
         body: row(
             [
                 column(
@@ -476,7 +502,7 @@ function plantCare(code: (name: string) => number): TemplateSpec {
                             id: 'heading',
                             rank: 3,
                             group: 'range',
-                            alts: choices('heading', 'Optimal values:', 'Optimal:'),
+                            alts: choices('heading', ...t('optimalValues')),
                         }),
                         range('ec', 'EC: ', 'ecMin', 'ecMax', ' mS', '88.8'),
                         range('ph', 'pH: ', 'phMin', 'phMax', '', '88.8'),
@@ -490,13 +516,13 @@ function plantCare(code: (name: string) => number): TemplateSpec {
     };
 }
 
-function greeting(code: (name: string) => number): TemplateSpec {
+function greeting(t: Words, code: (name: string) => number): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'Good morning!' },
-            { key: 'message', type: 'string', default: 'A fresh cup of coffee chases every worry away.' },
+            { key: 'title', type: 'string', default: t('goodMorning')[0] },
+            { key: 'message', type: 'string', default: t('coffee')[0] },
             { key: 'reminder', type: 'state' },
-            { key: 'reminderText', type: 'string', default: 'Last descaled: ' },
+            { key: 'reminderText', type: 'string', default: t('descaled')[0] },
         ],
         testValues: { [param('reminder')]: Date.UTC(2026, 0, 3, 8, 0) },
         worstValues: { [param('reminder')]: Date.UTC(2026, 11, 28, 8, 0) },
@@ -505,7 +531,7 @@ function greeting(code: (name: string) => number): TemplateSpec {
                 id: 'title',
                 weight: 1.3,
                 align: 'center',
-                alts: choices('title', 'Good morning!', 'Morning!'),
+                alts: choices('title', ...t('goodMorning')),
             }),
             row(
                 [
@@ -514,11 +540,7 @@ function greeting(code: (name: string) => number): TemplateSpec {
                         id: 'message',
                         weight: 5,
                         wrap: true,
-                        alts: choices(
-                            'message',
-                            'A fresh cup of coffee chases every worry away.',
-                            'Coffee chases every worry away.',
-                        ),
+                        alts: choices('message', ...t('coffee')),
                     }),
                 ],
                 { weight: 3, arrange: 'row' },
@@ -532,23 +554,23 @@ function greeting(code: (name: string) => number): TemplateSpec {
                 source: state('reminder'),
                 format: { date: 'DD.MM.YYYY' },
                 prefix: param('reminderText'),
-                alts: [
-                    { sample: 'Last descaled: 28.12.2026', params: { reminderText: 'Last descaled: ' } },
-                    { sample: 'Descaled: 28.12.2026', params: { reminderText: 'Descaled: ' } },
-                ],
+                alts: t('descaled').map(reminderText => ({
+                    sample: `${reminderText}28.12.2026`,
+                    params: { reminderText },
+                })),
             }),
         ]),
     };
 }
 
-function quote(): TemplateSpec {
+function quote(t: Words): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'Quote of the day' },
+            { key: 'title', type: 'string', default: t('quoteOfTheDay')[0] },
             { key: 'text', type: 'state' },
         ],
-        testValues: { [param('text')]: 'Simplicity is the soul of efficiency.' },
-        worstValues: { [param('text')]: 'Simplicity is the soul of efficiency.' },
+        testValues: { [param('text')]: t('quoteExample')[0] },
+        worstValues: { [param('text')]: t('quoteExample')[0] },
         frame: true,
         body: column([
             text(param('title'), {
@@ -556,7 +578,7 @@ function quote(): TemplateSpec {
                 rank: 2,
                 weight: 1,
                 align: 'center',
-                alts: choices('title', 'Quote of the day', 'Quote'),
+                alts: choices('title', ...t('quoteOfTheDay')),
             }),
             value({
                 id: 'text',
@@ -565,19 +587,19 @@ function quote(): TemplateSpec {
                 wrap: true,
                 fallback: '',
                 source: state('text'),
-                alts: words('Simplicity is the soul of efficiency.'),
+                alts: words(t('quoteExample')[0]),
             }),
         ]),
     };
 }
 
-function doorsWindows(code: (name: string) => number): TemplateSpec {
+function doorsWindows(t: Words, code: (name: string) => number): TemplateSpec {
     const rows = [
-        { n: 1, labels: ['Front door', 'Door'], closed: 'door-closed', open: 'door-open' },
-        { n: 2, labels: ['Kitchen window', 'Window'], closed: 'window-closed', open: 'window-open' },
-        { n: 3, labels: ['Garage'], closed: 'garage', open: 'garage-open' },
+        { n: 1, labels: t('frontDoor'), closed: 'door-closed', open: 'door-open' },
+        { n: 2, labels: t('kitchenWindow'), closed: 'window-closed', open: 'window-open' },
+        { n: 3, labels: t('garage'), closed: 'garage', open: 'garage-open' },
     ];
-    const params: ParamDef[] = [{ key: 'title', type: 'string', default: 'DOORS AND WINDOWS' }];
+    const params: ParamDef[] = [{ key: 'title', type: 'string', default: t('doorsWindows')[0] }];
     for (const entry of rows) {
         params.push(
             { key: `label${entry.n}`, type: 'string', default: entry.labels[0] },
@@ -588,7 +610,7 @@ function doorsWindows(code: (name: string) => number): TemplateSpec {
         params,
         testValues: { [param('open1')]: false, [param('open2')]: true, [param('open3')]: false },
         worstValues: { [param('open1')]: true, [param('open2')]: true, [param('open3')]: true },
-        header: header('title', 'DOORS AND WINDOWS', 'DOORS + WINDOWS', 'OPENINGS'),
+        header: header('title', ...t('doorsWindows')),
         body: column(
             rows.map(entry =>
                 row(
@@ -605,14 +627,14 @@ function doorsWindows(code: (name: string) => number): TemplateSpec {
                             group: 'rows',
                             alts: choices(`label${entry.n}`, ...entry.labels),
                         }),
-                        text('OPEN', {
+                        text(t('open')[0], {
                             id: `open-text${entry.n}`,
                             weight: 2,
                             align: 'right',
                             group: 'open',
                             color: 'accent',
                             visibleIf: isTrue(`open${entry.n}`),
-                            alts: words('OPEN'),
+                            alts: wordings(t('open')),
                         }),
                     ],
                     { arrange: 'row' },
@@ -622,17 +644,17 @@ function doorsWindows(code: (name: string) => number): TemplateSpec {
     };
 }
 
-function deviceStatus(code: (name: string) => number): TemplateSpec {
+function deviceStatus(t: Words, code: (name: string) => number): TemplateSpec {
     return {
         params: [
-            { key: 'title', type: 'string', default: 'WASHING MACHINE' },
+            { key: 'title', type: 'string', default: t('washingMachine')[0] },
             { key: 'status', type: 'state' },
             { key: 'progress', type: 'state' },
             { key: 'remaining', type: 'state' },
         ],
-        testValues: { [param('status')]: 'Spinning', [param('progress')]: 72, [param('remaining')]: 14 },
+        testValues: { [param('status')]: t('spinning')[0], [param('progress')]: 72, [param('remaining')]: 14 },
         worstValues: { [param('status')]: 'Spinning', [param('progress')]: 100, [param('remaining')]: 888 },
-        header: header('title', 'WASHING MACHINE', 'WASHER'),
+        header: header('title', ...t('washingMachine')),
         body: column([
             row(
                 [
@@ -678,19 +700,20 @@ function deviceStatus(code: (name: string) => number): TemplateSpec {
                 weight: 1.5,
                 align: 'center',
                 source: state('remaining'),
-                format: { decimals: 0, unit: ' min left' },
-                alts: [
-                    { sample: '888 min left' },
-                    { sample: '888 min', props: { format: { decimals: 0, unit: ' min' } } },
-                ],
+                format: { decimals: 0, unit: t('minutesLeft')[0] },
+                alts: t('minutesLeft').map((unit, i) =>
+                    i === 0
+                        ? { sample: `888${unit}` }
+                        : { sample: `888${unit}`, props: { format: { decimals: 0, unit } } },
+                ),
             }),
         ]),
     };
 }
 
-function nowPlaying(): TemplateSpec {
-    const pair = (key: string, label: string, sample: string): Node[] => [
-        text(label, { id: `${key}-label`, rank: 3, weight: 1, group: 'label', alts: words(label) }),
+function nowPlaying(t: Words): TemplateSpec {
+    const pair = (key: string, label: readonly string[], sample: string): Node[] => [
+        text(label[0], { id: `${key}-label`, rank: 3, weight: 1, group: 'label', alts: wordings(label) }),
         value({
             id: key,
             weight: 2,
@@ -703,28 +726,28 @@ function nowPlaying(): TemplateSpec {
     ];
     return {
         params: [
-            { key: 'title', type: 'string', default: 'NOW PLAYING' },
+            { key: 'title', type: 'string', default: t('nowPlaying')[0] },
             { key: 'artist', type: 'state' },
             { key: 'track', type: 'state' },
         ],
-        testValues: { [param('artist')]: 'The Example Band', [param('track')]: 'Sunday Morning Song' },
+        testValues: { [param('artist')]: t('exampleBand')[0], [param('track')]: t('exampleSong')[0] },
         worstValues: { [param('artist')]: 'The Example Band', [param('track')]: 'Sunday Morning Song' },
-        header: header('title', 'NOW PLAYING', 'PLAYING'),
+        header: header('title', ...t('nowPlaying')),
         body: column([
-            ...pair('artist', 'Artist', 'The Example Band'),
-            ...pair('track', 'Title', 'Sunday Morning Song'),
+            ...pair('artist', t('artist'), 'The Example Band'),
+            ...pair('track', t('track'), 'Sunday Morning Song'),
         ]),
     };
 }
 
-function aiWeather(): TemplateSpec {
+function aiWeather(t: Words): TemplateSpec {
     return {
         params: [
             { key: 'weather', type: 'state' },
             { key: 'temperature', type: 'state' },
             { key: 'unit', type: 'string', default: ' °C' },
         ],
-        testValues: { [param('weather')]: 'Leichter Regen', [param('temperature')]: 7 },
+        testValues: { [param('weather')]: t('lightRain')[0], [param('temperature')]: 7 },
         worstValues: { [param('weather')]: 'Leichter Regen', [param('temperature')]: -88 },
         custom: (frame, measure) => {
             const short = Math.min(frame.h, frame.w * 0.75);
@@ -776,7 +799,11 @@ function aiWeather(): TemplateSpec {
     };
 }
 
-function mealDay(day: 'today' | 'tomorrow', label: string, code: (name: string, font?: string) => number): Node {
+function mealDay(
+    day: 'today' | 'tomorrow',
+    label: readonly string[],
+    code: (name: string, font?: string) => number,
+): Node {
     const icon = folder(`${day}Icon`);
     return row(
         [
@@ -797,7 +824,7 @@ function mealDay(day: 'today' | 'tomorrow', label: string, code: (name: string, 
                         rank: 2,
                         weight: 1,
                         group: 'day-label',
-                        alts: choices(`${day}Label`, label),
+                        alts: choices(`${day}Label`, ...label),
                     }),
                     value({
                         id: day,
@@ -817,18 +844,18 @@ function mealDay(day: 'today' | 'tomorrow', label: string, code: (name: string, 
     );
 }
 
-function mealPlan(code: (name: string, font?: string) => number): TemplateSpec {
+function mealPlan(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
     const dish = 'Roast chicken with potatoes, carrots, peas and a herb sauce!';
     return {
         params: [
-            { key: 'title', type: 'string', default: 'MEAL PLAN' },
-            { key: 'todayLabel', type: 'string', default: 'Today' },
-            { key: 'tomorrowLabel', type: 'string', default: 'Tomorrow' },
+            { key: 'title', type: 'string', default: t('mealPlan')[0] },
+            { key: 'todayLabel', type: 'string', default: t('today')[0] },
+            { key: 'tomorrowLabel', type: 'string', default: t('tomorrow')[0] },
             folderParam('meal_plan'),
         ],
         testValues: {
-            [folder('today')]: 'Spaghetti bolognese',
-            [folder('tomorrow')]: 'Vegetable soup',
+            [folder('today')]: t('spaghetti')[0],
+            [folder('tomorrow')]: t('vegetableSoup')[0],
             [folder('todayIcon')]: 'noodles',
             [folder('tomorrowIcon')]: 'bowl-mix',
         },
@@ -838,19 +865,21 @@ function mealPlan(code: (name: string, font?: string) => number): TemplateSpec {
             [folder('todayIcon')]: 'food-drumstick',
             [folder('tomorrowIcon')]: 'silverware-fork-knife',
         },
-        header: header('title', 'MEAL PLAN', 'MEALS'),
-        body: column([mealDay('today', 'Today', code), mealDay('tomorrow', 'Tomorrow', code)], { dividers: true }),
+        header: header('title', ...t('mealPlan')),
+        body: column([mealDay('today', t('today'), code), mealDay('tomorrow', t('tomorrow'), code)], {
+            dividers: true,
+        }),
     };
 }
 
-function shopping(slug: string, code: (name: string, font?: string) => number): TemplateSpec {
+function shopping(t: Words, slug: string, code: (name: string, font?: string) => number): TemplateSpec {
     return {
-        params: [{ key: 'title', type: 'string', default: 'SHOPPING LIST' }, folderParam(slug)],
-        testValues: listTestValues(['Milk', 'Bread (wholemeal)', 'Apples (1 kg)', 'Coffee', 'Butter', 'Tomatoes']),
+        params: [{ key: 'title', type: 'string', default: t('shoppingList')[0] }, folderParam(slug)],
+        testValues: listTestValues(examples(t, 'milk', 'bread', 'apples', 'coffeeItem', 'butter', 'tomatoes')),
         worstValues: rowValues(12, LONG_ROW),
         header: headerWithSymbol({
             title: param('title'),
-            alts: choices('title', 'SHOPPING LIST', 'SHOPPING'),
+            alts: choices('title', ...t('shoppingList')),
             symbol: { name: 'cart', code: code('cart', MDI2), font: MDI2 },
             count: fromFolder('count'),
             countSample: '99',
@@ -859,18 +888,18 @@ function shopping(slug: string, code: (name: string, font?: string) => number): 
     };
 }
 
-function pinboard(code: (name: string, font?: string) => number): TemplateSpec {
+function pinboard(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
     const long =
         "Please remember: the plumber comes on Thursday between 8 and 10 o'clock, the key is with the neighbours " +
         'on the second floor, and the parcel for grandma has to go to the post office before Friday noon. Thanks!';
     return {
         params: [
-            { key: 'title', type: 'string', default: 'PINBOARD' },
+            { key: 'title', type: 'string', default: t('pinboard')[0] },
             { key: 'timeFormat', type: 'string', default: 'DD.MM. hh:mm' },
             folderParam('pinboard'),
         ],
         testValues: {
-            [folder('text')]: 'Back at 6 pm, dinner is in the fridge.',
+            [folder('text')]: t('pinboardMessage')[0],
             [folder('sender')]: 'Alex',
             [folder('time')]: EXAMPLE_DATE,
         },
@@ -881,7 +910,7 @@ function pinboard(code: (name: string, font?: string) => number): TemplateSpec {
         },
         header: headerWithSymbol({
             title: param('title'),
-            alts: choices('title', 'PINBOARD', 'BOARD'),
+            alts: choices('title', ...t('pinboard')),
             symbol: { name: 'pin', code: code('pin', MDI2), font: MDI2 },
         }),
         body: column([
@@ -901,10 +930,10 @@ function pinboard(code: (name: string, font?: string) => number): TemplateSpec {
                         weight: 3,
                         group: 'footer',
                         ellipsis: true,
-                        prefix: 'from ',
+                        prefix: t('from')[0],
                         fallback: '',
                         source: fromFolder('sender'),
-                        alts: words('from Alex'),
+                        alts: prefixes(t('from'), 'Alex'),
                     }),
                     value({
                         id: 'time',
@@ -926,14 +955,14 @@ function pinboard(code: (name: string, font?: string) => number): TemplateSpec {
     };
 }
 
-function wasteAgenda(code: (name: string) => number): TemplateSpec {
+function wasteAgenda(t: Words, code: (name: string) => number): TemplateSpec {
     const waste = { source: fromFolder('wasteTomorrow'), op: '!=' as const, value: '' };
     return {
-        params: [{ key: 'title', type: 'string', default: 'APPOINTMENTS' }, folderParam('waste_agenda')],
+        params: [{ key: 'title', type: 'string', default: t('appointments')[0] }, folderParam('waste_agenda')],
         testValues: {
-            [folder('wasteTomorrow')]: 'Paper bin',
-            [folder('dayInfo')]: 'School holidays',
-            ...listTestValues(['09:00 Dentist', '16:30 Football training', 'Tomorrow 10:00 Car service']),
+            [folder('wasteTomorrow')]: t('paperBin')[0],
+            [folder('dayInfo')]: t('schoolHolidays')[0],
+            ...listTestValues(examples(t, 'dentist', 'football', 'carService')),
         },
         worstValues: {
             [folder('wasteTomorrow')]: 'Residual waste and organic waste bin',
@@ -942,7 +971,7 @@ function wasteAgenda(code: (name: string) => number): TemplateSpec {
         },
         header: headerWithSymbol({
             title: param('title'),
-            alts: choices('title', 'APPOINTMENTS', 'DATES'),
+            alts: choices('title', ...t('appointments')),
             symbol: { name: 'calendar', code: code('calendar') },
             count: fromFolder('count'),
             countSample: '99',
@@ -984,10 +1013,10 @@ function wasteAgenda(code: (name: string) => number): TemplateSpec {
     };
 }
 
-function weatherDay(code: (name: string, font?: string) => number): TemplateSpec {
+function weatherDay(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
     const rainy: Condition = { source: state('rain'), op: '>=', value: param('rainLimit') };
     const ice = isTrue('ice');
-    const temperature = (id: 'max' | 'min', prefix: string, rank: 1 | 2, weight: number): Node =>
+    const temperature = (id: 'max' | 'min', prefix: readonly string[], rank: 1 | 2, weight: number): Node =>
         value({
             id,
             rank,
@@ -996,13 +1025,13 @@ function weatherDay(code: (name: string, font?: string) => number): TemplateSpec
             group: id,
             source: state(id),
             format: { decimals: 0, unit: param('unit') },
-            prefix,
+            prefix: prefix[0],
             fallback: '--',
-            alts: [{ sample: `${prefix}-88 °C` }, { sample: '-88 °C', props: { prefix: '' } }],
+            alts: prefixes(prefix, '-88 °C', true),
         });
     return {
         params: [
-            { key: 'title', type: 'string', default: 'WEATHER TODAY' },
+            { key: 'title', type: 'string', default: t('weatherToday')[0] },
             { key: 'max', type: 'state' },
             { key: 'min', type: 'state' },
             { key: 'description', type: 'state' },
@@ -1014,7 +1043,7 @@ function weatherDay(code: (name: string, font?: string) => number): TemplateSpec
         testValues: {
             [param('max')]: 6,
             [param('min')]: -1,
-            [param('description')]: 'Cloudy with light rain',
+            [param('description')]: t('cloudy')[0],
             [param('rain')]: 70,
             [param('ice')]: false,
         },
@@ -1025,7 +1054,7 @@ function weatherDay(code: (name: string, font?: string) => number): TemplateSpec
             [param('rain')]: 100,
             [param('ice')]: true,
         },
-        header: header('title', 'WEATHER TODAY', 'WEATHER'),
+        header: header('title', ...t('weatherToday')),
         body: column([
             row(
                 [
@@ -1034,7 +1063,10 @@ function weatherDay(code: (name: string, font?: string) => number): TemplateSpec
                         weight: 2,
                         variants: [{ when: rainy, symbol: 'weather-rainy', code: code('weather-rainy') }],
                     }),
-                    column([temperature('max', '', 1, 3), temperature('min', 'min ', 2, 2)], { weight: 3, gap: 0 }),
+                    column([temperature('max', [''], 1, 3), temperature('min', t('minimum'), 2, 2)], {
+                        weight: 3,
+                        gap: 0,
+                    }),
                 ],
                 { weight: 3, arrange: 'row' },
             ),
@@ -1068,13 +1100,13 @@ function weatherDay(code: (name: string, font?: string) => number): TemplateSpec
                         color: 'accent',
                         visibleIf: ice,
                     }),
-                    text('Ice', {
+                    text(t('ice')[0], {
                         id: 'ice-text',
                         weight: 2,
                         group: 'footer',
                         color: 'accent',
                         visibleIf: ice,
-                        alts: words('Ice'),
+                        alts: wordings(t('ice')),
                     }),
                 ],
                 { rank: 2, weight: 1.5, arrange: 'row' },
@@ -1083,29 +1115,29 @@ function weatherDay(code: (name: string, font?: string) => number): TemplateSpec
     };
 }
 
-function countdown(code: (name: string, font?: string) => number): TemplateSpec {
+function countdown(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
     const shown: Condition = { source: fromFolder('days'), op: '>=', value: 0 };
     return {
         params: [
-            { key: 'title', type: 'string', default: 'COUNTDOWN' },
+            { key: 'title', type: 'string', default: t('countdown')[0] },
             { key: 'dateFormat', type: 'string', default: 'DD.MM.YYYY' },
             folderParam('countdown'),
         ],
         testValues: {
             [folder('days')]: 12,
-            [folder('label')]: 'days until',
-            [folder('title')]: 'Summer party',
+            [folder('label')]: t('daysUntil')[0],
+            [folder('title')]: t('summerParty')[0],
             [folder('date')]: Date.UTC(2026, 0, 27, 0, 0),
         },
         worstValues: {
             [folder('days')]: 365,
-            [folder('label')]: 'days until',
+            [folder('label')]: t('daysUntil')[0],
             [folder('title')]: 'Grandma and grandpa: golden wedding anniversary',
             [folder('date')]: Date.UTC(2026, 11, 28, 0, 0),
         },
         header: headerWithSymbol({
             title: param('title'),
-            alts: choices('title', 'COUNTDOWN', 'DAYS'),
+            alts: choices('title', ...t('countdown')),
             symbol: { name: 'timer-sand', code: code('timer-sand') },
         }),
         body: column([
@@ -1128,7 +1160,7 @@ function countdown(code: (name: string, font?: string) => number): TemplateSpec 
                 group: 'text',
                 fallback: '',
                 source: fromFolder('label'),
-                alts: words('days until'),
+                alts: words(t('daysUntil')[0]),
             }),
             value({
                 id: 'event',
@@ -1159,21 +1191,21 @@ function countdown(code: (name: string, font?: string) => number): TemplateSpec 
     };
 }
 
-function pvBoard(code: (name: string) => number): TemplateSpec {
-    const energy = (id: string, prefix: string): Node =>
+function pvBoard(t: Words, code: (name: string) => number): TemplateSpec {
+    const energy = (id: string, prefix: readonly string[]): Node =>
         value({
             id,
             weight: 1,
             group: 'energy',
             source: state(id),
             format: { decimals: 1, factor: 0.001, unit: param('energyUnit') },
-            prefix,
+            prefix: prefix[0],
             fallback: '--',
-            alts: words(`${prefix}888.8 kWh`),
+            alts: prefixes(prefix, '888.8 kWh'),
         });
     return {
         params: [
-            { key: 'title', type: 'string', default: 'SOLAR POWER' },
+            { key: 'title', type: 'string', default: t('solarPower')[0] },
             { key: 'power', type: 'state' },
             { key: 'yieldToday', type: 'state' },
             { key: 'forecastTomorrow', type: 'state' },
@@ -1190,7 +1222,7 @@ function pvBoard(code: (name: string) => number): TemplateSpec {
             [param('yieldToday')]: 888800,
             [param('forecastTomorrow')]: 888800,
         },
-        header: header('title', 'SOLAR POWER', 'SOLAR'),
+        header: header('title', ...t('solarPower')),
         body: column([
             row(
                 [
@@ -1207,7 +1239,7 @@ function pvBoard(code: (name: string) => number): TemplateSpec {
                 ],
                 { weight: 3, arrange: 'row' },
             ),
-            row([energy('yieldToday', 'Today '), energy('forecastTomorrow', 'Tomorrow ')], {
+            row([energy('yieldToday', t('energyToday')), energy('forecastTomorrow', t('energyTomorrow'))], {
                 rank: 2,
                 weight: 1.5,
                 arrange: 'row',
@@ -1229,9 +1261,9 @@ function pvBoard(code: (name: string) => number): TemplateSpec {
     };
 }
 
-const ROOMS = ['Living room', 'Kitchen', 'Bedroom', 'Bathroom'];
+const ROOMS: readonly TextKey[] = ['heatingLivingRoom', 'kitchen', 'bedroom', 'bathroom'];
 
-function heatingRooms(code: (name: string) => number): TemplateSpec {
+function heatingRooms(t: Words, code: (name: string) => number): TemplateSpec {
     const room = (n: number): Node => {
         const open = isTrue(`window${n}`);
         return row(
@@ -1247,7 +1279,7 @@ function heatingRooms(code: (name: string) => number): TemplateSpec {
                     weight: 4,
                     group: 'rooms',
                     ellipsis: true,
-                    alts: choices(`label${n}`, ROOMS[n - 1]),
+                    alts: choices(`label${n}`, ...t(ROOMS[n - 1])),
                 }),
                 value({
                     id: `actual${n}`,
@@ -1276,12 +1308,12 @@ function heatingRooms(code: (name: string) => number): TemplateSpec {
             { rank: n === 1 ? 1 : n === 2 ? 2 : 3, arrange: 'row' },
         );
     };
-    const params: ParamDef[] = [{ key: 'title', type: 'string', default: 'HEATING' }];
+    const params: ParamDef[] = [{ key: 'title', type: 'string', default: t('heating')[0] }];
     const testValues: TestValues = {};
     const worstValues: TestValues = {};
     for (let n = 1; n <= 4; n++) {
         params.push(
-            { key: `label${n}`, type: 'string', default: ROOMS[n - 1] },
+            { key: `label${n}`, type: 'string', default: t(ROOMS[n - 1])[0] },
             { key: `actual${n}`, type: 'state' },
             { key: `target${n}`, type: 'state' },
             { key: `window${n}`, type: 'state' },
@@ -1298,30 +1330,30 @@ function heatingRooms(code: (name: string) => number): TemplateSpec {
         pruneParams: true,
         testValues,
         worstValues,
-        header: header('title', 'HEATING', 'ROOMS'),
+        header: header('title', ...t('heating')),
         body: column([1, 2, 3, 4].map(room), { dividers: true }),
     };
 }
 
-function ventilate(code: (name: string, font?: string) => number): TemplateSpec {
+function ventilate(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
     const humid: Condition = { source: state('humidity'), op: '>=', value: param('limit') };
     return {
         params: [
-            { key: 'title', type: 'string', default: 'VENTILATION' },
-            { key: 'label', type: 'string', default: 'Bathroom' },
+            { key: 'title', type: 'string', default: t('ventilation')[0] },
+            { key: 'label', type: 'string', default: t('bathroom')[0] },
             { key: 'humidity', type: 'state' },
             { key: 'limit', type: 'number', default: 65 },
         ],
         testValues: { [param('humidity')]: 71 },
         worstValues: { [param('humidity')]: 100 },
-        header: header('title', 'VENTILATION', 'AIR'),
+        header: header('title', ...t('ventilation')),
         body: column([
             text(param('label'), {
                 id: 'label',
                 rank: 2,
                 weight: 1,
                 align: 'center',
-                alts: choices('label', 'Bathroom'),
+                alts: choices('label', ...t('bathroom')),
             }),
             row(
                 [
@@ -1347,21 +1379,21 @@ function ventilate(code: (name: string, font?: string) => number): TemplateSpec 
                 ],
                 { weight: 3, arrange: 'row' },
             ),
-            text('VENTILATE', {
+            text(t('ventilate')[0], {
                 id: 'advice',
                 rank: 2,
                 weight: 1.5,
                 align: 'center',
                 color: 'accent',
                 visibleIf: humid,
-                alts: words('VENTILATE'),
+                alts: wordings(t('ventilate')),
             }),
         ]),
     };
 }
 
-function batteryWatch(code: (name: string) => number): TemplateSpec {
-    const counter = (id: string, prefix: string, short: string): Node => {
+function batteryWatch(t: Words, code: (name: string) => number): TemplateSpec {
+    const counter = (id: string, prefix: readonly string[]): Node => {
         const alarm: Condition = { source: fromFolder(id), op: '>=', value: 1 };
         return value({
             id,
@@ -1369,18 +1401,18 @@ function batteryWatch(code: (name: string) => number): TemplateSpec {
             group: 'counter',
             source: fromFolder(id),
             format: { decimals: 0 },
-            prefix,
+            prefix: prefix[0],
             fallback: '--',
             colorIf: [{ prop: 'color', when: alarm, color: 'accent' }],
-            alts: [{ sample: `${prefix}99` }, { sample: `${short}99`, props: { prefix: short } }],
+            alts: prefixes(prefix, '99'),
         });
     };
     return {
-        params: [{ key: 'title', type: 'string', default: 'BATTERIES' }, folderParam('battery_watch')],
+        params: [{ key: 'title', type: 'string', default: t('batteries')[0] }, folderParam('battery_watch')],
         testValues: {
             [folder('lowCount')]: 2,
             [folder('offlineCount')]: 1,
-            ...listTestValues(['Hall motion sensor 15%', 'Bathroom window 20%', 'Garden socket: offline']),
+            ...listTestValues(examples(t, 'motionSensorRow', 'bathroomWindowRow', 'gardenSocketRow')),
         },
         worstValues: {
             [folder('lowCount')]: 99,
@@ -1389,13 +1421,13 @@ function batteryWatch(code: (name: string) => number): TemplateSpec {
         },
         header: headerWithSymbol({
             title: param('title'),
-            alts: choices('title', 'BATTERIES', 'DEVICES'),
+            alts: choices('title', ...t('batteries')),
             symbol: { name: 'battery-alert', code: code('battery-alert') },
             count: fromFolder('count'),
             countSample: '99',
         }),
         body: column([
-            row([counter('lowCount', 'Low battery: ', 'Low: '), counter('offlineCount', 'Offline: ', 'Off: ')], {
+            row([counter('lowCount', t('lowBattery')), counter('offlineCount', t('offline'))], {
                 rank: 2,
                 weight: 1,
                 arrange: 'row',
@@ -1405,8 +1437,8 @@ function batteryWatch(code: (name: string) => number): TemplateSpec {
     };
 }
 
-function grill(code: (name: string, font?: string) => number): TemplateSpec {
-    const probe = (n: number, name: string): Node => {
+function grill(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
+    const probe = (n: number, name: readonly string[]): Node => {
         const done: Condition = { source: state(`temp${n}`), op: '>=', value: param(`target${n}`) };
         return row(
             [
@@ -1415,7 +1447,7 @@ function grill(code: (name: string, font?: string) => number): TemplateSpec {
                     weight: 3,
                     group: 'name',
                     ellipsis: true,
-                    alts: choices(`name${n}`, name),
+                    alts: choices(`name${n}`, ...name),
                 }),
                 value({
                     id: `temp${n}`,
@@ -1442,11 +1474,11 @@ function grill(code: (name: string, font?: string) => number): TemplateSpec {
     };
     return {
         params: [
-            { key: 'title', type: 'string', default: 'GRILL' },
-            { key: 'name1', type: 'string', default: 'Steak' },
+            { key: 'title', type: 'string', default: t('grill')[0] },
+            { key: 'name1', type: 'string', default: t('steak')[0] },
             { key: 'temp1', type: 'state' },
             { key: 'target1', type: 'number', default: 56 },
-            { key: 'name2', type: 'string', default: 'Grill' },
+            { key: 'name2', type: 'string', default: t('grillProbe')[0] },
             { key: 'temp2', type: 'state' },
             { key: 'target2', type: 'number', default: 250 },
             { key: 'unit', type: 'string', default: ' °C' },
@@ -1456,19 +1488,19 @@ function grill(code: (name: string, font?: string) => number): TemplateSpec {
         worstValues: { [param('temp1')]: 888, [param('temp2')]: 888 },
         header: headerWithSymbol({
             title: param('title'),
-            alts: choices('title', 'GRILL'),
+            alts: choices('title', ...t('grill')),
             symbol: { name: 'grill', code: code('grill', MDI2), font: MDI2 },
         }),
-        body: column([probe(1, 'Steak'), probe(2, 'Grill')], { dividers: true }),
+        body: column([probe(1, t('steak')), probe(2, t('grillProbe'))], { dividers: true }),
     };
 }
 
-function serverStatus(code: (name: string, font?: string) => number): TemplateSpec {
-    const load = (key: string, label: string): Node => {
+function serverStatus(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
+    const load = (key: string, label: readonly string[]): Node => {
         const high: Condition = { source: state(key), op: '>=', value: 90 };
         return row(
             [
-                text(label, { id: `${key}-label`, weight: 2, group: 'label', alts: words(label) }),
+                text(label[0], { id: `${key}-label`, weight: 2, group: 'label', alts: wordings(label) }),
                 value({
                     id: key,
                     weight: 2,
@@ -1501,7 +1533,7 @@ function serverStatus(code: (name: string, font?: string) => number): TemplateSp
     };
     return {
         params: [
-            { key: 'title', type: 'string', default: 'SERVER' },
+            { key: 'title', type: 'string', default: t('server')[0] },
             { key: 'cpu', type: 'state' },
             { key: 'ram', type: 'state' },
             { key: 'disk', type: 'state' },
@@ -1522,13 +1554,13 @@ function serverStatus(code: (name: string, font?: string) => number): TemplateSp
         },
         header: headerWithSymbol({
             title: param('title'),
-            alts: choices('title', 'SERVER'),
+            alts: choices('title', ...t('server')),
             symbol: { name: 'server', code: code('server', MDI2), font: MDI2 },
         }),
         body: column([
-            load('cpu', 'CPU'),
-            load('ram', 'RAM'),
-            load('disk', 'Disk'),
+            load('cpu', ['CPU']),
+            load('ram', ['RAM']),
+            load('disk', t('disk')),
             row(
                 [
                     symbol('backup-icon', 'harddisk', code('harddisk', MDI2), { rank: 3, weight: 1, font: MDI2 }),
@@ -1538,9 +1570,9 @@ function serverStatus(code: (name: string, font?: string) => number): TemplateSp
                         align: 'right',
                         source: state('lastBackup'),
                         format: { date: param('dateFormat') },
-                        prefix: 'Backup ',
-                        fallback: 'Backup -',
-                        alts: [{ sample: 'Backup 28.12. 22:30' }, { sample: '28.12. 22:30', props: { prefix: '' } }],
+                        prefix: t('backup')[0],
+                        fallback: `${t('backup')[0]}-`,
+                        alts: prefixes(t('backup'), '28.12. 22:30', true),
                     }),
                 ],
                 { rank: 2, arrange: 'row' },
@@ -1554,64 +1586,70 @@ function serverStatus(code: (name: string, font?: string) => number): TemplateSp
  *
  * @param kind - template kind
  * @param code - code point of a symbol of a bundled MDI subset (font default: the first subset)
+ * @param texts - language of the texts, or the wordings themselves
  */
-export function templateSpec(kind: LibraryKind, code: (name: string, font?: string) => number): TemplateSpec {
+export function templateSpec(
+    kind: LibraryKind,
+    code: (name: string, font?: string) => number,
+    texts: LibraryLanguage | Words = 'en',
+): TemplateSpec {
+    const t: Words = typeof texts === 'function' ? texts : key => libraryTexts(texts, key);
     switch (kind) {
         case 'date':
-            return date();
+            return date(t);
         case 'valueTrend':
-            return valueTrend();
+            return valueTrend(t);
         case 'field2':
-            return field2();
+            return field2(t);
         case 'field4':
-            return field4();
+            return field4(t);
         case 'level':
-            return level();
+            return level(t);
         case 'chart':
-            return chartTemplate();
+            return chartTemplate(t);
         case 'notice':
-            return notice();
+            return notice(t);
         case 'waterLevel':
-            return waterLevel();
+            return waterLevel(t);
         case 'plantCare':
-            return plantCare(code);
+            return plantCare(t, code);
         case 'greeting':
-            return greeting(code);
+            return greeting(t, code);
         case 'quote':
-            return quote();
+            return quote(t);
         case 'doorsWindows':
-            return doorsWindows(code);
+            return doorsWindows(t, code);
         case 'deviceStatus':
-            return deviceStatus(code);
+            return deviceStatus(t, code);
         case 'nowPlaying':
-            return nowPlaying();
+            return nowPlaying(t);
         case 'aiWeather':
-            return aiWeather();
+            return aiWeather(t);
         case 'mealPlan':
-            return mealPlan(code);
+            return mealPlan(t, code);
         case 'shoppingBring':
-            return shopping('shopping_bring', code);
+            return shopping(t, 'shopping_bring', code);
         case 'shoppingAlexa':
-            return shopping('shopping_alexa', code);
+            return shopping(t, 'shopping_alexa', code);
         case 'pinboard':
-            return pinboard(code);
+            return pinboard(t, code);
         case 'wasteAgenda':
-            return wasteAgenda(code);
+            return wasteAgenda(t, code);
         case 'weatherDay':
-            return weatherDay(code);
+            return weatherDay(t, code);
         case 'countdown':
-            return countdown(code);
+            return countdown(t, code);
         case 'pvBoard':
-            return pvBoard(code);
+            return pvBoard(t, code);
         case 'heatingRooms':
-            return heatingRooms(code);
+            return heatingRooms(t, code);
         case 'ventilate':
-            return ventilate(code);
+            return ventilate(t, code);
         case 'batteryWatch':
-            return batteryWatch(code);
+            return batteryWatch(t, code);
         case 'grill':
-            return grill(code);
+            return grill(t, code);
         case 'serverStatus':
-            return serverStatus(code);
+            return serverStatus(t, code);
     }
 }

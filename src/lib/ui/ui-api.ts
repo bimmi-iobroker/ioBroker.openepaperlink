@@ -11,6 +11,7 @@ import { checkLayout, isLayoutId } from './layout-api';
 import { findGhosts } from './ghosts';
 import { planTagRemoval } from './custom-guard';
 import { handleLibraryMessage, LIBRARY_COMMANDS } from './library-api';
+import type { LibraryLanguage } from '../library/texts';
 import { filterContentCards, rotationsFor, tagCommandsFor } from './tag-helpers';
 import { dailyLimitOf, parseTrigger } from '../trigger/trigger-config';
 import { cardContent } from './card-view';
@@ -67,6 +68,8 @@ export interface UiHost {
     contentModeNames(): Record<string, string>;
     /** Minimum interval of the tag without its own value (instance value or sleep time of the AP), in minutes. */
     baseMinIntervalMin?(mac: string): number | undefined;
+    /** Language of the texts of the library templates (default English). */
+    libraryLanguage?(): Promise<LibraryLanguage>;
 }
 
 function num(state: ioBroker.State | undefined): number | null {

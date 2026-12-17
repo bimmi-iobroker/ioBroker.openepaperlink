@@ -194,6 +194,7 @@
         "sendGuard": false,
         "checkinWatchMin": 0,
         "firmwareCheck": false,
+        "libraryEnglish": false,
         "aiProvider": "gemini",
         "aiGeminiKey": "",
         "aiGeminiModel": "gemini-3.1-flash-lite-image",
@@ -468,6 +469,30 @@
                 "read": true,
                 "write": false,
                 "def": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.libraryLanguage",
+            "type": "state",
+            "common": {
+                "role": "text",
+                "name": {
+                    "en": "Language of the library texts",
+                    "de": "Sprache der Vorlagentexte",
+                    "ru": "Язык текстов шаблонов",
+                    "pt": "Idioma dos textos dos modelos",
+                    "nl": "Taal van de sjabloonteksten",
+                    "fr": "Langue des textes des modèles",
+                    "it": "Lingua dei testi dei modelli",
+                    "es": "Idioma de los textos de las plantillas",
+                    "pl": "Język tekstów szablonów",
+                    "uk": "Мова текстів шаблонів",
+                    "zh-cn": "模板文本的语言"
+                },
+                "type": "string",
+                "read": true,
+                "write": false
             },
             "native": {}
         },

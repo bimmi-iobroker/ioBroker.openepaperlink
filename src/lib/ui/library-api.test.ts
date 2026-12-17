@@ -21,6 +21,7 @@ import {
     type LibraryItem,
 } from './library-api';
 import { buildTemplate, LIBRARY_KINDS, type LibraryKind } from '../library/catalog';
+import type { LibraryLanguage } from '../library/texts';
 
 interface Entry {
     id: string;
@@ -682,5 +683,56 @@ describe('library commands', () => {
 
     it('ignores other commands', async () => {
         expect(await handleLibraryMessage('saveLayout', {}, fakeHost())).to.equal(undefined);
+    });
+});
+
+describe('library in the system language', () => {
+    const size = { w: 384, h: 168 };
+    const hostIn = (language: LibraryLanguage): ReturnType<typeof fakeHost> =>
+        Object.assign(fakeHost(), { libraryLanguage: () => Promise.resolve(language) });
+    const titleOf = (params: { key: string; default?: unknown }[] | undefined): unknown =>
+        params?.find(def => def.key === 'title')?.default;
+
+    it('lists and copies the templates in that language and marks the copy', async () => {
+        const host = hostIn('de');
+        const list = await handleLibraryMessage('getLibrary', { size }, host);
+        const item = (list?.items as LibraryItem[]).find(entry => entry.kind === 'mealPlan');
+        expect(titleOf(item?.params)).to.equal('ESSENSPLAN');
+        const answer = await handleLibraryMessage('copyFromLibrary', { libraryId: 'meal-plan', size }, host);
+        const copy = stored(host, answer?.id as string);
+        expect(titleOf(copy.params)).to.equal('ESSENSPLAN');
+        expect(copy.library?.kind).to.equal('mealPlan');
+        expect(copy.library?.lang).to.equal('de');
+        expect(copy.library?.texts['param.title']).to.equal('ESSENSPLAN');
+    });
+
+    it('copies in English without a language', async () => {
+        const host = fakeHost();
+        const answer = await handleLibraryMessage('copyFromLibrary', { libraryId: 'meal-plan', size }, host);
+        const copy = stored(host, answer?.id as string);
+        expect(titleOf(copy.params)).to.equal('MEAL PLAN');
+        expect(copy.library?.lang).to.equal('en');
+    });
+
+    it('exports and imports without the mark, also files of 0.8.0 that still carry one', async () => {
+        const host = hostIn('de');
+        const answer = await handleLibraryMessage('copyFromLibrary', { libraryId: 'meal-plan', size }, host);
+        const exported = await handleLibraryMessage('exportLayout', { id: answer?.id }, host);
+        const file = exported?.file as { layout: Layout };
+        expect(file.layout).to.not.have.property('library');
+        file.layout.library = { kind: 'mealPlan', lang: 'en', texts: {} };
+        const imported = await handleLibraryMessage('importLayout', { file }, host);
+        expect(imported?.ok).to.equal(true);
+        expect(stored(host, imported?.id as string)).to.not.have.property('library');
+    });
+
+    it('copies a template for a tag mounted turned by 90 degrees', async () => {
+        const host = hostIn('de');
+        const answer = await handleLibraryMessage(
+            'copyFromLibrary',
+            { libraryId: 'meal-plan', size: { w: 128, h: 296 } },
+            host,
+        );
+        expect(stored(host, answer?.id as string).size).to.deep.equal({ w: 128, h: 296 });
     });
 });

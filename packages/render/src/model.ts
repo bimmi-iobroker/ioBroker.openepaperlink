@@ -293,6 +293,18 @@ export type LayoutElement =
     | ImageElement
     | GroupElement;
 
+/** Origin of a layout copied from the library and the texts the adapter itself has set in it. */
+export interface LibraryMark {
+    /** Template kind (`shoppingBring`). */
+    kind: string;
+    /** Language the texts were last set in. */
+    lang: string;
+    /** Text by place (`param.title`, `<element id>.text`, `.prefix`, `.fallback`, `.unit`). */
+    texts: Record<string, string>;
+    /** English text by place the layout had before another language, for the way back. */
+    english?: Record<string, string>;
+}
+
 export interface Layout {
     schema: 1;
     id?: string;
@@ -309,6 +321,8 @@ export interface Layout {
     version?: number;
     /** Notes of an import (for example from VIS) for the editor; ignored by the compiler. */
     importNotes?: string[];
+    /** Library template the layout was copied from; ignored by the compiler. */
+    library?: LibraryMark;
 }
 
 export interface StateSnapshot {

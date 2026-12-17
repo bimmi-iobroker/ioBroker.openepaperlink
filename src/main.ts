@@ -70,6 +70,8 @@ import { TriggerScheduler, type SchedulerHost } from './lib/trigger/trigger-sche
 import { adapterTimers } from './lib/timers';
 import { BUDGET_FILE, ReportBudget } from './lib/report/budget';
 import { DEV_TEST_DELAY_MS, devSentryTests, runDevSentryTests } from './lib/report/dev-test';
+import { LIBRARY_LANGUAGE_STATE, updateLibraryLanguage } from './lib/library/language-update';
+import { libraryLanguage, type LibraryLanguage } from './lib/library/texts';
 import { ErrorReporter, adapterRootFinder, errors, type SentryLike } from './lib/report/reporter';
 import type { KnownValues } from './lib/report/scrub';
 import { AiApi } from './lib/ai/ai-api';
@@ -225,6 +227,7 @@ class Openepaperlink extends utils.Adapter {
             'ai.lastImage',
             'ai.lastError',
             'ai.blockedUntil',
+            LIBRARY_LANGUAGE_STATE,
         ]);
         await this.clearNullStates();
         const listState = await this.getStateAsync('settings.sendAllowlist');
@@ -315,6 +318,7 @@ class Openepaperlink extends utils.Adapter {
                 this.wantedAp.set(id.split('.')[3], state.val);
             }
         }
+        await this.changeLibraryLanguage();
         this.health = this.createHealth();
         await this.restoreTagSilence();
         await this.ensureNewTagStates();
@@ -685,6 +689,44 @@ class Openepaperlink extends utils.Adapter {
         }
         const stored = await this.getStateAsync(`aps.${apKey}.info.firmware`);
         return typeof stored?.val === 'string' ? stored.val : undefined;
+    }
+
+    private async systemLibraryLanguage(): Promise<LibraryLanguage | undefined> {
+        if (this.config.libraryEnglish === true) {
+            return 'en';
+        }
+        const system = await this.getForeignObjectAsync('system.config');
+        return system ? libraryLanguage(system.common?.language) : undefined;
+    }
+
+    /** Language of the texts of the library templates: English when wished, else the system language. */
+    public async libraryLanguage(): Promise<LibraryLanguage> {
+        return (await this.systemLibraryLanguage()) ?? 'en';
+    }
+
+    private async changeLibraryLanguage(): Promise<void> {
+        try {
+            const language = await this.systemLibraryLanguage();
+            if (!language) {
+                return;
+            }
+            await updateLibraryLanguage(
+                {
+                    namespace: this.namespace,
+                    log: this.log,
+                    readDirAsync: (adapter, path) => this.readDirAsync(adapter, path),
+                    readFileAsync: (adapter, path) => this.readFileAsync(adapter, path),
+                    getStateAsync: id => this.getStateAsync(id),
+                    setState: (id, value, ack) => this.setState(id, value, ack),
+                    saveLayout: async (layout, expectedVersion) =>
+                        (await this.layoutApi.handle('saveLayout', { layout, expectedVersion })) ?? { ok: false },
+                },
+                language,
+            );
+        } catch (error) {
+            errors.report('handler', error);
+            this.log.warn(`Texts of the library templates not changed: ${(error as Error).message}`);
+        }
     }
 
     /** Layout commands, VIS import and library call this after a layout was stored or deleted. */

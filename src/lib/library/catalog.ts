@@ -4,7 +4,8 @@ import { placeholderKeys } from '../../../packages/render/src/params';
 import { allNodes, finish, frameOf, type Build, type Frame, type Node } from './blocks';
 import { libraryMeasure, MIN_FONT, symbolCode, type Measure } from './frame';
 import { TAG_SIZES } from './sizes';
-import { templateSpec, type LibraryKind, type TemplateSpec } from './templates';
+import { templateSpec, type LibraryKind, type TemplateSpec, type Words } from './templates';
+import type { LibraryLanguage } from './texts';
 
 export type { LibraryKind } from './templates';
 
@@ -92,12 +93,14 @@ export function isLibrarySize(size: LibrarySize): boolean {
 }
 
 /**
- * Whether a size is one of the graphic sizes of the OpenEPaperLink tag types.
+ * Whether a size is one of the graphic sizes of the OpenEPaperLink tag types, upright or turned by 90 degrees.
  *
  * @param size - tag size
  */
 export function isTestedSize(size: LibrarySize): boolean {
-    return TAG_SIZES.some(entry => entry.w === size.w && entry.h === size.h);
+    return TAG_SIZES.some(
+        entry => (entry.w === size.w && entry.h === size.h) || (entry.w === size.h && entry.h === size.w),
+    );
 }
 
 /**
@@ -122,6 +125,8 @@ function headerHeight(frame: Frame, header: Node, build: Build): number {
 interface Attempt {
     elements: LayoutElement[];
     params: Record<string, string>;
+    /** Text each text or value element was measured with. */
+    samples: Map<string, string>;
 }
 
 function place(spec: TemplateSpec, frame: Frame, measure: Measure, withHeader: boolean): Attempt | undefined {
@@ -155,12 +160,17 @@ function place(spec: TemplateSpec, frame: Frame, measure: Measure, withHeader: b
             borderWidth: border,
         });
     }
-    return { elements, params: build.params };
+    const samples = new Map(
+        build.drafts.flatMap(draft =>
+            draft.kind === 'text' ? [[draft.node.options.id, draft.node.measured(draft.alt)] as const] : [],
+        ),
+    );
+    return { elements, params: build.params, samples };
 }
 
 function arrange(spec: TemplateSpec, frame: Frame, measure: Measure): Attempt | undefined {
     if (spec.custom) {
-        return { elements: spec.custom(frame, measure), params: {} };
+        return { elements: spec.custom(frame, measure), params: {}, samples: new Map() };
     }
     const nodes = spec.body ? allNodes(spec.body) : [];
     const steps: (Node | 'header')[] = [
@@ -186,15 +196,41 @@ function arrange(spec: TemplateSpec, frame: Frame, measure: Measure): Attempt | 
     }
 }
 
-const RECENT_SIZES = 16;
-const testedCache = new Map<string, BuiltTemplate>();
+/** Elements, parameters and measured texts of a template with given wordings. */
+export interface TemplateOutline {
+    elements: LayoutElement[];
+    params: ParamDef[];
+    samples: Map<string, string>;
+}
+
+/**
+ * Places a template with any wordings and measure, without size check and memory.
+ *
+ * @param kind - template kind
+ * @param size - tag size
+ * @param words - wordings of the texts
+ * @param measure - text measure
+ */
+export function outlineTemplate(
+    kind: LibraryKind,
+    size: LibrarySize,
+    words: Words,
+    measure: Measure,
+): TemplateOutline | undefined {
+    const spec = templateSpec(kind, (name, font) => symbolCode(name, font), words);
+    const attempt = arrange(spec, frameOf(size), measure);
+    return attempt && { elements: attempt.elements, params: spec.params, samples: attempt.samples };
+}
+
+const RECENT_SIZES = 32;
 const recentCache = new Map<string, Map<LibraryKind, BuiltTemplate>>();
 
-function cached(kind: LibraryKind, size: LibrarySize): BuiltTemplate | undefined {
-    const key = `${size.w}x${size.h}`;
-    if (isTestedSize(size)) {
-        return testedCache.get(`${kind}-${key}`);
-    }
+function cacheKey(size: LibrarySize, language: LibraryLanguage): string {
+    return `${size.w}x${size.h}-${language}`;
+}
+
+function cached(kind: LibraryKind, size: LibrarySize, language: LibraryLanguage): BuiltTemplate | undefined {
+    const key = cacheKey(size, language);
     const entry = recentCache.get(key);
     if (entry) {
         recentCache.delete(key);
@@ -203,12 +239,8 @@ function cached(kind: LibraryKind, size: LibrarySize): BuiltTemplate | undefined
     return entry?.get(kind);
 }
 
-function remember(kind: LibraryKind, size: LibrarySize, result: BuiltTemplate): void {
-    const key = `${size.w}x${size.h}`;
-    if (isTestedSize(size)) {
-        testedCache.set(`${kind}-${key}`, result);
-        return;
-    }
+function remember(kind: LibraryKind, size: LibrarySize, language: LibraryLanguage, result: BuiltTemplate): void {
+    const key = cacheKey(size, language);
     const entry = recentCache.get(key) ?? new Map<LibraryKind, BuiltTemplate>();
     entry.set(kind, result);
     recentCache.delete(key);
@@ -220,23 +252,28 @@ function remember(kind: LibraryKind, size: LibrarySize, result: BuiltTemplate): 
 
 /**
  * Builds a library template in a size: the layout with the placeholder font `@default`, or the reason why the template
- * does not fit. Results of the tested sizes stay in memory, of other sizes only for the last 16; every call returns its
- * own copy.
+ * does not fit. The last built sizes and languages stay in memory; every call returns its own copy.
  *
  * @param kind - template kind
  * @param size - tag size
+ * @param language - language of the texts
  * @param measure - text measure (default: the library fonts of the package)
  */
-export function buildTemplate(kind: LibraryKind, size: LibrarySize, measure?: Measure): BuiltTemplate {
+export function buildTemplate(
+    kind: LibraryKind,
+    size: LibrarySize,
+    language: LibraryLanguage = 'en',
+    measure?: Measure,
+): BuiltTemplate {
     const info = LIBRARY_KINDS.find(entry => entry.kind === kind);
     if (!info) {
         throw new Error(`unknown library kind ${kind}`);
     }
-    const spec = templateSpec(kind, (name, font) => symbolCode(name, font));
+    const spec = templateSpec(kind, (name, font) => symbolCode(name, font), language);
     if (!isLibrarySize(size)) {
         return { available: false, reason: REASON_SIZE_OUTSIDE, params: spec.params, testValues: spec.testValues };
     }
-    const known = measure ? undefined : cached(kind, size);
+    const known = measure ? undefined : cached(kind, size, language);
     if (known) {
         return structuredClone(known);
     }
@@ -265,7 +302,7 @@ export function buildTemplate(kind: LibraryKind, size: LibrarySize, measure?: Me
         result = { available: true, layout };
     }
     if (!measure) {
-        remember(kind, size, structuredClone(result));
+        remember(kind, size, language, structuredClone(result));
     }
     return result;
 }
@@ -274,7 +311,8 @@ export function buildTemplate(kind: LibraryKind, size: LibrarySize, measure?: Me
  * Example values of a template that need the most room (all conditions true, widest numbers), for tests.
  *
  * @param kind - template kind
+ * @param language - language of the texts
  */
-export function worstValues(kind: LibraryKind): Record<string, unknown> {
-    return templateSpec(kind, () => 0).worstValues;
+export function worstValues(kind: LibraryKind, language: LibraryLanguage = 'en'): Record<string, unknown> {
+    return templateSpec(kind, () => 0, language).worstValues;
 }

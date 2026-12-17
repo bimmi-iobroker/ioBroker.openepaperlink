@@ -193,6 +193,7 @@ function extract(layout: Layout): { layout: Layout; bindings: Record<string, str
     const copy = structuredClone(layout);
     delete copy.testValues;
     delete copy.version;
+    delete copy.library;
     const extractor = new Extractor(copy.params ?? []);
     extractor.elements(copy.elements);
     extractor.dropStateDefaults();
@@ -224,7 +225,7 @@ function sortKeys(value: unknown): unknown {
  * `state` without default (key from element id or name, the same state id gives the same key); a `state` field that
  * only partly is a placeholder (`hm-rpc.0.{{param.dev}}.TEMP`) becomes one such parameter as a whole. Image
  * `adapter`/`path` become `string` parameters without default. Dropped: `default` of state parameters and of every
- * parameter used in a `state` field, `instance` of elements, `testValues`, `version`. Object keys are sorted, so the
+ * parameter used in a `state` field, `instance` of elements, `testValues`, `version`, `library`. Object keys are sorted, so the
  * JSON text is stable.
  *
  * @param layout - layout, not changed
@@ -278,8 +279,8 @@ function paramProblems(params: unknown): string[] {
 
 /**
  * Reads an export file (object or JSON text) and checks it like `saveLayout`. The layout keeps its id unless it is
- * taken; then `<id>-2`, `<id>-3`, ... is used, so an import never overwrites a stored layout. `version` and
- * `testValues` are dropped.
+ * taken; then `<id>-2`, `<id>-3`, ... is used, so an import never overwrites a stored layout. `version`, `testValues`
+ * and `library` are dropped.
  *
  * @param file - export file as object or JSON text
  * @param existingIds - ids of the stored layouts
@@ -309,6 +310,7 @@ export function importLayout(file: unknown, existingIds: Iterable<string>): Impo
     const layout = structuredClone(data.layout) as unknown as Layout;
     delete layout.version;
     delete layout.testValues;
+    delete layout.library;
     if (layout.id === undefined) {
         layout.id = 'imported';
     }

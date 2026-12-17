@@ -133,6 +133,26 @@
                     "md": 6,
                     "lg": 4,
                     "xl": 4
+                },
+                "libraryEnglish": {
+                    "type": "checkbox",
+                    "label": "Keep the texts of the library templates in English",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "_libraryEnglishHelp": {
+                    "type": "staticText",
+                    "text": "Off: the texts of the library templates come in the system language of ioBroker (German, Spanish, French, Italian, Dutch, Polish, Portuguese; every other language gets English). At every start the adapter also changes copied templates, but only texts you have not edited. On: new copies and these texts are English again.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         },

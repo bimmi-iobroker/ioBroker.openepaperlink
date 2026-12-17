@@ -3,6 +3,7 @@
     "typescriptPattern": "src/main.ts",
     "typescriptCompileTarget": "node22",
     "typescriptRaw": {
-        "packages": "external"
+        "packages": "external",
+        "charset": "utf8"
     }
 }
