@@ -268,7 +268,13 @@ export class TextNode extends Node {
             const box = this.options.bleed ? { x: 0, y: area.y, w: build.frame.w, h: area.h } : area;
             build.drafts.push({
                 kind: 'element',
-                element: { id: `${this.options.id}-box`, type: 'box', ...box, fill: 'black' },
+                element: {
+                    id: `${this.options.id}-box`,
+                    type: 'box',
+                    ...box,
+                    fill: 'black',
+                    ...(this.options.visibleIf ? { visibleIf: this.options.visibleIf } : {}),
+                },
             });
             const inner = this.innerWidth(area.w, build);
             const left = this.options.bleed ? build.frame.pad : area.x;

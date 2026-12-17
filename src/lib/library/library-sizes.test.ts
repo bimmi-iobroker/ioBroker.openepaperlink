@@ -9,6 +9,7 @@ import { exportLayout, importLayout } from '../../../packages/render/src/exchang
 import type { Layout, LayoutElement } from '../../../packages/render/src/model';
 import { firmwareColorToRgb565, nearestColorIndex, paletteColors } from '../../../packages/render/src/raster';
 import { renderLayout } from '../../../packages/render/src/render';
+import { sinceText } from '../../../packages/render/src/since';
 import { metricsForEngine, type TextEngine } from '../../../packages/render/src/ttf';
 import { validateLayout } from '../../../src-admin/components/editor/logic/layout-io';
 import { checkLayout } from '../ui/layout-api';
@@ -25,7 +26,8 @@ import {
 } from './catalog';
 import { sampleOf, SAMPLE_FONTS } from './sample';
 import { TAG_SIZES } from './sizes';
-import { LIBRARY_LANGUAGES } from './texts';
+import { EXAMPLE_DATE } from './templates';
+import { LIBRARY_LANGUAGES, libraryTexts } from './texts';
 import { TAG_PALETTES, type TagPalette } from './tag-palettes';
 
 const CHECKSUMS = path.join(__dirname, '..', '..', '..', 'test', 'fixtures', 'library-checksums.json');
@@ -214,10 +216,18 @@ function problemsOf(
     values: Record<string, unknown>,
     worst: boolean,
     draw = true,
+    language?: string,
 ): string[] {
     const problems: string[] = [];
     const size = template.size as LibrarySize;
-    const sample = sampleOf(template, { palette: palette.colors, bpp: palette.bpp, font, textEngine: engine, values });
+    const sample = sampleOf(template, {
+        palette: palette.colors,
+        bpp: palette.bpp,
+        font,
+        textEngine: engine,
+        values,
+        language,
+    });
     const turned = !TAG_SIZES.some(tag => tag.w === size.w && tag.h === size.h) && isTestedSize(size);
     const context = { ...sample.context, turned };
     const { compile, raster } = draw
@@ -266,7 +276,11 @@ function problemsOf(
         engine,
     );
     const boxes: Box[] = [];
-    const conditions = { states: sample.context.states, params: {} };
+    const conditions = {
+        states: sample.context.states,
+        params: Object.fromEntries((sample.layout.params ?? []).map(param => [param.key, param.default])),
+        now: sample.context.now,
+    };
     for (const element of sample.layout.elements ?? []) {
         if (element.visibleIf && !evaluateCondition(element.visibleIf, conditions)) {
             continue;
@@ -285,7 +299,7 @@ function problemsOf(
         if (element.type !== 'text' && element.type !== 'value') {
             continue;
         }
-        const text = elementText(element, sample.context.states);
+        const text = elementText(element, sample.context.states, {}, sample.context);
         for (const line of textLines(element, text, metrics, size.w)) {
             const box = {
                 id: element.id ?? '',
@@ -393,6 +407,41 @@ describe('Library in every tag size', function () {
             ),
         );
         expect(gaps).to.deep.equal(TURNED_GAPS);
+    });
+
+    it('shows the black bar "due" only from the given number of days on, also when nothing was done yet', () => {
+        const built = buildTemplate('acknowledge', { w: 296, h: 128 });
+        if (!built.available) {
+            throw new Error('not available');
+        }
+        const shown = (days: number | undefined, dueDays?: number): string[] => {
+            const sample = sampleOf(built.layout, {
+                palette: BWR.colors,
+                values: {
+                    '{{param.done}}': days === undefined ? null : EXAMPLE_DATE - days * 24 * 60 * 60_000,
+                    '{{param.dueDays}}': dueDays,
+                },
+            });
+            return compileLayout(sample.layout, sample.context).draw.flatMap(item =>
+                item.text ? [String(item.text[2])] : [],
+            );
+        };
+        expect(shown(6, 7)).to.deep.equal(['Done', 'last done', '6 days ago']);
+        expect(shown(7, 7)).to.deep.equal(['Done', 'last done', '7 days ago', 'due']);
+        expect(shown(400)).to.deep.equal(['Done', 'last done', '400 days ago']);
+        expect(shown(undefined, 7)).to.deep.equal(['Done', 'last done', 'never']);
+    });
+
+    it('measures "time since" with the words the languages really use', () => {
+        for (const language of LIBRARY_LANGUAGES) {
+            const now = EXAMPLE_DATE;
+            const texts = [365, 100, 2, 1, 0].map(days =>
+                sinceText(now - days * 24 * 60 * 60_000, 'day', { now, language }),
+            );
+            const sample = libraryTexts(language, 'daysAgo')[0];
+            expect(texts[0]).to.equal(sample);
+            expect(Math.max(...texts.map(text => text.length)), language).to.equal(sample.length);
+        }
     });
 
     it('offers no template below 128x64', () => {
@@ -530,6 +579,7 @@ describe('Library in every tag size', function () {
                                 values,
                                 worst,
                                 false,
+                                language,
                             )) {
                                 problems.add(`${kind} ${sizeKey(size)}${worst ? ' worst' : ''}: ${problem}`);
                             }

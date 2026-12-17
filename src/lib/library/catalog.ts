@@ -67,6 +67,7 @@ const NAMES: Record<LibraryKind, string> = {
     batteryWatch: 'Battery watch',
     grill: 'Grill thermometer',
     serverStatus: 'Server status',
+    acknowledge: 'Acknowledge',
 };
 
 /** All kinds of the library in their fixed order. */

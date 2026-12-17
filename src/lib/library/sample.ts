@@ -43,6 +43,8 @@ export interface SampleOptions {
     textEngine?: TextEngine;
     /** Values by `{{param.<key>}}` (default: the test values of the layout). */
     values?: Record<string, unknown>;
+    /** Language of "time since" texts (default English). */
+    language?: string;
     /** Package folder (default: the adapter package). */
     root?: string;
 }
@@ -127,6 +129,8 @@ export function sampleOf(template: Layout, options: SampleOptions): Sample {
             params[param.key] = id;
             const value = values[`{{param.${param.key}}}`];
             states[id] = { val: (value ?? null) as StateSnapshot['val'], ts: EXAMPLE_DATE, lc: EXAMPLE_DATE };
+        } else if (values[`{{param.${param.key}}}`] !== undefined) {
+            params[param.key] = values[`{{param.${param.key}}}`];
         }
     }
     addFolderStates(template, values, params, states);
@@ -163,6 +167,7 @@ export function sampleOf(template: Layout, options: SampleOptions): Sample {
             series,
             textEngine: options.textEngine,
             now: EXAMPLE_DATE,
+            language: options.language,
         },
     };
 }

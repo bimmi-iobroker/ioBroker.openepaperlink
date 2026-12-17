@@ -791,6 +791,7 @@
     "Battery watch": "电池监控",
     "Grill thermometer": "烧烤温度计",
     "Server status": "服务器状态",
+    "Acknowledge": "确认",
     "Sends automatically at most every %s min.": "最多每 %s 分钟自动发送一次。",
     "Sends automatically at most at the cron times, at least %s min apart.": "最多在 cron 时间自动发送，间隔至少 %s 分钟。",
     "Sends automatically on changes, at least %s min apart.": "在变化时自动发送，间隔至少 %s 分钟。",

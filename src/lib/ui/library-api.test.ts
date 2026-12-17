@@ -73,7 +73,15 @@ const SCRIPT_EXAMPLES = new Set([
     'batteryWatch',
 ]);
 /** Examples of 0.7.0 bound to states by parameters, with symbols of both MDI subsets. */
-const STATE_EXAMPLES = new Set(['weatherDay', 'pvBoard', 'heatingRooms', 'ventilate', 'grill', 'serverStatus']);
+const STATE_EXAMPLES = new Set([
+    'weatherDay',
+    'pvBoard',
+    'heatingRooms',
+    'ventilate',
+    'grill',
+    'serverStatus',
+    'acknowledge',
+]);
 /** Script examples that go the image way when their rows or wrapped texts need more than eight text lines. */
 const LONG_TEXTS = new Set([
     'mealPlan',

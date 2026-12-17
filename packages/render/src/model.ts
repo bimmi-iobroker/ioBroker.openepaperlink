@@ -4,6 +4,8 @@ export interface ParamDef {
     key: string;
     type?: 'string' | 'number' | 'state' | 'color' | 'symbol';
     default?: string | number;
+    /** State below `tags.<MAC>` the assignment dialog offers for a tag that has it, e.g. `events.acknowledged`. */
+    suggest?: string;
 }
 
 export type StateUse = 'val' | 'ts' | 'lc' | 'days';

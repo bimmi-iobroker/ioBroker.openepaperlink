@@ -49,7 +49,8 @@ export type LibraryKind =
     | 'ventilate'
     | 'batteryWatch'
     | 'grill'
-    | 'serverStatus';
+    | 'serverStatus'
+    | 'acknowledge';
 
 /** Example values of a template: keys like `{{param.value}}`. */
 export type TestValues = Record<string, ioBrokerLikeValue>;
@@ -72,11 +73,15 @@ export interface TemplateSpec {
     custom?: (frame: Frame, measure: Measure) => LayoutElement[];
 }
 
+/** Upper bound of the days in conditions: older versions compare the time stamp itself, which then never counts as due. */
+const MAX_DAYS = 100_000;
+
 /** Wordings of a library text in the language of the template, longest first. */
 export type Words = (key: TextKey) => readonly string[];
 
 /** Date shown in the examples: 15 January 2026, 09:30 UTC. */
 export const EXAMPLE_DATE = Date.UTC(2026, 0, 15, 9, 30);
+const DAY_MS = 24 * 60 * 60_000;
 
 const param = (key: string): string => `{{param.${key}}}`;
 const state = (key: string): { state: string } => ({ state: param(key) });
@@ -1495,6 +1500,51 @@ function grill(t: Words, code: (name: string, font?: string) => number): Templat
     };
 }
 
+function acknowledge(t: Words): TemplateSpec {
+    const days = { ...state('done'), use: 'days' } as const;
+    const due: Condition = {
+        all: [
+            { source: { param: 'dueDays' }, op: '>=', value: 1 },
+            { source: days, op: '>=', value: param('dueDays') },
+            { source: days, op: '<', value: MAX_DAYS },
+        ],
+    };
+    return {
+        params: [
+            { key: 'title', type: 'string', default: t('done')[0] },
+            { key: 'done', type: 'state', suggest: 'events.acknowledged' },
+            { key: 'dueDays', type: 'number', default: 0 },
+        ],
+        testValues: { [param('done')]: EXAMPLE_DATE - 3 * DAY_MS },
+        worstValues: { [param('done')]: EXAMPLE_DATE - 365 * DAY_MS, [param('dueDays')]: 7 },
+        header: header('title', ...t('done')),
+        body: column([
+            text(t('lastDone')[0], { id: 'last', rank: 3, weight: 1, align: 'center', alts: wordings(t('lastDone')) }),
+            value({
+                id: 'since',
+                weight: 3,
+                align: 'center',
+                wrap: true,
+                source: state('done'),
+                format: { since: 'day', date: 'DD.MM.YYYY' },
+                fallback: t('neverDone')[0],
+                colorIf: [{ prop: 'color', when: due, color: 'accent' }],
+                alts: words(t('daysAgo')[0]),
+            }),
+            text(t('due')[0], {
+                id: 'due',
+                rank: 2,
+                weight: 1.2,
+                align: 'center',
+                inverse: true,
+                bleed: true,
+                visibleIf: due,
+                alts: wordings(t('due')),
+            }),
+        ]),
+    };
+}
+
 function serverStatus(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
     const load = (key: string, label: readonly string[]): Node => {
         const high: Condition = { source: state(key), op: '>=', value: 90 };
@@ -1651,5 +1701,7 @@ export function templateSpec(
             return grill(t, code);
         case 'serverStatus':
             return serverStatus(t, code);
+        case 'acknowledge':
+            return acknowledge(t);
     }
 }

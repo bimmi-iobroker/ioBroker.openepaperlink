@@ -791,6 +791,7 @@
     "Battery watch": "Контроль батарей",
     "Grill thermometer": "Термометр для гриля",
     "Server status": "Стан сервера",
+    "Acknowledge": "Підтвердження",
     "Sends automatically at most every %s min.": "Надсилає автоматично не частіше ніж раз на %s хв.",
     "Sends automatically at most at the cron times, at least %s min apart.": "Надсилає автоматично не частіше, ніж за розкладом cron, з інтервалом щонайменше %s хв.",
     "Sends automatically on changes, at least %s min apart.": "Надсилає автоматично при змінах, з інтервалом щонайменше %s хв.",

@@ -791,6 +791,7 @@
     "Battery watch": "Vigilância de baterias",
     "Grill thermometer": "Termómetro de grelhador",
     "Server status": "Estado do servidor",
+    "Acknowledge": "Confirmar",
     "Sends automatically at most every %s min.": "Envia automaticamente no máximo a cada %s min.",
     "Sends automatically at most at the cron times, at least %s min apart.": "Envia automaticamente no máximo nos horários cron, com pelo menos %s min de intervalo.",
     "Sends automatically on changes, at least %s min apart.": "Envia automaticamente nas alterações, com pelo menos %s min de intervalo.",

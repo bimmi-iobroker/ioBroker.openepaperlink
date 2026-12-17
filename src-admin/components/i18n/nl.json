@@ -791,6 +791,7 @@
     "Battery watch": "Batterijbewaking",
     "Grill thermometer": "Barbecuethermometer",
     "Server status": "Serverstatus",
+    "Acknowledge": "Bevestigen",
     "Sends automatically at most every %s min.": "Verzendt automatisch hoogstens elke %s min.",
     "Sends automatically at most at the cron times, at least %s min apart.": "Verzendt automatisch hoogstens op de cron-tijden, minstens %s min uit elkaar.",
     "Sends automatically on changes, at least %s min apart.": "Verzendt automatisch bij wijzigingen, minstens %s min uit elkaar.",
