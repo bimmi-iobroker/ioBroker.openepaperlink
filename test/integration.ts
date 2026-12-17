@@ -48,6 +48,9 @@ async function prepareDevicesOfEarlierVersion(
     }
 }
 
+/** Clocks of the test and the adapter process may differ by a few milliseconds (seen on Windows). */
+const CLOCK_SKEW_MS = 50;
+
 function waitFor(check: () => Promise<boolean>, timeoutMs = 15000): Promise<void> {
     const start = Date.now();
     return new Promise((resolve, reject) => {
@@ -825,7 +828,7 @@ tests.integration(path.join(__dirname, '..'), {
                 const before = Date.now();
                 network.checkIn(TEST_TAG, ap2, 4);
                 await waitFor(async () => (await state(`${base}.buttonCount`)) === 1);
-                expect(await state(`${base}.button1`)).to.be.within(before, Date.now());
+                expect(await state(`${base}.button1`)).to.be.within(before - CLOCK_SKEW_MS, Date.now() + CLOCK_SKEW_MS);
                 await new Promise(resolve => setTimeout(resolve, 2500));
                 network.checkIn(TEST_TAG, ap2, 4);
                 await waitFor(async () => (await state(`${base}.buttonCount`)) === 2);
