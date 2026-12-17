@@ -39,8 +39,8 @@ export interface NotifyHost {
     getForeignState(id: string): Promise<ioBroker.StateValue | undefined>;
     /** Ids of all adapter instances of the system (`system.adapter.<name>.<n>`). */
     instanceIds(): Promise<string[]>;
-    setTimeout(callback: () => void, ms: number): unknown;
-    clearTimeout(handle: unknown): void;
+    setTimeout: (callback: () => void, ms: number) => unknown;
+    clearTimeout: (handle: unknown) => void;
 }
 
 const INSTANCE = /^([a-z0-9_-]+)\.(\d+)$/;
