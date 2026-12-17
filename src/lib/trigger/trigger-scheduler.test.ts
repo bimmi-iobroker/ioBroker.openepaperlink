@@ -299,6 +299,51 @@ describe('TriggerScheduler', () => {
         });
     });
 
+    describe('after an image drawn by a button press', () => {
+        beforeEach(async () => {
+            host.assign({ mode: 'change' });
+            await scheduler.refresh(MAC);
+        });
+
+        it('drops the debounce of changes that image shows, so exactly one image is sent', async () => {
+            change('test.0.level', 2);
+            await scheduler.pressDrawn(MAC, clock.now(), false);
+            await clock.advance(60 * MIN);
+            expect(host.renders).to.have.length(0);
+            change('test.0.level', 3);
+            await clock.advance(60 * MIN);
+            expect(host.renders).to.have.length(1);
+        });
+
+        it('keeps a change that came after the states were read', async () => {
+            change('test.0.level', 2);
+            const readAt = clock.now();
+            await clock.advance(100);
+            change('test.0.temp', 30);
+            await scheduler.pressDrawn(MAC, readAt, false);
+            await clock.advance(60 * MIN);
+            expect(host.renders).to.have.length(1);
+        });
+
+        it('ends the waiting state: kept as written by the image, put back when nothing was sent', async () => {
+            for (const unchanged of [false, true]) {
+                host.states.set(`tags.${MAC}.content.lastSent`, clock.now());
+                host.states.set(`tags.${MAC}.content.state`, 'shown');
+                change('test.0.level', clock.now());
+                await clock.advance(10_000);
+                expect(host.states.get(`tags.${MAC}.content.state`)).to.equal('waiting');
+                if (!unchanged) {
+                    host.states.set(`tags.${MAC}.content.state`, 'sent');
+                }
+                await scheduler.pressDrawn(MAC, clock.now(), unchanged);
+                expect(host.states.get(`tags.${MAC}.content.state`)).to.equal(unchanged ? 'shown' : 'sent');
+                await clock.advance(60 * MIN);
+                expect(host.renders).to.have.length(0);
+                expect(host.states.get(`tags.${MAC}.content.state`)).to.equal(unchanged ? 'shown' : 'sent');
+            }
+        });
+    });
+
     describe('minimum interval (T3, T4, T10)', () => {
         it('holds back inside the minimum interval and catches up exactly once at the earliest time', async () => {
             host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 2 * MIN);

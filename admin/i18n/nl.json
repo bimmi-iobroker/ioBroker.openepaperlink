@@ -14,6 +14,7 @@
     "Protection limits": "Beschermingslimieten",
     "Minimum interval between automatic sends (min, 0 = longest sleep time set at the AP)": "Minimaal interval tussen automatische verzendingen (min, 0 = langste slaaptijd die op de AP is ingesteld)",
     "Sends per tag and day (at the limit the automatic sends stop)": "Verzendingen per label en dag (bij de limiet stoppen de automatische verzendingen)",
+    "Images per tag and day after a button press, above the daily limit (0 = none)": "Afbeeldingen per label en dag na een knopdruk, boven de daglimiet (0 = geen)",
     "Tags": "Labels",
     "Layout as JSON at most (bytes), above it goes as image": "Layout als JSON hoogstens (bytes), daarboven gaat het als afbeelding",
     "Layout as JSON at most (elements), above it goes as image": "Layout als JSON hoogstens (elementen), daarboven gaat het als afbeelding",

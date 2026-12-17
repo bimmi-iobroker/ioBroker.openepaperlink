@@ -75,6 +75,8 @@ interface ArmedTag {
     chartBucketMs: number;
     debounce: Slot;
     debounceStart?: number;
+    /** time of the last state change that started or extended the debounce */
+    changedAt?: number;
     interval: Slot;
     chart: Slot;
     catchUp: Slot;
@@ -156,6 +158,36 @@ export class TriggerScheduler {
             if (tag && !this.stopped) {
                 const allowed = await this.nextAllowed(tag);
                 await this.wait(tag, Math.max(at, allowed.at), why);
+            }
+        });
+    }
+
+    /**
+     * The layout was drawn after a button press: drops a debounce and a catch-up whose changes that image already shows.
+     * A change after `readAt` keeps them.
+     *
+     * @param macInput - tag MAC
+     * @param readAt - time in ms right before the states were read for the image
+     * @param unchanged - nothing was sent because the tag shows this content already
+     */
+    public async pressDrawn(macInput: string, readAt: number, unchanged: boolean): Promise<void> {
+        const mac = macInput.toUpperCase();
+        await this.serial(mac, async () => {
+            const tag = this.tags.get(mac);
+            if (!tag || this.stopped || (tag.changedAt !== undefined && tag.changedAt > readAt)) {
+                return;
+            }
+            this.cancel(tag.debounce);
+            tag.debounceStart = undefined;
+            this.cancel(tag.catchUp);
+            if (!tag.waiting) {
+                return;
+            }
+            if (unchanged) {
+                await this.restore(tag);
+            } else {
+                tag.waiting = false;
+                tag.restoreState = undefined;
             }
         });
     }
@@ -464,6 +496,7 @@ export class TriggerScheduler {
 
     private startDebounce(tag: ArmedTag): void {
         const now = this.clock.now();
+        tag.changedAt = now;
         const length = (tag.trigger.debounceSec ?? DEFAULT_DEBOUNCE_SEC) * 1000;
         if (tag.debounceStart === undefined || tag.debounce.at === undefined) {
             tag.debounceStart = now;

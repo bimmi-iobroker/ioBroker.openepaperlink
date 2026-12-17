@@ -181,6 +181,7 @@
         "pollInterval": 60,
         "minInterval": 0,
         "maxSendsPerDay": 48,
+        "maxPressSendsPerDay": 20,
         "lowBatVoltage": 2.4,
         "offlineGraceMin": 10,
         "ghostDays": 30,

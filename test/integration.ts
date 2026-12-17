@@ -869,6 +869,49 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(await state(`${base}.acknowledged`)).to.equal(await state(`${base}.button1`));
             });
 
+            it('sends the assigned layout again after a press, in the mode "command" too', async () => {
+                const layout = {
+                    schema: 1,
+                    elements: [{ type: 'box', x: 0, y: 0, w: 20, h: 20, fill: 'black' }],
+                    params: [],
+                };
+                const boxes = {
+                    ...layout,
+                    elements: [
+                        ...layout.elements,
+                        {
+                            type: 'box',
+                            x: 40,
+                            y: 0,
+                            w: 20,
+                            h: 20,
+                            fill: 'red',
+                            visibleIf: {
+                                source: { state: '0_userdata.0.oepl_light' },
+                                op: '==',
+                                value: true,
+                            },
+                        },
+                    ],
+                };
+                const uploads = (): number => ap1.callsTo('/jsonupload').length + ap2.callsTo('/jsonupload').length;
+                await harness.states.setStateAsync(`${NS}.tags.${TEST_TAG}.content.layout`, {
+                    val: JSON.stringify(boxes),
+                    ack: true,
+                });
+                await harness.states.setStateAsync(`${NS}.tags.${TEST_TAG}.content.source`, {
+                    val: 'layout',
+                    ack: true,
+                });
+                const before = uploads();
+                network.checkIn(TEST_TAG, ap2, 0);
+                network.checkIn(TEST_TAG, ap2, 4);
+                await waitFor(() => Promise.resolve(uploads() === before + 1), 30000);
+                await waitFor(async () => (await state(`tags.${TEST_TAG}.content.state`)) === 'shown', 30000);
+                expect(await state(`tags.${TEST_TAG}.content.sendsTodayAuto`)).to.equal(0);
+                expect(await state(`${base}.imageDue`)).to.equal(false);
+            });
+
             it('accepts an own time for "acknowledged", refuses others and removes it with 0', async () => {
                 const write = (val: ioBroker.StateValue): Promise<unknown> =>
                     harness.states.setStateAsync(`${NS}.${base}.acknowledged`, { val, ack: false });

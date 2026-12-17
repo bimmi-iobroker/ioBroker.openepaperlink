@@ -141,6 +141,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) fix: when another AP takes over the drawing of a tag, rotation (180 degrees), look-up table and inversion go along, also for contents the AP draws itself (JSON)
 - (bimmi) new: button presses of tags with buttons as states below `tags.<MAC>.events` (time per button, last button, counter, "last acknowledged"); each press counts once, also with several APs
 - (bimmi) new: actions per button (`tags.<MAC>.settings.buttons`): acknowledge, write or toggle a state, send a message through an installed messaging adapter (telegram, pushover, signal-cmb, whatsapp-cmb, email, pushsafer, gotify)
+- (bimmi) new: after a button press the adapter sends the assigned layout again when it changed, also in the quiet time and within the minimum interval; above the daily limit at most 20 such images per tag and day (instance setting), a held back one comes later (`events.imageDue`)
 
 ### 0.8.0 (2026-12-17)
 - (bimmi) fix: `cmd.send` with unchanged content makes the tag draw it again (AP command "refresh" after the upload, for image content when the AP keeps `/current/<MAC>.raw`) and no longer ends in "not shown in time"

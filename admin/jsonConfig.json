@@ -229,6 +229,17 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "maxPressSendsPerDay": {
+                    "type": "number",
+                    "label": "Images per tag and day after a button press, above the daily limit (0 = none)",
+                    "min": 0,
+                    "max": 500,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "maxJsonBytes": {
                     "type": "number",
                     "label": "Layout as JSON at most (bytes), above it goes as image",

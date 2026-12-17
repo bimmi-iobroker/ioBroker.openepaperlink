@@ -172,6 +172,21 @@ export function dailyLimitOf(
     return own !== undefined && own < instance ? { limit: own, own: true } : { limit: instance, own: false };
 }
 
+/** Default of the instance setting `maxPressSendsPerDay`. */
+export const DEFAULT_MAX_PRESS_SENDS = 20;
+
+/**
+ * Sends after button presses a tag may get above its daily limit: the own value when below the instance value.
+ *
+ * @param instanceValue - instance setting `maxPressSendsPerDay` (missing = default 20, 0 = none)
+ * @param own - own value of the tag (`maxPressSendsPerDay` in `settings.buttons`)
+ */
+export function pressLimitOf(instanceValue: unknown, own: number | undefined): number {
+    const given = typeof instanceValue === 'number' || typeof instanceValue === 'string' ? Number(instanceValue) : NaN;
+    const instance = instanceValue !== '' && given >= 0 ? given : DEFAULT_MAX_PRESS_SENDS;
+    return own === undefined ? instance : Math.min(own, instance);
+}
+
 function minuteOfDay(text: string): number {
     const [hours, minutes] = text.split(':').map(Number);
     return hours * 60 + minutes;

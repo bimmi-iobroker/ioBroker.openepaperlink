@@ -21,7 +21,7 @@ import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { ManualClock } from '../trigger/clock';
 import { runtimeTimers } from '../timers';
 import { TriggerScheduler } from '../trigger/trigger-scheduler';
-import { ContentService } from './content-service';
+import { ContentService, type HeldPress } from './content-service';
 import { PixelVlwFiles } from './pixel-vlw-files';
 
 const TAG = '0000AA000000000E';
@@ -73,6 +73,9 @@ class Harness {
     public readonly files = new Map<string, Buffer | string>();
     public readonly logs: string[] = [];
     public readonly deferred: { mac: string; at: number; why: string }[] = [];
+    public readonly held: HeldPress[] = [];
+    public sentNotes = 0;
+    public pressLimit = 20;
     public readonly delays: number[] = [];
     public afterSent?: () => Promise<void>;
     public beforeDelayEnds?: () => Promise<void>;
@@ -113,6 +116,9 @@ class Harness {
         this.content = new ContentService(this, {
             now: () => Date.now() + this.offset,
             deferTrigger: (mac, at, why) => this.deferred.push({ mac, at, why }),
+            pressLimit: () => this.pressLimit,
+            onPressHeld: (_mac, held) => Promise.resolve(void this.held.push(held)),
+            onSent: () => Promise.resolve(void this.sentNotes++),
             timers: {
                 ...runtimeTimers,
                 delay: async ms => {
@@ -1902,6 +1908,128 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 .aiInput({ layout: layout(1), element: 'nope' })
                 .catch((error: Error) => (failed = error.message));
             expect(failed).to.contain('no AI picture element');
+        });
+    });
+
+    describe('renders after a button press (origin "press")', () => {
+        const limit = (value: number): void => {
+            (h.config as unknown as Record<string, number>).maxSendsPerDay = value;
+        };
+        const press = (n: number): ReturnType<ContentService['render']> =>
+            h.content.render(TAG, { layout: variant(n), origin: 'press' });
+        const settled = async (): Promise<void> => {
+            await waitFor(() => h.state('content.state') === 'shown');
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+        };
+        const sends = (): number => ap1.callsTo('/jsonupload').length;
+
+        beforeEach(() => {
+            h.avoidMidnight();
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+        });
+
+        it('counts below the daily limit like any send, but neither as automatic nor above the limit', async () => {
+            expect((await press(1)).skipped).to.equal(undefined);
+            await settled();
+            expect((await press(1)).skipped).to.equal('unchanged');
+            expect(sends()).to.equal(1);
+            expect(h.state('content.sendsToday')).to.equal(1);
+            expect(h.state('content.sendsTodayAuto')).to.equal(0);
+            expect(h.state('content.sendsTodayPress')).to.equal(undefined);
+            expect(h.sentNotes).to.equal(1);
+        });
+
+        it('sends above the daily limit up to the own limit, then holds the image back until tomorrow', async () => {
+            limit(1);
+            h.pressLimit = 2;
+            for (const n of [1, 2, 3]) {
+                expect((await press(n)).skipped, String(n)).to.equal(undefined);
+                await settled();
+            }
+            expect(h.state('content.sendsTodayPress')).to.equal(2);
+            expect(h.state('content.sendsToday')).to.equal(3);
+            expect((await press(4)).skipped).to.equal('pressLimit');
+            expect((await press(5)).skipped).to.equal('pressLimit');
+            expect(sends()).to.equal(3);
+            const now = new Date(Date.now() + h.offset);
+            const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+            expect(h.held.map(({ at, quiet }) => ({ at, quiet }))).to.deep.equal([
+                { at: tomorrow, quiet: true },
+                { at: tomorrow, quiet: true },
+            ]);
+            expect(
+                h.logs.filter(line => line.startsWith('INFO') && line.includes('after a button press above')),
+            ).to.have.length(1);
+            expect(h.state('content.state')).to.equal('shown');
+            expect((await h.content.render(TAG, { layout: variant(6), origin: 'trigger' })).skipped).to.equal(
+                'dailyLimit',
+            );
+            expect((await h.content.render(TAG, { layout: variant(6) })).skipped).to.equal(undefined);
+            expect(h.state('content.sendsTodayPress')).to.equal(2);
+        });
+
+        it('starts a new day with the first press after midnight, before the minute tick', async () => {
+            limit(1);
+            h.pressLimit = 1;
+            for (const n of [1, 2]) {
+                await press(n);
+                await settled();
+            }
+            expect((await press(3)).skipped).to.equal('pressLimit');
+            h.offset += 24 * 60 * 60_000;
+            expect((await press(3)).skipped).to.equal(undefined);
+            expect(h.state('content.sendsToday')).to.equal(1);
+            expect(h.state('content.sendsTodayPress')).to.equal(0);
+        });
+
+        it('knows the counter again after a restart on the same day', async () => {
+            limit(1);
+            h.pressLimit = 3;
+            h.states.set(`tags.${TAG}.content.sendsToday`, 4);
+            h.states.set(`tags.${TAG}.content.sendsTodayPress`, 3);
+            expect((await press(1)).skipped).to.equal('pressLimit');
+            expect(sends()).to.equal(0);
+        });
+
+        it('holds the image back during the sleep time of the AP and leaves the source AP alone', async () => {
+            const hour = new Date(Date.now() + h.offset).getHours();
+            const config = h.clients.get('ap1')!.lastApConfig as unknown as Record<string, unknown>;
+            Object.assign(config, { sleeptime1: hour, sleeptime2: (hour + 2) % 24 });
+            const answer = await press(1);
+            expect(answer.skipped).to.equal('apSleep');
+            expect(h.held).to.have.length(1);
+            expect(h.held[0]).to.include({ at: answer.until, quiet: false });
+            Object.assign(config, { sleeptime1: 0, sleeptime2: 0 });
+            h.states.set(`tags.${TAG}.content.source`, 'ap');
+            expect((await press(2)).skipped).to.equal('sourceAp');
+            expect(sends()).to.equal(0);
+        });
+
+        it('waits for an open transfer; a later trigger result keeps the rank of the press', async () => {
+            limit(1);
+            network.autoTransfer = false;
+            await press(1);
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            expect((await press(2)).queued).to.equal(true);
+            expect((await h.content.render(TAG, { layout: variant(3), origin: 'trigger' })).queued).to.equal(true);
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => sends() === 2);
+            await settled();
+            expect(h.state('content.sendsTodayPress')).to.equal(1);
+        });
+
+        it('drops a waiting older result when a press leads back to the content on its way', async () => {
+            network.autoTransfer = false;
+            await press(1);
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            expect((await press(2)).queued).to.equal(true);
+            expect((await press(1)).skipped).to.equal('unchanged');
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await settled();
+            await h.content.tick();
+            expect(sends()).to.equal(1);
         });
     });
 

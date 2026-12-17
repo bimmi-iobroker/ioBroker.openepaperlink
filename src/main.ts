@@ -50,6 +50,7 @@ import { HistoryReader } from './lib/history/history-reader';
 import { ButtonActions } from './lib/events/button-actions';
 import { buttonsJson, parseButtons } from './lib/events/button-config';
 import { ButtonEvents } from './lib/events/button-events';
+import { PressImages } from './lib/events/press-images';
 import { Notifier } from './lib/notify/notifier';
 import { NOTIFY_FORMATS } from './lib/notify/formats';
 import {
@@ -78,7 +79,8 @@ import { ImageApi } from './lib/ui/image-api';
 import { LayoutApi } from './lib/ui/layout-api';
 import { rotationsFor } from './lib/ui/tag-helpers';
 import { UiApi } from './lib/ui/ui-api';
-import { parseTrigger } from './lib/trigger/trigger-config';
+import type { Clock } from './lib/trigger/clock';
+import { parseTrigger, pressLimitOf } from './lib/trigger/trigger-config';
 import { TriggerScheduler, type SchedulerHost } from './lib/trigger/trigger-scheduler';
 import { adapterTimers } from './lib/timers';
 import { BUDGET_FILE, ReportBudget } from './lib/report/budget';
@@ -197,6 +199,35 @@ class Openepaperlink extends utils.Adapter {
         setTimeout: (callback, ms) => this.setTimeout(callback, ms),
         clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout | undefined),
     });
+    private readonly clock: Clock = {
+        now: () => Date.now(),
+        setTimeout: (callback, ms) => this.setTimeout(() => void callback(), ms),
+        clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
+    };
+    /** Images after a press of a tag button. */
+    public readonly pressImages = new PressImages(
+        {
+            log: {
+                info: text => this.log.info(text),
+                debug: text => this.log.debug(text),
+                warn: text => this.log.warn(text),
+            },
+            getState: async id => (await this.getStateAsync(id))?.val,
+            setState: (id, value) => this.writeOwnState(id, value, true),
+            dueImages: async () =>
+                Object.fromEntries(
+                    Object.entries((await this.getStatesAsync('tags.*.events.imageDue')) ?? {}).map(([id, state]) => [
+                        id.split('.')[3],
+                        state?.val ?? null,
+                    ]),
+                ),
+            send: mac => this.content.sendAssigned(mac, { origin: 'press' }),
+            drawn: (mac, readAt, unchanged) => this.scheduler?.pressDrawn(mac, readAt, unchanged) ?? Promise.resolve(),
+            quietUntil: mac => this.content.quietUntil(mac),
+            allowed: mac => this.actionsAllowed(mac),
+        },
+        this.clock,
+    );
     /** Actions of the tag buttons. */
     public readonly actions = new ButtonActions({
         log: {
@@ -326,6 +357,10 @@ class Openepaperlink extends utils.Adapter {
             noLayoutLimits: this.devMode.noLayoutLimits === true,
             history,
             deferTrigger: (mac, at, why) => void this.scheduler?.defer(mac, at, why),
+            pressLimit: mac =>
+                pressLimitOf(this.config.maxPressSendsPerDay, this.actions.configOf(mac)?.maxPressSendsPerDay),
+            onPressHeld: (mac, held) => this.pressImages.hold(mac, held),
+            onSent: mac => this.pressImages.done(mac),
         });
         const symbols = await loadSymbolCatalog();
         this.previews = new PreviewService(this);
@@ -336,13 +371,10 @@ class Openepaperlink extends utils.Adapter {
         this.triggersOn = triggersOn;
         await this.loadButtons();
         this.buttons.onPress(press => this.actions.run(press));
+        this.buttons.onPress(press => this.pressImages.onPress(press));
         this.scheduler = new TriggerScheduler(this.schedulerHost(), {
             enabled: triggersOn,
-            clock: {
-                now: () => Date.now(),
-                setTimeout: (callback, ms) => this.setTimeout(() => void callback(), ms),
-                clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
-            },
+            clock: this.clock,
             resolveLayout: (layout, params) => this.resolveForTrigger(layout, params, symbols),
             chartBucketMs: (layout, params) => chartBucketMs(this.resolveForTrigger(layout, params, symbols)),
         });
@@ -406,6 +438,7 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('aps.*.cmd.*');
         this.tickTimer = this.setInterval(() => this.safe('tick', this.tick()), 60_000);
         await this.scheduler.start();
+        await this.pressImages.start();
         this.startDevSentryTests(devSettings);
     }
 
@@ -2263,6 +2296,7 @@ class Openepaperlink extends utils.Adapter {
         this.content.forget(mac);
         this.health?.forgetTag(mac);
         void this.scheduler?.forget(mac);
+        this.pressImages.forget(mac);
     }
 
     /** Names of the content modes from the AP web interface. */
@@ -2337,6 +2371,7 @@ class Openepaperlink extends utils.Adapter {
         };
         try {
             this.stopDevTests?.();
+            this.pressImages.stop();
             if (this.tickTimer) {
                 this.clearInterval(this.tickTimer);
             }

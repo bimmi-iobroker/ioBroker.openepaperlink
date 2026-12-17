@@ -14,6 +14,7 @@
     "Protection limits": "保护限制",
     "Minimum interval between automatic sends (min, 0 = longest sleep time set at the AP)": "自动发送之间的最小间隔（min，0 = AP 上设置的最长休眠时间）",
     "Sends per tag and day (at the limit the automatic sends stop)": "每个价签每天的发送次数（达到上限后自动发送停止）",
+    "Images per tag and day after a button press, above the daily limit (0 = none)": "每个价签每天在按下按钮后超出每日上限的图像数（0 = 无）",
     "Tags": "价签",
     "Layout as JSON at most (bytes), above it goes as image": "以 JSON 发送的布局上限（字节），超过则以图像发送",
     "Layout as JSON at most (elements), above it goes as image": "以 JSON 发送的布局上限（元素），超过则以图像发送",

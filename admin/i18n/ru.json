@@ -14,6 +14,7 @@
     "Protection limits": "Защитные лимиты",
     "Minimum interval between automatic sends (min, 0 = longest sleep time set at the AP)": "Минимальный интервал между автоматическими отправками (мин, 0 = самое длинное время сна, заданное на AP)",
     "Sends per tag and day (at the limit the automatic sends stop)": "Отправок на метку в день (при достижении лимита автоматические отправки прекращаются)",
+    "Images per tag and day after a button press, above the daily limit (0 = none)": "Изображений на метку в день после нажатия кнопки сверх дневного лимита (0 = нет)",
     "Tags": "Метки",
     "Layout as JSON at most (bytes), above it goes as image": "Макет как JSON не более (байт), больше отправляется как изображение",
     "Layout as JSON at most (elements), above it goes as image": "Макет как JSON не более (элементов), больше отправляется как изображение",

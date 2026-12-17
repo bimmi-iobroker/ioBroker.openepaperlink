@@ -14,6 +14,7 @@
     "Protection limits": "Schutzgrenzen",
     "Minimum interval between automatic sends (min, 0 = longest sleep time set at the AP)": "Mindestabstand automatischer Sendungen (min, 0 = längste Schlafzeit laut AP)",
     "Sends per tag and day (at the limit the automatic sends stop)": "Sendungen je Etikett und Tag (an der Grenze stoppen die automatischen)",
+    "Images per tag and day after a button press, above the daily limit (0 = none)": "Bilder je Etikett und Tag nach einem Tastendruck, über der Tagesgrenze (0 = keine)",
     "Tags": "Etiketten",
     "Layout as JSON at most (bytes), above it goes as image": "Layout als JSON höchstens (Bytes), darüber geht es als Bild",
     "Layout as JSON at most (elements), above it goes as image": "Layout als JSON höchstens (Elemente), darüber geht es als Bild",

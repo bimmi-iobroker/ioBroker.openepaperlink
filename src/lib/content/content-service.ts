@@ -69,7 +69,7 @@ import type { DecodedImage } from '../preview/raw-decoder';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
 import { StuckPendingWatcher, parseTransferError, parseTransferLog, STUCK_TOLERANCE_MS } from './stuck-pending';
 import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
-import { dailyLimitOf, inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
+import { DEFAULT_MAX_PRESS_SENDS, dailyLimitOf, inQuiet, parseTrigger, quietEnd } from '../trigger/trigger-config';
 import { loadSymbolCatalog } from '../ui/editor-api';
 import { isLayoutId } from '../ui/layout-api';
 import {
@@ -132,10 +132,25 @@ export interface ContentOptions {
     symbols?: () => Promise<SymbolCatalog>;
     /** hands a held back trigger result that may not be sent now (quiet time, AP sleep time) to the scheduler */
     deferTrigger?: (mac: string, at: number, why: string) => void;
+    /** sends after button presses the tag may get above its daily limit; default 20 */
+    pressLimit?: (mac: string) => number;
+    /** an image after a button press may not be sent now and has to be caught up */
+    onPressHeld?: (mac: string, held: HeldPress) => Promise<void>;
+    /** a content went to the AP, so no image after a press is missing any more */
+    onSent?: (mac: string) => Promise<void>;
     /** pictures of AI picture elements; without it they are read like other images */
     ai?: AiImages;
     /** timers (the adapter passes its own, which end with the instance); default the Node.js timers */
     timers?: Timers;
+}
+
+/** Image after a button press that may not be sent now. */
+export interface HeldPress {
+    /** earliest time in ms */
+    at: number;
+    why: string;
+    /** the quiet time of the tag counts for the catch-up */
+    quiet: boolean;
 }
 
 /** Source of the pictures of AI picture elements (implemented by `AiService`). */
@@ -203,8 +218,10 @@ const IMAGE_PATH = /^[\w./ -]{1,200}\.(png|jpe?g)$/i;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 2048;
 
-/** Who asked for a render: a command (`cmd.send`, `sendTo render`) or the trigger scheduler. */
-export type RenderOrigin = 'command' | 'trigger';
+/** Who asked for a render: a command (`cmd.send`, `sendTo render`), the trigger scheduler or a button of the tag. */
+export type RenderOrigin = 'command' | 'trigger' | 'press';
+
+const ORIGIN_RANK: Record<RenderOrigin, number> = { trigger: 0, press: 1, command: 2 };
 
 interface Prepared {
     path: 'json' | 'image';
@@ -249,6 +266,9 @@ interface TagContent {
     sendsToday: number;
     /** automatic sends today (scheduler), part of `sendsToday` */
     autoToday: number;
+    /** sends of today after a button press above the daily limit */
+    pressToday: number;
+    pressLimitDay?: string;
     day: string;
     pendingBeforeSend?: number;
     lowMemory?: boolean;
@@ -311,7 +331,7 @@ export interface RenderAnswer {
     reports?: CompileResult['reports'];
     contentMode?: number;
     expectedAt?: number;
-    /** with `skipped: 'apSleep'`: end of the AP sleep time in ms */
+    /** with `skipped: 'apSleep'` or `'pressLimit'`: earliest time of the next try in ms */
     until?: number;
     /** states of the layout without object or value, as in `content.warning` */
     warning?: string;
@@ -352,6 +372,9 @@ export class ContentService {
     /** Missing assigned layout warned about per tag in this run. */
     private readonly layoutWarned = new Map<string, string>();
     private readonly onDefer?: (mac: string, at: number, why: string) => void;
+    private readonly pressLimit: (mac: string) => number;
+    private readonly onPressHeld?: (mac: string, held: HeldPress) => Promise<void>;
+    private readonly onSent?: (mac: string) => Promise<void>;
     private readonly ai?: AiImages;
 
     /**
@@ -369,6 +392,9 @@ export class ContentService {
         this.history = options.history;
         this.symbols = options.symbols ?? loadSymbolCatalog;
         this.onDefer = options.deferTrigger;
+        this.pressLimit = options.pressLimit ?? (() => DEFAULT_MAX_PRESS_SENDS);
+        this.onPressHeld = options.onPressHeld;
+        this.onSent = options.onSent;
         this.ai = options.ai;
     }
 
@@ -842,7 +868,7 @@ export class ContentService {
             same,
             queued.force === true,
         );
-        if (answer.skipped === 'apSleep' && answer.until !== undefined) {
+        if (queued.origin === 'trigger' && answer.skipped === 'apSleep' && answer.until !== undefined) {
             this.deferTrigger(merged.mac, answer.until, 'sleep time of the AP');
         }
         return true;
@@ -855,7 +881,12 @@ export class ContentService {
         return dailyLimitOf(this.host.config.maxSendsPerDay, trigger);
     }
 
-    private async quietUntil(mac: string): Promise<number | undefined> {
+    /**
+     * End of the quiet time of a tag, `undefined` outside of it.
+     *
+     * @param mac - tag MAC
+     */
+    public async quietUntil(mac: string): Promise<number | undefined> {
         const parsed = parseTrigger((await this.host.getStateAsync(`tags.${mac}.content.trigger`))?.val);
         const quiet = parsed.ok ? parsed.trigger?.quiet : undefined;
         const now = this.now();
@@ -954,13 +985,7 @@ export class ContentService {
             }
         }
         for (const [mac, content] of this.tags) {
-            if (content.day !== today) {
-                content.day = today;
-                content.sendsToday = 0;
-                content.autoToday = 0;
-                await this.host.setState(`tags.${mac}.content.sendsToday`, 0, true);
-                await this.host.setState(`tags.${mac}.content.sendsTodayAuto`, 0, true);
-            }
+            await this.startDay(mac, content, today);
             if (content.queued) {
                 const merged = this.host.registry.get(mac);
                 if (merged && (await this.sendQueued(merged))) {
@@ -987,6 +1012,22 @@ export class ContentService {
                     true,
                 );
             }
+        }
+    }
+
+    private async startDay(mac: string, content: TagContent, today: string): Promise<void> {
+        if (content.day === today) {
+            return;
+        }
+        const presses = content.pressToday;
+        content.day = today;
+        content.sendsToday = 0;
+        content.autoToday = 0;
+        content.pressToday = 0;
+        await this.host.setState(`tags.${mac}.content.sendsToday`, 0, true);
+        await this.host.setState(`tags.${mac}.content.sendsTodayAuto`, 0, true);
+        if (presses > 0) {
+            await this.host.setState(`tags.${mac}.content.sendsTodayPress`, 0, true);
         }
     }
 
@@ -1083,6 +1124,10 @@ export class ContentService {
      * limit is reached (`skipped: 'dailyLimit'`). A held back result keeps its origin; a trigger result that replaces a
      * held back command result keeps the origin "command".
      *
+     * Renders after a button press (`origin: 'press'`) compare the whole result, also the time values. Above the daily
+     * limit only `pressLimit` of them are sent a day (`skipped: 'pressLimit'`); like a trigger they do not send while the
+     * AP sleeps or the content source is not "layout". `onPressHeld` gets what has to be caught up.
+     *
      * @param macInput - tag MAC
      * @param message - `{layout, params?, force?, forceImage?, origin?, timeOnly?}`; layout is an object, JSON text or a
      * layout file id
@@ -1106,7 +1151,8 @@ export class ContentService {
             return this.fail(mac, paramErrorText(error) ?? `layout not usable: ${(error as Error).message}`);
         }
         const forceImage = message.forceImage === true || (layout as { forceImage?: boolean }).forceImage === true;
-        const origin: RenderOrigin = message.origin === 'trigger' ? 'trigger' : 'command';
+        const origin: RenderOrigin =
+            message.origin === 'trigger' || message.origin === 'press' ? message.origin : 'command';
         const compareNeutral = origin === 'trigger' && message.timeOnly !== true;
         let prepared: Prepared;
         try {
@@ -1132,14 +1178,22 @@ export class ContentService {
         await this.writeResultStates(mac, prepared);
         await this.noteStateIssues(merged, prepared.stateIssues);
         const content = await this.loadedContent(mac);
+        if (origin === 'press') {
+            await this.startDay(mac, content, dayKey(new Date(this.now())));
+        }
         const unchanged = this.unchanged(this.host.registry.get(mac) ?? merged, content, prepared, compareNeutral);
         if (!message.force && unchanged) {
+            if (origin === 'press' && content.queued && content.queued.origin !== 'command') {
+                content.queued = undefined;
+                content.state = 'sent';
+                await this.host.setState(`tags.${mac}.content.state`, 'sent', true);
+            }
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
         if (message.resend === true) {
             return this.send(merged, prepared, 'command', false, true);
         }
-        if (origin === 'trigger' && (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
+        if (origin !== 'command' && (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
             return { ...this.describe(prepared), ok: true, skipped: 'sourceAp' };
         }
         const daily = await this.dailyLimit(mac);
@@ -1147,11 +1201,15 @@ export class ContentService {
             return { ...this.describe(prepared), ...this.unchangedAtLimit(mac, daily.limit) };
         }
         if (this.blocked(merged)) {
-            const keepCommand = origin === 'trigger' && content.queued?.origin === 'command';
-            const force = message.force === true || (keepCommand && content.queued?.force === true);
-            content.queued = keepCommand
-                ? { prepared, since: this.now(), origin: 'command', compareNeutral: false, force }
-                : { prepared, since: this.now(), origin, compareNeutral, force };
+            const held = content.queued;
+            const kept = held && ORIGIN_RANK[held.origin] > ORIGIN_RANK[origin] ? held : undefined;
+            content.queued = {
+                prepared,
+                since: this.now(),
+                origin: kept?.origin ?? origin,
+                compareNeutral: kept ? false : compareNeutral,
+                force: message.force === true || kept?.force === true,
+            };
             await this.host.setState(`tags.${mac}.content.state`, 'waiting', true);
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
@@ -1258,6 +1316,21 @@ export class ContentService {
         }
         await this.host.setState(`tags.${mac}.content.lastError`, error, true);
         return { ok: true, skipped: 'dailyLimit' };
+    }
+
+    private async pressLimitReached(mac: string, content: TagContent): Promise<RenderAnswer> {
+        const now = new Date(this.now());
+        const today = dayKey(now);
+        const text = `Tag ${mac}: ${content.pressToday} images after a button press above the daily limit sent today, the next one comes tomorrow`;
+        if (content.pressLimitDay !== today) {
+            content.pressLimitDay = today;
+            this.host.log.info(text);
+        } else {
+            this.host.log.debug(text);
+        }
+        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+        await this.onPressHeld?.(mac, { at: tomorrow, why: 'limit of images after a press', quiet: true });
+        return { ok: true, skipped: 'pressLimit', until: tomorrow };
     }
 
     private describe(prepared: Prepared): RenderAnswer {
@@ -1707,6 +1780,9 @@ export class ContentService {
         if (blocked) {
             if (origin !== 'command') {
                 await this.host.setState(`tags.${mac}.content.lastError`, blocked.reason, true);
+                if (origin === 'press') {
+                    await this.onPressHeld?.(mac, { at: blocked.until, why: 'sleep time of the AP', quiet: false });
+                }
                 return { ...this.describe(prepared), ok: true, skipped: 'apSleep', until: blocked.until };
             }
             return this.fail(mac, blocked.reason);
@@ -1718,7 +1794,10 @@ export class ContentService {
             if (origin === 'trigger') {
                 return this.dailyLimitReached(mac, limit, own);
             }
-            const text = `Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`;
+            if (origin === 'press' && content.pressToday >= this.pressLimit(mac)) {
+                return this.pressLimitReached(mac, content);
+            }
+            const text = `Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (${origin === 'press' ? 'button' : 'command'})`;
             const today = dayKey(new Date(this.now()));
             if (content.anywayWarnDay !== today) {
                 content.anywayWarnDay = today;
@@ -1777,7 +1856,7 @@ export class ContentService {
                 content.sameImageWhileSending = undefined;
             }
             if (counts && uploading) {
-                await this.countSend(mac, content, origin);
+                await this.countSend(mac, content, origin, limit);
             }
             errors.report('send', error);
             return this.fail(mac, `upload to AP ${target} failed: ${(error as Error).message}`);
@@ -1792,7 +1871,8 @@ export class ContentService {
                 this.host.registry.update(target, record);
             }
             if (counts) {
-                await this.countSend(mac, content, origin);
+                await this.countSend(mac, content, origin, limit);
+                await this.onSent?.(mac);
             }
             content.lastKey = record ? hashKey(prepared.key) : undefined;
             content.lastNeutral = record ? prepared.neutralKey : undefined;
@@ -2927,11 +3007,19 @@ export class ContentService {
             if (auto && typeof auto.val === 'number' && dayKey(new Date(auto.ts)) === content.day) {
                 content.autoToday = Math.min(content.sendsToday, Math.max(content.autoToday, auto.val));
             }
+            const press = await this.host.getStateAsync(`tags.${mac}.content.sendsTodayPress`);
+            if (press && typeof press.val === 'number' && dayKey(new Date(press.ts)) === content.day) {
+                content.pressToday = Math.max(content.pressToday, press.val);
+            }
         }
         return content;
     }
 
-    private async countSend(mac: string, content: TagContent, origin: RenderOrigin): Promise<void> {
+    private async countSend(mac: string, content: TagContent, origin: RenderOrigin, limit: number): Promise<void> {
+        if (origin === 'press' && content.sendsToday >= limit) {
+            content.pressToday++;
+            await this.host.setState(`tags.${mac}.content.sendsTodayPress`, content.pressToday, true);
+        }
         content.sendsToday++;
         await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
         if (origin === 'trigger') {
@@ -2943,7 +3031,7 @@ export class ContentService {
     private content(mac: string): TagContent {
         let content = this.tags.get(mac);
         if (!content) {
-            content = { sendsToday: 0, autoToday: 0, day: dayKey(new Date(this.now())), resends: 0 };
+            content = { sendsToday: 0, autoToday: 0, pressToday: 0, day: dayKey(new Date(this.now())), resends: 0 };
             this.tags.set(mac, content);
         }
         return content;
