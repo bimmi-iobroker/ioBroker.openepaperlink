@@ -589,6 +589,105 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(uploads(ap1) + uploads(ap2)).to.equal(2);
         });
 
+        describe('when another AP takes over the drawing', () => {
+            const WIDE: Layout = { ...UPRIGHT, size: { w: 384, h: 168 } };
+            const settingsOf = (ap: MockAp): number[] => {
+                const { rotate, lut, invert } = ap.tags.get(TAG)!;
+                return [rotate, lut, invert];
+            };
+            const posts = (ap: MockAp, from: number): string[] =>
+                ap.calls
+                    .slice(from)
+                    .filter(call => call.method === 'POST')
+                    .map(call => call.path);
+
+            beforeEach(async () => {
+                network.jsonRenderer = (json, type, drawing) => renderMockJson(json, type, drawing.files);
+                await h.clients.get('ap1')!.saveCfg(TAG, { rotate: 2, lut: 1, invert: 0 });
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.lut === 1);
+                await idle();
+            });
+
+            it('keeps rotation, look-up table and inversion on the JSON way', async () => {
+                (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
+                const from = ap2.calls.length;
+                const answer = await h.content.render(TAG, { layout: WIDE });
+                expect(answer.ok, answer.error).to.equal(true);
+                expect(answer.path).to.equal('json');
+                expect(posts(ap2, from)).to.deep.equal(['/save_cfg', '/jsonupload']);
+                expect(ap2.callsTo('/save_cfg')[0].form).to.include({
+                    contentmode: '12',
+                    rotate: '2',
+                    lut: '1',
+                    invert: '0',
+                });
+                await shown();
+                expect(settingsOf(ap2)).to.deep.equal([2, 1, 0]);
+                expect(pixels(rotateClockwise(shownOnPanel(useType({})), 2))).to.equal(pixels(ownPng()));
+                await h.content.render(TAG, { layout: { ...WIDE, background: 'red' } });
+                expect(ap2.callsTo('/save_cfg')).to.have.length(1);
+            });
+
+            it('keeps look-up table and inversion on the image way', async () => {
+                (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
+                const answer = await h.content.render(TAG, { layout: WIDE, forceImage: true });
+                expect(answer.path).to.equal('image');
+                await shown();
+                expect(settingsOf(ap2)).to.deep.equal([2, 1, 0]);
+                expect(pixels(rotateClockwise(shownOnPanel(useType({})), 2))).to.equal(pixels(ownPng()));
+            });
+
+            const drawnByAp2 = async (): Promise<string> => {
+                (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
+                await h.content.render(TAG, { layout: WIDE });
+                await waitFor(() => h.registry.get(TAG)?.drawingAp === 'ap2');
+                await shown();
+                await idle();
+                return String(await h.content.lastSentJson(TAG));
+            };
+
+            it('draws exactly once at an AP that still had an own content mode', async () => {
+                const json = await drawnByAp2();
+                Object.assign(ap1.tags.get(TAG)!, { contentMode: 1, rotate: 0, lut: 0 });
+                ap1.emitTag(TAG);
+                await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.contentMode === 1);
+                expect(h.registry.get(TAG)?.drawingAp).to.equal('ap2');
+                const drawn: string[] = [];
+                h.clients.get('ap1')!.on('log', text => drawn.push(text));
+                await h.content.uploadTo(TAG, 'ap1', json);
+                await waitFor(() => drawn.some(text => text.startsWith('new image')));
+                expect(drawn.filter(text => text === `Updating ${TAG}`)).to.have.length(1);
+                expect(settingsOf(ap1)).to.deep.equal([2, 1, 0]);
+            });
+
+            it('does not upload and leaves the drawing AP when the AP did not take the settings', async () => {
+                ap2.ignoredConfigFields.add('rotate');
+                (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
+                const sends = Number(h.state('content.sendsToday') ?? 0);
+                const answer = await h.content.render(TAG, { layout: WIDE });
+                expect(answer.ok).to.equal(false);
+                expect(answer.error).to.contain('did not take over');
+                expect(ap2.callsTo('/jsonupload')).to.have.length(0);
+                expect(ap1.tags.get(TAG)?.contentMode).to.not.equal(12);
+                expect(Number(h.state('content.sendsToday') ?? 0)).to.equal(sends);
+                let failed = '';
+                await h.content.uploadTo(TAG, 'ap2', '[]').catch((error: Error) => (failed = error.message));
+                expect(failed).to.contain('did not take over');
+                expect(ap2.callsTo('/jsonupload')).to.have.length(0);
+            });
+
+            it('uploads also when the AP leaves the content runner alone until the next check-in', async () => {
+                ap2.holdRemoteContent = true;
+                (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
+                h.delays.length = 0;
+                const answer = await h.content.render(TAG, { layout: WIDE });
+                expect(answer.ok, answer.error).to.equal(true);
+                expect(h.delays.reduce((sum, ms) => sum + ms, 0)).to.be.within(5_000, 10_000);
+                await shown();
+                expect(settingsOf(ap2)).to.deep.equal([2, 1, 0]);
+            });
+        });
+
         it('notices a change of the rotation also at the AP that took over the drawing', async () => {
             (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
             await h.content.render(TAG, { layout: UPRIGHT });

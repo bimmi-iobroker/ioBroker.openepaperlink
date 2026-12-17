@@ -57,6 +57,7 @@ import type { RequestAttempt } from '../ap/http-queue';
 import {
     CONTENT_MODE_EXTERNAL_IMAGE,
     CONTENT_MODE_JSON_TEMPLATE,
+    CONTENT_MODE_REMOTE,
     NEVER_TIMESTAMP,
     RUNSTATE_RUN,
     type TagRecord,
@@ -191,6 +192,9 @@ interface SameImagePending {
 }
 /** Wait before "refresh" after a "same image": a connecting AP still handling the upload would overwrite its `nextupdate`. */
 const REFRESH_AFTER_SAME_IMAGE_MS = 5_000;
+/** Longest wait until an AP has worked off the settings handed over before an upload. */
+const HANDOVER_WAIT_MS = 10_000;
+const HANDOVER_POLL_MS = 500;
 const RESEND_DEDUP_MS = 60_000;
 const MAX_RESENDS_PER_DAY = 3;
 const MIN_FS_FREE = 31_000;
@@ -1008,8 +1012,12 @@ export class ContentService {
             throw new Error(`unknown AP ${apKey}`);
         }
         const content = await this.loadedContent(mac);
+        const merged = this.host.registry.get(mac);
         this.sending.add(mac);
         try {
+            if (merged) {
+                await this.handOverSettings(merged, apKey, client);
+            }
             content.sendsToday++;
             await client.jsonUpload(mac, json);
             content.lastJson = json;
@@ -1751,7 +1759,12 @@ export class ContentService {
                 `Tag ${mac}: rotation ${rotation.rotate * 90}° is set at AP ${target}, a layout for a tag mounted turned by 90° needs 0° or 180°`,
             );
         }
+        let uploading = false;
         try {
+            if (!retrigger) {
+                await this.handOverSettings(this.host.registry.get(mac) ?? merged, target, client);
+            }
+            uploading = true;
             if (prepared.path === 'image' && prepared.jpeg) {
                 await client.imgUpload(mac, prepared.jpeg, rotation.given);
             } else {
@@ -1772,7 +1785,7 @@ export class ContentService {
                 content.drawCheck = undefined;
                 content.sameImageWhileSending = undefined;
             }
-            if (counts) {
+            if (counts && uploading) {
                 await this.countSend(mac, content, byCommand);
             }
             errors.report('send', error);
@@ -1927,6 +1940,46 @@ export class ContentService {
         return wanted === undefined || Number(wanted) === own
             ? { rotate: own }
             : { rotate: Number(wanted), given: Number(wanted) };
+    }
+
+    /**
+     * Writes rotation, look-up table and inversion of the drawing AP to the AP that draws from now on, because the APs
+     * do not pass them on and `/jsonupload` does not know them. Content mode 12 ("drawn by another AP") goes along, so
+     * that this AP does not draw an old content of its own first. The AP answers 200 also when it stored nothing, so the
+     * values are read back; without them nothing is uploaded and the previous AP goes on drawing. An upload during the
+     * run of the content runner would be lost, therefore it waits for the end of that run (`nextupdate` far ahead). The
+     * runner leaves a tag alone until shortly before its check-in; then there is nothing to wait for.
+     *
+     * @param merged - tag
+     * @param target - AP that gets the upload
+     * @param client - client of this AP
+     */
+    private async handOverSettings(merged: MergedTag, target: string, client: ApClient): Promise<void> {
+        const drawing = merged.drawingAp;
+        const source = drawing && drawing !== target ? merged.entries.get(drawing) : undefined;
+        if (!source) {
+            return;
+        }
+        const wanted = drawSettings(source);
+        const matches = (record: TagRecord | undefined): boolean =>
+            !!record && JSON.stringify(drawSettings(record)) === JSON.stringify(wanted);
+        if (matches(merged.entries.get(target))) {
+            return;
+        }
+        await client.saveCfg(merged.mac, { contentmode: CONTENT_MODE_REMOTE, ...wanted });
+        const deadline = this.now() + HANDOVER_WAIT_MS;
+        let record: TagRecord | undefined;
+        for (let waited = 0; ; waited += HANDOVER_POLL_MS) {
+            record = await client.getTag(merged.mac).catch(() => undefined);
+            const settled = matches(record) && Number(record?.nextupdate ?? 0) >= NEVER_TIMESTAMP;
+            if (settled || waited >= HANDOVER_WAIT_MS || this.now() >= deadline) {
+                break;
+            }
+            await this.timers.delay(HANDOVER_POLL_MS);
+        }
+        if (!matches(record)) {
+            throw new Error(`AP ${target} did not take over rotation, look-up table and inversion from AP ${drawing}`);
+        }
     }
 
     private takeCompleted(content: TagContent): boolean {
@@ -2904,6 +2957,10 @@ export class ContentService {
         }
         return content;
     }
+}
+
+function drawSettings(record: TagRecord): { rotate: number; lut: number; invert: number } {
+    return { rotate: Number(record.rotate ?? 0), lut: Number(record.lut ?? 0), invert: Number(record.invert ?? 0) };
 }
 
 function configuredFile(modecfgjson: string | undefined): string | undefined {

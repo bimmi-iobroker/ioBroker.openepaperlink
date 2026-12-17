@@ -138,6 +138,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: library templates for tags mounted turned by 90 degrees (field "Mounting" in the dialog "From library"); a layout with the swapped size of the tag is drawn upright and sent as a turned image, the tag dialog sets the mounting direction
 - (bimmi) new: the texts of the library templates come in the system language of ioBroker (de, en, es, fr, it, nl, pl, pt; other languages stay English). The first start also changes copied templates, but only texts you have not edited; the instance setting "Keep the texts of the library templates in English" switches this off and changes them back
 - (bimmi) fix: a change of the rotation (180 degrees) now also reaches tags whose content is sent as an image: the adapter sends the image once more. `settings.rotate` no longer accepts 1 and 3 on displays that are not square, the AP breaks the image with them
+- (bimmi) fix: when another AP takes over the drawing of a tag, rotation (180 degrees), look-up table and inversion go along, also for contents the AP draws itself (JSON)
 
 ### 0.8.0 (2026-12-17)
 - (bimmi) fix: `cmd.send` with unchanged content makes the tag draw it again (AP command "refresh" after the upload, for image content when the AP keeps `/current/<MAC>.raw`) and no longer ends in "not shown in time"

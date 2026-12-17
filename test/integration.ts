@@ -767,8 +767,11 @@ tests.integration(path.join(__dirname, '..'), {
                         .filter(c => c.method === 'POST')
                         .map(c => c.path.split('?')[0]);
                 expect(newCalls(ap1, before.ap1)).to.deep.equal([]);
-                expect(newCalls(ap2, before.ap2)).to.have.length(1);
-                expect(newCalls(ap2, before.ap2)[0]).to.match(/^\/(json|img)upload$/);
+                expect(newCalls(ap2, before.ap2)).to.have.length(2);
+                expect(newCalls(ap2, before.ap2)[0]).to.equal('/save_cfg');
+                expect(newCalls(ap2, before.ap2)[1]).to.match(/^\/(json|img)upload$/);
+                expect(ap2.callsTo('/save_cfg').at(-1)?.form).to.include({ contentmode: '12', rotate: '2' });
+                expect(ap2.tags.get(TEST_TAG)?.rotate).to.equal(2);
                 await waitFor(async () => (await state(`tags.${TEST_TAG}.status.drawingAp`)) === 'ap2');
                 await waitFor(async () => (await state(`tags.${TEST_TAG}.settings.drawingApWanted`)) === '');
             });

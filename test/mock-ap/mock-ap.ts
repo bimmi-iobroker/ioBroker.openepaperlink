@@ -95,6 +95,10 @@ export class MockAp {
     public firmwareRunner = false;
     /** With `firmwareRunner`: hold the end of `drawNew` until `releaseDrawTail` (the AP still finishes the draw). */
     public holdDrawTail = false;
+    /** Leave `nextupdate` at 0 for content mode 12, like the firmware while the next check-in is more than 5 min away. */
+    public holdRemoteContent = false;
+    /** Fields `/save_cfg` answers with 200 but does not store. */
+    public readonly ignoredConfigFields = new Set<string>();
     /** Called with the path of each request before the AP handles it (e.g. a content runner pass in between). */
     public beforeRequest?: (path: string) => void;
     private readonly deferredRenders = new Set<string>();
@@ -610,7 +614,7 @@ export class MockAp {
         }
         tag.nextupdate = 0;
         for (const key of ['rotate', 'lut', 'invert'] as const) {
-            if (form[key] !== undefined) {
+            if (form[key] !== undefined && !this.ignoredConfigFields.has(key)) {
                 tag[key] = Number(form[key]);
             }
         }
@@ -678,6 +682,9 @@ export class MockAp {
 
     private renderNow(mac: string): void {
         const tag = this.tags.get(mac);
+        if (tag?.contentMode === 12 && !this.holdRemoteContent) {
+            tag.nextupdate = 3216153600;
+        }
         if (!tag || tag.contentMode === 0 || tag.contentMode === 12) {
             return;
         }
