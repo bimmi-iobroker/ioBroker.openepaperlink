@@ -24,6 +24,13 @@ export const WAKEUP_REASONS: Record<string, string> = {
     4: 'button 1',
     5: 'button 2',
     6: 'button 3',
+    7: 'button 4',
+    8: 'button 5',
+    9: 'button 6',
+    10: 'button 7',
+    11: 'button 8',
+    12: 'button 9',
+    13: 'button 10',
     15: 'radio',
     224: 'firmware update failed',
     252: 'first start',
@@ -619,6 +626,69 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
     ];
 }
 
+/** Number of buttons the tag firmware can report (two on the board, up to eight added). */
+export const MAX_BUTTONS = 10;
+
+/** States every tag with a button gets; those of the other buttons and of NFC are created with the first event. */
+export const BUTTON_STATES = [
+    'events.button1',
+    'events.button2',
+    'events.lastButton',
+    'events.buttonCount',
+    'events.acknowledged',
+    'events.imageDue',
+    'events.lastError',
+    'settings.buttons',
+    'content.sendsTodayPress',
+];
+
+/** Definitions of the states only tags with a button have. */
+export function buttonStateDefs(): StateDef[] {
+    const date = { type: 'number', role: 'date' } as const;
+    return [
+        ...Array.from({ length: MAX_BUTTONS }, (_unused, index) => ({
+            id: `events.button${index + 1}`,
+            name: t(`Button ${index + 1} pressed`, `Taste ${index + 1} gedrückt`),
+            ...date,
+        })),
+        { id: 'events.nfc', name: t('Phone held to the tag', 'Handy ans Etikett gehalten'), ...date },
+        { id: 'events.lastButton', name: t('Last button', 'Zuletzt gedrückte Taste'), type: 'number', role: 'value' },
+        { id: 'events.buttonCount', name: t('Button presses', 'Tastendrücke'), type: 'number', role: 'value' },
+        { id: 'events.acknowledged', name: t('Last acknowledged', 'Zuletzt quittiert'), ...date, write: true },
+        {
+            id: 'events.imageDue',
+            name: t('Image after a press still to come', 'Bild nach einem Druck steht noch aus'),
+            type: 'boolean',
+            role: 'indicator',
+            def: false,
+        },
+        {
+            id: 'events.lastError',
+            name: t('Last error of a button action', 'Letzter Fehler einer Tastenaktion'),
+            type: 'string',
+            role: 'text',
+            def: '',
+        },
+        {
+            id: 'settings.buttons',
+            name: t('Actions of the buttons', 'Aktionen der Tasten'),
+            type: 'string',
+            role: 'json',
+            write: true,
+            def: '{}',
+        },
+        {
+            id: 'content.sendsTodayPress',
+            name: t(
+                'Sends today after a press, above the daily limit',
+                'Sendungen heute nach einem Druck, über der Tagesgrenze',
+            ),
+            type: 'number',
+            role: 'value',
+        },
+    ];
+}
+
 export const CHANNEL_NAMES: Record<string, Translated> = {
     info: t('Information', 'Information'),
     status: t('Status', 'Status'),
@@ -629,6 +699,7 @@ export const CHANNEL_NAMES: Record<string, Translated> = {
     display: t('Own display', 'Eigenes Display'),
     health: t('Health', 'Zustand'),
     update: t('Firmware hints', 'Firmware-Hinweise'),
+    events: t('Events', 'Ereignisse'),
 };
 
 /**

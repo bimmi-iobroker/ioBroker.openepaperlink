@@ -777,6 +777,113 @@ tests.integration(path.join(__dirname, '..'), {
             });
         });
 
+        suite('Tag buttons', getHarness => {
+            let harness: ReturnType<typeof getHarness>;
+            let ap1: MockAp;
+            let ap2: MockAp;
+            let network: MockNetwork;
+            const base = `tags.${TEST_TAG}.events`;
+            const state = async (id: string): Promise<ioBroker.StateValue | undefined> =>
+                (await harness.states.getStateAsync(`${NS}.${id}`))?.val;
+            const exists = async (id: string): Promise<boolean> =>
+                !!(await harness.objects.getObjectAsync(`${NS}.${id}`));
+
+            before(async function () {
+                this.timeout(180000);
+                ({ ap1, ap2, network } = await startMockPair());
+                for (const ap of [ap1, ap2]) {
+                    Object.assign(ap.tags.get(TEST_TAG)!, { capabilities: 0x20 });
+                }
+                harness = getHarness();
+                await harness.changeAdapterConfig('openepaperlink', {
+                    native: {
+                        aps: [
+                            { host: ap1.address, key: 'ap1' },
+                            { host: ap2.address, key: 'ap2' },
+                        ],
+                        discoveryTimeout: 1,
+                    },
+                });
+                await harness.startAdapterAndWait();
+                await waitFor(async () => (await state('info.connection')) === true, 60000);
+                await waitFor(() => exists(`${base}.lastError`), 30000);
+            });
+
+            after(async () => {
+                await ap1?.stop();
+                await ap2?.stop();
+            });
+
+            it('creates the events of a tag with a button, the others only with the first event', async () => {
+                expect(await exists(`${base}.button1`)).to.equal(true);
+                expect(await exists(`${base}.acknowledged`)).to.equal(true);
+                expect(await exists(`${base}.button3`)).to.equal(false);
+                expect(await exists(`${base}.nfc`)).to.equal(false);
+            });
+
+            it('counts each press once, though both access points report it', async () => {
+                const before = Date.now();
+                network.checkIn(TEST_TAG, ap2, 4);
+                await waitFor(async () => (await state(`${base}.buttonCount`)) === 1);
+                expect(await state(`${base}.button1`)).to.be.within(before, Date.now());
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                network.checkIn(TEST_TAG, ap2, 4);
+                await waitFor(async () => (await state(`${base}.buttonCount`)) === 2);
+                network.checkIn(TEST_TAG, ap2, 0);
+                network.checkIn(TEST_TAG, ap2, 6);
+                await waitFor(async () => (await state(`${base}.buttonCount`)) === 3);
+                expect(await state(`${base}.lastButton`)).to.equal(3);
+                expect(await exists(`${base}.button3`)).to.equal(true);
+                network.shortCheckIn(TEST_TAG);
+                network.shortCheckIn(TEST_TAG, Math.floor(Date.now() / 1000) + 5);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                expect(await state(`${base}.buttonCount`)).to.equal(3);
+            });
+
+            it('checks the actions of a button when they are stored and runs them after a press', async () => {
+                const light = '0_userdata.0.oepl_light';
+                await harness.objects.setObjectAsync(light, {
+                    type: 'state',
+                    common: { name: 'Light', type: 'boolean', role: 'switch', read: true, write: true },
+                    native: {},
+                });
+                await harness.states.setStateAsync(light, { val: false, ack: true });
+                const id = `${NS}.tags.${TEST_TAG}.settings.buttons`;
+                const stored = async (): Promise<ioBroker.StateValue | undefined> => {
+                    const entry = await harness.states.getStateAsync(id);
+                    return entry?.ack ? entry.val : undefined;
+                };
+                const write = async (value: unknown): Promise<void> => {
+                    await harness.states.setStateAsync(id, { val: JSON.stringify(value), ack: false });
+                    await waitFor(async () => (await stored()) !== undefined);
+                };
+                await write({ 1: { set: { id: '0_userdata.0.oepl_missing', mode: 'toggle' } } });
+                expect(await stored()).to.equal('{}');
+                const actions = { 1: { acknowledge: true, set: { id: light, mode: 'toggle' } } };
+                await write(actions);
+                expect(await stored()).to.equal(JSON.stringify(actions));
+                network.checkIn(TEST_TAG, ap2, 0);
+                network.checkIn(TEST_TAG, ap2, 4);
+                await waitFor(async () => (await harness.states.getStateAsync(light))?.val === true);
+                expect((await harness.states.getStateAsync(light))?.ack).to.equal(false);
+                expect(await state(`${base}.acknowledged`)).to.equal(await state(`${base}.button1`));
+            });
+
+            it('accepts an own time for "acknowledged", refuses others and removes it with 0', async () => {
+                const write = (val: ioBroker.StateValue): Promise<unknown> =>
+                    harness.states.setStateAsync(`${NS}.${base}.acknowledged`, { val, ack: false });
+                const acked = async (): Promise<boolean> =>
+                    (await harness.states.getStateAsync(`${NS}.${base}.acknowledged`))?.ack === true;
+                const time = Date.UTC(2026, 11, 1, 12);
+                await write(time);
+                await waitFor(acked);
+                await write('yesterday');
+                await waitFor(async () => (await acked()) && (await state(`${base}.acknowledged`)) === time);
+                await write(0);
+                await waitFor(async () => (await state(`${base}.acknowledged`)) === undefined);
+            });
+        });
+
         suite('Adapter monitoring of the access points', getHarness => {
             let harness: ReturnType<typeof getHarness>;
             let ap1: MockAp;

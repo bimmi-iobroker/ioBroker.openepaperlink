@@ -47,7 +47,20 @@ import { ContentService } from './lib/content/content-service';
 import { PixelVlwFiles } from './lib/content/pixel-vlw-files';
 import { paramErrorText, resolveTemplate, type SymbolCatalog } from './lib/content/template';
 import { HistoryReader } from './lib/history/history-reader';
-import { AP_SETTINGS, CHANNEL_NAMES, apStateDefs, tagStateDefs, type StateDef } from './lib/objects/object-defs';
+import { ButtonActions } from './lib/events/button-actions';
+import { buttonsJson, parseButtons } from './lib/events/button-config';
+import { ButtonEvents } from './lib/events/button-events';
+import { Notifier } from './lib/notify/notifier';
+import { NOTIFY_FORMATS } from './lib/notify/formats';
+import {
+    AP_SETTINGS,
+    BUTTON_STATES,
+    CHANNEL_NAMES,
+    apStateDefs,
+    buttonStateDefs,
+    tagStateDefs,
+    type StateDef,
+} from './lib/objects/object-defs';
 import {
     UNREACHABLE_OF,
     syncUnreachable,
@@ -95,6 +108,8 @@ const RECORD_FIELD: Record<string, keyof TagRecord> = {
     lut: 'lut',
     invert: 'invert',
 };
+const CAPABILITY_WAKE_BUTTON = 0x20;
+const CAPABILITY_NFC = 0x40;
 const TRIGGER_INPUTS = new Set(['layout', 'params', 'trigger', 'source']);
 const CMD_MAP: Record<string, TagCommand> = {
     refresh: 'refresh',
@@ -163,6 +178,42 @@ class Openepaperlink extends utils.Adapter {
     private readonly visApi = new VisImportApi(this);
     public previews!: PreviewService;
     private readonly createdTags = new Set<string>();
+    private readonly lastAcknowledged = new Map<string, number>();
+    private readonly createdOptional = new Map<string, Set<string>>();
+    private triggersOn = false;
+    /** Presses of the tag buttons; `onPress` reports each one. */
+    public readonly buttons = new ButtonEvents({
+        log: { warn: text => this.log.warn(text), debug: text => this.log.debug(text) },
+        getState: async id => (await this.getStateAsync(id))?.val,
+        setState: (id, value) => this.writeOwnState(id, value, true),
+        ensureStates: (mac, ids) => this.ensureOptionalStates(mac, ids),
+    });
+    /** Messages through the messaging adapters of the system. */
+    public readonly notifier = new Notifier({
+        log: { info: text => this.log.info(text) },
+        sendTo: (instance, command, message) => this.sendToAsync(instance, command, message as ioBroker.MessagePayload),
+        getForeignState: async id => (await this.getForeignStateAsync(id))?.val,
+        instanceIds: () => this.messagingInstances(),
+        setTimeout: (callback, ms) => this.setTimeout(callback, ms),
+        clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout | undefined),
+    });
+    /** Actions of the tag buttons. */
+    public readonly actions = new ButtonActions({
+        log: {
+            info: text => this.log.info(text),
+            warn: text => this.log.warn(text),
+            debug: text => this.log.debug(text),
+        },
+        setState: (id, value) => this.writeOwnState(id, value, true),
+        getForeignObject: id => this.getForeignObjectAsync(id),
+        getForeignState: id => this.getForeignStateAsync(id),
+        setForeignState: async (id, value) => {
+            await this.setForeignStateAsync(id, { val: value, ack: false });
+        },
+        send: request => this.notifier.send(request),
+        tagName: mac => this.registry.get(mac)?.alias || 'OpenEPaperLink',
+        allowed: mac => this.actionsAllowed(mac),
+    });
     private readonly reachability: ReachabilityHost = {
         getState: id => this.getStateAsync(id),
         setStateChanged: (id, value) => this.setStateChangedAsync(id, value, true),
@@ -282,6 +333,9 @@ class Openepaperlink extends utils.Adapter {
         const content = this.content;
         this.aiApi = new AiApi({ ai: this.ai, aiInput: input => content.aiInput(input) });
         const triggersOn = devTriggersEnabled(this.devMode, devSettings);
+        this.triggersOn = triggersOn;
+        await this.loadButtons();
+        this.buttons.onPress(press => this.actions.run(press));
         this.scheduler = new TriggerScheduler(this.schedulerHost(), {
             enabled: triggersOn,
             clock: {
@@ -347,6 +401,7 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('tags.*.content.params');
         await this.subscribeStatesAsync('tags.*.content.trigger');
         await this.subscribeStatesAsync('tags.*.content.source');
+        await this.subscribeStatesAsync('tags.*.events.acknowledged');
         await this.subscribeStatesAsync('aps.*.settings.*');
         await this.subscribeStatesAsync('aps.*.cmd.*');
         this.tickTimer = this.setInterval(() => this.safe('tick', this.tick()), 60_000);
@@ -861,6 +916,12 @@ class Openepaperlink extends utils.Adapter {
             }),
         );
         const affected = this.registry.replaceAll(apKey, tags);
+        for (const tag of tags) {
+            const merged = this.registry.get(tag.mac);
+            if (merged) {
+                this.safe('button event', this.buttons.note(apKey, tag, merged, true));
+            }
+        }
         await this.health.onFullSync(apKey, tags, Date.now());
         for (const mac of affected) {
             try {
@@ -898,6 +959,7 @@ class Openepaperlink extends utils.Adapter {
         const previousMode = before?.drawingAp ? before.entries.get(before.drawingAp)?.contentMode : undefined;
         const previousDrawing = before?.drawingAp;
         const merged = this.registry.update(apKey, record);
+        this.safe('button event', this.buttons.note(apKey, record, merged));
         await this.health.onTag(apKey, record, Date.now());
         await this.publishTag(merged.mac);
         if (!merged.isApDisplay) {
@@ -1033,7 +1095,7 @@ class Openepaperlink extends utils.Adapter {
             'info.mac': merged.mac,
             'info.hwType': m.hwType,
             'info.firmware': m.ver !== undefined ? String(m.ver) : null,
-            'info.hasNfc': (m.capabilities & 0x40) !== 0,
+            'info.hasNfc': (m.capabilities & CAPABILITY_NFC) !== 0,
             'status.available': avail.available,
             'status.unreachable': !avail.available,
             'status.lastSeen': avail.lastSeen !== undefined ? avail.lastSeen * 1000 : null,
@@ -1096,6 +1158,12 @@ class Openepaperlink extends utils.Adapter {
 
     private async updateTagType(merged: MergedTag): Promise<void> {
         const type = await this.tagType(merged.measurement.hwType, merged.linkAp ?? merged.drawingAp);
+        const hasButton =
+            (type?.options ?? []).includes('button') ||
+            (merged.measurement.capabilities & CAPABILITY_WAKE_BUTTON) !== 0;
+        if (hasButton) {
+            await this.ensureOptionalStates(merged.mac, BUTTON_STATES);
+        }
         if (!type) {
             return;
         }
@@ -1105,7 +1173,81 @@ class Openepaperlink extends utils.Adapter {
         await this.setStateChangedAsync(`${base}.info.height`, type.height, true);
         await this.setStateChangedAsync(`${base}.info.palette`, JSON.stringify(type.colortable ?? {}), true);
         await this.setStateChangedAsync(`${base}.info.hasLed`, (type.options ?? []).includes('led'), true);
-        await this.setStateChangedAsync(`${base}.info.hasButton`, (type.options ?? []).includes('button'), true);
+        await this.setStateChangedAsync(`${base}.info.hasButton`, hasButton, true);
+    }
+
+    private async ensureOptionalStates(mac: string, ids: string[]): Promise<void> {
+        const created = this.createdOptional.get(mac) ?? new Set<string>();
+        const missing = ids.filter(id => !created.has(id));
+        const merged = this.registry.get(mac);
+        if (missing.length === 0 || !merged) {
+            return;
+        }
+        await this.ensureTagObjects(merged);
+        await this.createStates(
+            `tags.${mac}`,
+            buttonStateDefs().filter(def => missing.includes(def.id)),
+        );
+        missing.forEach(id => created.add(id));
+        this.createdOptional.set(mac, created);
+    }
+
+    private async messagingInstances(): Promise<string[]> {
+        const ids: string[] = [];
+        for (const name of Object.keys(NOTIFY_FORMATS)) {
+            const view = await this.getObjectViewAsync('system', 'instance', {
+                startkey: `system.adapter.${name}.`,
+                endkey: `system.adapter.${name}.\u9999`,
+            });
+            ids.push(...(view?.rows ?? []).map(row => row.id));
+        }
+        return ids;
+    }
+
+    /**
+     * True when presses and rules may act for this tag: not in the development mode without triggers and not against the
+     * write guards.
+     *
+     * @param mac - tag MAC
+     */
+    public actionsAllowed(mac: string): boolean {
+        return this.triggersOn && this.writeAllowed(mac);
+    }
+
+    private async loadButtons(): Promise<void> {
+        const states = await this.getStatesAsync('tags.*.settings.buttons');
+        for (const [id, state] of Object.entries(states ?? {})) {
+            const mac = id.split('.')[3];
+            const parsed = parseButtons(state?.val);
+            if (parsed.ok) {
+                this.actions.configure(mac, parsed.config);
+            } else {
+                this.log.warn(`Tag ${mac}: settings.buttons ignored (${parsed.error})`);
+            }
+        }
+    }
+
+    /**
+     * Checks and stores the actions of the buttons of a tag (`settings.buttons`). A state to write must exist and fit.
+     *
+     * @param mac - tag MAC
+     * @param value - JSON text or object
+     */
+    public async setButtons(mac: string, value: unknown): Promise<{ ok: boolean; error?: string }> {
+        const parsed = parseButtons(value);
+        if (!parsed.ok) {
+            return { ok: false, error: parsed.error };
+        }
+        for (const [button, action] of Object.entries(parsed.config.actions)) {
+            const problem = action.set ? await this.actions.checkSet(action.set) : undefined;
+            if (problem) {
+                return { ok: false, error: `button ${button}: ${problem}` };
+            }
+        }
+        await this.ensureOptionalStates(mac, BUTTON_STATES);
+        this.actions.configure(mac, parsed.config);
+        await this.setState(`tags.${mac}.settings.buttons`, buttonsJson(parsed.config), true);
+        return { ok: true };
     }
 
     /**
@@ -1374,6 +1516,8 @@ class Openepaperlink extends utils.Adapter {
                 await this.runTagCommand(mac, parts[5], id);
             } else if (parts[4] === 'content' && parts[5] === 'trigger') {
                 await this.writeTrigger(mac, state.val, id);
+            } else if (parts[4] === 'events' && parts[5] === 'acknowledged') {
+                await this.writeAcknowledged(mac, state.val, id);
             } else if (parts[4] === 'content') {
                 await this.setState(id, state.val, true);
             }
@@ -1442,6 +1586,21 @@ class Openepaperlink extends utils.Adapter {
         this.sendAllowlist = parsed;
         await this.setState('settings.sendAllowlist', JSON.stringify(parsed), true);
         this.log.info(`Send guard allowlist: ${this.allowlistText()}${this.config.sendGuard ? '' : ' (guard off)'}`);
+    }
+
+    private async writeAcknowledged(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        if (value === null || value === '' || value === 0) {
+            await this.writeOwnState(id, null, true);
+            return;
+        }
+        const time = typeof value === 'number' ? value : new Date(String(value)).getTime();
+        if (Number.isFinite(time) && time > 0) {
+            this.lastAcknowledged.set(mac, time);
+            await this.setState(id, time, true);
+            return;
+        }
+        this.log.warn(`Tag ${mac}: events.acknowledged not accepted, expected a time in ms`);
+        await this.writeOwnState(id, this.lastAcknowledged.get(mac) ?? null, true);
     }
 
     private async writeTrigger(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
@@ -1633,6 +1792,14 @@ class Openepaperlink extends utils.Adapter {
                 await this.setState(`tags.${mac}.content.lastError`, String(result.error), true);
             }
             await this.publishTag(mac);
+            return;
+        }
+        if (setting === 'buttons') {
+            const result = await this.setButtons(mac, value);
+            if (!result.ok) {
+                this.log.warn(`Tag ${mac}: settings.buttons not accepted: ${result.error}`);
+                await this.setState(id, buttonsJson(this.actions.configOf(mac) ?? { actions: {} }), true);
+            }
             return;
         }
         const field = TAG_FIELD_MAP[setting];
@@ -2088,6 +2255,10 @@ class Openepaperlink extends utils.Adapter {
      */
     public forgetTag(mac: string): void {
         this.createdTags.delete(mac);
+        this.createdOptional.delete(mac);
+        this.actions.configure(mac, undefined);
+        this.lastAcknowledged.delete(mac);
+        this.buttons.forget(mac);
         this.severalDrawing.delete(mac);
         this.content.forget(mac);
         this.health?.forgetTag(mac);

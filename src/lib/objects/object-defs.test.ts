@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { apStateDefs, CHANNEL_NAMES, tagStateDefs } from './object-defs';
+import { apStateDefs, BUTTON_STATES, buttonStateDefs, CHANNEL_NAMES, tagStateDefs } from './object-defs';
 
 const LANGUAGES = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'];
 
@@ -17,6 +17,7 @@ describe('object names', () => {
     const names = [
         ...apStateDefs().map(def => [`aps.${def.id}`, def.name] as const),
         ...tagStateDefs(['ap1', 'ap2'], { 0: 'image' }).map(def => [`tags.${def.id}`, def.name] as const),
+        ...buttonStateDefs().map(def => [`tags.${def.id}`, def.name] as const),
         ...Object.entries(CHANNEL_NAMES).map(([id, name]) => [`channel ${id}`, name] as const),
     ];
 
@@ -51,6 +52,19 @@ describe('object names', () => {
     });
 });
 
+describe('events of a tag with a button', () => {
+    it('only "acknowledged" and the actions are writable, and the states every such tag gets are defined', () => {
+        const defs = buttonStateDefs();
+        expect(defs.filter(def => def.write).map(def => def.id)).to.deep.equal([
+            'events.acknowledged',
+            'settings.buttons',
+        ]);
+        const ids = defs.map(def => def.id);
+        expect(ids).to.include.members(BUTTON_STATES);
+        expect(ids.filter(id => !BUTTON_STATES.includes(id))).to.have.length(9);
+    });
+});
+
 describe('roles of the AP settings', () => {
     it('match the write flag (read-only settings are no switch or level)', () => {
         const wrong = apStateDefs()
@@ -73,7 +87,7 @@ describe('meaning of tag states (UA-30)', () => {
         const states = byId('status.wakeupReason')?.states ?? {};
         expect(states[0]).to.equal('timer');
         expect(states[254]).to.equal('watchdog restart');
-        expect(Object.keys(states)).to.have.length(11);
+        expect(Object.keys(states)).to.have.length(18);
     });
 
     it('tells the reported drawing AP from the setting', () => {

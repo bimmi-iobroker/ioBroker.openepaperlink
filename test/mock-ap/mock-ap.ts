@@ -972,8 +972,8 @@ export class MockNetwork {
             if (!record) {
                 continue;
             }
-            record.lastseen = time;
-            record.nextcheckin = time + 60;
+            record.lastseen = time + ap.clockOffsetSec;
+            record.nextcheckin = time + ap.clockOffsetSec + 60;
             record.wakeupReason = wakeupReason;
             record.isexternal = ap !== link;
             record.apip = ap === link ? '0.0.0.0' : link.fakeIp;
@@ -996,6 +996,24 @@ export class MockNetwork {
                 }
             }
             this.drawingApOf(mac)?.renderTag(mac);
+        }
+    }
+
+    /**
+     * Simulates a short check-in (tag asks for data without its measurements): each AP only sets a new `lastseen` with
+     * its own clock and keeps the old wakeup reason.
+     *
+     * @param mac - tag MAC
+     * @param at - time of the check-in in unix seconds (default now)
+     */
+    public shortCheckIn(mac: string, at = now()): void {
+        for (const ap of this.aps) {
+            const record = ap.tags.get(mac);
+            if (record) {
+                record.lastseen = at + ap.clockOffsetSec;
+                record.nextcheckin = at + ap.clockOffsetSec + 60;
+                ap.emitTag(mac);
+            }
         }
     }
 

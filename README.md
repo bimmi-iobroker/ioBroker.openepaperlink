@@ -139,6 +139,8 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: the texts of the library templates come in the system language of ioBroker (de, en, es, fr, it, nl, pl, pt; other languages stay English). The first start also changes copied templates, but only texts you have not edited; the instance setting "Keep the texts of the library templates in English" switches this off and changes them back
 - (bimmi) fix: a change of the rotation (180 degrees) now also reaches tags whose content is sent as an image: the adapter sends the image once more. `settings.rotate` no longer accepts 1 and 3 on displays that are not square, the AP breaks the image with them
 - (bimmi) fix: when another AP takes over the drawing of a tag, rotation (180 degrees), look-up table and inversion go along, also for contents the AP draws itself (JSON)
+- (bimmi) new: button presses of tags with buttons as states below `tags.<MAC>.events` (time per button, last button, counter, "last acknowledged"); each press counts once, also with several APs
+- (bimmi) new: actions per button (`tags.<MAC>.settings.buttons`): acknowledge, write or toggle a state, send a message through an installed messaging adapter (telegram, pushover, signal-cmb, whatsapp-cmb, email, pushsafer, gotify)
 
 ### 0.8.0 (2026-12-17)
 - (bimmi) fix: `cmd.send` with unchanged content makes the tag draw it again (AP command "refresh" after the upload, for image content when the AP keeps `/current/<MAC>.raw`) and no longer ends in "not shown in time"
