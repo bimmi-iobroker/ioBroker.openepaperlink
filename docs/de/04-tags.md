@@ -96,6 +96,22 @@ Wert von heute (etwa direkt nach dem Update auf 0.8.0), steht dort nur die Summe
 Unter der Zuweisung stehen die Einstellungen des Etiketts am AP: **Drehung**, **Aktualisierungsart** (Standard, Immer
 voll, Schnell ohne Rot, Schnell) und **Invertieren**. **Etikett-Einstellungen speichern** schreibt sie an den AP.
 
+### Etikett gedreht montieren
+
+- **Auf dem Kopf (180°):** **Drehung** auf 180° stellen. Das zugewiesene Layout bleibt gleich.
+- **Um 90° gedreht (hochkant statt quer oder umgekehrt):** ein Layout zuweisen, bei dem Breite und Höhe getauscht sind, zum
+  Beispiel 128x296 für ein Etikett mit 296x128. Vorlagen dafür gibt es in der
+  [Bibliothek](05-layout-editor.md#bibliothek) mit **Montage: um 90° gedreht**. Statt **Drehung** steht dann im
+  Etikett-Dialog **Montagerichtung**: "Gegen den Uhrzeigersinn (rechte Kante oben)" oder "Im Uhrzeigersinn (linke Kante
+  oben)". Gemeint ist die Kante, die oben liegt, wenn das Etikett hängt. Steht das Bild auf dem Kopf, die andere Richtung
+  wählen.
+
+Ein gedrehtes Layout geht immer als Bild an das Etikett. Nach einer Änderung von Drehung oder Montagerichtung sendet der
+Adapter ein Bild einmal neu, höchstens dreimal am Tag. Diese Sendung zählt wie ein Befehl: Sie steht in der Zahl des Tages,
+geht aber auch in der Ruhezeit des Etiketts und über der Tagesgrenze hinaus. Das gilt auch, wenn ein anderes Programm ein Bild
+mit anderer Drehung an ein Etikett schickt, dem ein Layout zugewiesen ist: Der Adapter ersetzt es durch sein Bild. 90° und
+270° als Drehung nimmt der Adapter nur bei quadratischen Etiketten an, bei allen anderen zerstört der AP damit das Bild.
+
 **Befehle** erreichen das Etikett beim nächsten Check-in: **Neu zeichnen**, **Warteschlange leeren**, **Tiefschlaf** und
 **Einstellungen zurücksetzen** (mit Rückfrage). **Neustart** und **Kanal suchen** gibt es nur, wenn das Etikett mit einem
 der eingetragenen APs verbunden ist, **LED blinken**, **LED lang blinken** und **LED aus** nur bei Etiketten mit LED. **Löschen** entfernt das Etikett an allen APs und in ioBroker; es erscheint wieder, sobald es

@@ -11,6 +11,7 @@ import {
     type LibrarySize,
 } from '../../src/lib/library/catalog';
 import { sampleOf } from '../../src/lib/library/sample';
+import { libraryLanguage, type LibraryLanguage } from '../../src/lib/library/texts';
 
 /** One picture of a sheet: a template in a size and palette with a caption. */
 export interface SheetCell {
@@ -19,6 +20,7 @@ export interface SheetCell {
     palette: Record<string, Rgb>;
     bpp?: number;
     values?: Record<string, unknown>;
+    language?: LibraryLanguage;
 }
 
 const MARGIN = 12;
@@ -26,7 +28,7 @@ const GREY: Rgb = [200, 200, 200];
 const BACKGROUND: Rgb = [245, 245, 245];
 
 function render(cell: SheetCell): { width: number; height: number; rgb: Uint8Array } | undefined {
-    const built = buildTemplate(cell.kind, cell.size);
+    const built = buildTemplate(cell.kind, cell.size, cell.language);
     if (!built.available) {
         return undefined;
     }
@@ -97,14 +99,17 @@ const BWY: Record<string, Rgb> = { white: WHITE, black: BLACK, yellow: [255, 255
 /**
  * Rows of `docs/images/library-sizes.png`: templates in several tag sizes, "Doors and windows" with every contact open
  * on a tag with red and on a tag with yellow.
+ *
+ * @param language - language of the texts
  */
-export function docRows(): SheetCell[][] {
-    const open = worstValues('doorsWindows');
+export function docRows(language: LibraryLanguage = 'en'): SheetCell[][] {
+    const open = worstValues('doorsWindows', language);
     const cell = (kind: LibraryKind, w: number, h: number, palette = BWR): SheetCell => ({
         kind,
         size: { w, h },
         palette,
         values: kind === 'doorsWindows' ? open : undefined,
+        language,
     });
     return [
         [
@@ -127,6 +132,16 @@ export function docRows(): SheetCell[][] {
     ];
 }
 
+/**
+ * Row of `docs/images/<language>/library-turned.png`: templates for a 296x128 tag mounted turned by 90 degrees.
+ *
+ * @param language - language of the texts
+ */
+export function turnedRows(language: LibraryLanguage): SheetCell[][] {
+    const kinds: LibraryKind[] = ['shoppingBring', 'wasteAgenda', 'mealPlan', 'doorsWindows', 'weatherDay', 'field4'];
+    return [kinds.map(kind => ({ kind, size: { w: 128, h: 296 }, palette: BWR, language }))];
+}
+
 /** Sizes of the pictures in `docs/images/examples/`: one template per picture, small, medium and large tag. */
 export const EXAMPLE_SIZES: readonly (readonly [number, number])[] = [
     [296, 128],
@@ -139,36 +154,45 @@ export const EXAMPLE_SIZES: readonly (readonly [number, number])[] = [
  *
  * @param dir - folder of the pictures
  * @param kinds - templates to draw
+ * @param language - language of the texts
  */
-export function writeExamples(dir: string, kinds: readonly LibraryKind[]): void {
+export function writeExamples(dir: string, kinds: readonly LibraryKind[], language: LibraryLanguage = 'en'): void {
     for (const kind of kinds) {
         if (!SHEET_KINDS.includes(kind)) {
             throw new Error(`unknown template ${kind}`);
         }
         const name = kind.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`);
-        writeSheet([EXAMPLE_SIZES.map(([w, h]) => ({ kind, size: { w, h }, palette: BWR }))], `${dir}/${name}.png`);
+        writeSheet(
+            [EXAMPLE_SIZES.map(([w, h]) => ({ kind, size: { w, h }, palette: BWR, language }))],
+            `${dir}/${name}.png`,
+        );
     }
 }
 
 function main(): void {
     const args = process.argv.slice(2);
+    const language = libraryLanguage(process.env.LIBRARY_LANGUAGE);
     if (args[0] === '--doc' && args[1]) {
-        writeSheet(docRows(), args[1]);
+        writeSheet(docRows(language), args[1]);
+        return;
+    }
+    if (args[0] === '--turned' && args[1]) {
+        writeSheet(turnedRows(language), args[1]);
         return;
     }
     if (args[0] === '--examples' && args[1]) {
-        writeExamples(args[1], args.slice(2) as LibraryKind[]);
+        writeExamples(args[1], args.slice(2) as LibraryKind[], language);
         return;
     }
     const [file, ...sizes] = args;
     if (!file || sizes.length === 0) {
         throw new Error(
-            'usage: library-sheet.ts --doc <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
+            'usage: [LIBRARY_LANGUAGE=de] library-sheet.ts --doc <file.png> | --turned <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
         );
     }
     const rows = sizes.map(text => {
         const [w, h] = text.split('x').map(Number);
-        return SHEET_KINDS.map(kind => ({ kind, size: { w, h }, palette: BWR }));
+        return SHEET_KINDS.map(kind => ({ kind, size: { w, h }, palette: BWR, language }));
     });
     writeSheet(rows, file);
 }

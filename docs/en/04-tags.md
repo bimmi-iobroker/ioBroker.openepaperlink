@@ -92,6 +92,21 @@ today yet (for example right after the update to 0.8.0), it shows only the total
 Below the assignment are the settings of the tag at the AP: **Rotation**, **Refresh mode** (Default, Always full
 refresh, Fast without red, Fast) and **Invert**. **Save tag settings** writes them to the AP.
 
+### Mount a tag turned
+
+- **Upside down (180°):** set **Rotation** to 180°. The assigned layout stays the same.
+- **Turned by 90° (upright instead of wide, or the other way round):** assign a layout with width and height swapped, for
+  example 128x296 for a tag with 296x128. The [library](05-layout-editor.md#library) has templates for it with
+  **Mounting: Turned by 90°**. The tag dialog then shows **Mounting direction** instead of **Rotation**:
+  "Counterclockwise (right edge up)" or "Clockwise (left edge up)". This is the edge that points up when the tag hangs. If
+  the image is upside down, choose the other direction.
+
+A turned layout always goes to the tag as an image. After a change of the rotation or mounting direction the adapter sends
+an image again once, at most three times a day. This send counts like a command: it is part of the number of the day, but also
+goes out in the quiet time of the tag and above the daily limit. The same happens when another program sends an image with
+another rotation to a tag with an assigned layout: the adapter replaces it with its own image. The adapter accepts 90° and
+270° as rotation only for square tags; on all others the AP breaks the image with it.
+
 **Commands** reach the tag at its next check-in: **Redraw**, **Clear queue**, **Deep sleep** and **Reset settings** (with
 a confirmation question). **Reboot** and **Scan channel** exist only if the tag is linked to one of the entered APs.
 **Flash LED**, **Flash LED long** and **LED off** exist only for tags with an LED. **Delete** removes the tag at all APs

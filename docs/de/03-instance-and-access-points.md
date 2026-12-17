@@ -41,6 +41,7 @@ Nach dem Speichern startet die Instanz neu, verbindet sich mit jedem AP und legt
 | Etikett offline nach überfälligem Check-in (min) | 10 | So lange nach dem erwarteten Check-in gilt ein Etikett noch als erreichbar (`status.available`). |
 | Etiketten, die kein AP mehr kennt, nach (Tagen) als Geister markieren | 30 | Siehe [Geister](#reiter-geister). |
 | Batterie schwach unter (V) | 2,4 | Grenze für `status.lowBat`. |
+| Vorlagentexte auf Englisch lassen | aus | Aus: Vorlagen der Bibliothek und unveränderte Kopien haben Texte in der Systemsprache. An: Sie sind englisch, schon umgestellte Texte werden beim Neustart der Instanz zurückgestellt. Siehe [Sprache der Vorlagentexte](05-layout-editor.md#sprache-der-vorlagentexte). |
 
 ## Reiter "AP-Einstellungen"
 

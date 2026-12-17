@@ -141,12 +141,33 @@ Server status). They come in all 44 sizes of the OpenEPaperLink tags.
 - **Size first:** When a target tag is selected in the editor, its size is shown at the top with the hint "Size of the
   selected tag", and the list shows the templates in this size. Without a tag you choose the size yourself ("Choose the
   size of your tag"): first the sizes of your own tags, then all OpenEPaperLink sizes with the number of tag types.
+- **Mounting:** If the tag hangs turned by 90°, choose "Turned by 90°". The list then shows templates with width and height
+  swapped, and the copy fits this tag. Whether it is turned clockwise or counterclockwise, you set in the
+  [tag dialog](04-tags.md#mount-a-tag-turned). Square tags do not have this field.
 - Small tags show less (shorter labels, fewer parts), large tags use the space with larger text.
 - A template that does not fit a size is greyed out with "Not available in this size".
 - **Sizes outside the list** (own or new tag types) are offered from 128x64: long side at least 128, short side at least
   64 pixels, with the hint "Size not in the tested list". Smaller tags get no template.
 - **Copy to my layouts** creates a copy. Then you choose your own states, in the editor or as parameters in the tag
-  dialog. A copy is a layout of its own: an update of the adapter does not change it.
+  dialog. A copy is a layout of its own: an update of the adapter changes at most the language of the template texts, see
+  below.
+
+![Templates for a 296x128 tag mounted turned by 90°](../../docs/images/en/library-turned.png)
+
+### Language of the template texts
+
+Titles, labels and example texts of the templates come in the system language of ioBroker: English, German, Spanish, French,
+Italian, Dutch, Polish and Portuguese. With Russian, Ukrainian, Chinese and any other language they stay English: the fonts
+of the templates lack these characters.
+
+- **Existing copies** are changed once at the first start after the update to 0.9, and later when the system language
+  changes. The adapter changes only texts that are still exactly as it set them. Texts you edited, size, position, font and
+  states stay. The log names every changed text.
+- If a translated text does not fit its width, the adapter takes a shorter wording or leaves the old text.
+- The adapter does not change your own and imported layouts. Exception: a copy of a template that was imported before the
+  update is recognized at the first start like your own copy.
+- **Keep English:** checkbox **Keep the texts of the library templates in English** in the
+  [instance settings](03-instance-and-access-points.md#tab-connection). It also changes translated texts back.
 
 **Colour Accent:** "Doors and windows" shows open contacts in the colour **Accent**: red on tags with red, yellow on tags
 with yellow, black otherwise. Accent can be chosen in every colour field of the editor. Adapter versions up to 0.6.1 do not know Accent:

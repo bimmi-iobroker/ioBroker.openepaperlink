@@ -19,6 +19,7 @@ points**), and for every tag `tags.<MAC>.*` (the MAC of 16 hex digits, as the AP
 | State | Meaning | Type |
 |---|---|---|
 | `info.connection` | All access points reachable | boolean |
+| `info.libraryLanguage` | Language the template texts of the layouts were last in (empty before the first change) | string |
 | `settings.sendAllowlist` | Send guard: tags that may be written (JSON list of MACs), see [Send guard](03-instance-and-access-points.md#send-guard) | string, writable |
 | `ai.requestsToday` | Requests to the image AI service today | number |
 | `ai.costToday` | Estimated costs of the AI pictures today (USD) | number |
@@ -177,7 +178,7 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `alias` | Name | string, writable |
 | `contentMode` | Content type | number, writable |
 | `modeConfig` | Content parameters | string, writable |
-| `rotate` | Rotation | number, writable |
+| `rotate` | Rotation in quarter turns: 0 or 2 (180°), for square tags also 1 and 3. With a layout for [turned mounting](04-tags.md#mount-a-tag-turned) the mounting direction | number, writable |
 | `lut` | Refresh mode | number, writable |
 | `invert` | Invert colours | boolean, writable |
 | `drawingAp` | Drawing AP (setting) | string, writable |
@@ -203,6 +204,7 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `expectedAt` | Expected display | number |
 | `lastError` | Last error | string |
 | `warning` | Hint about the content | string |
+| `turned` | The image on the tag is for mounting turned by 90° | boolean |
 
 ### `tags.<MAC>.cmd.*`
 

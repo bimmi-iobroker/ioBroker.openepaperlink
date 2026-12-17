@@ -17,7 +17,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 
 [English description](../../README.md)
 
-![Vorlagen der Bibliothek, gezeichnet vom Adapter](../../docs/images/library.png)
+![Vorlagen der Bibliothek, gezeichnet vom Adapter](../../docs/images/de/library-templates.png)
 
 **Stand:** Beta. Der Adapter läuft im Alltag mit zwei Access Points und rund 15 Etiketten.
 

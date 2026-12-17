@@ -143,21 +143,42 @@ allen 44 Größen der OpenEPaperLink-Etiketten.
 - **Größe zuerst:** Ist im Editor ein Ziel-Etikett gewählt, steht oben dessen Größe mit dem Hinweis "Größe des gewählten
   Etiketts", und die Liste zeigt die Vorlagen in dieser Größe. Ohne Etikett wählst du die Größe selbst ("Größe des
   Etiketts wählen"): zuerst die Größen der eigenen Etiketten, dann alle OpenEPaperLink-Größen mit der Zahl der Typen.
+- **Montage:** Hängt das Etikett um 90° gedreht, "um 90° gedreht" wählen. Die Liste zeigt dann Vorlagen mit getauschter
+  Breite und Höhe, und die Kopie passt zu diesem Etikett. Links- oder rechtsherum stellst du im
+  [Etikett-Dialog](04-tags.md#etikett-gedreht-montieren) ein. Bei quadratischen Etiketten fehlt das Feld.
 - Kleine Etiketten zeigen weniger (kürzere Beschriftungen, weniger Teile), große nutzen den Platz mit größerer Schrift.
 - Passt eine Vorlage nicht in eine Größe, steht sie grau mit "In dieser Größe nicht verfügbar".
 - **Größen außerhalb der Liste** (eigene oder neue Etikett-Typen) bietet der Dialog ab 128x64 an: lange Seite mindestens
   128, kurze Seite mindestens 64 Pixel, mit dem Hinweis "Größe nicht in der getesteten Liste". Kleinere Etiketten bekommen
   keine Vorlage.
 - **In meine Layouts kopieren** legt eine Kopie an; danach wählst du die eigenen Datenpunkte, im Editor oder als
-  Parameter im Etikett-Dialog. Eine Kopie ist ein eigenes Layout: Ein Update des Adapters ändert sie nicht.
+  Parameter im Etikett-Dialog. Eine Kopie ist ein eigenes Layout: Ein Update des Adapters ändert daran höchstens die
+  Sprache der Vorlagentexte, siehe unten.
+
+![Vorlagen für ein um 90° gedreht montiertes Etikett 296x128](../../docs/images/de/library-turned.png)
+
+### Sprache der Vorlagentexte
+
+Überschriften, Beschriftungen und Beispieltexte der Vorlagen kommen in der Systemsprache von ioBroker: Deutsch, Englisch,
+Spanisch, Französisch, Italienisch, Niederländisch, Polnisch und Portugiesisch. Bei Russisch, Ukrainisch, Chinesisch und
+jeder anderen Sprache bleiben sie englisch: Den Schriften der Vorlagen fehlen diese Zeichen.
+
+- **Vorhandene Kopien** stellt der Adapter beim ersten Start nach dem Update auf 0.9 einmal um und danach, wenn sich die
+  Systemsprache ändert. Er ändert nur Texte, die noch genau so lauten, wie er sie eingesetzt hat. Selbst geänderte Texte,
+  Größe, Lage, Schrift und Datenpunkte bleiben. Das Log nennt jeden geänderten Text.
+- Passt ein übersetzter Text nicht in seine Breite, nimmt der Adapter eine kürzere Fassung oder lässt den alten Text stehen.
+- Eigene und importierte Layouts ändert der Adapter nicht. Ausnahme: Eine vor dem Update importierte Kopie einer Vorlage
+  erkennt er beim ersten Start wie eine eigene.
+- **Englisch behalten:** Haken **Vorlagentexte auf Englisch lassen** in den
+  [Instanzeinstellungen](03-instance-and-access-points.md#reiter-verbindung). Er stellt auch umgestellte Texte zurück.
 
 **Farbe Akzent:** "Türen und Fenster" zeigt offene Kontakte in der Farbe **Akzent**: rot auf Etiketten mit Rot, gelb auf
 Etiketten mit Gelb, sonst schwarz. Akzent steht in jedem Farbfeld des Editors zur Wahl. Adapter bis 0.6.1 kennen Akzent nicht: Sie
 senden ein solches Layout als Bild und zeichnen Akzent schwarz.
 
-![Vorlagen in mehreren Größen, Türen und Fenster mit Rot und mit Gelb](../../docs/images/library-sizes.png)
+![Vorlagen in mehreren Größen, Türen und Fenster mit Rot und mit Gelb](../../docs/images/de/library-sizes.png)
 
-![Vorlagen der Bibliothek in 296x128 mit Beispielwerten](../../docs/images/library.png)
+![Vorlagen der Bibliothek in 296x128 mit Beispielwerten](../../docs/images/de/library-templates.png)
 
 Die Bilder zeigt der Renderer des Adapters mit den Testwerten der Vorlagen. Vorlagen mit Symbolen brauchen für den
 JSON-Weg die Symbolschrift auf dem AP.

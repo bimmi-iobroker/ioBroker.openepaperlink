@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import re
 import socket as netsocket
 import subprocess
@@ -157,6 +158,11 @@ def shrink(path: Path) -> None:
 
 
 _LIBRARY: dict[str, list[dict]] = {}
+# Templates with one picture per kind in three sizes (user guide, examples with scripts)
+SHEET_EXAMPLES = (
+    "mealPlan", "shoppingBring", "pinboard", "wasteAgenda", "weatherDay", "countdown", "pvBoard", "heatingRooms",
+    "ventilate", "batteryWatch", "grill", "serverStatus",
+)
 
 
 def library(admin: Admin, name: str, size: str) -> dict:
@@ -295,8 +301,19 @@ def bound_layout(admin: Admin, stored: dict, name: str, size: str) -> dict:
     return layout
 
 
-def render_examples(admin: Admin, tags: list[dict]) -> None:
-    out = IMAGES / "examples"
+def image_base(lang: str) -> Path:
+    """Folder of the pictures without admin: English ones are shared, other languages have their own folder."""
+    return IMAGES if lang == "en" else IMAGES / lang
+
+
+def sheet(lang: str, *args: str) -> None:
+    subprocess.run(["npx", "ts-node", "--transpile-only", str(SHEET_SCRIPT), *args],
+                   cwd=ROOT, check=True, timeout=300, env={**os.environ, "LIBRARY_LANGUAGE": lang})
+
+
+def render_examples(admin: Admin, tags: list[dict], lang: str) -> None:
+    base = image_base(lang)
+    out = base / "examples"
     out.mkdir(parents=True, exist_ok=True)
     targets = {SMALL: first_tag(tags, ASSIGNED_SMALL[0]), LARGE: first_tag(tags, ASSIGNED_LARGE)}
     rendered: dict[str, Image.Image] = {}
@@ -320,16 +337,20 @@ def render_examples(admin: Admin, tags: list[dict]) -> None:
     sheet_names = [name for name in LIBRARY_ORDER if name != "chart"]
     cells = [rendered[f"{name}-{SMALL}"].resize((296, 128), Image.Resampling.NEAREST) for name in sheet_names]
     rows = (len(cells) + columns - 1) // columns
-    sheet = Image.new("RGB", (columns * 296 + (columns + 1) * gap, rows * 128 + (rows + 1) * gap), (225, 225, 225))
+    overview = Image.new("RGB", (columns * 296 + (columns + 1) * gap, rows * 128 + (rows + 1) * gap), (225, 225, 225))
     for index, cell in enumerate(cells):
-        sheet.paste(cell, (gap + (index % columns) * (296 + gap), gap + (index // columns) * (128 + gap)))
-    sheet.save(IMAGES / "library.png", optimize=True)
-    admin.ctx.log(f"{len(EXAMPLES)} example pictures and docs/images/library.png rendered by the adapter")
-    sizes = IMAGES / "library-sizes.png"
-    subprocess.run(["npx", "ts-node", "--transpile-only", str(SHEET_SCRIPT), "--doc", str(sizes)],
-                   cwd=ROOT, check=True, timeout=300)
-    shrink(sizes)
-    admin.ctx.log("docs/images/library-sizes.png rendered with the tag palettes")
+        overview.paste(cell, (gap + (index % columns) * (296 + gap), gap + (index // columns) * (128 + gap)))
+    overview.save(base / ("library.png" if lang == "en" else "library-templates.png"), optimize=True)
+    admin.ctx.log(f"{lang}: {len(EXAMPLES)} example pictures and the overview of the library rendered by the adapter")
+    sheet(lang, "--doc", str(base / "library-sizes.png"))
+    shrink(base / "library-sizes.png")
+    sheet(lang, "--examples", str(out), *SHEET_EXAMPLES)
+    for kind in SHEET_EXAMPLES:
+        shrink(out / f"{re.sub('[A-Z]', lambda match: '-' + match[0].lower(), kind)}.png")
+    (IMAGES / lang).mkdir(parents=True, exist_ok=True)
+    sheet(lang, "--turned", str(IMAGES / lang / "library-turned.png"))
+    shrink(IMAGES / lang / "library-turned.png")
+    admin.ctx.log(f"{lang}: sheets rendered with the tag palettes")
 
 
 def motif_access_points(admin: Admin, tags: list[dict]) -> None:
@@ -404,10 +425,10 @@ def motif_editor(admin: Admin, tags: list[dict]) -> None:
 
 def motif_library(admin: Admin, tags: list[dict]) -> None:
     admin.open_editor()
-    square = next(tag["alias"] for tag in tags if (tag["width"], tag["height"]) == (152, 152))
+    wide = next(tag["alias"] for tag in tags if (tag["width"], tag["height"]) == (296, 128))
     admin.page.locator('[data-testid="editor-target"]').click()
     time.sleep(1)
-    admin.page.get_by_role("option").filter(has_text=square).first.click()
+    admin.page.get_by_role("option").filter(has_text=wide).first.click()
     time.sleep(2)
     admin.page.locator('[data-testid="editor-library"]').click()
     admin.page.locator('[data-testid="editor-library-water-level"]').wait_for(timeout=30000)
@@ -485,12 +506,13 @@ def run(langs, only, context: Context) -> list[str]:
             setup = Admin(setup_page, context, "setup")
             if setup.send("aiStatus", {}).get("hasKey", {}) != {"gemini": False, "openai": False}:
                 raise RuntimeError("an AI key is set in the dev-server")
-            tags = prepare(setup)
-            time.sleep(25)
-            if not only or "examples" in only:
-                render_examples(setup, tags)
             for lang in langs:
                 context.set_language(lang)
+                _LIBRARY.clear()
+                tags = prepare(setup)
+                time.sleep(25)
+                if not only or "examples" in only:
+                    render_examples(setup, tags, lang)
                 page = browser.new_context(locale=LOCALES.get(lang, "en-US"), viewport=VIEWPORT).new_page()
                 admin = Admin(page, context, lang)
                 for name, motif in MOTIFS.items():

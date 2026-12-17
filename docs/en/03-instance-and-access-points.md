@@ -39,6 +39,7 @@ After saving, the instance restarts, connects to every AP and creates the object
 | Tag offline after overdue check-in (min) | 10 | For this long after the expected check-in, a tag still counts as reachable (`status.available`). |
 | Mark tags no AP knows any more as ghosts after (days) | 30 | See [Ghosts](#tab-ghosts). |
 | Low battery below (V) | 2.4 | Limit for `status.lowBat`. |
+| Keep the texts of the library templates in English | off | Off: templates of the library and unedited copies have texts in the system language. On: they are English, texts already changed go back when the instance restarts. See [Language of the template texts](05-layout-editor.md#language-of-the-template-texts). |
 
 ## Tab "Access point settings"
 

@@ -88,7 +88,7 @@ alle Nachrichten.
 
 ## Essensplan
 
-![Essensplan in 296x128, 400x300 und 640x384](../../docs/images/examples/meal-plan.png)
+![Essensplan in 296x128, 400x300 und 640x384](../../docs/images/de/examples/meal-plan.png)
 
 **Wofür:** Das Gericht von heute und morgen, mit passendem Symbol.
 
@@ -119,7 +119,7 @@ Ergänzungen stehen im Datenpunkt `overrides` und fallen nach ihrem Tag weg.
 
 ## Einkaufslisten Bring und Alexa
 
-![Einkaufsliste in 296x128, 400x300 und 640x384](../../docs/images/examples/shopping-bring.png)
+![Einkaufsliste in 296x128, 400x300 und 640x384](../../docs/images/de/examples/shopping-bring.png)
 
 **Wofür:** Die offenen Einträge einer Einkaufsliste mit Anzahl im Kopf. Kleine Etiketten zeigen weniger Zeilen, große
 zeigen sie größer oder in zwei Spalten.
@@ -150,7 +150,7 @@ Bring! nur mit Google oder Apple anmeldet, legt zuerst ein Passwort für das Kon
 
 ## Pinnwand
 
-![Pinnwand in 296x128, 400x300 und 640x384](../../docs/images/examples/pinboard.png)
+![Pinnwand in 296x128, 400x300 und 640x384](../../docs/images/de/examples/pinboard.png)
 
 **Wofür:** Eine kurze Nachricht für alle im Haus, geschrieben per Telegram, mit Absender und Uhrzeit.
 
@@ -173,7 +173,7 @@ Text nicht aufs Etikett, endet er mit `...`.
 
 ## Müll und Termine
 
-![Müll und Termine in 296x128, 400x300 und 640x384](../../docs/images/examples/waste-agenda.png)
+![Müll und Termine in 296x128, 400x300 und 640x384](../../docs/images/de/examples/waste-agenda.png)
 
 **Wofür:** Welche Tonne morgen abgeholt wird (in der Farbe Akzent), Feiertag oder Ferien und die Termine von heute und
 morgen.
@@ -202,7 +202,7 @@ morgen.
 
 ## Wetter des Tages
 
-![Wetter des Tages in 296x128, 400x300 und 640x384](../../docs/images/examples/weather-day.png)
+![Wetter des Tages in 296x128, 400x300 und 640x384](../../docs/images/de/examples/weather-day.png)
 
 **Wofür:** Höchst- und Tiefstwert, Beschreibung und Regenwahrscheinlichkeit des Tages. Ab der Regenschwelle zeigt das
 Symbol Regen. Droht Glätte, erscheint unten "Ice" mit Warnsymbol in der Farbe Akzent.
@@ -231,7 +231,7 @@ zuverlässig.
 
 ## Countdown
 
-![Countdown in 296x128, 400x300 und 640x384](../../docs/images/examples/countdown.png)
+![Countdown in 296x128, 400x300 und 640x384](../../docs/images/de/examples/countdown.png)
 
 **Wofür:** Tage bis zum nächsten Anlass, groß in der Mitte, darunter Anlass und Datum. Geburtstage wiederholen sich
 jedes Jahr; die nächsten Ferien kommen wahlweise aus `schoolfree`.
@@ -258,7 +258,7 @@ jedes Jahr; die nächsten Ferien kommen wahlweise aus `schoolfree`.
 
 ## Solarstrom
 
-![Solarstrom in 296x128, 400x300 und 640x384](../../docs/images/examples/pv-board.png)
+![Solarstrom in 296x128, 400x300 und 640x384](../../docs/images/de/examples/pv-board.png)
 
 **Wofür:** aktuelle Leistung groß, darunter Ertrag heute und Prognose für morgen, unten die Leistung der letzten 24
 Stunden als Kurve.
@@ -286,7 +286,7 @@ und den Parameter **forecastTomorrow** löschen.
 
 ## Heizung nach Räumen
 
-![Heizung nach Räumen in 296x128, 400x300 und 640x384](../../docs/images/examples/heating-rooms.png)
+![Heizung nach Räumen in 296x128, 400x300 und 640x384](../../docs/images/de/examples/heating-rooms.png)
 
 **Wofür:** bis zu vier Räume mit Ist- und Solltemperatur. Ist ein Fenster offen, zeigt das Symbol ein offenes Fenster
 und Symbol und Isttemperatur erscheinen in der Farbe Akzent.
@@ -312,7 +312,7 @@ Sendung mit.
 
 ## Lüftungshinweis
 
-![Lüftungshinweis in 296x128, 400x300 und 640x384](../../docs/images/examples/ventilate.png)
+![Lüftungshinweis in 296x128, 400x300 und 640x384](../../docs/images/de/examples/ventilate.png)
 
 **Wofür:** Luftfeuchte eines Raums. Ab der Schwelle erscheinen "VENTILATE" und ein Tropfen mit Ausrufezeichen in der
 Farbe Akzent.
@@ -335,7 +335,7 @@ Die Schwelle vergleicht Zahlen. Liefert der Sensor die Feuchte als Text, greift 
 
 ## Batterie-Wächter
 
-![Batterie-Wächter in 296x128, 400x300 und 640x384](../../docs/images/examples/battery-watch.png)
+![Batterie-Wächter in 296x128, 400x300 und 640x384](../../docs/images/de/examples/battery-watch.png)
 
 **Wofür:** Geräte mit schwacher Batterie und Geräte ohne Verbindung, oben die beiden Zähler (ab 1 in der Farbe Akzent),
 darunter die Geräte.
@@ -364,7 +364,7 @@ Batteriestand, kommt er bei der nächsten Sendung mit.
 
 ## Grillthermometer
 
-![Grillthermometer in 296x128, 400x300 und 640x384](../../docs/images/examples/grill.png)
+![Grillthermometer in 296x128, 400x300 und 640x384](../../docs/images/de/examples/grill.png)
 
 **Wofür:** bis zu zwei Fühler mit Temperatur und Zielwert. Ab dem Zielwert erscheint die Temperatur in der Farbe Akzent.
 
@@ -386,7 +386,7 @@ wieder "Nur per Befehl".
 
 ## Serverstatus
 
-![Serverstatus in 296x128, 400x300 und 640x384](../../docs/images/examples/server-status.png)
+![Serverstatus in 296x128, 400x300 und 640x384](../../docs/images/de/examples/server-status.png)
 
 **Wofür:** Auslastung von CPU, Arbeitsspeicher und Speicher in Prozent mit Balken, darunter die letzte Sicherung. Ab
 90 % erscheint der Wert in der Farbe Akzent.
@@ -407,7 +407,7 @@ wieder "Nur per Befehl".
 
 ## Gerätestatus mit device-reminder
 
-![Gerätestatus in 384x168](../../docs/images/examples/device-status-384x168.png)
+![Gerätestatus in 384x168](../../docs/images/de/examples/device-status-384x168.png)
 
 **Wofür:** Waschmaschine, Trockner oder Spülmaschine: Status, Fortschritt als Balken und Restzeit. Nach dem Ende steht
 "Done" bis zum nächsten Start, höchstens 12 Stunden.

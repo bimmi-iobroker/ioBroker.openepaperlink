@@ -19,6 +19,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | Datenpunkt | Bedeutung | Typ |
 |---|---|---|
 | `info.connection` | Alle Access Points erreichbar | boolean |
+| `info.libraryLanguage` | Sprache, in der die Vorlagentexte der Layouts zuletzt standen (leer vor der ersten Umstellung) | string |
 | `settings.sendAllowlist` | Sendesperre: Etiketten, die beschrieben werden dürfen (JSON-Liste der MACs), siehe [Sendesperre](03-instance-and-access-points.md#sendesperre) | string, schreibbar |
 | `ai.requestsToday` | Anfragen an den Bild-KI-Dienst heute | number |
 | `ai.costToday` | Geschätzte Kosten der KI-Bilder heute (USD) | number |
@@ -177,7 +178,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `alias` | Name | string, schreibbar |
 | `contentMode` | Inhaltsart | number, schreibbar |
 | `modeConfig` | Inhaltsparameter | string, schreibbar |
-| `rotate` | Drehung | number, schreibbar |
+| `rotate` | Drehung in Vierteldrehungen: 0 oder 2 (180°), bei quadratischen Etiketten auch 1 und 3. Bei einem Layout für [gedrehte Montage](04-tags.md#etikett-gedreht-montieren) die Montagerichtung | number, schreibbar |
 | `lut` | Aktualisierungsart | number, schreibbar |
 | `invert` | Farben umkehren | boolean, schreibbar |
 | `drawingAp` | Zeichnender AP (Einstellung) | string, schreibbar |
@@ -203,6 +204,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `expectedAt` | Erwartete Anzeige | number |
 | `lastError` | Letzter Fehler | string |
 | `warning` | Hinweis zum Inhalt | string |
+| `turned` | Das Bild auf dem Etikett ist für eine um 90° gedrehte Montage | boolean |
 
 ### `tags.<MAC>.cmd.*`
 
