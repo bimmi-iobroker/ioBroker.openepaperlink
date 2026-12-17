@@ -1,6 +1,7 @@
-import type { Layout } from '../../../packages/render/src/index';
+import type { Layout, StateSnapshot } from '../../../packages/render/src/index';
 import { MAX_TIMER_MS, systemClock, type Clock } from './clock';
 import { nextCronTime, parseCron, type CronSpec } from './cron';
+import { nextTimeChange, timeStates } from './time-change';
 import { subscriptionIds } from './time-neutral';
 import {
     DEFAULT_DEBOUNCE_SEC,
@@ -79,13 +80,18 @@ interface ArmedTag {
     changedAt?: number;
     interval: Slot;
     chart: Slot;
+    /** next time a "time since" text or a condition in days changes */
+    time: Slot;
+    /** layout, only when something in it depends on the passing time */
+    timeLayout?: Layout;
     catchUp: Slot;
     restoreState?: ioBroker.StateValue;
     waiting: boolean;
 }
 
 /**
- * Trigger scheduler of 3.9: modes "change" (subscribed states, debounce, chart redraw in the bucket rhythm) and
+ * Trigger scheduler of 3.9: modes "change" (subscribed states, debounce, chart redraw in the bucket rhythm, redraw
+ * when a "time since" text or a condition in days changes) and
  * "interval" (minutes or cron; charts are drawn with each scheduled send, never on their own), minimum interval since `content.lastSent` or the last failed attempt, quiet time per tag and
  * sleep time of the AP, catch-up exactly once. It sits in
  * front of the ContentService, which keeps the brakes "same result", send lock and daily limit; renders of the
@@ -180,6 +186,7 @@ export class TriggerScheduler {
             this.cancel(tag.debounce);
             tag.debounceStart = undefined;
             this.cancel(tag.catchUp);
+            await this.armTime(tag);
             if (!tag.waiting) {
                 return;
             }
@@ -396,6 +403,8 @@ export class TriggerScheduler {
             debounce: {},
             interval: {},
             chart: {},
+            time: {},
+            timeLayout: trigger.mode === 'change' && timeStates(layout).length > 0 ? layout : undefined,
             catchUp: {},
             waiting: false,
         };
@@ -408,6 +417,7 @@ export class TriggerScheduler {
         }
         this.armInterval(tag);
         this.armChart(tag);
+        await this.armTime(tag);
         this.host.log.debug(
             `Tag ${mac}: trigger ${JSON.stringify(trigger)} armed${tag.ids.length > 0 ? ` for ${tag.ids.length} states` : ''}`,
         );
@@ -462,7 +472,7 @@ export class TriggerScheduler {
     }
 
     private clearTimers(tag: ArmedTag): void {
-        for (const slot of [tag.debounce, tag.interval, tag.chart, tag.catchUp]) {
+        for (const slot of [tag.debounce, tag.interval, tag.chart, tag.time, tag.catchUp]) {
             this.cancel(slot);
         }
         tag.debounceStart = undefined;
@@ -541,6 +551,35 @@ export class TriggerScheduler {
         });
     }
 
+    /**
+     * Plans the next change that only comes from the passing time; again after each image, because its base may be new.
+     *
+     * @param tag - armed tag
+     */
+    private async armTime(tag: ArmedTag): Promise<void> {
+        const layout = tag.timeLayout;
+        if (!layout) {
+            return;
+        }
+        const states: Record<string, StateSnapshot | undefined> = {};
+        for (const id of timeStates(layout)) {
+            const state = await this.host.getForeignStateAsync(id);
+            states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
+        }
+        if (this.stopped || this.tags.get(tag.mac) !== tag) {
+            return;
+        }
+        const next = nextTimeChange(layout.elements, states, this.clock.now());
+        if (next === undefined) {
+            this.cancel(tag.time);
+            return;
+        }
+        this.schedule(tag.time, next, async () => {
+            await this.armTime(tag);
+            await this.attempt(tag.mac, 'time');
+        });
+    }
+
     private attempt(mac: string, reason: string, tickAt?: number): Promise<void> {
         return this.serial(mac, async () => {
             const tag = this.tags.get(mac);
@@ -615,6 +654,7 @@ export class TriggerScheduler {
 
     private async render(tag: ArmedTag, reason: string): Promise<void> {
         this.cancel(tag.catchUp);
+        await this.armTime(tag);
         let answer: TriggerRenderAnswer;
         try {
             answer = await this.host.sendAssigned(tag.mac, {

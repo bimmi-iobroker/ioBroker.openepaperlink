@@ -30,6 +30,8 @@ export interface RenderSetup {
     pixelJson?: PixelJsonContext;
     /** The layout is for a tag mounted turned by 90 degrees; `width` and `height` are those of the layout. */
     turned?: boolean;
+    /** Language of "time since" texts; default English. */
+    language?: string;
 }
 
 /**
@@ -117,5 +119,6 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
         series: input.series,
         historyValues: input.historyValues,
         now: input.now,
+        language: setup.language,
     });
 }

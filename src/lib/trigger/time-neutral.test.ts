@@ -87,6 +87,25 @@ describe('time value rule (comparison key without time values)', () => {
         expect(JSON.stringify(neutral)).not.to.contain(TIME_PLACEHOLDER);
     });
 
+    it('takes a "time since" text as content, also from ts or with a time of day as fallback format', () => {
+        const layout = {
+            schema: 1,
+            elements: [
+                {
+                    type: 'value',
+                    x: 0,
+                    y: 0,
+                    font: 'f.ttf',
+                    size: 20,
+                    source: { state: 'a.0.stamp', use: 'ts' },
+                    format: { since: 'auto', date: 'DD.MM. hh:mm' },
+                },
+            ],
+        } as Layout;
+        expect(hasTimeValues(layout)).to.equal(false);
+        expect(timeNeutralLayout(layout)).to.equal(layout);
+    });
+
     it('returns the same layout object when there are no time values', () => {
         const plain: Layout = { schema: 1, elements: [LAYOUT.elements[0]] };
         expect(hasTimeValues(plain)).to.equal(false);

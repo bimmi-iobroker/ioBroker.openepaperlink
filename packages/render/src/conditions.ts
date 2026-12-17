@@ -5,10 +5,12 @@ import type { Condition, Operand, StateSnapshot, ioBrokerLikeValue } from './mod
 export interface ConditionContext {
     states?: Record<string, StateSnapshot | undefined>;
     params?: Record<string, unknown>;
+    /** Present time in ms for `days`, default the clock of the system. */
+    now?: number;
 }
 
 /**
- * Value of a condition operand: a state (`val`, `ts` or `lc`), a layout parameter or a fixed value. Missing states
+ * Value of a condition operand: a state (`val`, `ts`, `lc` or `days`), a layout parameter or a fixed value. Missing states
  * and parameters as well as parameters that are no plain value give `null`.
  *
  * @param operand - operand
@@ -16,7 +18,7 @@ export interface ConditionContext {
  */
 export function operandValue(operand: Operand, context: ConditionContext): ioBrokerLikeValue {
     if ('state' in operand) {
-        return snapshotValue(context.states?.[operand.state], operand.use);
+        return snapshotValue(context.states?.[operand.state], operand.use, context.now);
     }
     if ('param' in operand) {
         const value = context.params?.[operand.param];

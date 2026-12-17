@@ -1,4 +1,5 @@
-import type { CompareOp, StateSnapshot, Threshold, ValueFormat, ioBrokerLikeValue } from './model';
+import type { CompareOp, StateSnapshot, StateUse, Threshold, ValueFormat, ioBrokerLikeValue } from './model';
+import { daysSince, sinceText, timeStampOf, type TimeContext } from './since';
 
 /**
  * Replaces `{{param.key}}` placeholders by parameter values.
@@ -66,12 +67,18 @@ export function formatDate(date: Date, pattern: string): string {
 }
 
 /**
- * Formats a value: number with decimals, separator, factor and unit, or a date (with unit), or plain text.
+ * Formats a value: number with decimals, separator, factor and unit, a date or the time since it (with unit), or plain
+ * text.
  *
  * @param value - raw value
  * @param format - format options
+ * @param time - present time and language for `since`
  */
-export function formatValue(value: ioBrokerLikeValue, format: ValueFormat = {}): string {
+export function formatValue(value: ioBrokerLikeValue, format: ValueFormat = {}, time: TimeContext = {}): string {
+    if (format.since) {
+        const at = timeStampOf(value);
+        return at === undefined ? '' : `${sinceText(at, format.since, time)}${format.unit ?? ''}`;
+    }
     if (format.date) {
         const date =
             typeof value === 'number' ? new Date(value) : typeof value === 'string' ? new Date(value) : undefined;
@@ -100,14 +107,16 @@ export function formatValue(value: ioBrokerLikeValue, format: ValueFormat = {}):
 }
 
 /**
- * Picks the value of a state snapshot: value, time stamp or last change.
+ * Picks the value of a state snapshot: value, time stamp, last change or the days since the time stamp in the value.
  *
  * @param snapshot - state
  * @param use - which part
+ * @param now - present time in ms for `days`
  */
 export function snapshotValue(
     snapshot: StateSnapshot | undefined,
-    use: 'val' | 'ts' | 'lc' = 'val',
+    use: StateUse = 'val',
+    now: number = Date.now(),
 ): ioBrokerLikeValue {
     if (!snapshot) {
         return null;
@@ -117,6 +126,10 @@ export function snapshotValue(
     }
     if (use === 'lc') {
         return snapshot.lc ?? null;
+    }
+    if (use === 'days') {
+        const at = timeStampOf(snapshot.val);
+        return at === undefined ? null : daysSince(at, now);
     }
     return snapshot.val;
 }

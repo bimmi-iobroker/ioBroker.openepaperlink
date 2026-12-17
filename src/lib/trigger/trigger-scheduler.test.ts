@@ -344,6 +344,87 @@ describe('TriggerScheduler', () => {
         });
     });
 
+    describe('texts that change because time passes ("time since", days in conditions)', () => {
+        const DONE = 'test.0.done';
+        const START = new Date(2026, 11, 1, 12, 0).getTime();
+        const midnight = (day: number): number => new Date(2026, 11, day).getTime();
+        const layoutWith = (extra: Record<string, unknown>, use?: string): Layout =>
+            ({
+                schema: 1,
+                elements: [
+                    { type: 'value', x: 0, y: 0, font: 'f.ttf', size: 20, source: { state: DONE, use }, ...extra },
+                ],
+            }) as unknown as Layout;
+        const arm = async (layout: Layout, trigger: Record<string, unknown> = { mode: 'change' }): Promise<void> => {
+            host.layouts.set('since', layout);
+            host.foreign.set(DONE, START);
+            host.assign(trigger, 'since');
+            await scheduler.refresh(MAC);
+        };
+        const times = (): number[] => host.renders.map(render => render.at);
+
+        it('"day" sends exactly at each midnight, two sends in two days', async () => {
+            await arm(layoutWith({ format: { since: 'day' } }));
+            await clock.advance(48 * 60 * MIN);
+            expect(times()).to.deep.equal([midnight(2), midnight(3)]);
+        });
+
+        it('a condition in days alone plans midnight as well, also inside a group', async () => {
+            const when = { source: { state: DONE, use: 'days' }, op: '>=', value: 3 };
+            await arm({
+                schema: 1,
+                elements: [
+                    {
+                        type: 'group',
+                        x: 0,
+                        y: 0,
+                        elements: [{ type: 'box', x: 0, y: 0, w: 5, h: 5, fill: 'black', visibleIf: when }],
+                    },
+                ],
+            } as unknown as Layout);
+            await clock.advance(48 * 60 * MIN);
+            expect(times()).to.deep.equal([midnight(2), midnight(3)]);
+        });
+
+        it('"auto" sends each full hour of the first day, then at midnight', async () => {
+            await arm(layoutWith({ format: { since: 'auto' } }));
+            await clock.advance(60 * 60 * MIN);
+            const hours = Array.from({ length: 24 }, (_unused, index) => START + (index + 1) * 60 * MIN);
+            expect(times()).to.deep.equal([...hours, midnight(3), midnight(4)]);
+        });
+
+        it('starts again from a new time stamp', async () => {
+            await arm(layoutWith({ format: { since: 'hour' } }));
+            await clock.advance(30 * MIN);
+            change(DONE, clock.now());
+            await clock.advance(80 * MIN);
+            expect(times().map(at => Math.round((at - START) / MIN))).to.deep.equal([30, 90]);
+        });
+
+        it('waits for the end of the quiet time', async () => {
+            await arm(layoutWith({ format: { since: 'day' } }), {
+                mode: 'change',
+                quiet: { from: '22:00', to: '06:00' },
+            });
+            await clock.advance(24 * 60 * MIN);
+            expect(times()).to.deep.equal([midnight(2) + 6 * 60 * MIN]);
+        });
+
+        it('plans nothing in the modes "interval" and "command", without a time stamp and without such a text', async () => {
+            await arm(layoutWith({ format: { since: 'day' } }), { mode: 'interval', cron: '0 12 1 1 *' });
+            await clock.advance(48 * 60 * MIN);
+            await arm(layoutWith({ format: { since: 'day' } }), { mode: 'command' });
+            await clock.advance(48 * 60 * MIN);
+            await arm(layoutWith({ format: { date: 'DD.MM.' } }));
+            await clock.advance(48 * 60 * MIN);
+            await arm(layoutWith({ format: { since: 'day' } }));
+            host.foreign.set(DONE, null);
+            await scheduler.refresh(MAC, true);
+            await clock.advance(48 * 60 * MIN);
+            expect(times()).to.have.length(0);
+        });
+    });
+
     describe('minimum interval (T3, T4, T10)', () => {
         it('holds back inside the minimum interval and catches up exactly once at the earliest time', async () => {
             host.states.set(`tags.${MAC}.content.lastSent`, clock.now() - 2 * MIN);

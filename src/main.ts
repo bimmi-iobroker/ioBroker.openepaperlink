@@ -792,6 +792,11 @@ class Openepaperlink extends utils.Adapter {
         return (await this.systemLibraryLanguage()) ?? 'en';
     }
 
+    /** Language of "time since" texts: the system language as far as the library has it, else English. */
+    public async textLanguage(): Promise<LibraryLanguage> {
+        return libraryLanguage((await this.getForeignObjectAsync('system.config'))?.common?.language);
+    }
+
     private async changeLibraryLanguage(): Promise<void> {
         try {
             const language = await this.systemLibraryLanguage();

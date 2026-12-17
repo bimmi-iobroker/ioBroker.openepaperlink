@@ -115,6 +115,8 @@ export interface ContentHost {
      * it pixel fonts always go the image way.
      */
     firmwareVersionOf?(apKey: string): Promise<string | undefined>;
+    /** Language of "time since" texts; without it English. */
+    textLanguage?(): Promise<string>;
     /** Pixel VLW files of the adapter; without it pixel fonts always go the image way. */
     pixelVlw?: PixelVlwFiles;
 }
@@ -2579,6 +2581,7 @@ export class ContentService {
                 ...(notes.length > 0 ? { notes } : {}),
                 ...(pixelJson ? { pixelJson } : {}),
                 ...(input.turned ? { turned: true } : {}),
+                ...(this.host.textLanguage ? { language: await this.host.textLanguage() } : {}),
             },
             names,
             renderFonts,

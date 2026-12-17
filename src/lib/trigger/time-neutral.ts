@@ -26,6 +26,9 @@ function neutralDatePattern(pattern: string): string {
 }
 
 function isTimeValue(element: AnyElement): boolean {
+    if (element.type === 'value' && element.format?.since) {
+        return false;
+    }
     return isTimeStamp(element) || (element.type === 'value' && hasTimeTokens(element.format?.date));
 }
 
@@ -37,7 +40,7 @@ function containsTime(elements: AnyElement[]): boolean {
 
 /**
  * True when the layout shows time values (`value` elements with `source.use` 'ts' or 'lc', or with a `format.date`
- * that contains a time of day).
+ * that contains a time of day). A "time since" text counts as content.
  *
  * @param layout - layout
  */

@@ -18,4 +18,5 @@ export * from './text';
 export * from './tinyttf';
 export * from './ttf';
 export * from './setup';
+export * from './since';
 export * from './vlw';

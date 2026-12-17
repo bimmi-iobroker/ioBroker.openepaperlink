@@ -6,9 +6,12 @@ export interface ParamDef {
     default?: string | number;
 }
 
+export type StateUse = 'val' | 'ts' | 'lc' | 'days';
+
 export interface StateBinding {
     state: string;
-    use?: 'val' | 'ts' | 'lc';
+    /** Value, time stamp, last change, or the calendar days since the time stamp in the value. */
+    use?: StateUse;
 }
 
 export type CompareOp = '<' | '<=' | '>' | '>=' | '==' | '!=';
@@ -39,12 +42,17 @@ export interface ColorRule {
     color: string;
 }
 
+/** Unit of a "time since" text. */
+export type SinceUnit = 'day' | 'hour' | 'auto';
+
 export interface ValueFormat {
     decimals?: number;
     decimalSeparator?: string;
     factor?: number;
     unit?: string;
     date?: string;
+    /** Shows how long ago the time stamp is ("3 days ago"); older versions show `date` instead. */
+    since?: SinceUnit;
 }
 
 interface ElementBase {

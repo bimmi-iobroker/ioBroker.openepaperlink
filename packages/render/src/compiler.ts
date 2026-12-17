@@ -3,6 +3,7 @@ import { drawChart } from './chart';
 import { firmwareColor, type Rgb } from './colors';
 import { evaluateCondition, type ConditionContext } from './conditions';
 import { applyParams, applyStates, formatValue, snapshotValue, thresholdColor } from './format';
+import type { TimeContext } from './since';
 import type {
     BarElement,
     BoxElement,
@@ -121,6 +122,8 @@ export interface CompileContext {
     historyValues?: Record<string, number | null>;
     /** End of the chart time ranges in ms (now); without it a chart ends just after its newest point. */
     now?: number;
+    /** Language of "time since" texts; default English. */
+    language?: string;
 }
 
 /** Why a layout goes its way: JSON, or image because of a pixel font, small text, a red element, a limit or by request. */
@@ -241,7 +244,7 @@ function compilePass(
     const context: CompileContext = { ...input, fonts: fontsForEngine(input.fonts, input.textEngine) };
     const limits = { ...DEFAULT_LIMITS, ...context.limits };
     const params = defaultParams(layout, context.params ?? {});
-    const conditions: ConditionContext = { states: context.states, params };
+    const conditions: ConditionContext = { states: context.states, params, now: context.now };
     const session: Session = {
         context,
         params,
@@ -474,7 +477,7 @@ function compileTextElement(original: TextElement | ValueElement, session: Sessi
     const pixel = font && font !== 'vlw' ? font.pixel : undefined;
     let pixelText = false;
     let pixelVlw = false;
-    const text = elementText(element, context.states, session.params);
+    const text = elementText(element, context.states, session.params, context);
     if (pixel) {
         const strike = pixel.strike(element.size);
         if (!strike) {
@@ -683,7 +686,7 @@ function compileSymbol(element: SymbolElement, session: Session, flag: Flag, col
 }
 
 function trendDirection(element: TrendElement, id: string, session: Session, flag: Flag): ArrowDirection {
-    const raw = snapshotValue(session.context.states?.[element.source.state], element.source.use);
+    const raw = snapshotValue(session.context.states?.[element.source.state], element.source.use, session.context.now);
     if (element.mode === 'bool') {
         if (raw === true || raw === 'true') {
             return 'up';
@@ -757,7 +760,8 @@ function compileBar(element: BarElement, context: CompileContext, flag: Flag, co
         color,
     );
     const source = element.source;
-    const raw = 'state' in source ? snapshotValue(context.states?.[source.state], source.use) : source.value;
+    const raw =
+        'state' in source ? snapshotValue(context.states?.[source.state], source.use, context.now) : source.value;
     const value = numeric(raw);
     const innerX = x + borderWidth;
     const innerY = y + borderWidth;
@@ -835,11 +839,13 @@ function defaultParams(layout: Layout, given: Record<string, unknown>): Record<s
  * @param element - text or value element (parameters of value elements already filled in by `instantiate`)
  * @param states - state values
  * @param params - parameter values for `{{param.key}}` in texts
+ * @param time - present time and language for "time since"
  */
 export function elementText(
     element: TextElement | ValueElement,
     states: Record<string, StateSnapshot | undefined> | undefined,
     params: Record<string, unknown> = {},
+    time: TimeContext = {},
 ): string {
     if (element.type === 'text') {
         return applyStates(applyParams(element.text, params), states);
@@ -847,7 +853,7 @@ export function elementText(
     const fallback = element.fallback === undefined ? '-' : applyStates(element.fallback, states);
     const raw =
         'state' in element.source
-            ? snapshotValue(states?.[element.source.state], element.source.use)
+            ? snapshotValue(states?.[element.source.state], element.source.use, time.now)
             : element.source.value;
     if (raw === null || raw === undefined || raw === '') {
         return fallback;
@@ -856,7 +862,7 @@ export function elementText(
         element.format?.unit !== undefined
             ? { ...element.format, unit: applyStates(element.format.unit, states) }
             : element.format;
-    const formatted = formatValue(raw, format);
+    const formatted = formatValue(raw, format, time);
     if (formatted === '') {
         return fallback;
     }
@@ -868,7 +874,8 @@ function valueColor(element: ValueElement, context: CompileContext): string | un
         return undefined;
     }
     const source = element.source;
-    const raw = 'state' in source ? snapshotValue(context.states?.[source.state], source.use) : source.value;
+    const raw =
+        'state' in source ? snapshotValue(context.states?.[source.state], source.use, context.now) : source.value;
     return thresholdColor(raw, element.thresholds);
 }
 
