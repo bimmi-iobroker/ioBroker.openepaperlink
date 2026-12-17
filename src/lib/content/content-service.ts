@@ -723,7 +723,7 @@ export class ContentService {
                 : last?.engine;
             const answer =
                 last?.path === 'image' && last.jpeg && last.engine === engine
-                    ? await this.send(current, last, true)
+                    ? await this.send(current, last, 'command')
                     : await this.sendAssigned(mac, { rotated: true });
             if (answer.ok) {
                 this.host.log.info(`Tag ${mac}: rotation changed at AP ${current.drawingAp}, image sent again`);
@@ -835,7 +835,7 @@ export class ContentService {
         const answer = await this.send(
             merged,
             queued.prepared,
-            queued.origin === 'command',
+            queued.origin,
             false,
             false,
             daily,
@@ -1137,7 +1137,7 @@ export class ContentService {
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
         if (message.resend === true) {
-            return this.send(merged, prepared, true, false, true);
+            return this.send(merged, prepared, 'command', false, true);
         }
         if (origin === 'trigger' && (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
             return { ...this.describe(prepared), ok: true, skipped: 'sourceAp' };
@@ -1156,16 +1156,7 @@ export class ContentService {
             this.host.log.info(`Tag ${mac}: transfer pending, newest result is kept and sent after "xfer complete"`);
             return { ...this.describe(prepared), ok: true, queued: true };
         }
-        return this.send(
-            merged,
-            prepared,
-            origin === 'command',
-            false,
-            false,
-            daily,
-            unchanged,
-            message.force === true,
-        );
+        return this.send(merged, prepared, origin, false, false, daily, unchanged, message.force === true);
     }
 
     private async mayGenerate(
@@ -1391,7 +1382,7 @@ export class ContentService {
             if (upload) {
                 content.queued = undefined;
                 this.retriggering.delete(mac);
-                await this.send(merged, upload, true, true);
+                await this.send(merged, upload, 'command', true);
                 return;
             }
             content.drawCheck = undefined;
@@ -1678,7 +1669,7 @@ export class ContentService {
             content.lastPrepared.jpeg &&
             content.lastPrepared.engine === engine
         ) {
-            await this.send(merged, content.lastPrepared, true, false, true);
+            await this.send(merged, content.lastPrepared, 'command', false, true);
         } else {
             await this.sendAssigned(mac, { force: true, forceImage: true, resend: true });
         }
@@ -1687,7 +1678,7 @@ export class ContentService {
     private async send(
         merged: MergedTag,
         prepared: Prepared,
-        byCommand: boolean,
+        origin: RenderOrigin,
         retrigger = false,
         resend = false,
         daily?: { limit: number; own: boolean },
@@ -1714,7 +1705,7 @@ export class ContentService {
         }
         const blocked = this.sleepTimeBlock(client);
         if (blocked) {
-            if (!byCommand) {
+            if (origin !== 'command') {
                 await this.host.setState(`tags.${mac}.content.lastError`, blocked.reason, true);
                 return { ...this.describe(prepared), ok: true, skipped: 'apSleep', until: blocked.until };
             }
@@ -1724,7 +1715,7 @@ export class ContentService {
         const counts = !retrigger && !resend;
         const { limit, own } = daily ?? dailyLimitOf(this.host.config.maxSendsPerDay, undefined);
         if (counts && content.sendsToday >= limit) {
-            if (!byCommand) {
+            if (origin === 'trigger') {
                 return this.dailyLimitReached(mac, limit, own);
             }
             const text = `Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (command)`;
@@ -1746,7 +1737,7 @@ export class ContentService {
         const check: NonNullable<TagContent['drawCheck']> = {
             target,
             path: isImage ? 'image' : 'json',
-            refresh: redraw && byCommand && !retrigger && !resend,
+            refresh: redraw && origin === 'command' && !retrigger && !resend,
             since: this.now(),
             sentAt: this.now(),
         };
@@ -1786,7 +1777,7 @@ export class ContentService {
                 content.sameImageWhileSending = undefined;
             }
             if (counts && uploading) {
-                await this.countSend(mac, content, byCommand);
+                await this.countSend(mac, content, origin);
             }
             errors.report('send', error);
             return this.fail(mac, `upload to AP ${target} failed: ${(error as Error).message}`);
@@ -1801,7 +1792,7 @@ export class ContentService {
                 this.host.registry.update(target, record);
             }
             if (counts) {
-                await this.countSend(mac, content, byCommand);
+                await this.countSend(mac, content, origin);
             }
             content.lastKey = record ? hashKey(prepared.key) : undefined;
             content.lastNeutral = record ? prepared.neutralKey : undefined;
@@ -2940,10 +2931,10 @@ export class ContentService {
         return content;
     }
 
-    private async countSend(mac: string, content: TagContent, byCommand: boolean): Promise<void> {
+    private async countSend(mac: string, content: TagContent, origin: RenderOrigin): Promise<void> {
         content.sendsToday++;
         await this.host.setState(`tags.${mac}.content.sendsToday`, content.sendsToday, true);
-        if (!byCommand) {
+        if (origin === 'trigger') {
             content.autoToday++;
         }
         await this.host.setState(`tags.${mac}.content.sendsTodayAuto`, content.autoToday, true);
