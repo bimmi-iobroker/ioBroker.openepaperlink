@@ -16,6 +16,7 @@ import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
 import { buildTemplate } from '../library/catalog';
 import { replaceLibraryFont } from '../ui/library-api';
 import { PreviewService } from '../preview/preview-service';
+import { decodePreview, rotateClockwise, type DecodedImage } from '../preview/raw-decoder';
 import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { ManualClock } from '../trigger/clock';
 import { runtimeTimers } from '../timers';
@@ -231,6 +232,10 @@ class Harness {
         return Promise.resolve((apKey && this.engines[apKey]) || { engine: 'classic' });
     }
 
+    public showsTurned(mac: string): Promise<boolean> {
+        return this.content.showsTurned(mac);
+    }
+
     public async onPreviewDecoded(
         mac: string,
         result: { image?: { width: number; height: number; rgb: Uint8Array }; error?: string },
@@ -338,6 +343,313 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             await h.content.render(TAG, { layout: variant(2), forceImage: true });
             await waitFor(() => h.count('pixel match not evaluated') === 1);
             expect(h.state('preview.pixelMatch')).to.equal(null);
+        });
+    });
+
+    describe('layouts for a tag mounted turned by 90 degrees and the rotation of the AP', () => {
+        const UPRIGHT: Layout = {
+            schema: 1,
+            size: { w: 168, h: 384 },
+            elements: [
+                { type: 'box', x: 0, y: 0, w: 168, h: 40, fill: 'black' },
+                { type: 'box', x: 8, y: 60, w: 50, h: 30, fill: 'red' },
+                { type: 'line', x1: 20, y1: 120, x2: 150, y2: 370, color: 'black', width: 3 },
+            ],
+        };
+
+        const useType = (change: Partial<TagType>): TagType => {
+            const type = { ...(ap1.tagTypes.get(registryType(h)) as TagType), ...change };
+            ap1.tagTypes.set(registryType(h), type);
+            ap2.tagTypes.set(registryType(h), type);
+            h.tagType = () => Promise.resolve(type);
+            return type;
+        };
+        const rotateAtAp = async (rotate: number, ap = 'ap1'): Promise<void> => {
+            await h.clients.get(ap)!.saveCfg(TAG, { rotate });
+            await waitFor(() => h.registry.get(TAG)?.entries.get(ap)?.rotate === rotate);
+        };
+        const shownOnPanel = (type: TagType): DecodedImage =>
+            decodePreview(ap2.previews.get(TAG)!, {
+                tagType: type,
+                tagFirmware: Number(h.registry.get(TAG)!.measurement.ver ?? 0),
+                rotate: 0,
+                invert: false,
+            });
+        const pixels = (image: { width: number; height: number; rgb: Uint8Array }): string =>
+            `${image.width}x${image.height} ${Buffer.from(image.rgb).toString('base64')}`;
+        const ownPng = (name = `${TAG}.png`): { width: number; height: number; rgb: Uint8Array } => {
+            const png = decodePng(h.files.get(name) as Buffer);
+            return { width: png.width, height: png.height, rgb: png.rgb };
+        };
+        const uploads = (ap = ap1): number => ap.callsTo('/imgupload').length;
+        const shown = (): Promise<void> => waitFor(() => h.state('content.state') === 'shown');
+
+        const idle = (): Promise<void> =>
+            waitFor(() => [...h.registry.get(TAG)!.entries.values()].every(entry => (entry.pending ?? 0) === 0));
+
+        beforeEach(async () => {
+            h.avoidMidnight();
+            await rotateAtAp(0);
+            await idle();
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+        });
+
+        for (const rotatebuffer of [0, 1, 2, 3]) {
+            for (const rotate of [0, 2]) {
+                it(`shows the layout upright with rotatebuffer ${rotatebuffer} and rotate ${rotate}`, async () => {
+                    const type = useType({ width: 384, height: 168, rotatebuffer });
+                    await rotateAtAp(rotate);
+                    const answer = await h.content.render(TAG, { layout: UPRIGHT });
+                    expect(answer.path).to.equal('image');
+                    expect(answer.level).to.equal('green');
+                    await waitFor(() => h.state('preview.pixelMatch') === true);
+                    const own = ownPng();
+                    expect([own.width, own.height]).to.deep.equal([168, 384]);
+                    const panel = shownOnPanel(type);
+                    expect([panel.width, panel.height]).to.deep.equal([384, 168]);
+                    const mounted = rotate === 0 ? 3 : 1;
+                    expect(pixels(rotateClockwise(panel, mounted))).to.equal(pixels(own));
+                    expect(pixels(rotateClockwise(panel, (mounted + 2) % 4))).to.not.equal(pixels(own));
+                    expect(h.state('content.turned')).to.equal(true);
+                    expect(pixels(ownPng(`${TAG}-ap.png`))).to.equal(pixels(own));
+                });
+            }
+        }
+
+        for (const rotate of [0, 1, 2, 3]) {
+            for (const forceImage of [false, true]) {
+                it(`keeps ${forceImage ? 'the image' : 'the JSON'} way of a square tag with rotate ${rotate}`, async () => {
+                    const type = useType({ width: 168, height: 168 });
+                    network.jsonRenderer = (json, tagType, drawing) => renderMockJson(json, tagType, drawing.files);
+                    await rotateAtAp(rotate);
+                    const layout: Layout = { ...UPRIGHT, size: { w: 168, h: 168 } };
+                    const answer = await h.content.render(TAG, { layout, forceImage });
+                    expect(answer.path).to.equal(forceImage ? 'image' : 'json');
+                    await waitFor(() => h.files.has(`${TAG}-ap.png`));
+                    expect(pixels(ownPng(`${TAG}-ap.png`))).to.equal(pixels(ownPng()));
+                    expect(pixels(rotateClockwise(shownOnPanel(type), rotate))).to.equal(pixels(ownPng()));
+                    expect(h.state('content.turned')).to.equal(false);
+                });
+            }
+        }
+
+        const storedKey = (): string => (JSON.parse(String(h.files.get(`${TAG}.key`))) as { key: string }).key;
+
+        it('keeps the key 0.8.0 stored for layouts that are not turned, so an update sends nothing', async () => {
+            const layout: Layout = { ...UPRIGHT, size: { w: 384, h: 168 } };
+            await h.content.render(TAG, { layout, forceImage: true });
+            expect(storedKey()).to.equal('31f3aeb406890e424c85a0e90cd82c500279a3c9');
+            await idle();
+            await h.content.render(TAG, { layout });
+            await waitFor(() => storedKey() === '0c474a7332aac3bca16ba07f84d1df5307fa4fd2');
+        });
+
+        it('marks a layout in another size red and does not turn it', async () => {
+            const answer = await h.content.render(TAG, { layout: { ...UPRIGHT, size: { w: 200, h: 200 } } });
+            expect(storedKey()).to.equal('31f3aeb406890e424c85a0e90cd82c500279a3c9');
+            expect(answer.level).to.equal('red');
+            expect(answer.reasons?.join()).to.include('layout size 200x200 differs from tag 384x168');
+            expect(h.state('content.turned')).to.equal(false);
+        });
+
+        it('shows the editor preview upright in the size of the layout', async () => {
+            const preview = await h.content.preview({ layout: UPRIGHT, mac: TAG });
+            expect([preview.width, preview.height]).to.deep.equal([168, 384]);
+            expect([preview.raster?.width, preview.raster?.height]).to.deep.equal([168, 384]);
+            expect(preview.result.pathReason).to.equal('turned');
+            const { setup } = await h.content.previewSetup({ layout: UPRIGHT, mac: TAG });
+            expect(setup).to.include({ width: 168, height: 384, turned: true });
+        });
+
+        for (const preview of [true, false]) {
+            it(`sends the image once after the rotation changed (${preview ? 'old .raw kept' : 'Not found'})`, async () => {
+                await h.content.render(TAG, { layout: UPRIGHT });
+                await waitFor(() => h.state('preview.pixelMatch') === true);
+                const before = h.state('content.sendsToday');
+                h.states.delete(`tags.${TAG}.preview.pixelMatch`);
+                if (!preview) {
+                    ap1.previews.clear();
+                    ap2.previews.clear();
+                }
+                await rotateAtAp(2);
+                await waitFor(() => uploads() === 2);
+                await waitFor(() => h.state('preview.pixelMatch') === true);
+                expect(pixels(rotateClockwise(shownOnPanel(useType({})), 1))).to.equal(pixels(ownPng()));
+                for (let i = 0; i < 3; i++) {
+                    h.offset += 120_000;
+                    h.checkIn(network);
+                    await delay(40);
+                    await h.content.tick();
+                }
+                expect(uploads()).to.equal(2);
+                expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+                if (preview) {
+                    expect(h.state('content.sendsToday')).to.equal(Number(before) + 1);
+                }
+            });
+        }
+
+        it('sends no "refresh" with a command after the rotation changed, the AP would show the old image', async () => {
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await waitFor(() => h.state('preview.pixelMatch') === true);
+            h.states.set(`tags.${TAG}.content.source`, 'ap');
+            await rotateAtAp(2);
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true, force: true });
+            await waitFor(() => uploads() === 2);
+            await shown();
+            expect(ap1.callsTo('/tag_cmd')).to.have.length(0);
+            expect(pixels(rotateClockwise(shownOnPanel(useType({})), 2))).to.equal(pixels(ownPng()));
+        });
+
+        it('catches up after a restart and in the polling mode, with the rotation stored in the key file', async () => {
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await shown();
+            const stored = JSON.parse(String(h.files.get(`${TAG}.key`))) as Record<string, unknown>;
+            expect(stored).to.deep.include({ rotation: { ap: 'ap1', rotate: 0 }, turned: true });
+            h.files.set('turned.json', JSON.stringify({ ...UPRIGHT, id: 'turned' }));
+            h.states.set(`tags.${TAG}.content.layout`, 'turned');
+            h.states.set(`tags.${TAG}.content.source`, 'ap');
+            await rotateAtAp(2);
+            await delay(60);
+            expect(uploads()).to.equal(1);
+            h.content.stop();
+            expect(await h.content.showsTurned(TAG)).to.equal(true);
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+            await h.content.tick();
+            expect(uploads()).to.equal(2);
+        });
+
+        it('does not send when the rotation of the last upload is unknown (versions up to 0.8.0)', async () => {
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await shown();
+            const { key, neutral } = JSON.parse(String(h.files.get(`${TAG}.key`))) as Record<string, unknown>;
+            h.files.set(`${TAG}.key`, JSON.stringify({ key, neutral }));
+            h.content.stop();
+            await rotateAtAp(2);
+            await h.content.tick();
+            expect(uploads()).to.equal(1);
+            expect(await h.content.showsTurned(TAG)).to.equal(false);
+        });
+
+        it('leaves a content of the AP alone that was chosen together with the rotation', async () => {
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await shown();
+            await h.clients.get('ap1')!.saveCfg(TAG, { contentmode: 1, rotate: 2 });
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.rotate === 2);
+            await h.content.tick();
+            await delay(60);
+            expect(uploads()).to.equal(1);
+            expect(await h.content.showsTurned(TAG)).to.equal(false);
+        });
+
+        it('waits during the sleep time of the AP and while settings are written, without an error', async () => {
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await shown();
+            const client = h.clients.get('ap1')!;
+            const hour = new Date(Date.now() + h.offset).getHours();
+            client.lastApConfig = { sleeptime1: hour, sleeptime2: (hour + 2) % 24 };
+            await rotateAtAp(2);
+            await h.content.tick();
+            expect(uploads()).to.equal(1);
+            expect(h.state('content.state')).to.equal('shown');
+            client.lastApConfig = { sleeptime1: 0, sleeptime2: 0 };
+            const writing = h as unknown as { isWritingTag?: () => boolean };
+            writing.isWritingTag = () => true;
+            await h.content.tick();
+            expect(uploads()).to.equal(1);
+            writing.isWritingTag = () => false;
+            await h.content.tick();
+            expect(uploads()).to.equal(2);
+        });
+
+        it('stops after three automatic sends a day', async () => {
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await shown();
+            for (let i = 1; i <= 5; i++) {
+                await rotateAtAp(i % 2 === 1 ? 2 : 0);
+                await delay(120);
+                await h.content.tick();
+                await delay(60);
+            }
+            expect(uploads()).to.equal(4);
+        });
+
+        it('passes the rotation on to another AP only when that one does not draw the tag yet', async () => {
+            await rotateAtAp(2);
+            (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
+            await h.content.render(TAG, { layout: UPRIGHT });
+            expect(uploads(ap2)).to.equal(1);
+            expect(ap2.callsTo('/imgupload')[0].form.rotate).to.equal('2');
+            await waitFor(() => h.registry.get(TAG)?.drawingAp === 'ap2');
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap2')?.pending === 0);
+            await h.content.render(TAG, { layout: { ...UPRIGHT, background: 'red' } });
+            expect(uploads(ap2)).to.equal(2);
+            expect(ap2.callsTo('/imgupload')[1].form).to.not.have.property('rotate');
+            await h.content.tick();
+            expect(uploads(ap1) + uploads(ap2)).to.equal(2);
+        });
+
+        it('notices a change of the rotation also at the AP that took over the drawing', async () => {
+            (h as unknown as { contentTarget: () => string }).contentTarget = () => 'ap2';
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await waitFor(() => h.registry.get(TAG)?.drawingAp === 'ap2');
+            await shown();
+            await idle();
+            const key = JSON.parse(String(h.files.get(`${TAG}.key`))) as Record<string, unknown>;
+            h.files.set(`${TAG}.key`, JSON.stringify({ ...key, rotation: { ap: 'ap1', rotate: 0 } }));
+            h.files.set('turned.json', JSON.stringify({ ...UPRIGHT, id: 'turned' }));
+            h.states.set(`tags.${TAG}.content.layout`, 'turned');
+            h.content.stop();
+            await rotateAtAp(2, 'ap2');
+            await h.content.tick();
+            expect(uploads(ap2)).to.equal(1);
+            await h.content.moveRotation(TAG, 'ap2');
+            expect(JSON.parse(String(h.files.get(`${TAG}.key`)))).to.deep.include({
+                rotation: { ap: 'ap2', rotate: 0 },
+            });
+            await h.content.tick();
+            expect(uploads(ap2)).to.equal(2);
+            expect(uploads(ap1)).to.equal(0);
+        });
+
+        it('leaves the rotation to a newer result that waits for sending', async () => {
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await shown();
+            const writing = h as unknown as { isWritingTag?: () => boolean };
+            writing.isWritingTag = () => true;
+            await rotateAtAp(2);
+            await delay(60);
+            const internal = h.content as unknown as { content(mac: string): { queued?: unknown } };
+            internal.content(TAG).queued = {};
+            writing.isWritingTag = () => false;
+            await h.content.checkRotation(h.registry.get(TAG)!);
+            internal.content(TAG).queued = undefined;
+            expect(uploads()).to.equal(1);
+            await h.content.checkRotation(h.registry.get(TAG)!);
+            expect(uploads()).to.equal(2);
+        });
+
+        it('says so when it cannot send the image again after a restart', async () => {
+            await h.content.render(TAG, { layout: UPRIGHT });
+            await shown();
+            h.content.stop();
+            h.states.delete(`tags.${TAG}.content.layout`);
+            await rotateAtAp(2);
+            await h.content.tick();
+            expect(uploads()).to.equal(1);
+            expect(h.logs.filter(line => line.includes('image sent again'))).to.have.length(0);
+            expect(h.logs.filter(line => line.includes('image not sent again: no layout assigned'))).to.not.have.length(
+                0,
+            );
+        });
+
+        it('warns once when the AP has a rotation that breaks the image', async () => {
+            await rotateAtAp(1);
+            await idle();
+            await h.content.render(TAG, { layout: UPRIGHT });
+            expect(h.logs.filter(line => line.startsWith('WARN') && line.includes('needs 0° or 180°'))).to.have.length(
+                1,
+            );
         });
     });
 

@@ -63,6 +63,7 @@ import { EditorApi, loadSymbolCatalog } from './lib/ui/editor-api';
 import { FontApi } from './lib/ui/font-api';
 import { ImageApi } from './lib/ui/image-api';
 import { LayoutApi } from './lib/ui/layout-api';
+import { rotationsFor } from './lib/ui/tag-helpers';
 import { UiApi } from './lib/ui/ui-api';
 import { parseTrigger } from './lib/trigger/trigger-config';
 import { TriggerScheduler, type SchedulerHost } from './lib/trigger/trigger-scheduler';
@@ -1540,8 +1541,18 @@ class Openepaperlink extends utils.Adapter {
             const after = this.registry.get(mac);
             if (after && count <= 0) {
                 await this.checkConflict(after, previousDrawing, previousMode);
+                await this.content.checkRotation(this.registry.get(mac) ?? after);
             }
         }
+    }
+
+    /**
+     * True while settings of a tag are being written to an AP.
+     *
+     * @param mac - tag MAC
+     */
+    public isWritingTag(mac: string): boolean {
+        return this.writingTags.has(mac);
     }
 
     /**
@@ -1551,6 +1562,17 @@ class Openepaperlink extends utils.Adapter {
      */
     public showsTurned(mac: string): Promise<boolean> {
         return this.content.showsTurned(mac);
+    }
+
+    private async rotationProblem(mac: string, value: string | number): Promise<string | undefined> {
+        const merged = this.registry.get(mac);
+        if (!merged || Number(value) === Number(merged.settings.rotate ?? 0)) {
+            return undefined;
+        }
+        const type = await this.tagType(merged.measurement.hwType, merged.linkAp ?? merged.drawingAp);
+        return !type || rotationsFor(type.width, type.height).includes(Number(value))
+            ? undefined
+            : 'only 0 and 2 (0° and 180°) work on a display that is not square; for a tag mounted turned by 90° use a layout with swapped width and height';
     }
 
     private async writeTagSetting(mac: string, setting: string, value: ioBroker.StateValue, id: string): Promise<void> {
@@ -1576,8 +1598,14 @@ class Openepaperlink extends utils.Adapter {
             return;
         }
         const checked = validateTagField(field, value);
-        if (typeof checked === 'object') {
-            this.log.warn(`Tag ${mac}: ${setting} not written: ${checked.error}`);
+        const problem =
+            typeof checked === 'object'
+                ? checked.error
+                : field === 'rotate'
+                  ? await this.rotationProblem(mac, checked)
+                  : undefined;
+        if (typeof checked === 'object' || problem) {
+            this.log.warn(`Tag ${mac}: ${setting} not written: ${problem}`);
             const merged = this.registry.get(mac);
             if (merged) {
                 await this.setState(id, this.settingValue(merged, setting), true);
@@ -1663,6 +1691,9 @@ class Openepaperlink extends utils.Adapter {
                 }
             }
             const after = this.registry.get(mac);
+            if (after?.drawingAp === target) {
+                await this.content.moveRotation(mac, target);
+            }
             if (after?.drawingAp === target && this.wantedAp.delete(mac)) {
                 await this.setState(`tags.${mac}.settings.drawingApWanted`, '', true);
             }
@@ -2071,6 +2102,10 @@ class Openepaperlink extends utils.Adapter {
             const checked = validateTagField(field, raw as ioBroker.StateValue);
             if (typeof checked === 'object') {
                 return { ok: false, error: `${field}: ${checked.error}` };
+            }
+            const problem = field === 'rotate' ? await this.rotationProblem(mac, checked) : undefined;
+            if (problem) {
+                return { ok: false, error: `${field}: ${problem}` };
             }
             fields[field] = checked;
         }

@@ -239,6 +239,21 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(ap1.callsTo('/save_cfg').length).to.equal(before1);
             });
 
+            it('refuses a rotation by 90 degrees on a display that is not square and puts the state back', async () => {
+                const id = `${NS}.tags.${TEST_TAG}.settings.rotate`;
+                const before = ap1.callsTo('/save_cfg').length;
+                const rotation = ap1.tags.get(TEST_TAG)?.rotate;
+                expect(rotation).to.be.oneOf([0, 2]);
+                await harness.states.setStateAsync(id, { val: 1, ack: false });
+                await waitFor(async () => (await harness.states.getStateAsync(id))?.ack === true);
+                expect(await state(`tags.${TEST_TAG}.settings.rotate`)).to.equal(rotation);
+                const answer = await sendTo('setTagConfig', { mac: TEST_TAG, rotate: 3 });
+                expect(answer.ok).to.equal(false);
+                expect(String(answer.error)).to.match(/only 0 and 2/);
+                expect(ap1.callsTo('/save_cfg').length).to.equal(before);
+                expect(ap1.tags.get(TEST_TAG)?.rotate).to.equal(rotation);
+            });
+
             it('takes over a change made at the AP interface within seconds', async () => {
                 const start = Date.now();
                 await post(ap1.address, '/save_cfg', { mac: TEST_TAG, alias: 'From AP' });
@@ -700,7 +715,7 @@ tests.integration(path.join(__dirname, '..'), {
                 const answer = await sendTo('render', { mac: TEST_TAG, layout: SHAPES, params: { n: 1 } });
                 expect(answer.ok).to.equal(false);
                 expect(String(answer.error)).to.match(/blocked by write guard/);
-                await harness.states.setStateAsync(`${NS}.tags.${TEST_TAG}.settings.rotate`, { val: 1, ack: false });
+                await harness.states.setStateAsync(`${NS}.tags.${TEST_TAG}.settings.rotate`, { val: 2, ack: false });
                 await harness.states.setStateAsync(`${NS}.aps.ap1.settings.maxsleep`, { val: 30, ack: false });
                 await harness.states.setStateAsync(`${NS}.aps.ap1.cmd.reboot`, { val: true, ack: false });
                 await sendTo('tagCommand', { mac: TEST_TAG, cmd: 'refresh' });

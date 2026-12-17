@@ -727,13 +727,17 @@ export class MockAp {
             const red = colors.indexOf('red');
             indices = indices.map(i => (i === red ? 0 : i));
         }
-        const md5 = createHash('md5').update(key).digest('hex').toUpperCase().slice(0, 16);
+        const raw = type ? encodeRaw(type, indices, Number(tag.rotate ?? 0)) : Buffer.alloc(0);
+        const md5 = createHash('md5')
+            .update(key.startsWith('img:') && indices && type ? raw : key)
+            .digest('hex')
+            .toUpperCase()
+            .slice(0, 16);
         if (tag.hash?.slice(0, 16).toUpperCase() === md5) {
             this.log('new image is the same as current image. not updating tag.');
             this.emitTag(mac);
             return;
         }
-        const raw = type ? encodeRaw(type, indices, Number(tag.rotate ?? 0)) : Buffer.alloc(0);
         const queue = this.queues.get(mac) ?? [];
         queue.push({ md5, raw });
         this.queues.set(mac, queue);

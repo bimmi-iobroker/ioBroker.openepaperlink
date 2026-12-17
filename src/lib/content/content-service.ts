@@ -103,6 +103,8 @@ export interface ContentHost {
     contentTarget?(merged: MergedTag): string | undefined;
     /** Called after a content went to an AP. */
     afterContentSent?(mac: string, target: string): Promise<void>;
+    /** True while settings of the tag are being written to an AP. */
+    isWritingTag?(mac: string): boolean;
     /** False when a write guard blocks writes to the tag (nothing is rendered, sent or re-triggered then). */
     writeAllowed?(mac: string): boolean;
     /** Text engine of an AP from its firmware; without it the renderer uses the `classic` engine. */
@@ -228,8 +230,12 @@ interface TagContent {
     warningWritten?: string;
     lastJson?: string;
     lastTarget?: string;
+    /** AP of the last image upload and its rotation at that time; unknown for JSON contents. */
+    sentRotation?: { ap: string; rotate: number };
     /** The last content was drawn for a tag mounted turned by 90 degrees. */
     turned?: boolean;
+    rotationDay?: string;
+    rotationSends?: number;
     lastPrepared?: Prepared;
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
@@ -333,6 +339,7 @@ export class ContentService {
     private readonly finishing = new Map<string, NonNullable<TagContent['drawCheck']>>();
     private readonly sameImagePending = new Map<string, SameImagePending>();
     private readonly guardNoted = new Set<string>();
+    private readonly checkingRotation = new Set<string>();
     private readonly history?: HistorySource;
     private readonly symbols: () => Promise<SymbolCatalog>;
     private readonly historyWarned = new Set<string>();
@@ -661,6 +668,95 @@ export class ContentService {
             return;
         }
         await this.checkStuck(current);
+        await this.checkRotation(current);
+    }
+
+    /**
+     * Sends the image again after the rotation of the tag was changed at the AP. The AP keeps only the finished image
+     * (`/current/<MAC>.raw`) and shows that one again without the new rotation. It compares states, so a check that
+     * finds the tag busy, the AP asleep or writes blocked changes nothing and the next one catches up. An unknown
+     * rotation of the last upload (versions up to 0.8.0) never sends.
+     *
+     * @param merged - tag
+     */
+    public async checkRotation(merged: MergedTag): Promise<void> {
+        const mac = merged.mac;
+        if (merged.isApDisplay || this.checkingRotation.has(mac)) {
+            return;
+        }
+        this.checkingRotation.add(mac);
+        try {
+            const content = await this.loadedContent(mac);
+            if ((await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
+                return;
+            }
+            const current = this.host.registry.get(mac) ?? merged;
+            const client = current.drawingAp ? this.host.clients.get(current.drawingAp) : undefined;
+            if (
+                !this.rotationChanged(current, content) ||
+                content.queued ||
+                !client?.isOnline ||
+                this.blocked(current) ||
+                this.host.isWritingTag?.(mac) ||
+                (this.host.writeAllowed && !this.host.writeAllowed(mac)) ||
+                this.sleepTimeBlock(client)
+            ) {
+                return;
+            }
+            const today = dayKey(new Date(this.now()));
+            if (content.rotationDay !== today) {
+                content.rotationDay = today;
+                content.rotationSends = 0;
+            }
+            if ((content.rotationSends ?? 0) >= MAX_RESENDS_PER_DAY) {
+                return;
+            }
+            content.rotationSends = (content.rotationSends ?? 0) + 1;
+            content.lastResendAt = this.now();
+            const last = content.lastPrepared;
+            const engine = this.host.textEngineOf
+                ? (await this.host.textEngineOf(current.drawingAp)).engine
+                : last?.engine;
+            const answer =
+                last?.path === 'image' && last.jpeg && last.engine === engine
+                    ? await this.send(current, last, true)
+                    : await this.sendAssigned(mac, { rotated: true });
+            if (answer.ok) {
+                this.host.log.info(`Tag ${mac}: rotation changed at AP ${current.drawingAp}, image sent again`);
+            } else {
+                this.host.log.warn(
+                    `Tag ${mac}: rotation changed at AP ${current.drawingAp}, image not sent again: ${answer.error}`,
+                );
+            }
+        } finally {
+            this.checkingRotation.delete(mac);
+        }
+    }
+
+    /**
+     * Takes over the remembered rotation of the shown image to the AP that draws the tag from now on, so that a later
+     * change of the rotation there is noticed.
+     *
+     * @param mac - tag MAC
+     * @param apKey - new drawing AP
+     */
+    public async moveRotation(mac: string, apKey: string): Promise<void> {
+        const content = await this.loadedContent(mac);
+        if (content.sentRotation && content.sentRotation.ap !== apKey) {
+            content.sentRotation = { ap: apKey, rotate: content.sentRotation.rotate };
+            await this.storeKey(mac, content);
+        }
+    }
+
+    private rotationChanged(merged: MergedTag, content: TagContent): boolean {
+        const sent = content.sentRotation;
+        const record = merged.drawingAp ? merged.entries.get(merged.drawingAp) : undefined;
+        return (
+            !!sent &&
+            sent.ap === merged.drawingAp &&
+            record?.contentMode === CONTENT_MODE_EXTERNAL_IMAGE &&
+            Number(record.rotate ?? 0) !== sent.rotate
+        );
     }
 
     /**
@@ -713,7 +809,7 @@ export class ContentService {
             return false;
         }
         content.queued = undefined;
-        const same = this.unchanged(content, queued.prepared, queued.compareNeutral);
+        const same = this.unchanged(merged, content, queued.prepared, queued.compareNeutral);
         if (same) {
             if (!queued.force) {
                 return true;
@@ -850,6 +946,7 @@ export class ContentService {
         for (const merged of this.host.registry.tags()) {
             if (!merged.isApDisplay) {
                 await this.checkStuck(merged);
+                await this.checkRotation(merged);
             }
         }
         for (const [mac, content] of this.tags) {
@@ -919,6 +1016,7 @@ export class ContentService {
             content.lastKey = hashKey(`json:${json}`);
             content.lastNeutral = undefined;
             content.lastTarget = apKey;
+            content.sentRotation = undefined;
             content.turned = false;
             await this.storeKey(mac, content);
         } finally {
@@ -1026,7 +1124,7 @@ export class ContentService {
         await this.writeResultStates(mac, prepared);
         await this.noteStateIssues(merged, prepared.stateIssues);
         const content = await this.loadedContent(mac);
-        const unchanged = this.unchanged(content, prepared, compareNeutral);
+        const unchanged = this.unchanged(this.host.registry.get(mac) ?? merged, content, prepared, compareNeutral);
         if (!message.force && unchanged) {
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
@@ -1072,7 +1170,7 @@ export class ContentService {
             return false;
         }
         if (origin === 'command') {
-            return message.resend !== true;
+            return message.resend !== true && message.rotated !== true;
         }
         if ((await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
             return false;
@@ -1086,7 +1184,10 @@ export class ContentService {
         return !client || !this.sleepTimeBlock(client);
     }
 
-    private unchanged(content: TagContent, prepared: Prepared, compareNeutral: boolean): boolean {
+    private unchanged(merged: MergedTag, content: TagContent, prepared: Prepared, compareNeutral: boolean): boolean {
+        if (prepared.path === 'image' && this.rotationChanged(merged, content)) {
+            return false;
+        }
         if (content.lastKey !== undefined && content.lastKey === hashKey(prepared.key)) {
             return true;
         }
@@ -1101,6 +1202,7 @@ export class ContentService {
                 JSON.stringify({
                     key: content.lastKey ?? null,
                     neutral: content.lastNeutral ?? null,
+                    ...(content.sentRotation ? { rotation: content.sentRotation } : {}),
                     ...(content.turned ? { turned: true } : {}),
                 }),
             );
@@ -1115,8 +1217,13 @@ export class ContentService {
             const stored = JSON.parse(file.file.toString()) as {
                 key?: unknown;
                 neutral?: unknown;
+                rotation?: { ap?: unknown; rotate?: unknown };
                 turned?: unknown;
             };
+            const { ap, rotate } = stored.rotation ?? {};
+            if (content.sentRotation === undefined && typeof ap === 'string' && typeof rotate === 'number') {
+                content.sentRotation = { ap, rotate };
+            }
             content.turned ??= stored.turned === true;
             if (content.lastKey === undefined && typeof stored.key === 'string') {
                 content.lastKey = stored.key;
@@ -1685,6 +1792,7 @@ export class ContentService {
             }
             content.lastKey = record ? hashKey(prepared.key) : undefined;
             content.lastNeutral = record ? prepared.neutralKey : undefined;
+            content.sentRotation = isImage ? { ap: target, rotate: rotation.rotate } : undefined;
             content.turned = prepared.upright !== undefined;
             await this.storeKey(mac, content);
             content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
