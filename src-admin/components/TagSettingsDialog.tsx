@@ -459,7 +459,7 @@ export default function TagSettingsDialog(props: {
                                     select
                                     fullWidth
                                     sx={FIELD_SX}
-                                    label={ctx.t('Rotation')}
+                                    label={loaded.tag.turned ? ctx.t('Mounting direction') : ctx.t('Rotation')}
                                     value={form.rotate}
                                     onChange={e => update({ rotate: Number(e.target.value) })}
                                 >
@@ -467,12 +467,13 @@ export default function TagSettingsDialog(props: {
                                         loaded.tag.rotations.includes(form.rotate)
                                             ? loaded.tag.rotations
                                             : [form.rotate, ...loaded.tag.rotations],
+                                        loaded.tag.turned,
                                     ).map(option => (
                                         <MenuItem
                                             key={option.value}
                                             value={option.value}
                                         >
-                                            {option.label}
+                                            {loaded.tag.turned ? ctx.t(option.label) : option.label}
                                         </MenuItem>
                                     ))}
                                 </TextField>

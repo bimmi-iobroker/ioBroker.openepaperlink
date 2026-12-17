@@ -686,12 +686,12 @@ class Openepaperlink extends utils.Adapter {
         return typeof stored?.val === 'string' ? stored.val : undefined;
     }
 
-    /** Stored layouts (for the pixel font files they need). */
     /** Layout commands, VIS import and library call this after a layout was stored or deleted. */
     public layoutsChanged(): void {
         this.safe('layout check', this.content.checkAssignments());
     }
 
+    /** Stored layouts (for the pixel font files they need). */
     public async storedLayouts(): Promise<Layout[]> {
         const dir = `${this.namespace}.layouts`;
         let entries: { file: string; isDir: boolean }[] = [];
@@ -1007,6 +1007,7 @@ class Openepaperlink extends utils.Adapter {
             'status.wakeupReason': m.wakeupReason,
             'status.linkAp': merged.linkAp ?? '',
             'status.drawingAp': merged.drawingAp ?? '',
+            'content.turned': await this.content.showsTurned(merged.mac),
         };
         if (!this.writingTags.has(merged.mac)) {
             Object.assign(values, {
@@ -1541,6 +1542,15 @@ class Openepaperlink extends utils.Adapter {
                 await this.checkConflict(after, previousDrawing, previousMode);
             }
         }
+    }
+
+    /**
+     * Whether the tag shows an image for a tag mounted turned by 90 degrees.
+     *
+     * @param mac - tag MAC
+     */
+    public showsTurned(mac: string): Promise<boolean> {
+        return this.content.showsTurned(mac);
     }
 
     private async writeTagSetting(mac: string, setting: string, value: ioBroker.StateValue, id: string): Promise<void> {

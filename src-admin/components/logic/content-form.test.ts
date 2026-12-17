@@ -187,6 +187,14 @@ describe('content-form', () => {
             expect([0, 1, 2, 3].map(rotationLabel)).to.deep.equal(['0°', '90°', '180°', '270°']);
         });
 
+        it('names the mounting directions of a turned layout in words, broken rotations stay in degrees', () => {
+            expect(rotationOptions([1, 0, 2], true).map(option => option.label)).to.deep.equal([
+                '90°',
+                'Counterclockwise (right edge up)',
+                'Clockwise (left edge up)',
+            ]);
+        });
+
         it('offers only the allowed rotations', () => {
             expect(rotationOptions([0, 2])).to.deep.equal([
                 { value: 0, label: '0°' },

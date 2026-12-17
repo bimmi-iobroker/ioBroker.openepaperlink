@@ -2,7 +2,9 @@ import { WriteBlockedError, type ApClient, type UiTagCommandName } from '../ap/a
 import type { ApConfig, TagRecord, TagType } from '../ap/types';
 import type { TagRegistry, MergedTag } from '../tags/tag-registry';
 import { planApWrite, schemaFor } from './ap-fields';
+import type { Layout } from '../../../packages/render/src/model';
 import { ParamError } from '../../../packages/render/src/params';
+import { isTurnedLayout } from '../../../packages/render/src/setup';
 import type { HistoryData } from '../content/content-service';
 import { BARLOW_JSON_APPROVED } from './font-policy';
 import { checkLayout, isLayoutId } from './layout-api';
@@ -342,6 +344,7 @@ export class UiApi {
                 pending: num(s('status.pending')) ?? 0,
                 previewUrl: card.previewUrl,
                 previewKind: card.previewKind,
+                turned: s('content.turned')?.val === true,
                 previewError: text(s('preview.apError')),
                 hwType: merged?.measurement.hwType ?? num(s('info.hwType')) ?? 0,
                 model: text(s('info.model')),
@@ -382,6 +385,8 @@ export class UiApi {
         }
         const layout = await this.host.getStateAsync(`tags.${mac}.content.layout`);
         const params = await this.host.getStateAsync(`tags.${mac}.content.params`);
+        const width = type?.width ?? view.width;
+        const height = type?.height ?? view.height;
         return {
             ok: true,
             tag: view,
@@ -391,12 +396,24 @@ export class UiApi {
             commands,
             confirmCommands: confirm,
             contentIds: type?.contentids ?? [],
-            rotations: rotationsFor(type?.width ?? view.width, type?.height ?? view.height),
+            rotations: rotationsFor(width, height),
+            turned: view.source === 'layout' && (await this.isTurned(text(layout ?? undefined), width, height)),
             hasLed,
             assignment: { layout: text(layout ?? undefined), params: text(params ?? undefined) },
             drawingApWanted: text((await this.host.getStateAsync(`tags.${mac}.settings.drawingApWanted`)) ?? undefined),
             customStates: await this.customStatesOf(mac),
         };
+    }
+
+    private async isTurned(assigned: string, width: number, height: number): Promise<boolean> {
+        try {
+            const json = isLayoutId(assigned)
+                ? (await this.host.readFileAsync(`${this.host.namespace}.layouts`, `${assigned}.json`)).file.toString()
+                : assigned;
+            return isTurnedLayout(JSON.parse(json) as Layout, width, height);
+        } catch {
+            return false;
+        }
     }
 
     private async getContentCards(mac: string): Promise<Answer> {

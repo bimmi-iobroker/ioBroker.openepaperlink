@@ -561,13 +561,14 @@ export class ApClient extends EventEmitter<ApClientEvents> {
     }
 
     /**
-     * Uploads a JPEG image (`/imgupload`, multipart with `mac` before the file, `dither=0`). Rotation, LUT, inversion
-     * and alias are not sent, so the tag settings stay as they are; the AP switches the tag to content mode 24.
+     * Uploads a JPEG image (`/imgupload`, multipart with `mac` before the file, `dither=0`). LUT, inversion and alias
+     * are not sent, so these tag settings stay as they are; the AP switches the tag to content mode 24.
      *
      * @param mac - tag MAC
      * @param jpeg - baseline JPEG in the native size of the tag
+     * @param rotate - rotation to set at the AP (only when another AP starts to draw the tag); unset keeps its value
      */
-    public async imgUpload(mac: string, jpeg: Uint8Array): Promise<string> {
+    public async imgUpload(mac: string, jpeg: Uint8Array, rotate?: number): Promise<string> {
         this.assertWritable();
         if (this.options.guard && !this.options.guard.allowTag(mac)) {
             throw new WriteBlockedError(`upload to tag ${mac} blocked by write guard`);
@@ -579,6 +580,7 @@ export class ApClient extends EventEmitter<ApClientEvents> {
                 fields: [
                     ['mac', mac],
                     ['dither', '0'],
+                    ...(rotate === undefined ? [] : [['rotate', String(rotate)] as [string, string]]),
                 ],
                 file: { field: 'file', filename: `${mac}.jpg`, contentType: 'image/jpeg', data: jpeg },
             },

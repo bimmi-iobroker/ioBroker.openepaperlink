@@ -100,6 +100,11 @@ export interface CompileContext {
     notes?: string[];
     /** Send the layout as image even when JSON is possible (`pathReason` `forced`). */
     forceImage?: boolean;
+    /**
+     * The layout is drawn upright for a tag mounted turned by 90 degrees (`isTurnedLayout`): it always goes the image
+     * way (`pathReason` `turned`) without the limits of the JSON way; `width` and `height` are those of the layout.
+     */
+    turned?: boolean;
     /** Pixel font texts may go the JSON way as VLW files; unset: they always go the image way. */
     pixelJson?: PixelJsonContext;
     /**
@@ -119,7 +124,7 @@ export interface CompileContext {
 }
 
 /** Why a layout goes its way: JSON, or image because of a pixel font, small text, a red element, a limit or by request. */
-export type PathReason = 'json' | 'pixel' | 'sharp' | 'red' | 'limits' | 'forced';
+export type PathReason = 'json' | 'pixel' | 'sharp' | 'red' | 'limits' | 'forced' | 'turned';
 
 export interface CompileResult {
     /** The layout can be sent as JSON (no red element, no exceeded limit); the chosen way is `path`. */
@@ -207,7 +212,7 @@ export function collectStateIds(layout: Layout): string[] {
  * Compiles a layout into a firmware JSON template. Groups are resolved, hidden elements (`visibleIf`) dropped and
  * colour rules (`colorIf`) applied first. Every top level element gets a traffic light: green (exact), yellow
  * (shown, but changed by the AP) or red (not possible as JSON); a group is as bad as its worst child. The layout goes
- * the image way when an element is red, a limit is exceeded, `forceImage` is set, a pixel font text cannot go the JSON
+ * the image way when an element is red, a limit is exceeded, `turned` or `forceImage` is set, a pixel font text cannot go the JSON
  * way or a TrueType text is smaller than the small text rule (`sharpTextBelowPx`, per font with the `tinyttf` engine)
  * and `preferJson` is not set; `pathReason` tells which. A pixel font text goes the JSON way as the VLW file of its
  * size when `pixelJson` lists it as available, the font has every character and the files of the layout stay within
@@ -301,13 +306,13 @@ function compilePass(
                 session.shapes * SHAPE_SECONDS) *
                 100,
         ) / 100;
-    if (bytes > limits.maxBytes) {
+    if (!context.turned && bytes > limits.maxBytes) {
         reasons.push(`JSON has ${bytes} bytes, limit ${limits.maxBytes}`);
     }
-    if (firmware.length > limits.maxElements) {
+    if (!context.turned && firmware.length > limits.maxElements) {
         reasons.push(`${firmware.length} elements, limit ${limits.maxElements}`);
     }
-    if (renderEstimate > limits.maxRenderSeconds) {
+    if (!context.turned && renderEstimate > limits.maxRenderSeconds) {
         reasons.push(`estimated render time ${renderEstimate} s, limit ${limits.maxRenderSeconds} s`);
     }
     const level = reports.reduce<Level>((worst, r) => (rank(r.level) > rank(worst) ? r.level : worst), 'green');
@@ -316,13 +321,15 @@ function compilePass(
             ? 'red'
             : reasons.length > 0
               ? 'limits'
-              : context.forceImage
-                ? 'forced'
-                : session.pixelText
-                  ? 'pixel'
-                  : session.sharpText && !session.vlwText
-                    ? 'sharp'
-                    : 'json';
+              : context.turned
+                ? 'turned'
+                : context.forceImage
+                  ? 'forced'
+                  : session.pixelText
+                    ? 'pixel'
+                    : session.sharpText && !session.vlwText
+                      ? 'sharp'
+                      : 'json';
     const result: CompileResult = {
         ok: level !== 'red' && reasons.length === 0,
         path: pathReason === 'json' ? 'json' : 'image',

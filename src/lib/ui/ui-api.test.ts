@@ -420,6 +420,28 @@ describe('UI API: objects with settings of other adapters stay (common.custom)',
         expect(answer?.customStates).to.deep.equal([`tags.${MAC}.status.battery`]);
     });
 
+    it('tells the tag dialog that the assigned layout is for a tag mounted turned by 90 degrees', async () => {
+        const turnedWith = async (layout: string, source: string): Promise<unknown> => {
+            const host = Object.assign(removalHost(objectStore(), { known: true }), {
+                tagType: () => Promise.resolve({ width: 296, height: 128 }),
+                getStateAsync: (id: string) =>
+                    Promise.resolve(id.endsWith('content.layout') ? ({ val: layout } as ioBroker.State) : null),
+                getStatesAsync: () =>
+                    Promise.resolve({ [`${base}.content.source`]: { val: source } as ioBroker.State }),
+                readFileAsync: (_dir: string, file: string) =>
+                    file === 'tall.json'
+                        ? Promise.resolve({ file: JSON.stringify({ size: { w: 128, h: 296 } }) })
+                        : Promise.reject(new Error('Not exists')),
+            }) as unknown as UiHost;
+            return (await new UiApi(host).handle('getTag', { mac: MAC }))?.turned;
+        };
+        expect(await turnedWith('tall', 'layout')).to.equal(true);
+        expect(await turnedWith('{"size":{"w":128,"h":296},"elements":[]}', 'layout')).to.equal(true);
+        expect(await turnedWith('tall', 'ap')).to.equal(false);
+        expect(await turnedWith('missing', 'layout')).to.equal(false);
+        expect(await turnedWith('{"size":"tag","elements":[]}', 'layout')).to.equal(false);
+    });
+
     it('the ghost list names them, removing ghosts keeps them unless deleteCustom is set', async () => {
         const store = objectStore();
         const api = new UiApi(removalHost(store, { known: false }));

@@ -12,7 +12,9 @@ import {
     pixelRenderFont,
     pixelVlwFileName,
     type PixelJsonContext,
+    isTurnedLayout,
     rasterToRgb,
+    turnRaster,
     renderWithSetup,
     subsetPixelFontData,
     type ChartPoint,
@@ -204,7 +206,10 @@ interface Prepared {
     neutralKey?: string;
     json: string;
     jpeg?: Uint8Array;
+    /** Raster in the orientation of the tag type, as sent. */
     raster?: Raster;
+    /** Upright raster of a layout for a tag mounted turned by 90 degrees, for previews. */
+    upright?: Raster;
     result: CompileResult;
     /** Text engine the content was rendered for. */
     engine?: TextEngine;
@@ -223,6 +228,8 @@ interface TagContent {
     warningWritten?: string;
     lastJson?: string;
     lastTarget?: string;
+    /** The last content was drawn for a tag mounted turned by 90 degrees. */
+    turned?: boolean;
     lastPrepared?: Prepared;
     state?: 'waiting' | 'sent' | 'shown' | 'error';
     expectedAt?: number;
@@ -657,6 +664,20 @@ export class ContentService {
     }
 
     /**
+     * Whether the tag shows an image of the adapter for a tag mounted turned by 90 degrees (previews turn it back).
+     *
+     * @param mac - tag MAC
+     */
+    public async showsTurned(mac: string): Promise<boolean> {
+        const merged = this.host.registry.get(mac);
+        const drawing = merged?.drawingAp;
+        if (!drawing || merged.entries.get(drawing)?.contentMode !== CONTENT_MODE_EXTERNAL_IMAGE) {
+            return false;
+        }
+        return (await this.loadedContent(mac)).turned === true;
+    }
+
+    /**
      * Marks the content as shown, starts the self test of the image way and sends a queued newer result.
      *
      * @param mac - tag MAC
@@ -898,6 +919,7 @@ export class ContentService {
             content.lastKey = hashKey(`json:${json}`);
             content.lastNeutral = undefined;
             content.lastTarget = apKey;
+            content.turned = false;
             await this.storeKey(mac, content);
         } finally {
             this.sending.delete(mac);
@@ -1076,7 +1098,11 @@ export class ContentService {
             await this.host.writeFileAsync(
                 `${this.host.namespace}.previews`,
                 `${mac}.key`,
-                JSON.stringify({ key: content.lastKey ?? null, neutral: content.lastNeutral ?? null }),
+                JSON.stringify({
+                    key: content.lastKey ?? null,
+                    neutral: content.lastNeutral ?? null,
+                    ...(content.turned ? { turned: true } : {}),
+                }),
             );
         } catch (error) {
             this.host.log.debug(`Tag ${mac}: comparison key not stored: ${(error as Error).message}`);
@@ -1086,7 +1112,12 @@ export class ContentService {
     private async loadKey(mac: string, content: TagContent): Promise<void> {
         try {
             const file = await this.host.readFileAsync(`${this.host.namespace}.previews`, `${mac}.key`);
-            const stored = JSON.parse(file.file.toString()) as { key?: unknown; neutral?: unknown };
+            const stored = JSON.parse(file.file.toString()) as {
+                key?: unknown;
+                neutral?: unknown;
+                turned?: unknown;
+            };
+            content.turned ??= stored.turned === true;
             if (content.lastKey === undefined && typeof stored.key === 'string') {
                 content.lastKey = stored.key;
                 content.lastNeutral = typeof stored.neutral === 'string' ? stored.neutral : undefined;
@@ -1607,9 +1638,15 @@ export class ContentService {
         content.drawCheck = check;
         content.sameImageWhileSending = undefined;
         let record: TagRecord | undefined;
+        const rotation = this.rotationFor(this.host.registry.get(mac) ?? merged, target);
+        if (prepared.upright && rotation.rotate % 2 === 1) {
+            this.warnOnce(
+                `Tag ${mac}: rotation ${rotation.rotate * 90}° is set at AP ${target}, a layout for a tag mounted turned by 90° needs 0° or 180°`,
+            );
+        }
         try {
             if (prepared.path === 'image' && prepared.jpeg) {
-                await client.imgUpload(mac, prepared.jpeg);
+                await client.imgUpload(mac, prepared.jpeg, rotation.given);
             } else {
                 await client.jsonUpload(mac, prepared.json);
             }
@@ -1648,6 +1685,7 @@ export class ContentService {
             }
             content.lastKey = record ? hashKey(prepared.key) : undefined;
             content.lastNeutral = record ? prepared.neutralKey : undefined;
+            content.turned = prepared.upright !== undefined;
             await this.storeKey(mac, content);
             content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
             content.lastPrepared = prepared;
@@ -1664,8 +1702,9 @@ export class ContentService {
                 this.previous.set(mac, memory);
             }
             if (prepared.raster) {
-                await this.writePreview(mac, prepared.raster);
+                await this.writePreview(mac, prepared.upright ?? prepared.raster);
             }
+            await this.host.setState(`tags.${mac}.content.turned`, content.turned, true);
             content.awaitingPreview = prepared.path === 'image';
             shown = this.takeCompleted(content);
             content.state = shown ? 'shown' : 'sent';
@@ -1766,6 +1805,22 @@ export class ContentService {
         }
     }
 
+    /**
+     * Rotation an upload to `target` is drawn with. Another AP than the drawing one gets the rotation of the drawing AP
+     * along (`given`), because the APs do not pass it on.
+     *
+     * @param merged - tag
+     * @param target - AP that gets the upload
+     */
+    private rotationFor(merged: MergedTag, target: string): { rotate: number; given?: number } {
+        const own = Number(merged.entries.get(target)?.rotate ?? 0);
+        const drawing = merged.drawingAp;
+        const wanted = drawing && drawing !== target ? merged.entries.get(drawing)?.rotate : undefined;
+        return wanted === undefined || Number(wanted) === own
+            ? { rotate: own }
+            : { rotate: Number(wanted), given: Number(wanted) };
+    }
+
     private takeCompleted(content: TagContent): boolean {
         const completed = content.completedWhileSending === true;
         content.completedWhileSending = false;
@@ -1835,13 +1890,15 @@ export class ContentService {
                 (known === null ? issues.missing : issues.noValue).push(id);
             }
         }
+        const turned = isTurnedLayout(layout, width, height);
         const output = await this.renderFor({
             layout,
             params,
             states,
             forceImage,
-            width,
-            height,
+            width: turned ? height : width,
+            height: turned ? width : height,
+            turned,
             palette: paletteOf(type),
             bpp: Number(type?.bpp ?? 0) || undefined,
             target,
@@ -1969,7 +2026,7 @@ export class ContentService {
         values?: Record<string, ioBroker.StateValue>;
         forceImage?: boolean;
     }): Promise<PreviewResult> {
-        const { merged, target, type, width, height } = await this.targetOf(input);
+        const { merged, target, type, width, height, turned } = await this.targetOf(input);
         const values = testValuesForPreview(input.values ?? {}, input.layout.params);
         const params = paramsFromTestValues(values, input.layout.params);
         const states: Record<string, StateSnapshot | undefined> = {};
@@ -1991,6 +2048,7 @@ export class ContentService {
             forceImage: input.forceImage === true,
             width,
             height,
+            turned,
             palette: paletteOf(type),
             bpp: Number(type?.bpp ?? 0) || undefined,
             target: target ?? apKeys[0],
@@ -2008,7 +2066,7 @@ export class ContentService {
             states,
             params,
             fonts: output.fontSources,
-            raster: output.prepared.raster,
+            raster: output.prepared.upright ?? output.prepared.raster,
             result: output.prepared.result,
             path: output.prepared.path,
             jpegBytes: output.prepared.jpeg?.length,
@@ -2050,12 +2108,13 @@ export class ContentService {
         mac?: string;
         size?: { w: number; h: number };
     }): Promise<{ setup: RenderSetup; fontSources: Record<string, string>; images: Record<string, RgbImageLike> }> {
-        const { merged, target, type, width, height } = await this.targetOf(input);
+        const { merged, target, type, width, height, turned } = await this.targetOf(input);
         const apKeys = merged ? [...merged.entries.keys()] : [...this.host.clients.keys()];
         const loaded = await this.setupFor({
             layout: withAiPaths(input.layout, this.host.namespace),
             width,
             height,
+            turned,
             palette: paletteOf(type),
             bpp: Number(type?.bpp ?? 0) || undefined,
             target: target ?? apKeys[0],
@@ -2066,12 +2125,14 @@ export class ContentService {
         return { setup: loaded.setup, fontSources: loaded.fontSources, images: loaded.images };
     }
 
-    private async targetOf(input: { mac?: string; size?: { w: number; h: number } }): Promise<{
+    private async targetOf(input: { layout: Layout; mac?: string; size?: { w: number; h: number } }): Promise<{
         merged?: MergedTag;
         target?: string;
         type?: TagType;
         width: number;
         height: number;
+        /** The layout is for the tag mounted turned by 90 degrees; `width` and `height` are swapped then. */
+        turned: boolean;
     }> {
         const merged = input.mac ? this.host.registry.get(input.mac.toUpperCase()) : undefined;
         const target = merged ? (this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged)) : undefined;
@@ -2081,7 +2142,15 @@ export class ContentService {
         if (!(width > 0 && height > 0)) {
             throw new Error('size unknown');
         }
-        return { merged, target, type, width, height };
+        const turned = !!type && isTurnedLayout(input.layout, width, height);
+        return {
+            merged,
+            target,
+            type,
+            width: turned ? height : width,
+            height: turned ? width : height,
+            turned,
+        };
     }
 
     private async renderFor(input: {
@@ -2101,6 +2170,7 @@ export class ContentService {
         checkFiles?: boolean;
         ai?: AiRenderContext;
         aiScope?: string;
+        turned?: boolean;
     }): Promise<{
         prepared: Prepared;
         palette: Record<string, Rgb>;
@@ -2145,13 +2215,15 @@ export class ContentService {
                 `the layout needs the image way, but font(s) ${missingFonts.join(', ')} are not available as TrueType (AP ${input.target ?? '?'} or shipped); VLW fonts cannot be drawn as image`,
             );
         }
+        const sent = input.turned ? turnRaster(raster) : raster;
         return {
             prepared: {
                 path: 'image',
-                key: `image:${createHash('sha1').update(raster.indices).digest('hex')}`,
+                key: `image:${createHash('sha1').update(sent.indices).digest('hex')}`,
                 json: compile.json,
-                jpeg: encodeJpeg(raster),
-                raster,
+                jpeg: encodeJpeg(sent),
+                raster: sent,
+                ...(input.turned ? { upright: raster } : {}),
                 result: compile,
                 engine,
             },
@@ -2178,6 +2250,7 @@ export class ContentService {
      * @param input.ai - states and permissions of a send for AI pictures; without it they show their stored picture
      * @param input.aiScope - tag MAC: AI pictures remember their shown picture per tag
      * @param input.params - parameter values for the `visibleIf` conditions of AI pictures
+     * @param input.turned - layout for the tag mounted turned by 90 degrees; `width` and `height` are its own size
      */
     public async setupFor(input: {
         layout: Layout;
@@ -2192,6 +2265,7 @@ export class ContentService {
         ai?: AiRenderContext;
         aiScope?: string;
         params?: Record<string, unknown>;
+        turned?: boolean;
     }): Promise<{
         setup: RenderSetup;
         names: Set<string>;
@@ -2272,6 +2346,7 @@ export class ContentService {
                 textEngine: engine,
                 ...(notes.length > 0 ? { notes } : {}),
                 ...(pixelJson ? { pixelJson } : {}),
+                ...(input.turned ? { turned: true } : {}),
             },
             names,
             renderFonts,

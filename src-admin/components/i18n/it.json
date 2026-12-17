@@ -795,5 +795,13 @@
     "Sends automatically at most at the cron times, at least %s min apart.": "Invia automaticamente al massimo agli orari cron, ad almeno %s min di distanza.",
     "Sends automatically on changes, at least %s min apart.": "Invia automaticamente alle modifiche, ad almeno %s min di distanza.",
     "The chart also sends about every %s min, even without changes.": "Per il grafico invia inoltre circa ogni %s min, anche senza modifiche.",
-    "The chart is drawn with each send and does not send on its own.": "Il grafico viene disegnato a ogni invio e non invia da solo."
+    "The chart is drawn with each send and does not send on its own.": "Il grafico viene disegnato a ogni invio e non invia da solo.",
+    "Mounting": "Montaggio",
+    "As designed": "come previsto",
+    "Turned by 90°": "ruotato di 90°",
+    "This layout is for a tag mounted turned by 90°.": "Questo layout è per un'etichetta montata ruotata di 90°.",
+    "Image: turned by 90°": "Immagine: ruotata di 90°",
+    "Mounting direction": "Direzione di montaggio",
+    "Counterclockwise (right edge up)": "In senso antiorario (bordo destro in alto)",
+    "Clockwise (left edge up)": "In senso orario (bordo sinistro in alto)"
 }

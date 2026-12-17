@@ -28,7 +28,8 @@ if (tabOnly) {
     for (const lang of ['en', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ru', 'uk', 'zh-cn']) {
         const source = join(here, 'components', 'i18n', `${lang}.json`);
         if (existsSync(source)) {
-            cpSync(source, join(admin, 'custom', 'i18n', `${lang}.json`));
+            const words = JSON.parse(readFileSync(source, 'utf8'));
+            writeFileSync(join(admin, 'custom', 'i18n', `${lang}.json`), `${JSON.stringify(words)}\n`);
         }
     }
 }

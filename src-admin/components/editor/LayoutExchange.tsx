@@ -26,6 +26,7 @@ import VisImport from './VisImport';
 import { isValidLayoutId } from './logic/layout-io';
 import {
     bindingList,
+    canTurn,
     exportFilename,
     exportFileText,
     LIBRARY_SIZE_TEXTS,
@@ -33,10 +34,10 @@ import {
     libraryLabel,
     libraryNote,
     librarySizeGroups,
-    parseSizeKey,
     readImportFile,
     sizeKey,
     sortLibrary,
+    templateSize,
     type LibraryEntry,
     type LibrarySizeEntry,
 } from './logic/library';
@@ -86,6 +87,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         items: LibraryEntry[];
         sizes: LibrarySizeEntry[];
         size: string;
+        turned: boolean;
         tested: boolean;
         offered: boolean;
         loading: boolean;
@@ -104,8 +106,8 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         props.onDialog(false);
     };
 
-    const loadLibrary = async (key: string): Promise<void> => {
-        const size = parseSizeKey(key);
+    const loadLibrary = async (key: string, turned: boolean): Promise<void> => {
+        const size = templateSize(key, turned);
         const answer = await call<{
             items?: LibraryEntry[];
             sizes?: LibrarySizeEntry[];
@@ -113,7 +115,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             offered?: boolean;
         }>(ctx, 'getLibrary', size ? { size } : {});
         setLibrary(prev =>
-            prev && prev.size === key
+            prev && prev.size === key && prev.turned === turned
                 ? {
                       ...prev,
                       loading: false,
@@ -137,6 +139,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             items: [],
             sizes: [],
             size: key,
+            turned: false,
             tested: true,
             offered: true,
             loading: true,
@@ -145,12 +148,15 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
             id: '',
             name: '',
         });
-        await loadLibrary(key);
+        await loadLibrary(key, false);
     };
 
-    const chooseSize = async (key: string): Promise<void> => {
-        setLibrary(prev => (prev ? { ...prev, size: key, items: [], chosen: '', loading: true, error: '' } : prev));
-        await loadLibrary(key);
+    const chooseSize = async (key: string, wanted: boolean): Promise<void> => {
+        const turned = wanted && canTurn(key);
+        setLibrary(prev =>
+            prev ? { ...prev, size: key, turned, items: [], chosen: '', loading: true, error: '' } : prev,
+        );
+        await loadLibrary(key, turned);
     };
 
     const sizeHint = (key: string, tested: boolean, offered: boolean): string => {
@@ -218,7 +224,7 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
         }
         setWorking(true);
         const message: Record<string, unknown> = { libraryId: libraryKindId({ id: library.chosen }) };
-        const size = parseSizeKey(library.size);
+        const size = templateSize(library.size, library.turned);
         if (size) {
             message.size = size;
         }
@@ -380,9 +386,22 @@ export default function LayoutExchange(props: LayoutExchangeProps): React.JSX.El
                                 htmlInput: { 'data-testid': 'editor-library-size' },
                                 select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 360 } } } } },
                             }}
-                            onChange={event => void chooseSize(event.target.value)}
+                            onChange={event => void chooseSize(event.target.value, library.turned)}
                         >
                             {sizeChoices(library.sizes)}
+                        </TextField>
+                    ) : null}
+                    {library && canTurn(library.size) ? (
+                        <TextField
+                            select
+                            size="small"
+                            label={ctx.t(LIBRARY_SIZE_TEXTS.mounting)}
+                            value={library.turned ? 'turned' : 'upright'}
+                            slotProps={{ htmlInput: { 'data-testid': 'editor-library-mounting' } }}
+                            onChange={event => void chooseSize(library.size, event.target.value === 'turned')}
+                        >
+                            <MenuItem value="upright">{ctx.t(LIBRARY_SIZE_TEXTS.upright)}</MenuItem>
+                            <MenuItem value="turned">{ctx.t(LIBRARY_SIZE_TEXTS.turned)}</MenuItem>
                         </TextField>
                     ) : null}
                     {library?.loading ? <Typography>{ctx.t('Loading...')}</Typography> : null}

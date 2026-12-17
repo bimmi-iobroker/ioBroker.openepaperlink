@@ -795,5 +795,13 @@
     "Sends automatically at most at the cron times, at least %s min apart.": "最多在 cron 时间自动发送，间隔至少 %s 分钟。",
     "Sends automatically on changes, at least %s min apart.": "在变化时自动发送，间隔至少 %s 分钟。",
     "The chart also sends about every %s min, even without changes.": "图表还会大约每 %s 分钟发送一次，即使没有变化。",
-    "The chart is drawn with each send and does not send on its own.": "图表随每次发送一起绘制，不会自行发送。"
+    "The chart is drawn with each send and does not send on its own.": "图表随每次发送一起绘制，不会自行发送。",
+    "Mounting": "安装方式",
+    "As designed": "按设计方向",
+    "Turned by 90°": "旋转 90°",
+    "This layout is for a tag mounted turned by 90°.": "此布局适用于旋转 90° 安装的价签。",
+    "Image: turned by 90°": "图像：旋转 90°",
+    "Mounting direction": "安装方向",
+    "Counterclockwise (right edge up)": "逆时针（右边缘朝上）",
+    "Clockwise (left edge up)": "顺时针（左边缘朝上）"
 }

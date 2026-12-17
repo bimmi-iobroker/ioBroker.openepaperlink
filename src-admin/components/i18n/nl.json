@@ -795,5 +795,13 @@
     "Sends automatically at most at the cron times, at least %s min apart.": "Verzendt automatisch hoogstens op de cron-tijden, minstens %s min uit elkaar.",
     "Sends automatically on changes, at least %s min apart.": "Verzendt automatisch bij wijzigingen, minstens %s min uit elkaar.",
     "The chart also sends about every %s min, even without changes.": "Voor de grafiek verzendt het daarnaast ongeveer elke %s min, ook zonder wijziging.",
-    "The chart is drawn with each send and does not send on its own.": "De grafiek wordt bij elke verzending meegetekend en verzendt niet zelf."
+    "The chart is drawn with each send and does not send on its own.": "De grafiek wordt bij elke verzending meegetekend en verzendt niet zelf.",
+    "Mounting": "Montage",
+    "As designed": "zoals bedoeld",
+    "Turned by 90°": "90° gedraaid",
+    "This layout is for a tag mounted turned by 90°.": "Deze layout is voor een label dat 90° gedraaid is gemonteerd.",
+    "Image: turned by 90°": "Afbeelding: 90° gedraaid",
+    "Mounting direction": "Montagerichting",
+    "Counterclockwise (right edge up)": "Tegen de klok in (rechterrand boven)",
+    "Clockwise (left edge up)": "Met de klok mee (linkerrand boven)"
 }

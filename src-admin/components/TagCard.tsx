@@ -34,7 +34,8 @@ export function apName(aps: ApView[], key: string | null): string {
 
 function Preview(props: { ctx: UiContext; tag: TagView }): React.JSX.Element {
     const { ctx, tag } = props;
-    const ratio = tag.width > 0 && tag.height > 0 ? `${tag.width} / ${tag.height}` : '2 / 1';
+    const [width, height] = tag.turned ? [tag.height, tag.width] : [tag.width, tag.height];
+    const ratio = width > 0 && height > 0 ? `${width} / ${height}` : '2 / 1';
     const failed = tag.previewError ? ctx.t('AP preview not readable: %s', tag.previewError) : '';
     return (
         <Tooltip

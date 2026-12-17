@@ -211,6 +211,17 @@ export const NAME_TRANSLATIONS: Record<string, ExtraLanguages> = {
         uk: 'Стан вмісту',
         'zh-cn': '内容状态',
     },
+    'Image for a tag mounted turned by 90°': {
+        ru: 'Изображение для метки, повёрнутой на 90°',
+        pt: 'Imagem para uma etiqueta montada rodada 90°',
+        nl: 'Afbeelding voor een label dat 90° gedraaid is gemonteerd',
+        fr: 'Image pour une étiquette montée tournée de 90°',
+        it: "Immagine per un'etichetta montata ruotata di 90°",
+        es: 'Imagen para una etiqueta montada con un giro de 90°',
+        pl: 'Obraz dla etykiety zamontowanej z obrotem o 90°',
+        uk: 'Зображення для мітки, повернутої на 90°',
+        'zh-cn': '用于旋转 90° 安装的价签的图像',
+    },
     'Content warning': {
         ru: 'Предупреждение о содержимом',
         pt: 'Aviso sobre o conteúdo',

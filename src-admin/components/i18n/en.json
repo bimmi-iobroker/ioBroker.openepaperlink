@@ -795,5 +795,13 @@
     "Sends automatically at most at the cron times, at least %s min apart.": "Sends automatically at most at the cron times, at least %s min apart.",
     "Sends automatically on changes, at least %s min apart.": "Sends automatically on changes, at least %s min apart.",
     "The chart also sends about every %s min, even without changes.": "The chart also sends about every %s min, even without changes.",
-    "The chart is drawn with each send and does not send on its own.": "The chart is drawn with each send and does not send on its own."
+    "The chart is drawn with each send and does not send on its own.": "The chart is drawn with each send and does not send on its own.",
+    "Mounting": "Mounting",
+    "As designed": "As designed",
+    "Turned by 90°": "Turned by 90°",
+    "This layout is for a tag mounted turned by 90°.": "This layout is for a tag mounted turned by 90°.",
+    "Image: turned by 90°": "Image: turned by 90°",
+    "Mounting direction": "Mounting direction",
+    "Counterclockwise (right edge up)": "Counterclockwise (right edge up)",
+    "Clockwise (left edge up)": "Clockwise (left edge up)"
 }

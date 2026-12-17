@@ -795,5 +795,13 @@
     "Sends automatically at most at the cron times, at least %s min apart.": "Отправляет автоматически не чаще, чем по расписанию cron, с интервалом не менее %s мин.",
     "Sends automatically on changes, at least %s min apart.": "Отправляет автоматически при изменениях, с интервалом не менее %s мин.",
     "The chart also sends about every %s min, even without changes.": "Для графика дополнительно отправляет примерно каждые %s мин, даже без изменений.",
-    "The chart is drawn with each send and does not send on its own.": "График рисуется при каждой отправке и не отправляет сам."
+    "The chart is drawn with each send and does not send on its own.": "График рисуется при каждой отправке и не отправляет сам.",
+    "Mounting": "Монтаж",
+    "As designed": "как задумано",
+    "Turned by 90°": "повёрнут на 90°",
+    "This layout is for a tag mounted turned by 90°.": "Этот макет предназначен для метки, повёрнутой на 90°.",
+    "Image: turned by 90°": "Изображение: повёрнуто на 90°",
+    "Mounting direction": "Направление монтажа",
+    "Counterclockwise (right edge up)": "Против часовой стрелки (правый край сверху)",
+    "Clockwise (left edge up)": "По часовой стрелке (левый край сверху)"
 }

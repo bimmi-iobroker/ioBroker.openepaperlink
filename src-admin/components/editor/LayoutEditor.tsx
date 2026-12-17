@@ -28,6 +28,7 @@ import UndoIcon from '@mui/icons-material/Undo';
 import { withAiPaths } from '../../../packages/render/src/ai-prompt';
 import { collectStateIds } from '../../../packages/render/src/compiler';
 import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
+import { isTurnedLayout } from '../../../packages/render/src/setup';
 import { metricsForEngine } from '../../../packages/render/src/ttf';
 import type {
     GetFontsAnswer,
@@ -381,8 +382,9 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
             return !prev;
         });
     };
+    const turned = !!tag && isTurnedLayout(state.layout, tag.width, tag.height);
     const fixedSizeDiffers =
-        !!tag && !!fixedSize && (fixedSize.w !== tag.width || fixedSize.h !== tag.height) && !!openId;
+        !!tag && !!fixedSize && !turned && (fixedSize.w !== tag.width || fixedSize.h !== tag.height) && !!openId;
 
     useEffect(() => {
         const engine = preview.setup?.setup?.textEngine ?? 'classic';
@@ -1039,6 +1041,15 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                             pixelMissing={setup?.pixelJson?.missing}
                                             onUploaded={() => setSetupReload(value => value + 1)}
                                         />
+                                        {turned ? (
+                                            <Alert
+                                                severity="info"
+                                                data-testid="editor-turned"
+                                                sx={{ mt: 1 }}
+                                            >
+                                                {ctx.t('This layout is for a tag mounted turned by 90°.')}
+                                            </Alert>
+                                        ) : null}
                                         {fixedSizeDiffers && tag && fixedSize ? (
                                             <Alert
                                                 severity="warning"

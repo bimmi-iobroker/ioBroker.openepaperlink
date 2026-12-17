@@ -516,6 +516,12 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             role: 'text',
             states: { json: 'JSON', image: 'image' },
         },
+        {
+            id: 'content.turned',
+            name: t('Image for a tag mounted turned by 90°', 'Bild für ein um 90° gedreht montiertes Etikett'),
+            type: 'boolean',
+            role: 'indicator',
+        },
         { id: 'content.bytes', name: t('Content size', 'Größe des Inhalts'), type: 'number', role: 'value', unit: 'B' },
         { id: 'content.elements', name: t('Elements', 'Elemente'), type: 'number', role: 'value' },
         {

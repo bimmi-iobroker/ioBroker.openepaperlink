@@ -2,7 +2,7 @@ import type { ApClient } from '../ap/ap-client';
 import type { TagType } from '../ap/types';
 import type { TagRegistry } from '../tags/tag-registry';
 import { encodePng } from '../../../packages/render/src/node/png';
-import { decodePreview, type DecodedImage } from './raw-decoder';
+import { decodePreview, rotateClockwise, type DecodedImage } from './raw-decoder';
 import { errors } from '../report/reporter';
 import { tagLabel } from '../ap/health-texts';
 
@@ -15,6 +15,8 @@ export interface PreviewHost {
     writeFileAsync(adapter: string, path: string, data: Buffer | string): Promise<void>;
     tagType(hwType: number, preferredAp?: string): Promise<TagType | undefined>;
     setTimeout: (callback: () => void, ms: number) => ioBroker.Timeout | undefined;
+    /** The tag shows an image for a tag mounted turned by 90 degrees: the stored preview is turned upright. */
+    showsTurned?(mac: string): Promise<boolean>;
     onPreviewDecoded?(mac: string, result: { image?: DecodedImage; error?: string }): Promise<void>;
 }
 
@@ -99,7 +101,8 @@ export class PreviewService {
                 return this.fail(mac, `not decoded (AP ${apKey}): ${(error as Error).message}`);
             }
             const file = `${mac}-ap.png`;
-            await this.host.writeFileAsync(`${this.host.namespace}.previews`, file, encodePng(image));
+            const shown = (await this.host.showsTurned?.(mac)) ? rotateClockwise(image, 3) : image;
+            await this.host.writeFileAsync(`${this.host.namespace}.previews`, file, encodePng(shown));
             const url = `/files/${this.host.namespace}.previews/${file}`;
             await this.host.setState(`tags.${mac}.preview.apUrl`, url, true);
             await this.host.setState(`tags.${mac}.preview.apError`, '', true);

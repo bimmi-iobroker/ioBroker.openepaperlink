@@ -13,6 +13,7 @@ import {
 } from './compiler';
 import { formatDate, formatValue } from './format';
 import type { Layout } from './model';
+import { isTurnedLayout } from './setup';
 import { readFontMetrics, textWidth } from './ttf';
 
 const FONT = readFontMetrics(
@@ -457,5 +458,41 @@ describe('Layout compiler', () => {
         expect(
             formatValue(new Date(2026, 10, 29, 22, 12).getTime(), { date: 'DD.MM.YYYY hh:mm', unit: ' Uhr' }),
         ).to.equal('29.11.2026 22:12 Uhr');
+    });
+});
+
+describe('layouts for a tag mounted turned by 90 degrees', () => {
+    const layout: Layout = {
+        schema: 1,
+        size: { w: 128, h: 296 },
+        elements: [{ type: 'box', x: 0, y: 0, w: 128, h: 296, fill: 'black' }],
+    };
+
+    it('are those with the swapped size of a tag that is not square', () => {
+        expect(isTurnedLayout(layout, 296, 128)).to.equal(true);
+        expect(isTurnedLayout(layout, 128, 296)).to.equal(false);
+        expect(isTurnedLayout(layout, 296, 160)).to.equal(false);
+        expect(isTurnedLayout({ size: { w: 200, h: 200 } }, 200, 200)).to.equal(false);
+        expect(isTurnedLayout({ size: 'tag' }, 296, 128)).to.equal(false);
+        expect(isTurnedLayout({}, 296, 128)).to.equal(false);
+    });
+
+    it('go the image way without red report, without the limits of the JSON way', () => {
+        const many: Layout = {
+            ...layout,
+            elements: Array.from({ length: 1300 }, (_entry, i) => ({
+                type: 'box',
+                x: i % 100,
+                y: 5,
+                w: 2,
+                h: 2,
+                fill: 'black',
+            })),
+        };
+        const turned = compileLayout(many, context({ width: 128, height: 296, turned: true }));
+        expect([turned.path, turned.pathReason]).to.deep.equal(['image', 'turned']);
+        expect(turned.reports.filter(report => report.level === 'red')).to.deep.equal([]);
+        const upright = compileLayout(many, context({ width: 128, height: 296 }));
+        expect(upright.pathReason).to.equal('limits');
     });
 });

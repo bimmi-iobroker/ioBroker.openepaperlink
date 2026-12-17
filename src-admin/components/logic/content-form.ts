@@ -252,14 +252,21 @@ export function rotationLabel(rotation: number): string {
     return `${rotation * 90}°`;
 }
 
+/** Mounting direction of a tag with a turned layout by rotation of the AP. */
+export const MOUNTING_LABELS: Readonly<Record<number, string>> = {
+    0: 'Counterclockwise (right edge up)',
+    2: 'Clockwise (left edge up)',
+};
+
 /**
  * Options for the rotation selection.
  *
  * @param rotations rotations that fit the display
+ * @param turned the assigned layout is for a tag mounted turned by 90 degrees: the directions in words (translation keys)
  * @returns value and label per rotation
  */
-export function rotationOptions(rotations: number[]): FormOption<number>[] {
-    return rotations.map(value => ({ value, label: rotationLabel(value) }));
+export function rotationOptions(rotations: number[], turned = false): FormOption<number>[] {
+    return rotations.map(value => ({ value, label: (turned && MOUNTING_LABELS[value]) || rotationLabel(value) }));
 }
 
 /**

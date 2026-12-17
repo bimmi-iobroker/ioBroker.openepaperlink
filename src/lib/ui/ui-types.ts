@@ -56,6 +56,8 @@ export interface TagView {
     previewUrl: string | null;
     /** Origin of the preview: decoded AP preview or the own preview of the adapter. */
     previewKind: 'ap' | 'adapter' | null;
+    /** The image on the tag is for mounting turned by 90 degrees, the preview is upright (`content.turned`). */
+    turned?: boolean;
     /** Why the AP preview could not be decoded, empty without error. */
     previewError: string;
     hwType: number;
@@ -134,6 +136,8 @@ export interface GetTagAnswer extends UiAnswer {
     contentIds: number[];
     /** Rotation values that fit the display (0, 2 for wide displays, all four for square ones) */
     rotations: number[];
+    /** The assigned layout is for a tag mounted turned by 90 degrees; rotation 0 and 2 are the two directions. */
+    turned?: boolean;
     hasLed: boolean;
     assignment: { layout: string; params: string };
     /** Wanted drawing AP (`settings.drawingApWanted`), empty without one */

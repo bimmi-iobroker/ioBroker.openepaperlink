@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AP_FORM_MESSAGES } from './ap-form';
 import { AP_FIELD_LABELS, AP_VALUE_LABELS, TIMEZONES, isTranslatableLabel } from './ap-labels';
-import { CONTENT_FORM_MESSAGES, LUT_OPTIONS, TAG_COMMAND_LABELS } from './content-form';
+import { CONTENT_FORM_MESSAGES, LUT_OPTIONS, MOUNTING_LABELS, TAG_COMMAND_LABELS } from './content-form';
 import { LIBRARY_LABELS, LIBRARY_MESSAGES } from '../editor/logic/library';
 import { MESSAGE_KEYS } from '../editor/logic/messages';
 import { COLOR_FIELD_TEXTS, TEST_VALUE_HELP_TEXTS } from '../editor/logic/params';
@@ -53,6 +53,7 @@ function dynamicKeys(): string[] {
         ...AP_FORM_MESSAGES,
         ...CONTENT_FORM_MESSAGES,
         ...LUT_OPTIONS.map(o => o.label),
+        ...Object.values(MOUNTING_LABELS),
         ...Object.values(TAG_COMMAND_LABELS),
         ...Object.values(STATUS_LABELS),
         ...Object.values(STATE_FILTER_LABELS),

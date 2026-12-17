@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { describe, it } from 'mocha';
 import {
     bindingList,
+    canTurn,
     exportFilename,
     exportFileText,
     LIBRARY_LABELS,
@@ -13,6 +14,7 @@ import {
     readImportFile,
     sizeKey,
     sortLibrary,
+    templateSize,
     type LibraryEntry,
 } from './library';
 import { LIBRARY_KINDS } from '../../../../src/lib/library/catalog';
@@ -65,6 +67,13 @@ describe('editor library and exchange', () => {
             { w: 296, h: 128, types: 10 },
         ]);
         expect(groups.all).to.deep.equal(all);
+    });
+
+    it('swaps the size for a tag mounted turned by 90 degrees, square tags have no mounting', () => {
+        expect(templateSize('296x128', true)).to.deep.equal({ w: 128, h: 296 });
+        expect(templateSize('296x128', false)).to.deep.equal({ w: 296, h: 128 });
+        expect(templateSize('', true)).to.equal(undefined);
+        expect([canTurn('296x128'), canTurn('200x200'), canTurn('')]).to.deep.equal([true, false, false]);
     });
 
     it('reads and writes the keys of the size field and the kind of an entry', () => {

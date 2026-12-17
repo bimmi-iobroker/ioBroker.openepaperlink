@@ -348,6 +348,8 @@ export function pathText(t: Translate, compile: CompileResult, limits: CompileLi
     switch (compile.pathReason) {
         case 'json':
             return t('JSON');
+        case 'turned':
+            return t('Image: turned by 90°');
         case 'pixel':
             return t('Image (pixel font): text in whole pixels');
         case 'sharp':

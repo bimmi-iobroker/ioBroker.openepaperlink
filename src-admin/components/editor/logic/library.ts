@@ -36,6 +36,9 @@ export const LIBRARY_SIZE_TEXTS = {
     notAvailable: 'Not available in this size',
     untested: 'Size not in the tested list',
     notOffered: 'No templates for tags smaller than 128x64',
+    mounting: 'Mounting',
+    upright: 'As designed',
+    turned: 'Turned by 90°',
 } as const;
 
 /** Value of `format` in an exported layout file. */
@@ -100,6 +103,29 @@ export function sizeKey(size: { w: number; h: number }): string {
 export function parseSizeKey(key: string): { w: number; h: number } | undefined {
     const match = /^(\d{1,4})x(\d{1,4})$/.exec(key);
     return match ? { w: Number(match[1]), h: Number(match[2]) } : undefined;
+}
+
+/**
+ * Size of the template for a tag: width and height swapped when the tag is mounted turned by 90 degrees.
+ *
+ * @param key key of the tag size like `296x128`
+ * @param turned the tag is mounted turned by 90 degrees
+ * @returns size, or undefined for an empty or invalid key
+ */
+export function templateSize(key: string, turned: boolean): { w: number; h: number } | undefined {
+    const size = parseSizeKey(key);
+    return size && turned ? { w: size.h, h: size.w } : size;
+}
+
+/**
+ * Whether the mounting can be chosen: not for square tags and not without a size.
+ *
+ * @param key key of the tag size
+ * @returns true when width and height differ
+ */
+export function canTurn(key: string): boolean {
+    const size = parseSizeKey(key);
+    return !!size && size.w !== size.h;
 }
 
 /**

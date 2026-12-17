@@ -28,6 +28,22 @@ export interface RenderSetup {
     notes?: string[];
     /** Pixel VLW files usable on the JSON way and why others are not; unset: pixel fonts go the image way. */
     pixelJson?: PixelJsonContext;
+    /** The layout is for a tag mounted turned by 90 degrees; `width` and `height` are those of the layout. */
+    turned?: boolean;
+}
+
+/**
+ * Whether a layout is made for the tag mounted turned by 90 degrees: its fixed size is the swapped size of a tag that
+ * is not square.
+ *
+ * @param layout - layout
+ * @param layout.size - size of the layout
+ * @param width - width of the tag type
+ * @param height - height of the tag type
+ */
+export function isTurnedLayout(layout: Pick<Layout, 'size'>, width: number, height: number): boolean {
+    const size = layout.size;
+    return !!size && size !== 'tag' && width !== height && size.w === height && size.h === width;
 }
 
 /** Values and resources of one render. */
@@ -96,6 +112,7 @@ export function renderWithSetup(layout: Layout, setup: RenderSetup, input: Rende
         textEngine: setup.textEngine,
         notes: setup.notes,
         pixelJson: setup.pixelJson,
+        turned: setup.turned,
         images: input.images,
         series: input.series,
         historyValues: input.historyValues,

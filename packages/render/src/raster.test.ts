@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { compareImages, createRaster, rasterToRgb, type RgbImageLike } from './raster';
+import { compareImages, createRaster, rasterToRgb, turnRaster, type RgbImageLike } from './raster';
 
 function image(width: number, height: number, dark: [number, number][]): RgbImageLike {
     const rgb = new Uint8Array(width * height * 3).fill(255);
@@ -37,6 +37,20 @@ describe('Raster helpers', () => {
         });
         expect(compareImages(a, b).outsideGlyphEdges).to.equal(3);
         expect(compareImages(a, a)).to.deep.equal({ total: 24, differing: 0, percent: 0, outsideGlyphEdges: 0 });
+    });
+
+    it('turns a raster a quarter turn clockwise, four turns give the first one', () => {
+        const raster = createRaster(2, 3, [
+            [0, 0, 0],
+            [255, 255, 255],
+        ]);
+        raster.indices.set([0, 1, 2, 3, 4, 5]);
+        raster.textMask.set([1, 0, 0, 0, 0, 0]);
+        const turned = turnRaster(raster);
+        expect([turned.width, turned.height]).to.deep.equal([3, 2]);
+        expect(Array.from(turned.indices)).to.deep.equal([4, 2, 0, 5, 3, 1]);
+        expect(Array.from(turned.textMask)).to.deep.equal([0, 0, 1, 0, 0, 0]);
+        expect(turnRaster(turnRaster(turnRaster(turned)))).to.deep.equal(raster);
     });
 
     it('rejects images of different size', () => {

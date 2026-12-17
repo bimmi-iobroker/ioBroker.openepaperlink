@@ -216,3 +216,23 @@ function nearMask(mask: Uint8Array, width: number, height: number, x: number, y:
     }
     return false;
 }
+
+/**
+ * Turns a raster by a quarter turn clockwise: the top edge comes to the right. So an upright layout gets the
+ * orientation of the tag type.
+ *
+ * @param raster - upright raster
+ */
+export function turnRaster(raster: Raster): Raster {
+    const { width, height } = raster;
+    const indices = new Uint8Array(raster.indices.length);
+    const textMask = new Uint8Array(raster.textMask.length);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const target = x * height + (height - 1 - y);
+            indices[target] = raster.indices[y * width + x];
+            textMask[target] = raster.textMask[y * width + x];
+        }
+    }
+    return { width: height, height: width, colors: raster.colors, indices, textMask };
+}
