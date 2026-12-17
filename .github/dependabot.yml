@@ -3,8 +3,8 @@ updates:
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: monthly
-      time: "04:00"
+      interval: cron
+      cronjob: "30 4 16 * *"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
     groups:
@@ -24,8 +24,8 @@ updates:
       - "/src-admin"
       - "/packages/render"
     schedule:
-      interval: monthly
-      time: "04:00"
+      interval: cron
+      cronjob: "1 14 27 * *"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
     groups:
@@ -43,8 +43,8 @@ updates:
   - package-ecosystem: npm
     directory: "/test/sentry-real"
     schedule:
-      interval: monthly
-      time: "04:00"
+      interval: cron
+      cronjob: "38 13 5 * *"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
     groups:
@@ -60,8 +60,8 @@ updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: monthly
-      time: "04:00"
+      interval: cron
+      cronjob: "46 16 3 * *"
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
     groups:
