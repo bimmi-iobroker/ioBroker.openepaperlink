@@ -59,8 +59,13 @@ also to "Only by command". Whoever presses stands in front of the tag, so:
 - During the time "No updates between" of the AP, the AP draws nothing. The image comes afterwards.
 - If sending fails, the adapter tries again every 30 minutes, up to eight times, but not during the quiet time.
 
-The tag fetches the new image at its next check-in. After a press it checks in twice within a short time; if the image is not ready
-by then, it takes one normal sleep cycle longer.
+The tag fetches the new image at its next check-in. After a press an M3 tag (firmware 45) checks in again after about 10 seconds,
+then in its normal cycle. If the image is not at the AP by then, it takes one normal cycle longer. Adapter and AP can not make the tag
+check in earlier.
+
+Example, measured twice with a 2.9" M3 tag (firmware 45) and two APs: the state was set a few milliseconds after the press, the image
+was at the AP after about 3 seconds and on the display after 10 seconds. How long it takes for you depends on the check-in cycle of
+your tag, on how long the adapter needs to draw the layout and on how busy the AP is. This is a measurement, not a promise.
 
 ### Events for scripts
 

@@ -61,8 +61,14 @@ jeden Auslöser, auch für "Nur per Befehl". Wer drückt, steht vor dem Etikett,
 - In der Zeit "Keine Updates zwischen" des AP zeichnet der AP nichts. Das Bild kommt danach.
 - Scheitert das Senden, versucht es der Adapter alle 30 Minuten erneut, höchstens achtmal und nicht in der Ruhezeit.
 
-Das Etikett holt das neue Bild bei seinem nächsten Check-in. Nach einem Druck meldet es sich zweimal kurz hintereinander; ist das
-Bild bis dahin nicht fertig, dauert es einen normalen Schlafzyklus länger.
+Das Etikett holt das neue Bild bei seinem nächsten Check-in. Nach einem Druck meldet sich ein M3 (Firmware 45) nach etwa 10 Sekunden
+wieder, danach im normalen Takt. Ist das Bild bis dahin nicht beim AP, dauert es einen normalen Takt länger. Adapter und AP können den
+Check-in nicht vorziehen.
+
+Beispiel, zweimal gemessen an einem M3 mit 2,9" (Firmware 45) und zwei APs: Der Datenpunkt stand wenige Millisekunden nach dem Druck,
+das Bild war nach etwa 3 Sekunden beim AP und nach 10 Sekunden auf dem Display. Wie lange es bei dir dauert, hängt vom Check-in-Takt
+deines Etiketts ab, davon, wie lange der Adapter das Layout zeichnet, und davon, wie beschäftigt der AP ist. Das ist ein Messwert,
+keine Zusage.
 
 ### Ereignisse in Skripten
 
