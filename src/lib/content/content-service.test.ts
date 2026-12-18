@@ -2809,6 +2809,17 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 h.objects.add('test.0.empty');
             });
 
+            it('takes an event of a tag without value as "never", not as an issue', async () => {
+                const done = `${h.namespace}.tags.${TAG}.events.acknowledged`;
+                h.objects.add(done);
+                const answer = await h.content.render(TAG, {
+                    layout: { schema: 1, size: 'tag', elements: [value('test.0.level', 20), value(done, 60)] },
+                });
+                expect(answer.ok).to.equal(true);
+                expect(h.state('content.warning') ?? '').to.equal('');
+                expect(warnings(done)).to.have.length(0);
+            });
+
             it('names them in content.warning and warns once per state and run', async () => {
                 expect((await h.content.render(TAG, { layout: LAYOUT })).ok).to.equal(true);
                 expect(h.state('content.warning')).to.equal('missing: test.0.gone; noValue: test.0.empty');

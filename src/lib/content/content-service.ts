@@ -2199,10 +2199,12 @@ export class ContentService {
         }
         const states: Record<string, StateSnapshot | undefined> = {};
         const issues: StateIssues = { missing: [], noValue: [] };
+        const ownEvent = new RegExp(`^${this.host.namespace.replace('.', '\\.')}\\.tags\\.[0-9A-F]{16}\\.events\\.`);
         for (const id of collectStateIds(layout)) {
             const state = await this.host.getForeignStateAsync(id);
             states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
-            if (collectIssues && (state?.val === null || state?.val === undefined)) {
+            const never = ownEvent.test(id);
+            if (collectIssues && !never && (state?.val === null || state?.val === undefined)) {
                 const known = state ? true : await this.host.getForeignObjectAsync?.(id);
                 (known === null ? issues.missing : issues.noValue).push(id);
             }
