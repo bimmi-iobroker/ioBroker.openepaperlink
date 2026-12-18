@@ -1275,14 +1275,7 @@ export class ContentService {
         }
         const unchanged = this.unchanged(this.host.registry.get(mac) ?? merged, content, prepared, compareNeutral);
         if (!message.force && unchanged) {
-            if (origin === 'press' && content.queued && content.queued.origin !== 'command') {
-                const before =
-                    content.queued.before ??
-                    (this.blockedByImage(merged, this.host.ledHold?.(mac) ? 1 : 0) ? 'sent' : 'shown');
-                content.queued = undefined;
-                content.state = before;
-                await this.host.setState(`tags.${mac}.content.state`, before, true);
-            }
+            await this.supersedeQueued(merged, content, prepared);
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
         if (message.resend === true) {
@@ -1311,6 +1304,39 @@ export class ContentService {
             return { ...this.describe(prepared), ok: true, queued: true };
         }
         return this.send(merged, prepared, origin, false, false, daily, unchanged, message.force === true);
+    }
+
+    /**
+     * A new result equals the content on its way, so a waiting result shows an older state. A waiting trigger result,
+     * or a press result that equals it also in its time values, is dropped; any other (command, force, press with newer
+     * time values) keeps its rank and goes out with the new result.
+     *
+     * @param merged - tag
+     * @param content - content of the tag
+     * @param prepared - the new result
+     */
+    private async supersedeQueued(merged: MergedTag, content: TagContent, prepared: Prepared): Promise<void> {
+        const queued = content.queued;
+        if (!queued) {
+            return;
+        }
+        const current = this.host.registry.get(merged.mac) ?? merged;
+        const dropped =
+            !queued.force &&
+            queued.origin !== 'command' &&
+            (queued.compareNeutral || this.unchanged(current, content, prepared, false));
+        if (!dropped) {
+            queued.prepared = prepared;
+            return;
+        }
+        content.queued = undefined;
+        if ((await this.host.getStateAsync(`tags.${merged.mac}.content.state`))?.val === 'waiting') {
+            const before =
+                queued.before ??
+                (this.blockedByImage(merged, this.host.ledHold?.(merged.mac) ? 1 : 0) ? 'sent' : 'shown');
+            content.state = before;
+            await this.host.setState(`tags.${merged.mac}.content.state`, before, true);
+        }
     }
 
     private async mayGenerate(

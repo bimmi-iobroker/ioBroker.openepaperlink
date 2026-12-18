@@ -2090,6 +2090,65 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
 
         const pad = (n: number): string => String(n).padStart(2, '0');
 
+        it('drops a waiting older result when a trigger leads back to the content on its way', async () => {
+            network.autoTransfer = false;
+            expect((await h.content.render(TAG, trigger)).ok).to.equal(true);
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+            h.states.set('test.0.level', 7.5);
+            expect((await h.content.render(TAG, trigger)).queued).to.equal(true);
+            h.states.set('test.0.level', 3.5);
+            expect((await h.content.render(TAG, trigger)).skipped).to.equal('unchanged');
+            expect(h.state('content.state')).to.equal('sent');
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => h.state('content.state') === 'shown');
+            await delay(100);
+            await h.content.tick();
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+        });
+
+        const uploaded = (): string => ap1.files.get(`/current/${TAG}.json`)?.toString() ?? '';
+
+        const firstOnItsWay = async (): Promise<void> => {
+            network.autoTransfer = false;
+            expect((await h.content.render(TAG, trigger)).ok).to.equal(true);
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 1);
+        };
+
+        it('sends a waiting command with the content of now when a trigger leads back to the content on its way', async () => {
+            await firstOnItsWay();
+            h.states.set('test.0.level', 7.5);
+            expect((await h.content.render(TAG, { layout: STAMPED, force: true })).queued).to.equal(true);
+            h.states.set('test.0.level', 3.5);
+            expect((await h.content.render(TAG, trigger)).skipped).to.equal('unchanged');
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
+            expect(uploaded()).to.include('3.5').and.not.include('7.5');
+        });
+
+        it('keeps a waiting press with a newer time when a trigger equals the content on its way without times', async () => {
+            await firstOnItsWay();
+            h.states.set('test.0.stamp', new Date(2026, 11, 1, 10, 5).getTime());
+            expect((await h.content.render(TAG, { layout: STAMPED, origin: 'press' })).queued).to.equal(true);
+            expect((await h.content.render(TAG, trigger)).skipped).to.equal('unchanged');
+            network.autoTransfer = true;
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
+            expect(uploaded()).to.include('10:05');
+        });
+
+        it('leaves "shown" when the waiting result is dropped after the transfer was reported', async () => {
+            await firstOnItsWay();
+            h.states.set('test.0.level', 7.5);
+            expect((await h.content.render(TAG, trigger)).queued).to.equal(true);
+            await h.content.onTransferComplete(TAG, 'ap2');
+            expect(h.state('content.state')).to.equal('shown');
+            h.states.set('test.0.level', 3.5);
+            expect((await h.content.render(TAG, trigger)).skipped).to.equal('unchanged');
+            expect(h.state('content.state')).to.equal('shown');
+        });
+
         it('library template "date": a new date sends by trigger', async () => {
             const built = buildTemplate('date', { w: 384, h: 168 });
             if (!built.available) {
