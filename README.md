@@ -149,6 +149,8 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: library template "Acknowledge": shows how long ago a button was last pressed, with a bar "due" after a number of days; the tag dialog fills in the state of the tag
 - (bimmi) new: LED of the tags by `cmd.led`, `cmd.ledStop` and `sendTo` (`led`, `ledStop`), and by a rule (`tags.<MAC>.settings.led`) that flashes as long as a condition holds, stops after a button press and has a daily limit; LED commands and images go to the tag one after the other
 - (bimmi) new: sections "Buttons" and "LED" in the tag dialog, user guide chapter "Buttons and LED"
+- (bimmi) fix: both APs report each transfer, the second report about half a second later; when it came while the next content was being sent, that content was marked as shown before the tag had fetched it
+- (bimmi) fix: when a value changed and changed back while a transfer was open, the value in between went out afterwards and stayed on the tag; a waiting command or press now goes out with the content of now
 
 ### 0.8.0 (2026-12-17)
 - (bimmi) fix: `cmd.send` with unchanged content makes the tag draw it again (AP command "refresh" after the upload, for image content when the AP keeps `/current/<MAC>.raw`) and no longer ends in "not shown in time"
