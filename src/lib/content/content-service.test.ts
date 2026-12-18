@@ -2727,6 +2727,80 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 });
             });
 
+            describe('"xfer complete" during a send', () => {
+                const second: Layout = {
+                    ...SHAPES,
+                    elements: [...SHAPES.elements, { type: 'box', x: 10, y: 10, w: 40, h: 40, fill: 'black' }],
+                };
+
+                const firstShown = async (forceImage = false): Promise<void> => {
+                    h.avoidMidnight();
+                    h.states.set(`tags.${TAG}.content.source`, 'layout');
+                    network.autoTransfer = false;
+                    network.holdTransferReports = true;
+                    await h.content.render(TAG, { layout: SHAPES, origin: 'trigger', forceImage });
+                    network.completeTransfer(ap1, TAG);
+                    await waitFor(() => h.state('content.state') === 'shown');
+                    await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+                    network.holdTransferReports = false;
+                };
+
+                const atRequest = (path: string, action: () => void): void => {
+                    ap1.beforeRequest = next => {
+                        if (next === path) {
+                            ap1.beforeRequest = undefined;
+                            action();
+                        }
+                    };
+                };
+
+                const afterUpload = (upload: string, action: () => void): void => {
+                    atRequest(upload, () => atRequest('/get_db', action));
+                };
+
+                const thenShown = async (): Promise<void> => {
+                    network.completeTransfer(ap1, TAG);
+                    await waitFor(() => h.state('content.state') === 'shown');
+                };
+
+                it('does not take the late report of the previous image before the upload answer as shown', async () => {
+                    await firstShown();
+                    atRequest('/jsonupload', () => network.releaseTransferReports());
+                    await h.content.render(TAG, { layout: second, origin: 'trigger' });
+                    await delay(50);
+                    expect(h.state('content.state')).to.equal('sent');
+                    await thenShown();
+                });
+
+                it('does not take the late report of the previous image after a fast upload answer as shown', async () => {
+                    await firstShown();
+                    afterUpload('/jsonupload', () => network.releaseTransferReports());
+                    await h.content.render(TAG, { layout: second, origin: 'trigger' });
+                    await delay(50);
+                    expect(h.state('content.state')).to.equal('sent');
+                    await thenShown();
+                });
+
+                it('takes the transfer of the new image right after the upload answer as shown', async () => {
+                    await firstShown();
+                    network.releaseTransferReports();
+                    h.offset += 5_000;
+                    afterUpload('/jsonupload', () => network.completeTransfer(ap1, TAG));
+                    await h.content.render(TAG, { layout: second, origin: 'trigger' });
+                    await delay(50);
+                    expect(h.state('content.state')).to.equal('shown');
+                });
+
+                it('does not take the late report of the previous image as shown on the image way', async () => {
+                    await firstShown(true);
+                    atRequest('/imgupload', () => network.releaseTransferReports());
+                    await h.content.render(TAG, { layout: second, origin: 'trigger', forceImage: true });
+                    await delay(50);
+                    expect(h.state('content.state')).to.equal('sent');
+                    await thenShown();
+                });
+            });
+
             it('sends a command given during a transfer after "xfer complete", also without a change (UA-03)', async () => {
                 network.autoTransfer = false;
                 await h.content.sendByCommand(TAG);

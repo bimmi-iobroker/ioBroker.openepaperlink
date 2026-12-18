@@ -199,6 +199,8 @@ const QUEUED_TIMEOUT_MS = 30 * 60_000;
 const SAME_IMAGE_WINDOW_MS = 30_000;
 /** Firmware 3.01 sends the tag status within milliseconds after "same image"; longer means it got lost. */
 const SAME_IMAGE_CONFIRM_MS = 2_000;
+/** Both APs report the same transfer, the second about half a second later. */
+const REPEATED_REPORT_MS = 3_000;
 
 /** A "same image" waiting for the next tag message of its AP. */
 interface SameImagePending {
@@ -276,6 +278,8 @@ interface TagContent {
     };
     counterLoaded?: boolean;
     completedWhileSending?: boolean;
+    /** "xfer complete" reports of the last transfer: time of the first and the APs that reported it. */
+    transferReports?: { at: number; aps: Set<string> };
     sendsToday: number;
     /** automatic sends today (scheduler), part of `sendsToday` */
     autoToday: number;
@@ -294,6 +298,8 @@ interface TagContent {
         since: number;
         /** Start of the send. */
         sentAt: number;
+        /** The AP answered the upload; before that a "xfer complete" belongs to the previous image. */
+        uploaded?: boolean;
         /** Time of the "refresh" right after the upload of an unchanged content. */
         refreshAt?: number;
         /** "same image" that came during the send, after that "refresh": AP and time of its "Updating". */
@@ -374,6 +380,8 @@ export class ContentService {
     private readonly retriggering = new Set<string>();
     /** Upload answered, `content.state` not yet written: "same image" waits like during the upload. Value: draw check of that send. */
     private readonly finishing = new Map<string, NonNullable<TagContent['drawCheck']>>();
+    /** Upload of `send` running. Value: draw check of that send (`content.drawCheck` may be cleared meanwhile). */
+    private readonly sendingChecks = new Map<string, NonNullable<TagContent['drawCheck']>>();
     private readonly sameImagePending = new Map<string, SameImagePending>();
     private readonly guardNoted = new Set<string>();
     private readonly checkingRotation = new Set<string>();
@@ -855,17 +863,33 @@ export class ContentService {
     }
 
     /**
-     * Marks the content as shown, starts the self test of the image way and sends a queued newer result.
+     * Marks the content as shown, starts the self test of the image way and sends a queued newer result. During a send
+     * only a report after the upload answer counts, and not the second report of another AP for the same transfer.
      *
      * @param mac - tag MAC
-     * @param _apKey - AP that reported the transfer
+     * @param apKey - AP that reported the transfer
      */
-    public async onTransferComplete(mac: string, _apKey: string): Promise<void> {
+    public async onTransferComplete(mac: string, apKey: string): Promise<void> {
         const content = this.content(mac);
+        const now = this.now();
+        const reports = content.transferReports;
+        const repeated = !!reports && now - reports.at < REPEATED_REPORT_MS && !reports.aps.has(apKey);
+        if (repeated) {
+            reports.aps.add(apKey);
+        } else {
+            content.transferReports = { at: now, aps: new Set([apKey]) };
+        }
         if (this.sending.has(mac) || this.finishing.has(mac)) {
-            content.completedWhileSending = true;
+            if (!repeated && (this.finishing.has(mac) || this.sendingChecks.get(mac)?.uploaded === true)) {
+                content.completedWhileSending = true;
+            }
             return;
         }
+        await this.markShown(mac);
+    }
+
+    private async markShown(mac: string): Promise<void> {
+        const content = this.content(mac);
         const late = content.state === 'error' && content.late === true;
         if (content.state === 'sent' || content.state === 'waiting' || late) {
             content.drawCheck = undefined;
@@ -1906,6 +1930,7 @@ export class ContentService {
             sentAt: this.now(),
         };
         content.drawCheck = check;
+        this.sendingChecks.set(mac, check);
         content.sameImageWhileSending = undefined;
         let record: TagRecord | undefined;
         const rotation = this.rotationFor(this.host.registry.get(mac) ?? merged, target);
@@ -1925,6 +1950,7 @@ export class ContentService {
             } else {
                 await client.jsonUpload(mac, prepared.json);
             }
+            check.uploaded = true;
             if (sameContent && !resend && !retrigger && (!isImage || (await this.hasCurrentImage(client, mac)))) {
                 check.refresh = false;
                 check.refreshAt = this.now();
@@ -1947,6 +1973,7 @@ export class ContentService {
             return this.fail(mac, `upload to AP ${target} failed: ${(error as Error).message}`);
         } finally {
             this.sending.delete(mac);
+            this.sendingChecks.delete(mac);
         }
         this.finishing.set(mac, check);
         let shown = false;
@@ -2033,7 +2060,7 @@ export class ContentService {
         }
         const ownCheck = content.drawCheck === check;
         if (ownCheck && !shown && this.takeCompleted(content)) {
-            await this.onTransferComplete(mac, target);
+            await this.markShown(mac);
             shown = true;
         }
         const sameWhileSending = ownCheck ? content.sameImageWhileSending : undefined;

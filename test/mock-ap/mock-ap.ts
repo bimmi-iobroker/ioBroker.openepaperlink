@@ -848,6 +848,9 @@ export class MockNetwork {
     public dropNotifications = 0;
     /** Number of "xfer complete" reports to the drawing AP that get lost. */
     public dropTransferReports = 0;
+    /** Hold the "xfer complete" of the drawing AP until `releaseTransferReports` (it comes later than the one of the link AP). */
+    public holdTransferReports = false;
+    private readonly heldReports: { ap: MockAp; mac: string }[] = [];
     public jsonRenderer:
         ((json: string, type: TagType | undefined, drawing: MockAp) => Uint8Array | undefined) | undefined;
 
@@ -1020,6 +1023,13 @@ export class MockNetwork {
         }
     }
 
+    /** Sends the held "xfer complete" reports of the drawing APs. */
+    public releaseTransferReports(): void {
+        for (const { ap, mac } of this.heldReports.splice(0)) {
+            ap.log(`${mac} reports xfer complete`);
+        }
+    }
+
     /**
      * Simulates a short check-in (tag asks for data without its measurements): each AP only sets a new `lastseen` with
      * its own clock and keeps the old wakeup reason.
@@ -1057,7 +1067,11 @@ export class MockNetwork {
             this.dropTransferReports--;
         }
         if (drawing !== link && !reportLost) {
-            drawing.log(`${mac} reports xfer complete`);
+            if (this.holdTransferReports) {
+                this.heldReports.push({ ap: drawing, mac });
+            } else {
+                drawing.log(`${mac} reports xfer complete`);
+            }
             const dequeued = drawing.queues.get(mac)?.shift();
             if (dequeued) {
                 drawing.previews.set(mac, dequeued.raw);
