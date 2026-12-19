@@ -1,8 +1,9 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { hostname } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import * as utils from '@iobroker/adapter-core';
 import { parseApEntries, type ApEntry } from './lib/ap/ap-config';
 import { ApClient, TAG_COMMANDS, WriteBlockedError, type TagCommand } from './lib/ap/ap-client';
@@ -20,7 +21,7 @@ import {
     type HintAp,
     type HintTag,
 } from './lib/ap/firmware-hints';
-import { HealthService, type HealthCategory } from './lib/ap/health-service';
+import { HealthService, type HealthEnd } from './lib/ap/health-service';
 import {
     CONTENT_MODE_EXTERNAL_IMAGE,
     CONTENT_MODE_JSON_TEMPLATE,
@@ -99,6 +100,15 @@ import { libraryLanguage, type LibraryLanguage } from './lib/library/texts';
 import { ErrorReporter, adapterRootFinder, errors, type SentryLike } from './lib/report/reporter';
 import type { KnownValues } from './lib/report/scrub';
 import { AiApi } from './lib/ai/ai-api';
+import { MonitorService, monitorSettings, type MonitorCategory } from './lib/monitor/monitor-service';
+import { monitorLanguage, monitorText, type BatteryAdvice } from './lib/monitor/monitor-texts';
+import type { MonitorLanguage } from './lib/monitor/monitor-text-table';
+import { TagLog } from './lib/monitor/tag-log';
+import { tagHealth } from './lib/monitor/tag-health';
+import { batteryForecast, measureKind } from './lib/monitor/battery-forecast';
+import type { SignalState } from './lib/monitor/signal-check';
+import { MONITOR_TAG_STATES } from './lib/objects/object-defs';
+import { apLabel } from './lib/monitor/ap-label';
 import { AiService } from './lib/ai/ai-service';
 
 const UNLOAD_FLUSH_MS = 1000;
@@ -195,6 +205,16 @@ class Openepaperlink extends utils.Adapter {
     private readonly lastAcknowledged = new Map<string, number>();
     private readonly createdOptional = new Map<string, Set<string>>();
     private triggersOn = false;
+    private monitor?: MonitorService;
+    private tagLog?: TagLog;
+    private monitorLang: MonitorLanguage = 'en';
+    private readonly tagAdvice = new Map<string, BatteryAdvice>();
+    private readonly possibleChanges = new Map<string, number>();
+    private readonly tagDevices = new Set<string>();
+    private readonly tagSignal = new Map<string, SignalState>();
+    private readonly seenVoltages = new Map<string, number[]>();
+    private monitorDay = '';
+    private monitorHour = -1;
     /** Presses of the tag buttons; `onPress` reports each one. */
     public readonly buttons = new ButtonEvents({
         log: { warn: text => this.log.warn(text), debug: text => this.log.debug(text) },
@@ -381,6 +401,9 @@ class Openepaperlink extends utils.Adapter {
             'ai.lastError',
             'ai.blockedUntil',
             LIBRARY_LANGUAGE_STATE,
+            'info.monitorOpen',
+            'info.monitorSentToday',
+            'info.monitorLastMessage',
         ]);
         await this.clearNullStates();
         const listState = await this.getStateAsync('settings.sendAllowlist');
@@ -495,6 +518,10 @@ class Openepaperlink extends utils.Adapter {
         }
         await this.changeLibraryLanguage();
         this.health = this.createHealth();
+        await this.startMonitor(aps).catch((error: unknown) => {
+            this.monitor = undefined;
+            this.log.warn(`Monitoring messages not started: ${(error as Error).message}`);
+        });
         await this.restoreTagSilence();
         await this.ensureNewTagStates();
         await this.ensureNewApStates();
@@ -508,6 +535,7 @@ class Openepaperlink extends utils.Adapter {
         for (const ap of aps) {
             await this.ensureApObjects(ap);
             await this.health.attach(ap.key);
+            await this.restoreApIncidents(ap.key);
             this.startClient(ap);
         }
         const github = githubTestBases(this.devSettings);
@@ -616,8 +644,237 @@ class Openepaperlink extends utils.Adapter {
             }
             const base = id.slice(0, -'.noCheckin'.length);
             const lastSeen = (await this.getForeignStateAsync(`${base}.lastSeen`))?.val;
-            this.health.restoreTagSilence(id.split('.')[3], typeof lastSeen === 'number' ? lastSeen : undefined);
+            const mac = id.split('.')[3];
+            this.health.restoreTagSilence(mac, typeof lastSeen === 'number' ? lastSeen : undefined);
+            const alias = (await this.getStateAsync(`tags.${mac}.settings.alias`))?.val;
+            this.monitor?.restore({
+                kind: 'tagSilent',
+                apKey:
+                    this.homeAp(mac) ||
+                    String((await this.getStateAsync(`tags.${mac}.status.linkAp`))?.val ?? '') ||
+                    String((await this.getStateAsync(`tags.${mac}.status.drawingAp`))?.val ?? ''),
+                mac,
+                alias: typeof alias === 'string' ? alias : '',
+                lastCheckinMs: typeof lastSeen === 'number' ? lastSeen : Date.now(),
+            });
         }
+    }
+
+    private async restoreApIncidents(apKey: string): Promise<void> {
+        const value = async (id: string): Promise<ioBroker.StateValue | undefined> =>
+            (await this.getStateAsync(`aps.${apKey}.health.${id}`))?.val;
+        if ((await value('noCheckin')) === true) {
+            const last = await value('lastCheckin');
+            this.monitor?.restore({
+                kind: 'apNoCheckin',
+                apKey,
+                watched: Number(await value('watchedTags')) || 0,
+                lastCheckinMs: typeof last === 'number' ? last : undefined,
+            });
+        }
+        if ((await value('radioDown')) === true) {
+            this.monitor?.restore({ kind: 'apRadioDown', apKey, sinceMs: Date.now() });
+        }
+    }
+
+    private monitorFiles(): {
+        read: (path: string) => Promise<string | undefined>;
+        write: (path: string, text: string) => Promise<void>;
+        remove: (path: string) => Promise<void>;
+    } {
+        const dataDir = utils.getAbsoluteInstanceDataDir(this);
+        return {
+            read: async path => {
+                try {
+                    return await readFile(join(dataDir, path), 'utf8');
+                } catch {
+                    return undefined;
+                }
+            },
+            write: async (path, text) => {
+                const file = join(dataDir, path);
+                await mkdir(dirname(file), { recursive: true });
+                const temporary = `${file}.tmp`;
+                await writeFile(temporary, text);
+                await rename(temporary, file);
+            },
+            remove: path => rm(join(dataDir, path), { force: true }),
+        };
+    }
+
+    private async startMonitor(aps: ApEntry[]): Promise<void> {
+        const files = this.monitorFiles();
+        await this.refreshMonitorLanguage();
+        const devices = await this.getObjectViewAsync('system', 'device', {
+            startkey: `${this.namespace}.tags.`,
+            endkey: `${this.namespace}.tags.\u9999`,
+        });
+        for (const row of devices?.rows ?? []) {
+            this.tagDevices.add(row.id.slice(this.namespace.length + 1).split('.')[1]);
+        }
+        this.tagLog = new TagLog({ clock: this.clock, ...files, log: this.log });
+        await this.tagLog.load();
+        this.monitor = new MonitorService({
+            clock: this.clock,
+            log: this.log,
+            bell: (category, message) => this.notify(category, message),
+            send: request => this.notifier.send(request),
+            alive: async instance =>
+                (await this.getForeignStateAsync(`system.adapter.${instance}.alive`))?.val === true,
+            load: () => files.read('monitor/incidents.json'),
+            save: text => files.write('monitor/incidents.json', text),
+            language: () => this.monitorLang,
+            instanceName: this.namespace,
+            addressFilter: () => ({
+                names: [hostname(), ...this.configuredAps().map(ap => ap.host.replace(/:\d+$/, ''))],
+            }),
+            apLabel: apKey => apLabel(this.configuredAps(), apKey),
+            setInfo: async (id, value) => {
+                await this.setStateChangedAsync(`info.${id}`, value, true);
+            },
+            known: subject => (subject.mac ? this.knownTag(subject.mac) : this.apKeys.includes(subject.apKey)),
+            apNormal: apKey => this.health.runsNormally(apKey),
+            lowBatVoltage: () => Number(this.config.lowBatVoltage) || 2.4,
+        });
+        const pollMs =
+            this.config.connectionMode === 'poll' ? Math.max(10, Number(this.config.pollInterval) || 60) * 1000 : 0;
+        await this.monitor.start(
+            monitorSettings(this.config),
+            aps.map(ap => ap.key),
+            pollMs,
+        );
+        this.monitorDay = localDay(Date.now());
+        this.monitorHour = new Date().getHours();
+    }
+
+    private knownTag(mac: string): boolean {
+        const merged = this.registry.get(mac);
+        return merged ? !merged.isApDisplay : this.tagDevices.has(mac);
+    }
+
+    private homeAp(mac: string): string {
+        const merged = this.registry.get(mac);
+        return merged?.linkAp || merged?.drawingAp || [...(merged?.entries.keys() ?? [])][0] || '';
+    }
+
+    private monitorResolved(
+        of: HealthEnd,
+        subject: { apKey: string; mac?: string; alias?: string },
+        durationMs?: number,
+    ): void {
+        const key = of === 'tagSilent' ? `tagSilent:${subject.mac}` : `${of}:${subject.apKey}`;
+        const apKey = subject.apKey || (subject.mac ? this.homeAp(subject.mac) : '');
+        this.monitor?.resolve(
+            key,
+            durationMs === undefined
+                ? undefined
+                : { kind: 'back', of, apKey, mac: subject.mac, alias: subject.alias, durationMs },
+        );
+    }
+
+    private noteMonitorBattery(mac: string, alias: string, hwType: number, mv: number): void {
+        if (!this.monitor || !mv || mv === 1337) {
+            return;
+        }
+        const seen = this.seenVoltages.get(mac) ?? [];
+        const changed = seen[seen.length - 1] !== mv;
+        if (changed) {
+            this.seenVoltages.set(mac, [...seen.filter(value => value !== mv), mv].slice(-20));
+        }
+        const kind = measureKind(hwType, this.seenVoltages.get(mac) ?? [mv]);
+        const quick = batteryForecast(kind, [], localDay(Date.now()), mv);
+        const advice = quick.type === 'level' ? quick : (this.tagAdvice.get(mac) ?? quick);
+        this.monitor.noteBattery({ mac, alias, apKey: this.homeAp(mac), mv, steps: kind === 'steps', advice });
+        if (changed && seen.length > 0) {
+            this.safe('tag health', this.updateTagHealth(mac));
+        }
+    }
+
+    private async logTag(mac: string, record: TagRecord): Promise<void> {
+        if (!this.tagLog || record.isexternal || !this.knownTag(mac)) {
+            return;
+        }
+        const changed = await this.tagLog.note(mac, {
+            lastseen: record.lastseen,
+            batteryMv: record.batteryMv,
+            temperature: record.temperature,
+            rssi: record.RSSI,
+            lqi: record.LQI,
+            wakeupReason: record.wakeupReason,
+        });
+        if (changed !== undefined) {
+            this.log.info(`Tag ${mac}: battery change detected (${(changed / 1000).toFixed(2)} V)`);
+            this.monitor?.batteryChanged(mac, changed);
+            this.tagAdvice.delete(mac);
+            await this.updateTagHealth(mac);
+        }
+    }
+
+    private async updateTagHealth(mac: string): Promise<void> {
+        const merged = this.registry.get(mac);
+        if (!this.tagLog || !merged || merged.isApDisplay || !this.createdTags.has(mac)) {
+            return;
+        }
+        const previous = this.tagSignal.get(mac) ?? (await this.getStateAsync(`tags.${mac}.status.signalCheck`))?.val;
+        const mv = merged.measurement.batteryMv;
+        const result = tagHealth({
+            days: await this.tagLog.days(mac),
+            allDays: await this.tagLog.allDays(mac),
+            latestMv: mv && mv !== 1337 ? mv : undefined,
+            hwType: merged.measurement.hwType,
+            seen: this.seenVoltages.get(mac) ?? [],
+            previousSignal: previous === 'weak' || previous === 'ok' ? previous : 'unknown',
+            changedAt: await this.tagLog.changedAt(mac),
+            today: localDay(Date.now()),
+            language: this.monitorLang,
+        });
+        this.tagAdvice.set(mac, result.advice);
+        const possible = await this.tagLog.possibleChangeAt(mac);
+        if (possible === undefined) {
+            this.possibleChanges.delete(mac);
+        } else {
+            this.possibleChanges.set(mac, possible);
+        }
+        this.tagSignal.set(mac, result.signal);
+        for (const [id, value] of Object.entries(result.states)) {
+            await this.writeOwnState(`tags.${mac}.${id}`, value, true, true);
+        }
+    }
+
+    private async updateAllTagHealth(): Promise<void> {
+        for (const tag of this.registry.tags()) {
+            await this.updateTagHealth(tag.mac);
+        }
+    }
+
+    private async monitorTick(): Promise<void> {
+        this.monitor?.tick();
+        if (!this.tagLog) {
+            return;
+        }
+        const now = Date.now();
+        const day = localDay(now);
+        const hour = new Date(now).getHours();
+        if (day !== this.monitorDay) {
+            this.monitorDay = day;
+            await this.tagLog.rollover();
+            await this.updateAllTagHealth();
+        } else if (hour !== this.monitorHour) {
+            await this.tagLog.saveToday();
+        }
+        this.monitorHour = hour;
+    }
+
+    private async refreshMonitorLanguage(): Promise<void> {
+        this.monitorLang = monitorLanguage((await this.getForeignObjectAsync('system.config'))?.common?.language);
+    }
+
+    private async monitorHint(): Promise<string> {
+        const view = await this.getObjectViewAsync('system', 'instance', {
+            startkey: 'system.adapter.notification-manager.',
+            endkey: 'system.adapter.notification-manager.\u9999',
+        });
+        return (view?.rows ?? []).length > 0 ? monitorText(this.monitorLang, 'hintManager') : '';
     }
 
     private createHealth(): HealthService {
@@ -639,7 +896,9 @@ class Openepaperlink extends utils.Adapter {
                 await this.ensureTagObjects(merged);
                 return true;
             },
-            notify: (category, message) => this.notify(category, message),
+            notify: (category, message, facts) =>
+                this.monitor ? this.monitor.notifyOld(category, message, facts) : this.notify(category, message),
+            resolved: (of, subject, durationMs) => this.monitorResolved(of, subject, durationMs),
             readLog: async (apKey, file) => {
                 const client = this.clients.get(apKey);
                 if (!client) {
@@ -741,7 +1000,7 @@ class Openepaperlink extends utils.Adapter {
      * @param category - category
      * @param message - text
      */
-    private notify(category: HealthCategory | 'aiImage', message: string): void {
+    private notify(category: MonitorCategory | 'aiImage', message: string): void {
         const register = this.registerNotification as unknown as
             ((scope: string, category: string, message: string) => Promise<void>) | undefined;
         if (typeof register !== 'function') {
@@ -904,6 +1163,7 @@ class Openepaperlink extends utils.Adapter {
         client.on('online', online => {
             this.safe('AP online', this.onOnline(ap.key, online));
             this.health.onOnline(ap.key, online);
+            this.monitor?.noteApOnline(ap.key, online);
             this.firmware.resetUptime(ap.key);
             if (online) {
                 this.content.onReconnect();
@@ -1164,10 +1424,15 @@ class Openepaperlink extends utils.Adapter {
             }
             await this.led.onTag(mac, apKey);
         }
+        for (const tag of tags) {
+            this.safe('tag log', this.logTag(tag.mac, tag));
+        }
         await this.setStateChangedAsync(`aps.${apKey}.info.tagCount`, tags.length, true);
         if (!this.initialSyncs.has(apKey)) {
             this.initialSyncs.add(apKey);
             if (this.initialSyncs.size === this.clients.size) {
+                this.monitor?.markReady();
+                this.safe('tag health', this.updateAllTagHealth());
                 await this.markUnknownTags();
                 await this.content.checkAssignments();
                 this.safe('firmware hints', this.hints?.apply() ?? Promise.resolve());
@@ -1185,6 +1450,7 @@ class Openepaperlink extends utils.Adapter {
         this.safe('button event', this.buttons.note(apKey, record, merged));
         await this.health.onTag(apKey, record, Date.now());
         await this.publishTag(merged.mac);
+        this.safe('tag log', this.logTag(merged.mac, record));
         if (!merged.isApDisplay) {
             await this.checkConflict(merged, previousDrawing, previousMode);
             await this.content.onTagUpdate(merged, apKey, record);
@@ -1238,6 +1504,7 @@ class Openepaperlink extends utils.Adapter {
 
     private async tick(): Promise<void> {
         this.reporter?.install();
+        this.safe('monitoring', this.monitorTick());
         const now = Math.floor(Date.now() / 1000);
         const grace = Math.max(1, Number(this.config.offlineGraceMin) || 10) * 60;
         for (const tag of this.registry.tags()) {
@@ -1316,6 +1583,7 @@ class Openepaperlink extends utils.Adapter {
             }
         }
         const voltage = m.batteryMv && m.batteryMv !== 1337 ? m.batteryMv / 1000 : null;
+        this.noteMonitorBattery(merged.mac, merged.alias, m.hwType, m.batteryMv);
         const values: Record<string, ioBroker.StateValue> = {
             'info.mac': merged.mac,
             'info.hwType': m.hwType,
@@ -1614,6 +1882,7 @@ class Openepaperlink extends utils.Adapter {
             'cmd.pageNext',
             'cmd.pagePrev',
             'cmd.pageHome',
+            ...MONITOR_TAG_STATES.map(def => def.id),
         ]);
         const defs = tagStateDefs([...this.clients.keys()], this.contentModes).filter(def => added.has(def.id));
         await this.ensureNewDeviceStates('tags', defs, 'status.available');
@@ -2551,6 +2820,16 @@ class Openepaperlink extends utils.Adapter {
             }
             return;
         }
+        if (obj.command === 'getMonitorInstances') {
+            const list = (await this.notifier.instances()).map(instance => ({
+                label: instance.alive ? instance.id : `${instance.id} (not running)`,
+                value: instance.id,
+            }));
+            if (obj.callback) {
+                this.sendTo(obj.from, obj.command, list, obj.callback);
+            }
+            return;
+        }
         let answer: Record<string, unknown>;
         try {
             answer = await this.handleCommand(obj.command, (obj.message ?? {}) as Record<string, unknown>);
@@ -2625,6 +2904,25 @@ class Openepaperlink extends utils.Adapter {
                 return this.flashLed(mac, LED_STOP);
             case 'render':
                 return { ...(await this.content.render(mac, message)) };
+            case 'sendMonitorTest': {
+                const instance =
+                    typeof message.instance === 'string' && message.instance.trim()
+                        ? message.instance.trim()
+                        : this.config.monitorInstance;
+                const recipient =
+                    typeof message.recipient === 'string' ? message.recipient.trim() : this.config.monitorRecipient;
+                if (!instance || !this.monitor) {
+                    return { error: 'No messaging instance selected' };
+                }
+                const result = await this.monitor.sendTest(instance, recipient);
+                return result.ok ? { result: result.confirmed ? 'sent' : 'unconfirmed' } : { error: result.error };
+            }
+            case 'monitorSummary':
+                await this.refreshMonitorLanguage();
+                return { text: this.monitor?.summaryText() ?? '' };
+            case 'monitorHint':
+                await this.refreshMonitorLanguage();
+                return { text: await this.monitorHint() };
             case 'help':
                 return {
                     ok: true,
@@ -2648,6 +2946,10 @@ class Openepaperlink extends utils.Adapter {
                         { command: 'setTagActions', write: true },
                         { command: 'getNotifyInstances', write: false },
                         { command: 'sendTestMessage', write: true },
+                        { command: 'getMonitorInstances', write: false },
+                        { command: 'sendMonitorTest', write: true },
+                        { command: 'monitorSummary', write: false },
+                        { command: 'monitorHint', write: false },
                         { command: 'sendProbe', write: true },
                         { command: 'setAssignment', write: true },
                         { command: 'setLayout', write: true },
@@ -2700,6 +3002,13 @@ class Openepaperlink extends utils.Adapter {
         this.severalDrawing.delete(mac);
         this.content.forget(mac);
         this.health?.forgetTag(mac);
+        this.monitor?.forgetTag(mac);
+        this.safe('tag log', this.tagLog?.forget(mac) ?? Promise.resolve());
+        this.tagAdvice.delete(mac);
+        this.possibleChanges.delete(mac);
+        this.tagDevices.delete(mac);
+        this.tagSignal.delete(mac);
+        this.seenVoltages.delete(mac);
         void this.scheduler?.forget(mac);
         void this.pages?.forget(mac);
         this.pressImages.forget(mac);
@@ -2710,6 +3019,15 @@ class Openepaperlink extends utils.Adapter {
     /** Names of the content modes from the AP web interface. */
     public contentModeNames(): Record<string, string> {
         return this.contentModes;
+    }
+
+    /**
+     * Battery forecast and possible battery change of a tag from the monitoring.
+     *
+     * @param mac - tag MAC
+     */
+    public tagHealthOf(mac: string): { advice?: BatteryAdvice; possibleChange?: number } {
+        return { advice: this.tagAdvice.get(mac), possibleChange: this.possibleChanges.get(mac) };
     }
 
     /**
@@ -2772,7 +3090,11 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private onUnload(callback: () => void): void {
-        const flushed = this.reporter?.flush(UNLOAD_FLUSH_MS) ?? Promise.resolve(true);
+        const flushed = Promise.all([
+            this.reporter?.flush(UNLOAD_FLUSH_MS) ?? Promise.resolve(true),
+            this.monitor?.stop(),
+            this.tagLog?.saveToday(),
+        ]).catch(() => undefined);
         const done = (): void => {
             errors.use(undefined);
             void flushed.finally(callback);
@@ -2803,6 +3125,11 @@ class Openepaperlink extends utils.Adapter {
             done();
         }
     }
+}
+
+function localDay(ms: number): string {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export type { Openepaperlink };

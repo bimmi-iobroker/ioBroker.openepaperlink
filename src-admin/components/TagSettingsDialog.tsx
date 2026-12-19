@@ -34,6 +34,7 @@ import type {
     UiTagCommand,
 } from '../../src/lib/ui/ui-types';
 import { request } from './api';
+import BatteryRadioSection from './BatteryRadioSection';
 import ButtonSection from './ButtonSection';
 import CardParamsForm from './CardParamsForm';
 import ConfirmDialog from './ConfirmDialog';
@@ -501,6 +502,16 @@ export default function TagSettingsDialog(props: {
                             </>
                         ) : null}
                         <Divider sx={{ my: 2 }} />
+                        {tag.health ? (
+                            <>
+                                <BatteryRadioSection
+                                    ctx={ctx}
+                                    tag={tag}
+                                    health={tag.health}
+                                />
+                                <Divider sx={{ my: 2 }} />
+                            </>
+                        ) : null}
                         <Grid
                             container
                             spacing={2}

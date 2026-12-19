@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import type { ApFirmware } from './firmware';
-import { HealthService, RADIO_DOWN_MS, type HealthCategory, type HealthHost } from './health-service';
+import { HealthService, RADIO_DOWN_MS, type HealthCategory, type HealthEnd, type HealthHost } from './health-service';
+import type { OpenLine } from '../monitor/monitor-service';
 import type { SysStatus, TagRecord } from './types';
 
 const START = Date.UTC(2026, 0, 1, 12, 0, 0);
@@ -8,7 +9,11 @@ const AP_EPOCH = START / 1000;
 
 class FakeHost implements HealthHost {
     public states = new Map<string, ioBroker.StateValue>();
-    public notes: { category: HealthCategory; message: string }[] = [];
+    public notes: { category: HealthCategory; message: string; facts?: OpenLine }[] = [];
+    public ends: { of: HealthEnd; apKey: string; mac?: string; durationMs?: number }[] = [];
+    public resolved = (of: HealthEnd, subject: { apKey: string; mac?: string }, durationMs?: number): void => {
+        this.ends.push({ of, apKey: subject.apKey, mac: subject.mac, durationMs });
+    };
     public warnings: string[] = [];
     public infos: string[] = [];
     public logs: Record<string, string> = { '/log.txt': '', '/logold.txt': '' };
@@ -37,8 +42,8 @@ class FakeHost implements HealthHost {
         }
         return Promise.resolve();
     };
-    public notify = (category: HealthCategory, message: string): void => {
-        this.notes.push({ category, message });
+    public notify = (category: HealthCategory, message: string, facts?: OpenLine): void => {
+        this.notes.push({ category, message, facts });
     };
     public readLog = (_apKey: string, file: '/log.txt' | '/logold.txt'): Promise<string> => {
         this.logReads.push(file);
@@ -236,6 +241,8 @@ describe('AP health service', () => {
         expect(host.states.get('aps.ap1.health.noCheckin')).to.equal(false);
         expect(host.notes).to.have.length(1);
         expect(host.infos.some(text => text.includes('check in again'))).to.equal(true);
+        expect(host.notes[0].facts).to.include({ kind: 'apNoCheckin', apKey: 'ap1', watched: 1 });
+        expect(host.ends).to.deep.equal([{ of: 'apNoCheckin', apKey: 'ap1', mac: undefined, durationMs: 6 * 60_000 }]);
     });
 
     it('stays quiet with the watch off, while offline and right after an AP start', async () => {
@@ -264,6 +271,10 @@ describe('AP health service', () => {
         await service.onRadioState('ap1', 1, START + 100_000 + RADIO_DOWN_MS + 120_000);
         expect(host.states.get('aps.ap1.health.radioDown')).to.equal(false);
         expect(host.notes.map(note => note.category)).to.deep.equal(['apRadioDown']);
+        expect(host.notes[0].facts).to.deep.equal({ kind: 'apRadioDown', apKey: 'ap1', sinceMs: START + 100_000 });
+        expect(host.ends).to.deep.equal([
+            { of: 'apRadioDown', apKey: 'ap1', mac: undefined, durationMs: RADIO_DOWN_MS + 120_000 },
+        ]);
     });
 
     it('asks for a firmware read 45 s after the AP start', async () => {

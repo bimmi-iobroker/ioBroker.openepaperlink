@@ -3,6 +3,7 @@ import { sendsTodayText } from './logic/tag-card';
 import { Box, Card, CardActionArea, CardContent, Chip, Stack, Tooltip, Typography } from '@mui/material';
 import type { ApView, TagView } from '../../src/lib/ui/ui-types';
 import { batteryInfo } from './logic/battery';
+import { cardForecast } from './logic/tag-health';
 import { STATUS_LABELS, roomName, tagStatus, tagSubtitle, type TagStatus } from './logic/filter';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
@@ -136,6 +137,7 @@ export default function TagCard(props: {
 }): React.JSX.Element {
     const { ctx, tag, aps } = props;
     const battery = batteryInfo(tag, ctx.lang);
+    const forecast = tag.health ? cardForecast(tag.health, ctx.t) : '';
     const room = roomName(tag, ctx.lang);
     const sends = sendsTodayText(tag.sendsToday, tag.dailyLimit, props.maxSendsPerDay);
     return (
@@ -180,6 +182,7 @@ export default function TagCard(props: {
                         >
                             {battery.text || ctx.t('unknown')}
                         </Line>
+                        {forecast ? <Line label={ctx.t('Forecast')}>{forecast}</Line> : null}
                         <Line label={ctx.t('Last seen')}>
                             <TimeText
                                 ctx={ctx}
@@ -229,6 +232,15 @@ export default function TagCard(props: {
                                 />
                             </Tooltip>
                         ))}
+                        {tag.health?.signal === 'weak' ? (
+                            <Tooltip title={ctx.t('The tag reached its AP poorly on at least 3 of the last 7 days.')}>
+                                <Chip
+                                    size="small"
+                                    color="warning"
+                                    label={ctx.t('Weak radio')}
+                                />
+                            </Tooltip>
+                        ) : null}
                         {tag.triggerMode !== 'command' && tag.sendsToday >= tag.dailyLimit ? (
                             <Tooltip
                                 title={ctx.t(

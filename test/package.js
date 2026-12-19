@@ -64,3 +64,14 @@ describe('Notice of the TinyTTF text engine', () => {
         }
     });
 });
+
+describe('Package size', () => {
+    it('stays within 70 files and 6,000,000 bytes unpacked, so a new chunk shows up at once', function () {
+        this.timeout(60000);
+        const packed = JSON.parse(
+            execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }),
+        );
+        expect(packed[0].entryCount).to.be.at.most(70);
+        expect(packed[0].unpackedSize).to.be.below(6_000_000);
+    });
+});

@@ -4,6 +4,7 @@
  */
 import type { Condition } from '../../../packages/render/src/model';
 import type { ButtonAction } from '../events/button-config';
+import type { BatteryAdvice } from '../monitor/monitor-texts';
 
 export type Translatable = string | Record<string, string>;
 
@@ -15,6 +16,19 @@ export interface UiAnswer {
 }
 
 export type ContentStateName = 'waiting' | 'sent' | 'shown' | 'error' | '';
+
+/** Battery forecast and radio check of a tag (since 0.10). */
+export interface TagHealthView {
+    /** Forecast as computed by the adapter in this run, null before the first computation. */
+    advice: BatteryAdvice | null;
+    /** Time of the last detected battery change (ms). */
+    batteryChanged: number | null;
+    /** Time of a rise of at least 0.1 V without a restart after the last change (ms). */
+    possibleChange: number | null;
+    signal: 'ok' | 'weak' | 'unknown';
+    /** Median RSSI of the last 7 days (dBm). */
+    rssiMedian: number | null;
+}
 
 export interface TagView {
     mac: string;
@@ -69,6 +83,8 @@ export interface TagView {
     width: number;
     height: number;
     ghost: boolean;
+    /** Battery forecast and radio check (since 0.10). */
+    health?: TagHealthView;
 }
 
 export interface ApView {

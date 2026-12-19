@@ -25,11 +25,13 @@ import type {
     GhostObject,
     LayoutFile,
     TagActionsView,
+    TagHealthView,
     TagSettings,
     TagView,
     UiAnswer,
     UiTagCommand,
 } from './ui-types';
+import type { BatteryAdvice } from '../monitor/monitor-texts';
 
 const BUILD_KEYS = ['C6', 'H2', 'TLSR', 'savespace', 'hasFlasher', 'hasBLE', 'hasSubGhz', 'apstate'];
 const CARD_CACHE_MS = 10 * 60_000;
@@ -76,6 +78,8 @@ export interface UiHost extends TagActionsHost {
     baseMinIntervalMin?(mac: string): number | undefined;
     /** Language of the texts of the library templates (default English). */
     libraryLanguage?(): Promise<LibraryLanguage>;
+    /** Battery forecast and possible battery change of a tag from the monitoring. */
+    tagHealthOf?(mac: string): { advice?: BatteryAdvice; possibleChange?: number };
 }
 
 function num(state: ioBroker.State | undefined): number | null {
@@ -384,6 +388,7 @@ export class UiApi {
                 previewKind: card.previewKind,
                 turned: s('content.turned')?.val === true,
                 previewError: text(s('preview.apError')),
+                health: healthView(s, this.host.tagHealthOf?.(mac)),
                 hwType: merged?.measurement.hwType ?? num(s('info.hwType')) ?? 0,
                 model: text(s('info.model')),
                 width: num(s('info.width')) ?? 0,
@@ -1001,4 +1006,20 @@ export class UiApi {
         }
         return plan.kept;
     }
+}
+
+function healthView(
+    s: (id: string) => ioBroker.State | null | undefined,
+    monitor: { advice?: BatteryAdvice; possibleChange?: number } | undefined,
+): TagHealthView {
+    const signal = s('status.signalCheck')?.val;
+    const changed = s('status.batteryChanged')?.val;
+    const median = s('status.rssiMedian')?.val;
+    return {
+        advice: monitor?.advice ?? null,
+        batteryChanged: typeof changed === 'number' ? changed : null,
+        possibleChange: monitor?.possibleChange ?? null,
+        signal: signal === 'ok' || signal === 'weak' ? signal : 'unknown',
+        rssiMedian: typeof median === 'number' ? median : null,
+    };
 }

@@ -202,7 +202,20 @@
         "aiOpenaiKey": "",
         "aiOpenaiModel": "gpt-image-2.6-flare",
         "aiOpenaiQuality": "low",
-        "aiMaxRequestsPerDay": 6
+        "aiMaxRequestsPerDay": 6,
+        "monitorChannel": "bell",
+        "monitorInstance": "",
+        "monitorRecipient": "",
+        "monitorKeepBell": true,
+        "monitorBattery": true,
+        "monitorTagSilent": true,
+        "monitorAp": true,
+        "monitorRecovered": true,
+        "monitorApOfflineMin": 10,
+        "monitorMaxPerHour": 6,
+        "monitorBatteryNight": true,
+        "monitorNightStart": "22:00",
+        "monitorNightEnd": "07:00"
     },
     "encryptedNative": [
         "aiGeminiKey",
@@ -371,6 +384,70 @@
                     "limit": 10
                 },
                 {
+                    "category": "tagLowBattery",
+                    "name": {
+                        "en": "Battery of a tag low",
+                        "de": "Batterie eines Etiketts schwach",
+                        "ru": "Низкий заряд батареи метки",
+                        "pt": "Bateria de uma etiqueta fraca",
+                        "nl": "Batterij van een label bijna leeg",
+                        "fr": "Pile d'une étiquette faible",
+                        "it": "Batteria di un'etichetta scarica",
+                        "es": "Batería de una etiqueta baja",
+                        "pl": "Słaba bateria etykiety",
+                        "uk": "Низький заряд батареї мітки",
+                        "zh-cn": "标签电池电量低"
+                    },
+                    "severity": "notify",
+                    "description": {
+                        "en": "The battery voltage of a tag is below the threshold of the instance (for M2 tags with a voltage detector at most 2.55 V). Replace the battery soon; the tag dialog shows the battery forecast.",
+                        "de": "Die Batteriespannung eines Etiketts liegt unter der Schwelle der Instanz (bei M2-Etiketten mit Spannungswächter höchstens 2,55 V). Die Batterie bald wechseln; der Etikett-Dialog zeigt die Batterie-Prognose.",
+                        "ru": "Напряжение батареи метки ниже порога экземпляра (для меток M2 с детектором напряжения не выше 2,55 В). Скоро замените батарею; диалог метки показывает прогноз батареи.",
+                        "pt": "A tensão da bateria de uma etiqueta está abaixo do limite da instância (nas etiquetas M2 com detetor de tensão no máximo 2,55 V). Troque a bateria em breve; o diálogo da etiqueta mostra a previsão da bateria.",
+                        "nl": "De batterijspanning van een label ligt onder de drempel van de instantie (bij M2-labels met spanningsdetector hoogstens 2,55 V). Vervang de batterij binnenkort; het labeldialoog toont de batterijprognose.",
+                        "fr": "La tension de la pile d'une étiquette est sous le seuil de l'instance (au plus 2,55 V pour les étiquettes M2 avec détecteur de tension). Remplacez la pile bientôt ; la boîte de dialogue de l'étiquette montre la prévision de la pile.",
+                        "it": "La tensione della batteria di un'etichetta è sotto la soglia dell'istanza (per le etichette M2 con rilevatore di tensione al massimo 2,55 V). Sostituire presto la batteria; la finestra dell'etichetta mostra la previsione della batteria.",
+                        "es": "La tensión de la batería de una etiqueta está por debajo del umbral de la instancia (en las etiquetas M2 con detector de tensión como máximo 2,55 V). Cambie la batería pronto; el diálogo de la etiqueta muestra la previsión de la batería.",
+                        "pl": "Napięcie baterii etykiety jest poniżej progu instancji (dla etykiet M2 z detektorem napięcia najwyżej 2,55 V). Wkrótce wymień baterię; okno etykiety pokazuje prognozę baterii.",
+                        "uk": "Напруга батареї мітки нижча за поріг екземпляра (для міток M2 з детектором напруги не вище 2,55 В). Невдовзі замініть батарею; діалог мітки показує прогноз батареї.",
+                        "zh-cn": "标签的电池电压低于实例的阈值(带电压检测器的 M2 标签最高 2.55 V)。请尽快更换电池;标签对话框显示电池预测。"
+                    },
+                    "regex": [],
+                    "limit": 10
+                },
+                {
+                    "category": "apUnreachable",
+                    "name": {
+                        "en": "Access point not reachable",
+                        "de": "Access Point nicht erreichbar",
+                        "ru": "Точка доступа недоступна",
+                        "pt": "Access point inacessível",
+                        "nl": "Access point niet bereikbaar",
+                        "fr": "Point d'accès injoignable",
+                        "it": "Access point non raggiungibile",
+                        "es": "Punto de acceso inaccesible",
+                        "pl": "Punkt dostępowy nieosiągalny",
+                        "uk": "Точка доступу недоступна",
+                        "zh-cn": "接入点无法访问"
+                    },
+                    "severity": "alert",
+                    "description": {
+                        "en": "The adapter has had no connection to an access point for longer than the time set in the instance (default 10 minutes). The nightly restart of an access point takes about a minute and does not count.",
+                        "de": "Der Adapter hat länger als die in der Instanz eingestellte Zeit (Vorgabe 10 Minuten) keine Verbindung zu einem Access Point. Der nächtliche Neustart eines Access Points dauert etwa eine Minute und zählt nicht.",
+                        "ru": "Адаптер не имеет связи с точкой доступа дольше времени, заданного в экземпляре (по умолчанию 10 минут). Ночной перезапуск точки доступа длится около минуты и не учитывается.",
+                        "pt": "O adaptador não tem ligação a um access point há mais tempo do que o definido na instância (padrão 10 minutos). O reinício noturno de um access point demora cerca de um minuto e não conta.",
+                        "nl": "De adapter heeft langer dan de in de instantie ingestelde tijd (standaard 10 minuten) geen verbinding met een access point. De nachtelijke herstart van een access point duurt ongeveer een minuut en telt niet mee.",
+                        "fr": "L'adaptateur n'a plus de connexion à un point d'accès depuis plus longtemps que la durée réglée dans l'instance (10 minutes par défaut). Le redémarrage nocturne d'un point d'accès dure environ une minute et ne compte pas.",
+                        "it": "L'adattatore non ha connessione con un access point da più tempo di quello impostato nell'istanza (predefinito 10 minuti). Il riavvio notturno di un access point dura circa un minuto e non conta.",
+                        "es": "El adaptador lleva sin conexión con un punto de acceso más tiempo del ajustado en la instancia (por defecto 10 minutos). El reinicio nocturno de un punto de acceso dura alrededor de un minuto y no cuenta.",
+                        "pl": "Adapter nie ma połączenia z punktem dostępowym dłużej niż czas ustawiony w instancji (domyślnie 10 minut). Nocny restart punktu dostępowego trwa około minuty i się nie liczy.",
+                        "uk": "Адаптер не має зв’язку з точкою доступу довше за час, заданий в екземплярі (типово 10 хвилин). Нічний перезапуск точки доступу триває близько хвилини й не враховується.",
+                        "zh-cn": "适配器与接入点断开连接的时间超过了实例中设置的时间(默认 10 分钟)。接入点的夜间重启约需一分钟,不计入。"
+                    },
+                    "regex": [],
+                    "limit": 10
+                },
+                {
                     "category": "aiImage",
                     "name": {
                         "en": "AI picture needs attention",
@@ -490,6 +567,78 @@
                     "pl": "Język tekstów szablonów",
                     "uk": "Мова текстів шаблонів",
                     "zh-cn": "模板文本的语言"
+                },
+                "type": "string",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.monitorOpen",
+            "type": "state",
+            "common": {
+                "role": "value",
+                "name": {
+                    "en": "Open monitoring incidents",
+                    "de": "Laufende Vorfälle der Überwachung",
+                    "ru": "Открытые инциденты мониторинга",
+                    "pt": "Incidentes de monitorização em curso",
+                    "nl": "Lopende incidenten van de bewaking",
+                    "fr": "Incidents de surveillance en cours",
+                    "it": "Incidenti di monitoraggio in corso",
+                    "es": "Incidentes de supervisión abiertos",
+                    "pl": "Otwarte incydenty monitorowania",
+                    "uk": "Відкриті інциденти моніторингу",
+                    "zh-cn": "进行中的监控事件"
+                },
+                "type": "number",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.monitorSentToday",
+            "type": "state",
+            "common": {
+                "role": "value",
+                "name": {
+                    "en": "Messages sent today",
+                    "de": "Heute gesendete Nachrichten",
+                    "ru": "Сообщений отправлено сегодня",
+                    "pt": "Mensagens enviadas hoje",
+                    "nl": "Vandaag verzonden berichten",
+                    "fr": "Messages envoyés aujourd'hui",
+                    "it": "Messaggi inviati oggi",
+                    "es": "Mensajes enviados hoy",
+                    "pl": "Wiadomości wysłane dzisiaj",
+                    "uk": "Повідомлень надіслано сьогодні",
+                    "zh-cn": "今天发送的消息"
+                },
+                "type": "number",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.monitorLastMessage",
+            "type": "state",
+            "common": {
+                "role": "text",
+                "name": {
+                    "en": "Last monitoring message",
+                    "de": "Letzte Nachricht der Überwachung",
+                    "ru": "Последнее сообщение мониторинга",
+                    "pt": "Última mensagem da monitorização",
+                    "nl": "Laatste bericht van de bewaking",
+                    "fr": "Dernier message de surveillance",
+                    "it": "Ultimo messaggio del monitoraggio",
+                    "es": "Último mensaje de la supervisión",
+                    "pl": "Ostatnia wiadomość monitorowania",
+                    "uk": "Останнє повідомлення моніторингу",
+                    "zh-cn": "最后一条监控消息"
                 },
                 "type": "string",
                 "read": true,

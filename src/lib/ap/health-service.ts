@@ -11,8 +11,12 @@ import {
 } from './ap-health';
 import type { ApFirmware } from './firmware';
 import { silentTags, type ApView } from './tag-silence';
-import { apSilenceText, minutesText, tagLabel, tagSilenceText, timeText } from './health-texts';
+import { apSilenceText, expectedOf, minutesText, tagLabel, tagSilenceText, timeText } from './health-texts';
 import type { SysStatus, TagRecord } from './types';
+import type { OpenLine } from '../monitor/monitor-service';
+
+/** Incidents of the health service that can end. */
+export type HealthEnd = 'tagSilent' | 'apNoCheckin' | 'apRadioDown';
 
 /** Categories of the ioBroker notifications of the adapter (`io-package.json`, scope `openepaperlink`). */
 export type HealthCategory = 'apNoCheckin' | 'apCrash' | 'apRadioDown' | 'tagNoCheckin';
@@ -44,8 +48,12 @@ export interface HealthHost {
     confirmDefault: (id: string, value: ioBroker.StateValue) => Promise<void>;
     /** Creates the objects of a tag before a state of it is written; `false` when the tag has none (nothing is written). */
     prepareTag: (mac: string) => Promise<boolean>;
-    /** Sends an ioBroker notification. */
-    notify: (category: HealthCategory, message: string) => void;
+    /** Sends an ioBroker notification; `facts` describe the incident for the monitoring messages. */
+    notify: (category: HealthCategory, message: string, facts?: OpenLine) => void;
+    /**
+     * An incident ended; without `durationMs` it closes silently (watch switched off, no tags left).
+     */
+    resolved?: (of: HealthEnd, subject: { apKey: string; mac?: string; alias?: string }, durationMs?: number) => void;
     /** Reads a log file of the AP (`/log.txt`, `/logold.txt`); empty when missing. */
     readLog: (apKey: string, file: '/log.txt' | '/logold.txt') => Promise<string>;
     /** Asks for a firmware read of the AP, not before `atMs`. */
@@ -107,6 +115,8 @@ interface TagIncident {
     /** Newest check-in at any AP when the incident started (AP time in s). */
     mark: number;
     since?: number;
+    /** Home AP when the incident started. */
+    apKey?: string;
 }
 
 function num(value: ioBroker.StateValue | undefined): number | undefined {
@@ -256,11 +266,13 @@ export class HealthService {
             return;
         }
         if (apState === RADIO_ONLINE) {
+            const offSince = state.radioOffSince;
             state.radioOffSince = undefined;
             if (state.radioDown) {
                 state.radioDown = false;
                 await this.set(apKey, 'health.radioDown', false);
                 this.host.log.info(`AP ${apKey}: radio online again`);
+                this.host.resolved?.('apRadioDown', { apKey }, offSince !== undefined ? now - offSince : 0);
             }
             return;
         }
@@ -502,7 +514,13 @@ export class HealthService {
                 const series = crashes > 1 ? ` (${crashes} crashes since the last check)` : '';
                 const message = `AP ${apKey}: crashed and restarted at ${timeText(pending.bootTime)}${series}: ${crashText}`;
                 this.host.log.warn(message);
-                this.host.notify('apCrash', message);
+                this.host.notify('apCrash', message, {
+                    kind: 'apCrash',
+                    apKey,
+                    bootTime: pending.bootTime,
+                    crashText,
+                    crashes,
+                });
             } else if (crashes === 0) {
                 await this.set(apKey, 'health.crashed', false);
                 this.host.log.info(
@@ -573,7 +591,7 @@ export class HealthService {
             await this.set(apKey, 'health.radioDown', true);
             const message = `AP ${apKey}: radio not online for ${minutesText(now - state.radioOffSince)}`;
             this.host.log.warn(message);
-            this.host.notify('apRadioDown', message);
+            this.host.notify('apRadioDown', message, { kind: 'apRadioDown', apKey, sinceMs: state.radioOffSince });
         }
     }
 
@@ -605,6 +623,7 @@ export class HealthService {
                 state.incidentMark = undefined;
                 await this.set(apKey, 'health.noCheckin', false);
                 this.host.log.info(`AP ${apKey}: check-in watch switched off`);
+                this.host.resolved?.('apNoCheckin', { apKey });
             }
             return;
         }
@@ -633,7 +652,12 @@ export class HealthService {
                     now,
                 );
                 this.host.log.warn(message);
-                this.host.notify('apNoCheckin', message);
+                this.host.notify('apNoCheckin', message, {
+                    kind: 'apNoCheckin',
+                    apKey,
+                    watched: result.watched,
+                    lastCheckinMs: result.lastCheckin !== undefined ? result.lastCheckin * 1000 : undefined,
+                });
             }
             return;
         }
@@ -652,6 +676,11 @@ export class HealthService {
                 ? `AP "${apKey}": no tags left at the AP, check-in warning cleared`
                 : `AP "${apKey}": tags check in again${since}`,
         );
+        this.host.resolved?.(
+            'apNoCheckin',
+            { apKey },
+            result.watched === 0 ? undefined : now - (state.silentSince ?? now),
+        );
         state.silentSince = undefined;
     }
 
@@ -666,6 +695,7 @@ export class HealthService {
                 this.tagIncidents.delete(mac);
                 await this.setTagSilence(mac, false);
                 this.host.log.info(`Tag ${mac}: check-in watch switched off`);
+                this.host.resolved?.('tagSilent', { apKey: '', mac });
             }
             return;
         }
@@ -678,6 +708,11 @@ export class HealthService {
             await this.setTagSilence(mac, false);
             const since = incident.since !== undefined ? ` after ${minutesText(now - incident.since)}` : '';
             this.host.log.info(`Tag ${tagLabel(mac, this.host.tagName(mac))}: checks in again${since}`);
+            this.host.resolved?.(
+                'tagSilent',
+                { apKey: incident.apKey ?? '', mac, alias: this.host.tagName(mac) },
+                now - (incident.since ?? now),
+            );
         }
         const views = new Map<string, ApView>();
         for (const [apKey, state] of this.aps) {
@@ -693,12 +728,30 @@ export class HealthService {
             if (this.tagIncidents.has(found.mac)) {
                 continue;
             }
-            this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now });
+            this.tagIncidents.set(found.mac, { mark: found.lastCheckin, since: now, apKey: found.apKey });
             await this.setTagSilence(found.mac, true);
-            const message = tagSilenceText(found, this.host.tagName(found.mac), now);
+            const alias = this.host.tagName(found.mac);
+            const message = tagSilenceText(found, alias, now);
             this.host.log.warn(message);
-            this.host.notify('tagNoCheckin', message);
+            this.host.notify('tagNoCheckin', message, {
+                kind: 'tagSilent',
+                apKey: found.apKey,
+                mac: found.mac,
+                alias,
+                lastCheckinMs: found.lastCheckin * 1000,
+                expectedMs: expectedOf(found),
+            });
         }
+    }
+
+    /**
+     * The AP runs normally: connected, synced, no silence warning, radio online.
+     *
+     * @param apKey - AP key
+     */
+    public runsNormally(apKey: string): boolean {
+        const state = this.aps.get(apKey);
+        return !!state && state.online && state.synced && !state.noCheckin && !state.radioDown;
     }
 
     private async setTagSilence(mac: string, silent: boolean): Promise<void> {

@@ -16,6 +16,53 @@ export interface StateDef {
 
 const t = (en: string, de: string): Translated => ({ en, de, ...NAME_TRANSLATIONS[en] });
 
+/** States of the battery forecast and the radio check per tag (added in 0.10.0). */
+export const MONITOR_TAG_STATES: StateDef[] = [
+    {
+        id: 'status.batteryForecast',
+        name: t('Battery lasts (months)', 'Batterie hält noch (Monate)'),
+        type: 'number',
+        role: 'value',
+        unit: 'months',
+    },
+    {
+        id: 'status.batteryForecastMin',
+        name: t('Battery lasts at least (months)', 'Batterie hält mindestens (Monate)'),
+        type: 'number',
+        role: 'value',
+        unit: 'months',
+    },
+    {
+        id: 'status.batteryForecastMax',
+        name: t('Battery lasts at most (months)', 'Batterie hält höchstens (Monate)'),
+        type: 'number',
+        role: 'value',
+        unit: 'months',
+    },
+    {
+        id: 'status.batteryForecastText',
+        name: t('Battery forecast', 'Batterie-Prognose'),
+        type: 'string',
+        role: 'text',
+    },
+    { id: 'status.batteryChanged', name: t('Battery changed', 'Batterie gewechselt'), type: 'number', role: 'date' },
+    {
+        id: 'status.signalCheck',
+        name: t('Radio check', 'Funk-Check'),
+        type: 'string',
+        role: 'text',
+        states: { ok: 'ok', weak: 'weak', unknown: 'unknown' },
+    },
+    { id: 'status.weakSignal', name: t('Weak signal', 'Funk schwach'), type: 'boolean', role: 'indicator' },
+    {
+        id: 'status.rssiMedian',
+        name: t('Signal median of 7 days', 'Signal-Median 7 Tage'),
+        type: 'number',
+        role: 'value',
+        unit: 'dBm',
+    },
+];
+
 /** Wake-up reasons of the tag firmware (`wakeupReason` of the AP, firmware 3.01). */
 export const WAKEUP_REASONS: Record<string, string> = {
     0: 'timer',
@@ -397,6 +444,7 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             unit: 'V',
         },
         { id: 'status.lowBat', name: t('Low battery', 'Batterie schwach'), type: 'boolean', role: 'indicator.lowbat' },
+        ...MONITOR_TAG_STATES,
         { id: 'status.rssi', name: t('Signal', 'Signal'), type: 'number', role: 'value.rssi', unit: 'dBm' },
         { id: 'status.lqi', name: t('Link quality', 'Verbindungsqualität'), type: 'number', role: 'value' },
         {

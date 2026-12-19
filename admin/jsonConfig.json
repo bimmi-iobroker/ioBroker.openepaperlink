@@ -134,6 +134,17 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "_lowBatHint": {
+                    "type": "staticText",
+                    "hidden": "!(data.lowBatVoltage > 2.55)",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "text": "M2 tags with a voltage detector report at most 2.6 V: for them the messages use at most 2.55 V."
+                },
                 "libraryEnglish": {
                     "type": "checkbox",
                     "label": "Keep the texts of the library templates in English",
@@ -200,6 +211,233 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12
+                },
+                "_monitorHeader": {
+                    "type": "header",
+                    "text": "Messages",
+                    "size": 3,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "monitorChannel": {
+                    "type": "select",
+                    "label": "Way of the messages",
+                    "newLine": true,
+                    "options": [
+                        {
+                            "label": "Only ioBroker notifications",
+                            "value": "bell"
+                        },
+                        {
+                            "label": "Own messages through a messaging adapter",
+                            "value": "messenger"
+                        }
+                    ],
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorInstance": {
+                    "type": "selectSendTo",
+                    "label": "Messaging instance",
+                    "command": "getMonitorInstances",
+                    "jsonData": "{}",
+                    "noTranslation": true,
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorRecipient": {
+                    "type": "text",
+                    "label": "Recipient",
+                    "help": "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter",
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorKeepBell": {
+                    "type": "checkbox",
+                    "label": "Also ioBroker notifications",
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_monitorTest": {
+                    "type": "sendTo",
+                    "label": "Send test message",
+                    "command": "sendMonitorTest",
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "jsonData": "{\"instance\": ${JSON.stringify(data.monitorInstance || '')}, \"recipient\": ${JSON.stringify(data.monitorRecipient || '')}}",
+                    "showProcess": true,
+                    "result": {
+                        "sent": "Test message sent",
+                        "unconfirmed": "Test message handed over, the messaging adapter did not confirm it"
+                    },
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_monitorSummary": {
+                    "type": "textSendTo",
+                    "command": "monitorSummary",
+                    "jsonData": "{}",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_monitorHint": {
+                    "type": "textSendTo",
+                    "command": "monitorHint",
+                    "jsonData": "{}",
+                    "newLine": true,
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "monitorBattery": {
+                    "type": "checkbox",
+                    "label": "Battery low",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorTagSilent": {
+                    "type": "checkbox",
+                    "label": "Tag does not check in",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorAp": {
+                    "type": "checkbox",
+                    "label": "Access point problems (silence, crash, radio, not reachable)",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorRecovered": {
+                    "type": "checkbox",
+                    "label": "Back to normal (own messages only)",
+                    "newLine": true,
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorApOfflineMin": {
+                    "type": "number",
+                    "label": "AP not reachable after (min)",
+                    "min": 3,
+                    "max": 120,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorMaxPerHour": {
+                    "type": "number",
+                    "label": "At most messages per hour",
+                    "min": 1,
+                    "max": 30,
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorBatteryNight": {
+                    "type": "checkbox",
+                    "label": "Hold battery messages at night",
+                    "newLine": true,
+                    "hidden": "data.monitorChannel !== 'messenger'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorNightStart": {
+                    "type": "text",
+                    "label": "Night from (HH:MM)",
+                    "hidden": "data.monitorChannel !== 'messenger' || !data.monitorBatteryNight",
+                    "validator": "!data.monitorBatteryNight || /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(data.monitorNightStart || '')",
+                    "validatorErrorText": "Time as HH:MM, e.g. 22:00",
+                    "validatorNoSaveOnError": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "monitorNightEnd": {
+                    "type": "text",
+                    "label": "Night until (HH:MM)",
+                    "hidden": "data.monitorChannel !== 'messenger' || !data.monitorBatteryNight",
+                    "validator": "!data.monitorBatteryNight || /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(data.monitorNightEnd || '')",
+                    "validatorErrorText": "Time as HH:MM, e.g. 22:00",
+                    "validatorNoSaveOnError": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_monitorNightSame": {
+                    "type": "staticText",
+                    "text": "Start and end are equal: the night window is off.",
+                    "newLine": true,
+                    "hidden": "data.monitorChannel !== 'messenger' || !data.monitorBatteryNight || data.monitorNightStart !== data.monitorNightEnd",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_monitorHelp": {
+                    "type": "staticText",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "text": "One message per incident and one when it is over. Events of one minute go out together, at most the set number per hour and 24 a day. Battery messages that arise in the night window wait until its end; the other messages come at once."
                 }
             }
         },

@@ -71,6 +71,17 @@ export function tagLabel(mac: string, alias: string): string {
 }
 
 /**
+ * Expected check-in of a silent tag in ms, only when the AP gave a trusted one at least 1 min after the last check-in.
+ *
+ * @param found - the silent tag
+ */
+export function expectedOf(found: SilentTag): number | undefined {
+    return found.trusted && found.expected - found.lastCheckin >= MIN_EXPECTED_GAP_SEC
+        ? found.expected * 1000
+        : undefined;
+}
+
+/**
  * Warning and notification text of a silent tag; the expected time only when the AP gave a trusted one at least 1 min
  * after the last check-in.
  *
@@ -79,9 +90,7 @@ export function tagLabel(mac: string, alias: string): string {
  * @param nowMs - current time
  */
 export function tagSilenceText(found: SilentTag, alias: string, nowMs = Date.now()): string {
-    const expected =
-        found.trusted && found.expected - found.lastCheckin >= MIN_EXPECTED_GAP_SEC
-            ? `, expected ${shortTimeText(found.expected * 1000, nowMs)}`
-            : '';
+    const expectedMs = expectedOf(found);
+    const expected = expectedMs !== undefined ? `, expected ${shortTimeText(expectedMs, nowMs)}` : '';
     return `Tag ${tagLabel(found.mac, alias)}: no check-in since ${shortTimeText(found.lastCheckin * 1000, nowMs)}${expected}`;
 }
