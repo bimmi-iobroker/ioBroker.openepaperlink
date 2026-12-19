@@ -48,6 +48,34 @@ async function prepareDevicesOfEarlierVersion(
     }
 }
 
+/** File access of the objects database of the test harness. */
+interface StoredFiles {
+    readDirAsync(id: string, name: string): Promise<{ file: string; isDir?: boolean }[]>;
+    unlinkAsync(id: string, name: string): Promise<void>;
+}
+
+/**
+ * Removes the files an earlier run left in the folder of the previews (comparison keys, pictures). The test harness
+ * restores objects and states before a run, but not the files: after a run with only some of the tests, a stored
+ * comparison key made the first render of the next run "unchanged".
+ *
+ * @param objects - objects database of the test harness
+ */
+async function removeStoredPreviews(objects: StoredFiles): Promise<void> {
+    const folder = `${NS}.previews`;
+    let entries: { file: string; isDir?: boolean }[];
+    try {
+        entries = await objects.readDirAsync(folder, '');
+    } catch {
+        return;
+    }
+    for (const entry of entries) {
+        if (!entry.isDir) {
+            await objects.unlinkAsync(folder, entry.file);
+        }
+    }
+}
+
 /** Clocks of the test and the adapter process may differ by a few milliseconds (seen on Windows). */
 const CLOCK_SKEW_MS = 50;
 
@@ -132,6 +160,7 @@ tests.integration(path.join(__dirname, '..'), {
                     ap.files.set('/fonts/Barlow-Regular.ttf', font);
                 }
                 harness = getHarness();
+                await removeStoredPreviews(harness.objects);
                 await harness.changeAdapterConfig('openepaperlink', {
                     native: {
                         aps: [
