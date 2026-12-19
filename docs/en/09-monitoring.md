@@ -55,7 +55,7 @@ In the section **Messages** of the tab **Monitoring** you choose the **Way of th
 | Field | Default | Meaning |
 |---|---|---|
 | Messaging instance | empty | Instance of the messaging adapter |
-| Recipient | empty | Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter |
+| Recipient | empty | Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter |
 | Also ioBroker notifications | on | The bell keeps getting the messages |
 | Battery low, Tag does not check in, Access point problems | on | Events can be switched off one by one, also for the bell |
 | Back to normal (own messages only) | on | One message when an incident is over |

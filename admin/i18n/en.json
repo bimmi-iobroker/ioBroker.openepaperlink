@@ -60,7 +60,7 @@
     "Own messages through a messaging adapter": "Own messages through a messaging adapter",
     "Messaging instance": "Messaging instance",
     "Recipient": "Recipient",
-    "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter": "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter",
+    "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter": "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter",
     "Also ioBroker notifications": "Also ioBroker notifications",
     "Send test message": "Send test message",
     "Test message sent": "Test message sent",

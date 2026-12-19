@@ -60,7 +60,7 @@
     "Own messages through a messaging adapter": "Собственные сообщения через адаптер обмена сообщениями",
     "Messaging instance": "Экземпляр обмена сообщениями",
     "Recipient": "Получатель",
-    "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter": "Формат адаптера сообщений, например имя пользователя Telegram; пусто: все получатели адаптера",
+    "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter": "Формат адаптера сообщений; для Telegram имя, имя пользователя только если экземпляр telegram использует имена пользователей; пусто: все получатели адаптера сообщений",
     "Also ioBroker notifications": "Также уведомления ioBroker",
     "Send test message": "Отправить тестовое сообщение",
     "Test message sent": "Тестовое сообщение отправлено",

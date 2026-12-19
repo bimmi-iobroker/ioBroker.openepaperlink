@@ -488,7 +488,7 @@ def motif_monitoring_messages(admin: Admin, tags: list[dict]) -> None:
     admin.page.locator('[role="combobox"], [aria-haspopup="listbox"]').filter(has_text=bell).first.click()
     admin.page.get_by_role("option", name=own).click()
     time.sleep(2)
-    admin.page.get_by_role("textbox", name=recipient).fill("alex_example")
+    admin.page.get_by_role("textbox", name=recipient).fill("Alex")
     admin.page.get_by_text(header, exact=True).first.evaluate("element => element.scrollIntoView({block: 'start'})")
     time.sleep(1)
     admin.shot("monitoring-messages")

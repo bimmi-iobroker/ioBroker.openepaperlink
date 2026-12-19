@@ -60,7 +60,7 @@
     "Own messages through a messaging adapter": "通过消息适配器发送自己的消息",
     "Messaging instance": "消息实例",
     "Recipient": "收件人",
-    "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter": "消息适配器的格式,例如 Telegram 用户名;为空:适配器的所有收件人",
+    "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter": "消息适配器的格式;Telegram 使用名字,仅当 telegram 实例使用用户名时才用用户名;留空:消息适配器的所有接收者",
     "Also ioBroker notifications": "同时发送 ioBroker 通知",
     "Send test message": "发送测试消息",
     "Test message sent": "测试消息已发送",

@@ -60,7 +60,7 @@
     "Own messages through a messaging adapter": "Własne wiadomości przez adapter komunikatora",
     "Messaging instance": "Instancja komunikatora",
     "Recipient": "Odbiorca",
-    "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter": "Format adaptera komunikatora, np. nazwa użytkownika Telegram; puste: wszyscy odbiorcy adaptera",
+    "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter": "Format adaptera komunikatora; dla Telegram imię, nazwa użytkownika tylko wtedy, gdy instancja telegram używa nazw użytkowników; puste: wszyscy odbiorcy adaptera komunikatora",
     "Also ioBroker notifications": "Także powiadomienia ioBroker",
     "Send test message": "Wyślij wiadomość testową",
     "Test message sent": "Wiadomość testowa wysłana",

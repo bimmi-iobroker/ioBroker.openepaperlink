@@ -60,7 +60,7 @@
     "Own messages through a messaging adapter": "Eigene Nachrichten über einen Melder-Adapter",
     "Messaging instance": "Melder-Instanz",
     "Recipient": "Empfänger",
-    "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter": "Format des Melder-Adapters, z. B. ein Telegram-Benutzername; leer: alle Empfänger des Melder-Adapters",
+    "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter": "Format des Melder-Adapters; bei Telegram der Vorname, der Benutzername nur, wenn die Telegram-Instanz Benutzernamen verwendet; leer: alle Empfänger des Melder-Adapters",
     "Also ioBroker notifications": "Zusätzlich ioBroker-Benachrichtigungen",
     "Send test message": "Testnachricht senden",
     "Test message sent": "Testnachricht gesendet",

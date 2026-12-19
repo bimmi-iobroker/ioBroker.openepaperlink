@@ -56,7 +56,7 @@ Im Abschnitt **Meldungen** des Reiters **Überwachung** wählst du den **Meldewe
 | Feld | Vorgabe | Bedeutung |
 |---|---|---|
 | Melder-Instanz | leer | Instanz des Melder-Adapters |
-| Empfänger | leer | Format des Melder-Adapters, etwa ein Telegram-Benutzername; leer: alle Empfänger des Melder-Adapters |
+| Empfänger | leer | Format des Melder-Adapters; bei Telegram der Vorname, der Benutzername nur, wenn die Telegram-Instanz Benutzernamen verwendet; leer: alle Empfänger des Melder-Adapters |
 | Zusätzlich ioBroker-Benachrichtigungen | an | Die Glocke bekommt die Meldungen weiter |
 | Batterie schwach, Etikett meldet sich nicht, Probleme der Access Points | an | Ereignisse einzeln abschaltbar, auch für die Glocke |
 | Wieder da (nur eigene Nachrichten) | an | Eine Nachricht, wenn ein Vorfall vorbei ist |

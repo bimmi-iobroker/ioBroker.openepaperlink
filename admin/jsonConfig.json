@@ -259,7 +259,7 @@
                 "monitorRecipient": {
                     "type": "text",
                     "label": "Recipient",
-                    "help": "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter",
+                    "help": "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter",
                     "hidden": "data.monitorChannel !== 'messenger'",
                     "xs": 12,
                     "sm": 12,

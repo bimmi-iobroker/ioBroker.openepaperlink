@@ -60,7 +60,7 @@
     "Own messages through a messaging adapter": "Messaggi propri tramite un adattatore di messaggistica",
     "Messaging instance": "Istanza di messaggistica",
     "Recipient": "Destinatario",
-    "Format of the messaging adapter, e.g. a Telegram user name; empty: all recipients of the messaging adapter": "Formato dell'adattatore di messaggistica, ad es. un nome utente Telegram; vuoto: tutti i destinatari dell'adattatore",
+    "Format of the messaging adapter; for Telegram the first name, the user name only when the telegram instance uses user names; empty: all recipients of the messaging adapter": "Formato dell'adattatore di messaggistica; per Telegram il nome, il nome utente solo se l'istanza telegram usa i nomi utente; vuoto: tutti i destinatari dell'adattatore di messaggistica",
     "Also ioBroker notifications": "Anche notifiche ioBroker",
     "Send test message": "Invia messaggio di prova",
     "Test message sent": "Messaggio di prova inviato",
