@@ -121,7 +121,17 @@ class Admin:
             raise RuntimeError(f"sendTo {command}: no answer")
         return result
 
+    def clear_bell(self) -> None:
+        answer = self.emit(
+            "getObjectView", "system", "host", {"startkey": "system.host.", "endkey": "system.host.\u9999"}
+        )
+        rows = (answer[1] or {}).get("rows", []) if len(answer) > 1 else []
+        for row in rows:
+            self.emit("sendToHost", row["id"], "clearNotifications", {})
+
     def open_config(self, tab: str) -> None:
+        self.page.goto(f"{ADMIN}/", wait_until="load")
+        self.clear_bell()
         self.page.goto(f"{ADMIN}/", wait_until="load")
         self.page.evaluate(f"location.hash = '#tab-instances/config/{INSTANCE}'")
         self.page.get_by_role("tab").nth(TAB[tab]).wait_for(timeout=60000)
@@ -466,6 +476,44 @@ def motif_monitoring(admin: Admin, tags: list[dict]) -> None:
     admin.shot("monitoring")
 
 
+MESSAGES_TEXTS = {
+    "de": ("Nur ioBroker-Benachrichtigungen", "Eigene Nachrichten über einen Melder-Adapter", "Empfänger", "Meldungen"),
+    "en": ("Only ioBroker notifications", "Own messages through a messaging adapter", "Recipient", "Messages"),
+}
+
+
+def motif_monitoring_messages(admin: Admin, tags: list[dict]) -> None:
+    bell, own, recipient, header = MESSAGES_TEXTS[admin.lang]
+    admin.open_config("monitoring")
+    admin.page.locator('[role="combobox"], [aria-haspopup="listbox"]').filter(has_text=bell).first.click()
+    admin.page.get_by_role("option", name=own).click()
+    time.sleep(2)
+    admin.page.get_by_role("textbox", name=recipient).fill("alex_example")
+    admin.page.get_by_text(header, exact=True).first.evaluate("element => element.scrollIntoView({block: 'start'})")
+    time.sleep(1)
+    admin.shot("monitoring-messages")
+    admin.page.once("dialog", lambda dialog: dialog.accept())
+
+
+def motif_battery_radio(admin: Admin, tags: list[dict]) -> None:
+    admin.open_config("tags")
+    time.sleep(3)
+    admin.page.locator(f'[data-testid="tag-preview-adapter-{first_tag(tags, ASSIGNED_SMALL[0])}"]').click()
+    section = admin.page.locator('[data-testid="tag-battery-radio"]')
+    section.wait_for(timeout=30000)
+    section.evaluate("element => element.scrollIntoView({block: 'center'})")
+    time.sleep(1)
+    box = section.bounding_box()
+    if not box:
+        raise RuntimeError("section 'Battery and radio' not visible")
+    margin = 12
+    admin.shot("battery-radio", clip={
+        "x": max(0, box["x"] - margin), "y": max(0, box["y"] - margin),
+        "width": box["width"] + 2 * margin, "height": box["height"] + 2 * margin,
+    })
+    admin.page.keyboard.press("Escape")
+
+
 def motif_ai_settings(admin: Admin, tags: list[dict]) -> None:
     admin.open_config("ai")
     admin.shot("ai-settings")
@@ -559,6 +607,8 @@ MOTIFS: dict[str, Callable[..., None]] = {
     "tag-pages": motif_tag_pages,
     "limits": motif_limits,
     "monitoring": motif_monitoring,
+    "monitoring-messages": motif_monitoring_messages,
+    "battery-radio": motif_battery_radio,
     "ai-settings": motif_ai_settings,
     "editor": motif_editor,
     "library": motif_library,

@@ -26,6 +26,9 @@ points**), and for every tag `tags.<MAC>.*` (the MAC of 16 hex digits, as the AP
 | `ai.lastImage` | Time of the last new AI picture | number |
 | `ai.lastError` | Last error of the image AI service | string |
 | `ai.blockedUntil` | Requests paused until (0: not paused, -1: until restart) | number |
+| `info.monitorOpen` | Open incidents of the monitoring, see [Messages through a messaging adapter](09-monitoring.md#messages-through-a-messaging-adapter) | number |
+| `info.monitorSentToday` | Own messages of the monitoring today | number |
+| `info.monitorLastMessage` | Time and text of the last own message, without recipient | string |
 
 ## Access points
 
@@ -172,6 +175,14 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `suggestedDrawingAp` | Suggested drawing AP (radio path changed) | string |
 | `ledActive` | LED rule active (only with LED, from 0.9.0) | boolean |
 | `ledMinutesToday` | Minutes the LED flashed today by the rule | number, min |
+| `batteryForecast` | Battery lasts (months), no value without a number, see [Battery forecast](09-monitoring.md#battery-forecast) (since 0.10.0) | number, months |
+| `batteryForecastMin` | Battery lasts at least (months), lower end of the range | number, months |
+| `batteryForecastMax` | Battery lasts at most (months), upper end of the range | number, months |
+| `batteryForecastText` | Forecast as text in the system language, also step text or "no statement" with the reason | string |
+| `batteryChanged` | Time of the last detected battery change | number |
+| `signalCheck` | Radio check: `ok`, `weak` or `unknown`, see [Radio check](09-monitoring.md#radio-check) | string |
+| `weakSignal` | Weak radio (`signalCheck` is `weak`) | boolean |
+| `rssiMedian` | Median of the signal over 7 days | number, dBm |
 
 ### `tags.<MAC>.settings.*`
 

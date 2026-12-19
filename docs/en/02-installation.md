@@ -68,6 +68,8 @@ Not in the backup:
   automatic sending of each tag goes out once, even if the content has not changed.
 - **What is stored on the APs**, for example uploaded fonts. After replacing an AP, upload the fonts again in the tab
   **AP settings** under **Fonts and space**.
+- **Recording of the monitoring** in the data folder of the instance (`iobroker-data/openepaperlink.0/monitor/`). After
+  a restore the [battery forecast](09-monitoring.md#battery-forecast) starts again.
 
 Do not send anything by hand after a restore: assignments and triggers are back in the states.
 

@@ -142,6 +142,10 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: pages: a tag shows up to 8 layouts (`tags.<MAC>.content.pages`, section "Pages" in the tag dialog). Page 1 is the assigned layout, pages 2 to 8 have their own layout, parameters, trigger and an optional condition. Every page change is a send
 - (bimmi) new: page plan with times of day and weekdays or a cycle of minutes per page; plan changes keep the quiet time, the minimum interval and the daily limit of page 1. The dialog shows how many sends a day the plan needs
 - (bimmi) new: buttons can turn the pages (next, previous, page of the plan or a fixed page); after a press or a page command the tag returns to the plan page after 10 minutes (adjustable, 0 = stay). Commands `cmd.pageNext`, `cmd.pagePrev`, `cmd.pageHome`, `content.page` and the messages `page`, `setPages`, `getPagePlan`
+- (bimmi) new: messages of the monitoring through a messaging adapter (telegram, pushover, signal-cmb, whatsapp-cmb, email, pushsafer, gotify), section "Messages" in the tab "Monitoring": one message per incident and one when it is over, bundled per minute, at most 6 an hour and 24 a day, battery messages held at night (22:00 to 07:00, adjustable). Default stays "Only ioBroker notifications"
+- (bimmi) new: ioBroker notifications for a low tag battery (`tagLowBattery`) and for an access point that is not reachable for 10 minutes (`apUnreachable`), switchable like the other events
+- (bimmi) new: battery forecast per tag from a daily recording in the data folder of the instance (months with range, step texts for tags with voltage steps), shown in the tag dialog ("Battery and radio"), on the tag card and in `tags.<MAC>.status.batteryForecast*`
+- (bimmi) new: radio check per tag over 7 days (`status.signalCheck`, `status.weakSignal`, `status.rssiMedian`), chip "Weak radio" on the tag card
 
 ### 0.9.0 (2026-12-18)
 - (bimmi) new: library templates for tags mounted turned by 90 degrees (field "Mounting" in the dialog "From library"); a layout with the swapped size of the tag is drawn upright and sent as a turned image, the tag dialog sets the mounting direction

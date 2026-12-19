@@ -910,7 +910,8 @@ ihn aber nicht auf den Chip (der Aufruf ist auskommentiert) und meldet trotzdem 
 Je Etikett `status.lowBat`, `status.available` (Check-in mehr als `nextcheckin` + Frist `offlineGraceMin` überfällig,
 Vorgabe 10 min; folgt jedem `nextcheckin`, auch wenn die Firmware es ohne Meldung verschiebt; schneller Anzeige-State ohne
 Log und ohne Benachrichtigung, für die Meldung je Etikett siehe 3.14.7), je AP `info.online`. Sammelwerte
-`info.connection` und Zähler. Weiterleiten der Benachrichtigungen übernimmt `notification-manager` (3.14.5). Kompatibel
+`info.connection` und Zähler. Gemeldet wird über die Glocke oder den eigenen Versand über einen Melder-Adapter (3.14.8, ab
+0.10.0); dazu Batterie-Prognose (3.14.9) und Funk-Check (3.14.10). Kompatibel
 mit `device-watcher` nach Eintrag dort.
 
 Ab 0.1.6 überwacht der Adapter zusätzlich jeden AP (3.14.1 bis 3.14.5), ab der Korrektur vom 06.12.2026 auch die Stille
@@ -1024,12 +1025,13 @@ Funkversion nicht; `info.radioRead` zeigt das letzte gültige Lesen. Im Abfrage-
 - Definition in `io-package.json` unter `notifications` (Notification System des js-controller ab 5.0, `README.md`
   Abschnitt "Notification System"): Scope `openepaperlink`, Kategorien `apNoCheckin` (Funkstille), `apCrash` (Absturz),
   `apRadioDown` (Funkmodul länger als 10 min nicht online), je Schwere `alert`, und `tagNoCheckin` (Stille eines
-  einzelnen Etiketts, 3.14.7, Schwere `notify`); `regex` leer, `limit` 10.
+  einzelnen Etiketts, 3.14.7, Schwere `notify`); ab 0.10.0 dazu `tagLowBattery` (Batterie schwach, `notify`) und
+  `apUnreachable` (AP nicht erreichbar, `alert`, 3.14.8); `regex` leer, `limit` 10.
 - Je Ereignis eine Meldung (`registerNotification`) beim Übergang in den Fehlerzustand, an derselben Stelle wie die
   Warnung im Log; keine bei Rücknahme, nächtlichem Neustart, Neustart auf Wunsch, Update und beim ersten Lauf. Ohne
   Notification System (alter js-controller) nur States und Log.
-- Weiterleiten etwa an Telegram übernimmt der Adapter `notification-manager` (Messenger mit
-  `common.supportedMessages.notifications`); der Adapter selbst sendet keine Nachrichten. `notification-manager` löscht
+- Weiterleiten etwa an Telegram kann der Adapter `notification-manager` (Messenger mit
+  `common.supportedMessages.notifications`); einfacher ist der eigene Versand (3.14.8). `notification-manager` löscht
   eine Meldung nach dem Weiterleiten aus dem Admin. `telegram` stellt sie nur Nutzern mit eingeschalteten
   Systemmeldungen zu und meldet sonst trotzdem Erfolg; die Meldung geht dann ohne Fehler verloren.
 
@@ -1252,6 +1254,52 @@ jederzeit abschalten, dann nimmt Sentry nichts mehr an.
 - Geprüft bei jeder Meldung eines Etiketts und je Minute.
 - Nach der Installation einer Version mit dieser Regel meldet der Adapter jedes schon stille Etikett einmal.
 
+### 3.14.8 Meldeweg und eigener Versand (ab 0.10.0)
+
+- Einstellung `monitorChannel`: `bell` (Vorgabe, auch für Instanzen ohne die Einstellung) = nur Glocke wie bisher;
+  `messenger` = eigener Versand über den Baustein der Tasten-Nachrichten an eine Instanz von `telegram`, `pushover`,
+  `signal-cmb`, `whatsapp-cmb`, `email`, `pushsafer` oder `gotify` (`monitorInstance`, `monitorRecipient`), mit
+  `monitorKeepBell` (Vorgabe an) zusätzlich die Glocke. Schalter je Ereignis (`monitorBattery`, `monitorTagSilent`,
+  `monitorAp`, `monitorRecovered`); ein Schalter aus gilt auch für die Glocke.
+- Ereignisse: Batterie schwach (`status.lowBat`, Schwelle `lowBatVoltage`, bei Etiketten mit Spannungsstufen höchstens
+  2,55 V; Ende nach 48 h mindestens 0,1 V über der Schwelle oder bei Batteriewechsel, danach 24 h Sperre), Etikett stumm
+  (3.14.7), Funkstille, Absturz, Funkmodul (3.14.2, 3.14.3) und AP nicht erreichbar (`info.online` false länger als
+  `monitorApOfflineMin`, Vorgabe 10 min, im Abfrage-Modus mindestens zwei Abfragen plus 60 s; Verbindungen unter 2 min
+  zählen nicht als Rückkehr). Keine Einzelmeldungen der Etiketten eines nicht normal laufenden AP.
+- Je Vorfall eine Nachricht und eine für "wieder da" (nur eigener Versand). Vorfälle stehen in
+  `iobroker-data/openepaperlink.<n>/monitor/incidents.json` (Merker "wird gesendet" vor dem Senden, kein zweites Senden
+  nach einem Absturz). Start: nach dem ersten Abgleich aller APs (spätestens nach 3 min) Abgleich mit dem gespeicherten
+  Stand; Datei älter als 1 h = Vorfälle still verworfen; erster Lauf und neuer Empfänger: eine Sammelnachricht.
+- Grenzen: Bündelung 60 s, höchstens 1000 Zeichen je Nachricht, `monitorMaxPerHour` (Vorgabe 6), 24 je Tag, je
+  Vorfallschlüssel 3 Vorfälle in 24 h, danach nur die Glocke. Nachtruhe für Batterie-Meldungen (`monitorBatteryNight`,
+  `monitorNightStart`/`monitorNightEnd`, Vorgabe 22:00 bis 07:00; Beginn gleich Ende = aus, ungültige Zeit = aus mit
+  Warnung). Melder läuft nicht: bis 15 min zurückhalten, danach verwerfen mit Warnung; Ablehnung ohne Wiederholung, eine
+  Warnung je Stunde.
+- Texte in der Systemsprache (11 Sprachen), Etikett mit Namen, ohne Namen mit MAC; IP-Adressen und Hostnamen werden vor
+  dem Senden entfernt.
+- States `info.monitorOpen`, `info.monitorSentToday`, `info.monitorLastMessage`.
+
+### 3.14.9 Batterie-Prognose (ab 0.10.0)
+
+- Aufzeichnung je Etikett im Datenordner der Instanz (`monitor/tags/<MAC>.json`, laufender Tag in `monitor/today.json`,
+  stündlich und beim Beenden geschrieben): je Tag Spannung am Tagesende, kleinste und größte Spannung, Temperatur,
+  Median von RSSI und LQI, Zahl der Meldungen; nur Datensätze, die das Etikett direkt meldet (`isexternal` false).
+  Höchstens 400 Tage und 64 KiB je Etikett, gelöscht mit dem Etikett. Die ioBroker-Sicherung enthält den Ordner nicht.
+- Messart aus Bauart und beobachteten Werten: Stufen (M2 mit Spannungswächter, 2150 bis 2600), binär (UC8151, 2100/3000),
+  mV (M3, BLE), mV mit Lastwechsel (Chroma). Stufen und binär: nur Stufentext; Chroma unter 2,65 V: "Grenzbereich".
+- Zahl: Theil-Sen über die Tageswerte der letzten 90 Tage seit dem letzten Batteriewechsel (Neustart des Etiketts mit
+  mindestens 0,1 V Anstieg), ohne kalte Tage (Tiefsttemperatur mehr als 5 °C unter dem Median), Vertrauensbereich 80 % nach
+  Sen (1968); Zeit bis 2,2 V. Erst ab 28 Tagen Spanne und 14 Werten, sonst "keine Aussage" mit Grund.
+- States `status.batteryForecast`, `batteryForecastMin`, `batteryForecastMax` (Monate, ohne Zahl ohne Wert),
+  `batteryForecastText`, `batteryChanged`; Anzeige im Etikett-Dialog ("Batterie und Funk") und auf der Etikettenkarte.
+
+### 3.14.10 Funk-Check (ab 0.10.0)
+
+- Je Tag der Median von RSSI (nur Tage mit mindestens 12 Meldungen). "Schlecht erreichbar" bei mindestens 3 von 7 Tagen
+  unter -85 dBm (Grenze wie der Hinweis "weak signal" der AP-Oberfläche), Ende bei höchstens 1 Tag darunter und Median der 7
+  Tage mindestens -82 dBm, "keine Aussage" unter 3 Tagen. Keine Nachricht, nur `status.signalCheck`, `status.weakSignal`,
+  `status.rssiMedian`, Dialog und Karte.
+
 ## 3.15 Skript-Schnittstelle
 
 `sendTo('openepaperlink.0', <befehl>, <daten>)`, Antwort immer, wenn `obj.callback` gesetzt ist, auch bei Fehlern
@@ -1273,6 +1321,9 @@ dazu `supportedMessages.help`.
 | `getLibrary`, `copyFromLibrary`, `exportLayout`, `importLayout`, `getChartData` | je Befehl | Bibliothek, Export/Import und Verlaufsdaten der Editor-Vorschau (Etappe 5) |
 | `getVisProjects`, `importVis` | `{instance?}`; `{instance?, project, views?, templates?, dryRun?}` | VIS-1-Projekte auflisten und Ansichten als Startlayouts importieren (3.16, Etappe 7) |
 | `discover` | - | AP-Suche |
+| `getMonitorInstances` | - | Melder-Instanzen als Liste `{label, value}` (Auswahl im Abschnitt "Meldungen", 3.14.8) |
+| `sendMonitorTest` | `{instance?, recipient?}` | Testnachricht der Überwachung, ohne Angaben mit den gespeicherten Werten; Antwort `{result}` oder `{error}` |
+| `monitorSummary`, `monitorHint` | - | Text "Laufende Vorfälle" und Hinweis zu `notification-manager` (leer ohne dessen Instanz) |
 | `help` | - | Befehlsliste (`supportedMessages.help`) |
 
 Blockly (`common.blockly: true`, `admin/blockly.js`, Quelle in `src-blockly/`, Kategorie sendTo): "Etikett senden", "Hinweis zeigen", "LED

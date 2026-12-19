@@ -26,6 +26,9 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `ai.lastImage` | Zeitpunkt des letzten neuen KI-Bildes | number |
 | `ai.lastError` | Letzter Fehler des Bild-KI-Dienstes | string |
 | `ai.blockedUntil` | Anfragen pausiert bis (0: nicht pausiert, -1: bis Neustart) | number |
+| `info.monitorOpen` | Laufende Vorfälle der Überwachung, siehe [Eigene Nachrichten](09-monitoring.md#eigene-nachrichten) | number |
+| `info.monitorSentToday` | Eigene Nachrichten der Überwachung heute | number |
+| `info.monitorLastMessage` | Zeit und Text der letzten eigenen Nachricht, ohne Empfänger | string |
 
 ## Access Points
 
@@ -172,6 +175,14 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `suggestedDrawingAp` | Vorgeschlagener zeichnender AP (Funkweg geändert) | string |
 | `ledActive` | LED-Regel aktiv (nur mit LED, ab 0.9.0) | boolean |
 | `ledMinutesToday` | Minuten, die die LED heute nach der Regel geblinkt hat | number, min |
+| `batteryForecast` | Batterie hält noch (Monate), ohne Wert ohne Zahl, siehe [Batterie-Prognose](09-monitoring.md#batterie-prognose) (ab 0.10.0) | number, Monate |
+| `batteryForecastMin` | Batterie hält mindestens (Monate), untere Grenze der Spanne | number, Monate |
+| `batteryForecastMax` | Batterie hält höchstens (Monate), obere Grenze der Spanne | number, Monate |
+| `batteryForecastText` | Prognose als Text in der Systemsprache, auch Stufentext oder "keine Aussage" mit Grund | string |
+| `batteryChanged` | Zeitpunkt des zuletzt erkannten Batteriewechsels | number |
+| `signalCheck` | Funk-Check: `ok`, `weak` oder `unknown`, siehe [Funk-Check](09-monitoring.md#funk-check) | string |
+| `weakSignal` | Funk schwach (`signalCheck` ist `weak`) | boolean |
+| `rssiMedian` | Median des Signals über 7 Tage | number, dBm |
 
 ### `tags.<MAC>.settings.*`
 

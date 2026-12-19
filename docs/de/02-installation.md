@@ -73,6 +73,8 @@ Nicht in der Sicherung:
   automatische Sendung je Etikett geht einmal raus, auch wenn sich der Inhalt nicht geändert hat.
 - **Was auf den APs liegt**, zum Beispiel hochgeladene Schriften. Nach einem Tausch des AP die Schriften im Reiter
   **AP-Einstellungen** unter **Schriften und Platz** erneut hochladen.
+- **Aufzeichnung der Überwachung** im Datenordner der Instanz (`iobroker-data/openepaperlink.0/monitor/`). Nach dem
+  Wiederherstellen beginnt die [Batterie-Prognose](09-monitoring.md#batterie-prognose) von vorn.
 
 Nach dem Wiederherstellen nichts von Hand senden: Zuweisungen und Auslöser stehen wieder in den Datenpunkten.
 
