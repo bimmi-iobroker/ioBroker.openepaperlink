@@ -73,6 +73,11 @@ sendTo('openepaperlink.0', 'tagCmd', { mac, cmd: 'refresh' });
 `cmd`: `refresh`, `clear`, `reboot`, `scan` oder `deepsleep`. `reboot` und `scan` gehen nur bei Etiketten, die mit
 einem der eingetragenen APs verbunden sind. Befehle erreichen das Etikett beim nächsten Check-in.
 
+### Seiten
+
+`page` wechselt die Seite eines Etiketts (`{ mac, page }`, Zahl, `"next"`, `"prev"` oder `"home"`), `setPages` speichert
+`content.pages`, `getPagePlan` zählt die Sendungen eines Plans. Einzelheiten: [Seiten](15-pages.md#aus-skripten).
+
 ### LED
 
 ```js

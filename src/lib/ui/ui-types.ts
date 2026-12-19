@@ -204,6 +204,10 @@ export interface GetTagAnswer extends UiAnswer {
     hasLed: boolean;
     actions: TagActionsView;
     assignment: { layout: string; params: string };
+    /** Pages of the tag (`content.pages`), empty without; page 1 is `assignment`. */
+    pages?: string;
+    /** Page the tag shows (`content.page`). */
+    page?: number;
     /** Wanted drawing AP (`settings.drawingApWanted`), empty without one */
     drawingApWanted: string;
     /** Data points of the tag with settings of other adapters (`common.custom`); `del` keeps them without `deleteCustom` */

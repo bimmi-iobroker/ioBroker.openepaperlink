@@ -59,7 +59,8 @@ import type { UiContext } from './types';
 const FIELD_SX = { '& .MuiInputBase-root': { minHeight: 44 } };
 const FALLBACK_PALETTE = ['white', 'black', 'red'];
 
-interface LayoutInfo {
+/** Parameter fields, palette and symbols of a layout. */
+export interface LayoutInfo {
     fields: ParamField[];
     palette: string[];
     symbols?: Record<string, Record<string, number>>;
@@ -79,7 +80,15 @@ function chartBucketOf(layout: Record<string, unknown> | undefined): number {
     }
 }
 
-function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): LayoutInfo | null {
+/**
+ * Parameter fields, palette and symbols of a layout for the parameter form.
+ *
+ * @param ctx UI context
+ * @param mac tag MAC (palette of the tag)
+ * @param layoutId layout file id
+ * @returns the information, `null` while loading
+ */
+export function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): LayoutInfo | null {
     const ctxRef = useLatest(ctx);
     const [info, setInfo] = useState<LayoutInfo | null>(null);
     useEffect(() => {

@@ -41,6 +41,7 @@ the tags. Status: beta. The adapter runs daily with two access points and about 
 12. [Troubleshooting](12-troubleshooting.md)
 13. [Examples](13-examples.md)
 14. [Buttons and LED](14-buttons-and-led.md)
+15. [Pages](15-pages.md)
 
 ## Quick start
 

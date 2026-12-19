@@ -70,6 +70,7 @@ The user guide explains every part step by step, with screenshots:
 12. [Troubleshooting](docs/en/12-troubleshooting.md)
 13. [Examples](docs/en/13-examples.md)
 14. [Buttons and LED](docs/en/14-buttons-and-led.md)
+15. [Pages](docs/en/15-pages.md)
 
 ![Library templates drawn by the adapter](docs/images/library.png)
 
@@ -137,6 +138,11 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (bimmi) new: pages: a tag shows up to 8 layouts (`tags.<MAC>.content.pages`, section "Pages" in the tag dialog). Page 1 is the assigned layout, pages 2 to 8 have their own layout, parameters, trigger and an optional condition. Every page change is a send
+- (bimmi) new: page plan with times of day and weekdays or a cycle of minutes per page; plan changes keep the quiet time, the minimum interval and the daily limit of page 1. The dialog shows how many sends a day the plan needs
+- (bimmi) new: buttons can turn the pages (next, previous, page of the plan or a fixed page); after a press or a page command the tag returns to the plan page after 10 minutes (adjustable, 0 = stay). Commands `cmd.pageNext`, `cmd.pagePrev`, `cmd.pageHome`, `content.page` and the messages `page`, `setPages`, `getPagePlan`
+
 ### 0.9.0 (2026-12-18)
 - (bimmi) new: library templates for tags mounted turned by 90 degrees (field "Mounting" in the dialog "From library"); a layout with the swapped size of the tag is drawn upright and sent as a turned image, the tag dialog sets the mounting direction
 - (bimmi) new: the texts of the library templates come in the system language of ioBroker (de, en, es, fr, it, nl, pl, pt; other languages stay English). The first start also changes copied templates, but only texts you have not edited; the instance setting "Keep the texts of the library templates in English" switches this off and changes them back

@@ -131,6 +131,18 @@ describe('actions of the tag buttons', () => {
         expect(b.warnings).to.have.length(1);
     });
 
+    it('leaves the actions out of a button that turns the pages, and runs them again without pages', async () => {
+        b.configure({ 1: { acknowledge: true }, 2: { acknowledge: true } });
+        b.actions.setPageButtons(MAC, [1]);
+        await b.press();
+        expect(b.order).to.deep.equal([]);
+        await b.press({ button: 2 });
+        expect(b.order).to.deep.equal(['acknowledged', 'lastError']);
+        b.actions.setPageButtons(MAC, []);
+        await b.press();
+        expect(b.order).to.deep.equal(['acknowledged', 'lastError', 'acknowledged', 'lastError']);
+    });
+
     it('does nothing where actions are not allowed (development mode, send guard)', async () => {
         b.mayAct = false;
         b.configure({ 1: { acknowledge: true, set: { id: LIGHT, mode: 'toggle' }, message: MESSAGE } });

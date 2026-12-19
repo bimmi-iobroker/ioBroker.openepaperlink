@@ -72,6 +72,11 @@ sendTo('openepaperlink.0', 'tagCmd', { mac, cmd: 'refresh' });
 `cmd`: `refresh`, `clear`, `reboot`, `scan` or `deepsleep`. `reboot` and `scan` work only for tags that are linked to one
 of the entered APs. Commands reach the tag at its next check-in.
 
+### Pages
+
+`page` changes the page of a tag (`{ mac, page }`, a number, `"next"`, `"prev"` or `"home"`), `setPages` stores
+`content.pages`, `getPagePlan` counts the sends of a plan. Details: [Pages](15-pages.md#from-scripts).
+
 ### LED
 
 ```js

@@ -865,8 +865,20 @@ ihn aber nicht auf den Chip (der Aufruf ist auskommentiert) und meldet trotzdem 
 
 ## 3.13 Seiten, Hinweisseite, Vorlagen
 
-- **Mehrere Seiten** je Etikett: Liste von Layouts mit Wechsel nach Zeitplan (Dauer je Seite oder Uhrzeiten) oder per Taste
-  (Taste 1 vor, Taste 2 zurück, einstellbar). Jeder Wechsel ist eine Sendung und zählt für Mindestabstand und Tagesgrenze.
+- **Mehrere Seiten** je Etikett (gebaut 19.12.2026, Version 0.10.0): Seite 1 ist die Zuweisung in `content.layout`,
+  `content.params` und `content.trigger`, die Seiten 2 bis 8 stehen in `content.pages` (JSON mit `pages`, `startName`,
+  `plan`, `buttons`, `homeAfterMin`), je Seite Layout, Parameter, Auslöser ohne Ruhezeit und Höchstzahl (beide gelten von
+  Seite 1 für alle Seiten) und eine Bedingung `when` wie im Layoutmodell. Zeitplan "Uhrzeiten" mit Wochentagen oder "Takt"
+  (Minuten je Seite ab Mitternacht); eine Seite, deren Bedingung nicht gilt, wird übersprungen, ohne passende Seite gilt
+  Seite 1. Jeder Wechsel ist eine Sendung: Planwechsel mit Herkunft "Auslöser" (Ruhezeit, Mindestabstand und Tagesgrenze
+  wie jeder Auslöser), Taste mit Herkunft "Druck" (Bild nach dem Druck, 3.12), Seitenbefehl (`cmd.pageNext`,
+  `cmd.pagePrev`, `cmd.pageHome`, `content.page`, `sendTo('page')`) wie `cmd.send`. Nach Taste oder Befehl kehrt das
+  Etikett nach `homeAfterMin` (Vorgabe 10, 0 = aus) zur Planseite zurück; diese Rückkehr geht über die Tagesgrenze mit
+  eigenem Zähler, gedeckelt mit `maxPressSendsPerDay`, danach als Planwechsel. Zustand je Etikett in
+  `<namespace>.previews/<MAC>.page` (gezeigte Seite, Seite unterwegs, Rückkehr, Zähler, letzter gültiger Wert). Der Dialog
+  zeigt die Sendungen am Tag aus `planBudget` (`getPagePlan`). Ältere Versionen lesen die Zuweisung von Seite 1 unverändert.
+  Vorladen von Bildern auf das Etikett (`preloadtype`) geprüft und verworfen (Firmware: nur Taste 1 und 2 mit festem Bild,
+  nur M3/EFR32, Löschen nur aller Bilder).
 - **Hinweisseite:** per `cmd.notice` oder `sendTo('notice')` mit Layout oder Text, Ablaufzeit, optional LED; nach Ablauf
   zurück zur aktuellen Seite. Höchstens eine Hinweisseite gleichzeitig je Etikett, neuere ersetzt ältere.
 - **Vorlagen mit Parametern:** Ein Layout erklärt Parameter (Text, Zahl, Datenpunkt, Farbe, Symbol); ein Etikett speichert nur

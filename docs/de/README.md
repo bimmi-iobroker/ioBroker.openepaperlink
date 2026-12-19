@@ -54,6 +54,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 12. [Fehlerbehebung](12-troubleshooting.md)
 13. [Beispiele](13-examples.md)
 14. [Tasten und LED](14-buttons-and-led.md)
+15. [Seiten](15-pages.md)
 
 ## Schnellstart
 

@@ -42,6 +42,7 @@ import Feedback, { type FeedbackMessage } from './Feedback';
 import { useIsPhone } from './hooks';
 import LayoutSection from './LayoutSection';
 import LedSection from './LedSection';
+import PagesSection from './PagesSection';
 import {
     LAYOUT_CHOICE,
     LUT_OPTIONS,
@@ -459,6 +460,21 @@ export default function TagSettingsDialog(props: {
                                 />
                             )}
                         </Box>
+                        {currentCard ? null : (
+                            <>
+                                <Divider sx={{ my: 2 }} />
+                                <PagesSection
+                                    ctx={ctx}
+                                    mac={mac}
+                                    layouts={loaded.layouts}
+                                    firstLayout={loaded.tag.assignment.layout}
+                                    stored={loaded.tag.pages ?? ''}
+                                    shown={loaded.tag.page ?? 1}
+                                    buttons={loaded.tag.actions.buttons?.list ?? null}
+                                    onMessage={setMessage}
+                                />
+                            </>
+                        )}
                         {loaded.tag.actions.buttons ? (
                             <>
                                 <Divider sx={{ my: 2 }} />

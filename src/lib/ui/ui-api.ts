@@ -439,6 +439,8 @@ export class UiApi {
             hasLed,
             actions: await this.actionsOf(merged, hasLed),
             assignment: { layout: text(layout ?? undefined), params: text(params ?? undefined) },
+            pages: text((await this.host.getStateAsync(`tags.${mac}.content.pages`)) ?? undefined),
+            page: Number((await this.host.getStateAsync(`tags.${mac}.content.page`))?.val) || 1,
             drawingApWanted: text((await this.host.getStateAsync(`tags.${mac}.settings.drawingApWanted`)) ?? undefined),
             customStates: await this.customStatesOf(mac),
         };

@@ -27,7 +27,8 @@ export const DEFAULT_TRIGGER: TriggerConfig = { mode: 'command' };
 /** Default debounce of the mode "change" in seconds. */
 export const DEFAULT_DEBOUNCE_SEC = 10;
 
-const KEYS = new Set([
+/** Keys of a trigger. */
+export const TRIGGER_KEYS: ReadonlySet<string> = new Set([
     'mode',
     'debounceSec',
     'minIntervalMin',
@@ -82,7 +83,7 @@ function normalize(raw: unknown): TriggerConfig {
         throw new Error('trigger must be an object');
     }
     const input = value as Record<string, unknown>;
-    const unknown = Object.keys(input).filter(key => !KEYS.has(key));
+    const unknown = Object.keys(input).filter(key => !TRIGGER_KEYS.has(key));
     if (unknown.length > 0) {
         throw new Error(`unknown trigger keys: ${unknown.join(', ')}`);
     }

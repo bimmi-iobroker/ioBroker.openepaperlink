@@ -210,6 +210,10 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `lastError` | Letzter Fehler | string |
 | `warning` | Hinweis zum Inhalt | string |
 | `turned` | Das Bild auf dem Etikett ist für eine um 90° gedrehte Montage | boolean |
+| `pages` | Seiten 2 bis 8 als JSON (ab 0.10.0), siehe [Seiten](15-pages.md) | string, schreibbar |
+| `page` | Gezeigte Seite (0 = nicht bekannt); schreiben wechselt die Seite | number, schreibbar |
+| `pageCount` | Anzahl der Seiten | number |
+| `pageName` | Name der gezeigten Seite | string |
 
 ### `tags.<MAC>.cmd.*`
 
@@ -223,6 +227,9 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `deepSleep` | Tiefschlaf | boolean, schreibbar |
 | `led` | LED blinken (JSON, nur mit LED, ab 0.9.0), siehe [LED aus Skripten](14-buttons-and-led.md#led-aus-skripten) | string, schreibbar |
 | `ledStop` | LED stoppen (nur mit LED, ab 0.9.0) | boolean, schreibbar |
+| `pageNext` | Nächste Seite (ab 0.10.0) | boolean, schreibbar |
+| `pagePrev` | Vorige Seite (ab 0.10.0) | boolean, schreibbar |
+| `pageHome` | Seite des Plans (ab 0.10.0) | boolean, schreibbar |
 
 ### `tags.<MAC>.events.*`
 

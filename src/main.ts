@@ -89,6 +89,8 @@ import { UiApi } from './lib/ui/ui-api';
 import type { Clock } from './lib/trigger/clock';
 import { parseTrigger, pressLimitOf } from './lib/trigger/trigger-config';
 import { TriggerScheduler, type SchedulerHost } from './lib/trigger/trigger-scheduler';
+import { PageApi } from './lib/pages/page-api';
+import { PageService } from './lib/pages/page-service';
 import { adapterTimers } from './lib/timers';
 import { BUDGET_FILE, ReportBudget } from './lib/report/budget';
 import { DEV_TEST_DELAY_MS, devSentryTests, runDevSentryTests } from './lib/report/dev-test';
@@ -179,6 +181,8 @@ class Openepaperlink extends utils.Adapter {
     private ai?: AiService;
     private aiApi?: AiApi;
     public scheduler: TriggerScheduler | undefined;
+    public pages: PageService | undefined;
+    private pageApi?: PageApi;
     public devMode: DevMode = { mode: 'off' };
     private readonly ui = new UiApi(this);
     private readonly fonts = new FontApi(this);
@@ -428,6 +432,9 @@ class Openepaperlink extends utils.Adapter {
                 pressLimitOf(this.config.maxPressSendsPerDay, this.actions.configOf(mac)?.maxPressSendsPerDay),
             onPressHeld: (mac, held) => this.pressImages.hold(mac, held),
             onSent: mac => this.pressImages.done(mac),
+            pageAssignment: (mac, visibleOnly) => this.pageAssignment(mac, visibleOnly),
+            pageShown: (mac, page, key) => this.pages?.shown(mac, page, key) ?? Promise.resolve(),
+            pageDropped: (mac, page) => this.pages?.dropped(mac, page) ?? Promise.resolve(),
         });
         const symbols = await loadSymbolCatalog();
         this.previews = new PreviewService(this);
@@ -441,12 +448,24 @@ class Openepaperlink extends utils.Adapter {
         this.buttons.onPress(async press => {
             await Promise.all([this.ledRules.onPress(press), this.actions.run(press)]);
         });
+        this.buttons.onPress(press => this.pages?.onPress(press));
         this.buttons.onPress(press => this.pressImages.onPress(press));
         this.scheduler = new TriggerScheduler(this.schedulerHost(), {
             enabled: triggersOn,
             clock: this.clock,
             resolveLayout: (layout, params) => this.resolveForTrigger(layout, params, symbols),
             chartBucketMs: (layout, params) => chartBucketMs(this.resolveForTrigger(layout, params, symbols)),
+        });
+        this.pages = this.createPages();
+        const pages = this.pages;
+        this.pageApi = new PageApi({
+            pages,
+            getState: async id => (await this.getStateAsync(id))?.val,
+            dailyLimit: async mac => (await content.budgetOf(mac)).limit,
+            tagMac: value => {
+                const mac = typeof value === 'string' ? normalizeTagMac(value) : undefined;
+                return mac && this.registry.get(mac) ? mac : undefined;
+            },
         });
         if (!triggersOn) {
             this.log.warn(
@@ -503,11 +522,14 @@ class Openepaperlink extends utils.Adapter {
         await this.subscribeStatesAsync('tags.*.content.params');
         await this.subscribeStatesAsync('tags.*.content.trigger');
         await this.subscribeStatesAsync('tags.*.content.source');
+        await this.subscribeStatesAsync('tags.*.content.pages');
+        await this.subscribeStatesAsync('tags.*.content.page');
         await this.subscribeStatesAsync('tags.*.events.acknowledged');
         await this.subscribeStatesAsync('aps.*.settings.*');
         await this.subscribeStatesAsync('aps.*.cmd.*');
         this.tickTimer = this.setInterval(() => this.safe('tick', this.tick()), 60_000);
         await this.scheduler.start();
+        await this.pages.start();
         await this.pressImages.start();
         this.startDevSentryTests(devSettings);
     }
@@ -770,7 +792,78 @@ class Openepaperlink extends utils.Adapter {
                 const next = record?.nextcheckin ?? merged?.measurement.nextcheckin;
                 return next && next > 0 && next < NEVER_TIMESTAMP ? next * 1000 : undefined;
             },
+            pageAssignment: (mac, first) => {
+                const assigned = this.pages?.assignment(mac);
+                const armed = assigned ? this.pages?.triggerOf(mac, first) : undefined;
+                return assigned && armed && armed.page === assigned.page
+                    ? { ...assigned, trigger: armed.trigger }
+                    : undefined;
+            },
+            pageChangeDue: async mac => (await this.pages?.changeDue(mac)) ?? false,
         };
+    }
+
+    private pageAssignment(
+        mac: string,
+        visibleOnly: boolean,
+    ): { page: number; layout?: string; params?: Record<string, unknown> } | undefined {
+        if (!this.pages?.known(mac)) {
+            return undefined;
+        }
+        return this.pages.assignment(mac, visibleOnly) ?? { page: 1 };
+    }
+
+    private createPages(): PageService {
+        const folder = `${this.namespace}.previews`;
+        return new PageService(
+            {
+                log: this.log,
+                getState: async id => (await this.getStateAsync(id))?.val,
+                setState: (id, value) => this.writeOwnState(id, value, true),
+                getForeignState: id => this.getForeignStateAsync(id),
+                subscribeForeign: id => this.watchForeignState(id),
+                unsubscribeForeign: id => this.unwatchForeignState(id),
+                tagsWithPages: async () => {
+                    const withPages = Object.entries((await this.getStatesAsync('tags.*.content.pages')) ?? {})
+                        .filter(([, state]) => typeof state?.val === 'string' && state.val.trim() !== '')
+                        .map(([id]) => id.split('.')[3]);
+                    const files = await this.readDirAsync(folder, '').catch(() => []);
+                    const remembered = files
+                        .map(entry => entry.file)
+                        .filter(name => /^[0-9A-F]{16}\.page$/.test(name))
+                        .map(name => name.slice(0, -'.page'.length));
+                    return [...new Set([...withPages, ...remembered])];
+                },
+                readMemory: async mac => {
+                    if (!(await this.fileExistsAsync(folder, `${mac}.page`))) {
+                        return undefined;
+                    }
+                    const file = await this.readFileAsync(folder, `${mac}.page`);
+                    return Buffer.isBuffer(file.file) ? file.file.toString('utf8') : String(file.file);
+                },
+                writeMemory: (mac, text) => this.writeFileAsync(folder, `${mac}.page`, text),
+                deleteMemory: async mac => {
+                    if (await this.fileExistsAsync(folder, `${mac}.page`)) {
+                        await this.delFileAsync(folder, `${mac}.page`);
+                    }
+                },
+                layoutExists: id =>
+                    this.content.loadLayout(id).then(
+                        () => true,
+                        () => false,
+                    ),
+                sendAssigned: (mac, extra) => this.content.sendAssigned(mac, extra),
+                budget: mac => this.content.budgetOf(mac),
+                lastKey: mac => this.content.lastKeyOf(mac),
+                rearm: async mac => {
+                    await this.scheduler?.refresh(mac);
+                },
+                minIntervalMin: mac => this.scheduler?.minIntervalMin(mac) ?? 0,
+                allowed: mac => this.writeAllowed(mac),
+                pageButtonsChanged: (mac, buttons) => this.actions.setPageButtons(mac, buttons),
+            },
+            this.clock,
+        );
     }
 
     private async watchForeignState(id: string): Promise<void> {
@@ -1511,7 +1604,17 @@ class Openepaperlink extends utils.Adapter {
      * stored `status.available`.
      */
     private async ensureNewTagStates(): Promise<void> {
-        const added = new Set(['content.warning', UNREACHABLE_OF['status.available']]);
+        const added = new Set([
+            'content.warning',
+            UNREACHABLE_OF['status.available'],
+            'content.pages',
+            'content.page',
+            'content.pageCount',
+            'content.pageName',
+            'cmd.pageNext',
+            'cmd.pagePrev',
+            'cmd.pageHome',
+        ]);
         const defs = tagStateDefs([...this.clients.keys()], this.contentModes).filter(def => added.has(def.id));
         await this.ensureNewDeviceStates('tags', defs, 'status.available');
     }
@@ -1726,6 +1829,7 @@ class Openepaperlink extends utils.Adapter {
 
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
         this.scheduler?.onStateChange(id, state);
+        this.pages?.onStateChange(id, state);
         await this.ledRules.onStateChange(id, state);
         if (!state || !id.startsWith(`${this.namespace}.`)) {
             return;
@@ -1756,6 +1860,10 @@ class Openepaperlink extends utils.Adapter {
                 await this.runTagCommand(mac, parts[5], id);
             } else if (parts[4] === 'content' && parts[5] === 'trigger') {
                 await this.writeTrigger(mac, state.val, id);
+            } else if (parts[4] === 'content' && parts[5] === 'pages') {
+                await this.writePages(mac, state.val, id);
+            } else if (parts[4] === 'content' && parts[5] === 'page') {
+                await this.writePage(mac, state.val, id);
             } else if (parts[4] === 'events' && parts[5] === 'acknowledged') {
                 await this.writeAcknowledged(mac, state.val, id);
             } else if (parts[4] === 'content') {
@@ -1842,6 +1950,28 @@ class Openepaperlink extends utils.Adapter {
         }
         this.log.warn(`Tag ${mac}: events.acknowledged not accepted, expected a time in ms`);
         await this.writeOwnState(id, this.lastAcknowledged.get(mac) ?? null, true);
+    }
+
+    private async writePages(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        if (!this.pages) {
+            return;
+        }
+        const written = await this.pages.write(mac, value);
+        if (written.ok) {
+            return;
+        }
+        const reason = `content.pages not accepted: ${written.error}`;
+        this.log.warn(`Tag ${mac}: ${reason}`);
+        await this.setState(`tags.${mac}.content.lastError`, reason, true);
+        await this.setState(id, written.text, true);
+    }
+
+    private async writePage(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        const answer = await this.pages?.command(mac, value);
+        if (answer && !answer.ok && answer.error) {
+            this.log.warn(`Tag ${mac}: content.page not accepted: ${answer.error}`);
+        }
+        await this.setState(id, this.pages?.visibleOf(mac) ?? 1, true);
     }
 
     private async writeTrigger(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
@@ -2245,6 +2375,14 @@ class Openepaperlink extends utils.Adapter {
                 await this.content.sendByCommand(mac);
                 return;
             }
+            const pageCommands: Record<string, string> = { pageNext: 'next', pagePrev: 'prev', pageHome: 'home' };
+            if (pageCommands[command]) {
+                const answer = await this.pages?.command(mac, pageCommands[command]);
+                if (answer && !answer.ok) {
+                    this.log.warn(`Tag ${mac}: command ${command} failed: ${answer.error}`);
+                }
+                return;
+            }
             const result =
                 command === 'ledStop' ? await this.flashLed(mac, LED_STOP) : await this.tagCommand(mac, command);
             if (!result.ok) {
@@ -2447,6 +2585,10 @@ class Openepaperlink extends utils.Adapter {
         if (vis) {
             return vis;
         }
+        const pageAnswer = await this.pageApi?.handle(command, message);
+        if (pageAnswer) {
+            return pageAnswer;
+        }
         const layouts =
             (await this.layoutApi.handle(command, message)) ?? (await this.editorApi.handle(command, message));
         if (layouts) {
@@ -2489,6 +2631,9 @@ class Openepaperlink extends utils.Adapter {
                     help: 'OpenEPaperLink adapter commands',
                     commands: [
                         { command: 'render', write: true },
+                        { command: 'page', write: true },
+                        { command: 'setPages', write: true },
+                        { command: 'getPagePlan', write: false },
                         { command: 'tagCmd', write: true },
                         { command: 'led', write: true },
                         { command: 'ledStop', write: true },
@@ -2556,6 +2701,7 @@ class Openepaperlink extends utils.Adapter {
         this.content.forget(mac);
         this.health?.forgetTag(mac);
         void this.scheduler?.forget(mac);
+        void this.pages?.forget(mac);
         this.pressImages.forget(mac);
         this.led.forget(mac);
         void this.ledRules.forget(mac);
@@ -2649,6 +2795,7 @@ class Openepaperlink extends utils.Adapter {
             }
             this.ai?.stop();
             this.content?.stop();
+            this.pages?.stop();
             this.scheduler?.stop();
             this.hints?.stop();
             done();

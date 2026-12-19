@@ -28,6 +28,7 @@ export interface ActionHost {
 /** Runs what the user set for a button: acknowledge, write a state, send a message. */
 export class ButtonActions {
     private readonly configs = new Map<string, ButtonsConfig>();
+    private readonly pageButtons = new Map<string, Set<number>>();
 
     /**
      * @param host - adapter
@@ -49,6 +50,20 @@ export class ButtonActions {
     }
 
     /**
+     * Buttons that turn the pages of a tag: their actions do not run (the LED rules stay).
+     *
+     * @param mac - tag MAC
+     * @param buttons - button numbers with a page role
+     */
+    public setPageButtons(mac: string, buttons: number[]): void {
+        if (buttons.length > 0) {
+            this.pageButtons.set(mac, new Set(buttons));
+        } else {
+            this.pageButtons.delete(mac);
+        }
+    }
+
+    /**
      * Configuration of a tag.
      *
      * @param mac - tag MAC
@@ -66,6 +81,10 @@ export class ButtonActions {
     public async run(press: TagPress): Promise<void> {
         const action = press.button === undefined ? undefined : this.configs.get(press.mac)?.actions[press.button];
         if (!action) {
+            return;
+        }
+        if (press.button !== undefined && this.pageButtons.get(press.mac)?.has(press.button)) {
+            this.host.log.debug(`Tag ${press.mac}: button ${press.button} turns the page, its actions do not run`);
             return;
         }
         if (!this.host.allowed(press.mac)) {

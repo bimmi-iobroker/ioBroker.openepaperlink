@@ -1,6 +1,6 @@
 # Tasten und LED
 
-[Zurück zur Übersicht](README.md) | Zurück: [Beispiele](13-examples.md)
+[Zurück zur Übersicht](README.md) | Zurück: [Beispiele](13-examples.md) | Weiter: [Seiten](15-pages.md)
 
 Manche Etiketten haben Tasten, manche eine LED. Ein Tastendruck kann die Zeit festhalten, einen Datenpunkt schalten und
 eine Nachricht senden, danach zeichnet der Adapter das Etikett neu. Die LED blinkt auf Befehl oder solange eine Bedingung gilt.

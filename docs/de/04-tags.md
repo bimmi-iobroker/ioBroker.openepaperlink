@@ -101,6 +101,11 @@ voll, Schnell ohne Rot, Schnell) und **Invertieren**. **Etikett-Einstellungen sp
 Hat das Etikett Tasten oder eine LED, zeigt der Dialog dafür eigene Abschnitte, siehe [Tasten und LED](14-buttons-and-led.md). Jeder hat
 einen eigenen Knopf zum Speichern.
 
+### Seiten
+
+Unter dem Layout richtet der Abschnitt **Seiten** weitere Layouts für dasselbe Etikett ein, die per Taste, Zeitplan oder Bedingung
+wechseln (ab 0.10.0), siehe [Seiten](15-pages.md). Jeder Seitenwechsel ist eine Sendung.
+
 ### Etikett gedreht montieren
 
 - **Auf dem Kopf (180°):** **Drehung** auf 180° stellen. Das zugewiesene Layout bleibt gleich.

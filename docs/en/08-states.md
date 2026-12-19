@@ -210,6 +210,10 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `lastError` | Last error | string |
 | `warning` | Hint about the content | string |
 | `turned` | The image on the tag is for mounting turned by 90° | boolean |
+| `pages` | Pages 2 to 8 as JSON (from 0.10.0), see [Pages](15-pages.md) | string, writable |
+| `page` | Page shown (0 = not known); writing changes the page | number, writable |
+| `pageCount` | Number of pages | number |
+| `pageName` | Name of the page shown | string |
 
 ### `tags.<MAC>.cmd.*`
 
@@ -223,6 +227,9 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `deepSleep` | Deep sleep | boolean, writable |
 | `led` | Flash the LED (JSON, only with LED, from 0.9.0), see [LED from scripts](14-buttons-and-led.md#led-from-scripts) | string, writable |
 | `ledStop` | Stop the LED (only with LED, from 0.9.0) | boolean, writable |
+| `pageNext` | Next page (from 0.10.0) | boolean, writable |
+| `pagePrev` | Previous page (from 0.10.0) | boolean, writable |
+| `pageHome` | Page of the plan (from 0.10.0) | boolean, writable |
 
 ### `tags.<MAC>.events.*`
 

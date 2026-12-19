@@ -124,6 +124,12 @@ export interface ContentHost {
     pixelVlw?: PixelVlwFiles;
 }
 
+/** Page of a content and whether it is the return to the plan page after a press (only `sendAssigned` sets them). */
+export interface RenderInner {
+    page?: number;
+    home?: boolean;
+}
+
 export interface ContentOptions {
     /** clock in ms (tests) */
     now?: () => number;
@@ -143,6 +149,15 @@ export interface ContentOptions {
     onPressHeld?: (mac: string, held: HeldPress) => Promise<void>;
     /** a content went to the AP, so no image after a press is missing any more */
     onSent?: (mac: string) => Promise<void>;
+    /** page of the content `sendAssigned` renders, with layout and parameters of pages 2 to n (pages of a tag) */
+    pageAssignment?: (
+        mac: string,
+        visibleOnly: boolean,
+    ) => { page: number; layout?: string; params?: Record<string, unknown> } | undefined;
+    /** the tag shows the content of this page now: it went to the AP, or the AP has it already */
+    pageShown?: (mac: string, page: number, key: string | undefined) => Promise<void>;
+    /** An image after a press for this page was not sent and will not be caught up. */
+    pageDropped?: (mac: string, page: number) => Promise<void>;
     /** pictures of AI picture elements; without it they are read like other images */
     ai?: AiImages;
     /** timers (the adapter passes its own, which end with the instance); default the Node.js timers */
@@ -245,6 +260,10 @@ interface Prepared {
     engine?: TextEngine;
     /** States of the layout without object or value at this render. */
     stateIssues?: StateIssues;
+    /** Page of the tag this content shows (pages of a tag). */
+    page?: number;
+    /** Return to the plan page after a press: may go above the limit of images after a press, not counted there. */
+    home?: boolean;
 }
 
 interface TagContent {
@@ -398,6 +417,9 @@ export class ContentService {
     private readonly pressLimit: (mac: string) => number;
     private readonly onPressHeld?: (mac: string, held: HeldPress) => Promise<void>;
     private readonly onSent?: (mac: string) => Promise<void>;
+    private readonly pageAssignment?: ContentOptions['pageAssignment'];
+    private readonly pageShown?: ContentOptions['pageShown'];
+    private readonly pageDropped?: ContentOptions['pageDropped'];
     private readonly ai?: AiImages;
 
     /**
@@ -418,6 +440,9 @@ export class ContentService {
         this.pressLimit = options.pressLimit ?? (() => DEFAULT_MAX_PRESS_SENDS);
         this.onPressHeld = options.onPressHeld;
         this.onSent = options.onSent;
+        this.pageAssignment = options.pageAssignment;
+        this.pageShown = options.pageShown;
+        this.pageDropped = options.pageDropped;
         this.ai = options.ai;
     }
 
@@ -1173,6 +1198,25 @@ export class ContentService {
      * @param extra - additional render options (`force`, `forceImage`)
      */
     public async sendAssigned(mac: string, extra: Record<string, unknown> = {}): Promise<RenderAnswer> {
+        const { home, ...message } = extra;
+        const page = this.pageAssignment?.(mac, message.resend === true);
+        const inner: RenderInner = { ...(page ? { page: page.page } : {}), ...(home === true ? { home: true } : {}) };
+        const answer = await this.renderAssigned(mac, message, page, inner);
+        if (page && message.origin === 'press' && pressDropped(answer)) {
+            await this.pageDropped?.(mac, page.page);
+        }
+        return answer;
+    }
+
+    private async renderAssigned(
+        mac: string,
+        message: Record<string, unknown>,
+        page: { page: number; layout?: string; params?: Record<string, unknown> } | undefined,
+        inner: RenderInner,
+    ): Promise<RenderAnswer> {
+        if (page?.layout !== undefined) {
+            return this.render(mac, { ...message, layout: page.layout, params: page.params ?? {} }, inner);
+        }
         const layoutState = await this.host.getStateAsync(`tags.${mac}.content.layout`);
         const paramsState = await this.host.getStateAsync(`tags.${mac}.content.params`);
         if (!layoutState?.val) {
@@ -1186,7 +1230,36 @@ export class ContentService {
                 return { ok: false, error: 'content.params is not valid JSON' };
             }
         }
-        return this.render(mac, { ...extra, layout: layoutState.val, params });
+        return this.render(mac, { ...message, layout: layoutState.val, params }, inner);
+    }
+
+    /**
+     * Sends of today and limits of a tag (pages of a tag: no turning at the limit of images after a press).
+     *
+     * @param macInput - tag MAC
+     */
+    public async budgetOf(
+        macInput: string,
+    ): Promise<{ sendsToday: number; limit: number; pressToday: number; pressLimit: number }> {
+        const mac = macInput.toUpperCase();
+        const content = await this.loadedContent(mac);
+        await this.startDay(mac, content, dayKey(new Date(this.now())));
+        const { limit } = await this.dailyLimit(mac);
+        return {
+            sendsToday: content.sendsToday,
+            limit,
+            pressToday: content.pressToday,
+            pressLimit: this.pressLimit(mac),
+        };
+    }
+
+    /**
+     * Comparison key of the content the tag shows, as stored in `<MAC>.key`.
+     *
+     * @param macInput - tag MAC
+     */
+    public async lastKeyOf(macInput: string): Promise<string | undefined> {
+        return (await this.loadedContent(macInput.toUpperCase())).lastKey;
     }
 
     /**
@@ -1223,8 +1296,13 @@ export class ContentService {
      * @param macInput - tag MAC
      * @param message - `{layout, params?, force?, forceImage?, origin?, timeOnly?}`; layout is an object, JSON text or a
      * layout file id
+     * @param inner - page of the content and return to the plan page; only from `sendAssigned`, never from a message
      */
-    public async render(macInput: string, message: Record<string, unknown>): Promise<RenderAnswer> {
+    public async render(
+        macInput: string,
+        message: Record<string, unknown>,
+        inner: RenderInner = {},
+    ): Promise<RenderAnswer> {
         const mac = macInput.toUpperCase();
         const merged = this.host.registry.get(mac);
         if (!merged || merged.isApDisplay) {
@@ -1267,6 +1345,12 @@ export class ContentService {
             errors.report('render', error);
             return this.fail(mac, `rendering failed: ${(error as Error).message}`);
         }
+        if (inner.page !== undefined) {
+            prepared.page = inner.page;
+        }
+        if (inner.home === true && origin === 'press') {
+            prepared.home = true;
+        }
         await this.writeResultStates(mac, prepared);
         await this.noteStateIssues(merged, prepared.stateIssues);
         const content = await this.loadedContent(mac);
@@ -1276,6 +1360,9 @@ export class ContentService {
         const unchanged = this.unchanged(this.host.registry.get(mac) ?? merged, content, prepared, compareNeutral);
         if (!message.force && unchanged) {
             await this.supersedeQueued(merged, content, prepared);
+            if (prepared.page !== undefined) {
+                await this.pageShown?.(mac, prepared.page, content.lastKey);
+            }
             return { ...this.describe(prepared), ok: true, skipped: 'unchanged' };
         }
         if (message.resend === true) {
@@ -1914,7 +2001,7 @@ export class ContentService {
         if (blocked) {
             if (origin !== 'command') {
                 await this.host.setState(`tags.${mac}.content.lastError`, blocked.reason, true);
-                if (origin === 'press') {
+                if (origin === 'press' && !prepared.home) {
                     await this.onPressHeld?.(mac, { at: blocked.until, why: 'sleep time of the AP', quiet: false });
                 }
                 return { ...this.describe(prepared), ok: true, skipped: 'apSleep', until: blocked.until };
@@ -1928,7 +2015,7 @@ export class ContentService {
             if (origin === 'trigger') {
                 return this.dailyLimitReached(mac, limit, own);
             }
-            if (origin === 'press' && content.pressToday >= this.pressLimit(mac)) {
+            if (origin === 'press' && !prepared.home && content.pressToday >= this.pressLimit(mac)) {
                 return this.pressLimitReached(mac, content);
             }
             const text = `Tag ${mac}: daily limit of ${limit} sends reached, sending anyway (${origin === 'press' ? 'button' : 'command'})`;
@@ -1993,7 +2080,7 @@ export class ContentService {
                 content.sameImageWhileSending = undefined;
             }
             if (counts && uploading) {
-                await this.countSend(mac, content, origin, limit);
+                await this.countSend(mac, content, origin, limit, prepared.home);
             }
             errors.report('send', error);
             return this.fail(mac, `upload to AP ${target} failed: ${(error as Error).message}`);
@@ -2009,7 +2096,7 @@ export class ContentService {
                 this.host.registry.update(target, record);
             }
             if (counts) {
-                await this.countSend(mac, content, origin, limit);
+                await this.countSend(mac, content, origin, limit, prepared.home);
                 await this.onSent?.(mac);
             }
             content.lastKey = record ? hashKey(prepared.key) : undefined;
@@ -2018,6 +2105,9 @@ export class ContentService {
             content.turned = prepared.upright !== undefined;
             await this.storeKey(mac, content);
             content.lastJson = prepared.path === 'json' && record ? prepared.json : undefined;
+            if (prepared.page !== undefined) {
+                await this.pageShown?.(mac, prepared.page, content.lastKey);
+            }
             content.lastPrepared = prepared;
             content.lastTarget = target;
             if (record) {
@@ -3156,8 +3246,14 @@ export class ContentService {
         return content;
     }
 
-    private async countSend(mac: string, content: TagContent, origin: RenderOrigin, limit: number): Promise<void> {
-        if (origin === 'press' && content.sendsToday >= limit) {
+    private async countSend(
+        mac: string,
+        content: TagContent,
+        origin: RenderOrigin,
+        limit: number,
+        home = false,
+    ): Promise<void> {
+        if (origin === 'press' && !home && content.sendsToday >= limit) {
             content.pressToday++;
             await this.host.setState(`tags.${mac}.content.sendsTodayPress`, content.pressToday, true);
         }
@@ -3240,4 +3336,13 @@ function visibleImageKeys(
         }
     }
     return keys;
+}
+
+function pressDropped(answer: RenderAnswer): boolean {
+    if (answer.queued) {
+        return false;
+    }
+    return (
+        !answer.ok || (answer.skipped !== undefined && answer.skipped !== 'unchanged' && answer.skipped !== 'apSleep')
+    );
 }

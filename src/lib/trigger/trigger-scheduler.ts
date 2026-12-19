@@ -45,6 +45,21 @@ export interface SchedulerHost {
     maxSleepMin(mac: string): number | undefined;
     /** Next check-in of the tag in ms, undefined when unknown. */
     nextCheckin(mac: string): number | undefined;
+    /**
+     * Page 2 to n of the tag to arm instead of `content.layout`, `content.params` and `content.trigger` (pages of a tag);
+     * undefined for page 1. Its trigger already carries quiet time and daily limit of page 1.
+     */
+    pageAssignment?(mac: string, firstTrigger: ioBroker.StateValue | undefined): PageArming | undefined;
+    /** A page change of the tag is due now and draws another page: the trigger of the old page does not send. */
+    pageChangeDue?(mac: string): Promise<boolean>;
+}
+
+/** Assignment of a page 2 to n the scheduler arms. */
+export interface PageArming {
+    page: number;
+    layout: string;
+    params: Record<string, unknown>;
+    trigger: unknown;
 }
 
 /** Options of the scheduler. */
@@ -342,20 +357,30 @@ export class TriggerScheduler {
         const read = async (key: string): Promise<ioBroker.StateValue | undefined> =>
             (await this.host.getStateAsync(`tags.${mac}.content.${key}`))?.val;
         const source = await read('source');
-        const layoutValue = await read('layout');
-        const paramsValue = await read('params');
-        const triggerValue = await read('trigger');
+        let layoutValue = await read('layout');
+        let paramsValue = await read('params');
+        let triggerValue = await read('trigger');
         if (this.stopped) {
             return;
         }
-        const parsed = parseTrigger(triggerValue);
-        if (parsed.ok && parsed.trigger) {
-            this.validTriggers.set(mac, JSON.stringify(parsed.trigger));
+        const first = parseTrigger(triggerValue);
+        if (first.ok && first.trigger) {
+            this.validTriggers.set(mac, JSON.stringify(first.trigger));
         }
         if (!this.enabled) {
             return;
         }
-        const signature = JSON.stringify([source, layoutValue, paramsValue, triggerValue]);
+        const page = first.ok ? this.host.pageAssignment?.(mac, triggerValue) : undefined;
+        let parsed = first;
+        const parts: unknown[] = [source, layoutValue, paramsValue, triggerValue];
+        if (page) {
+            layoutValue = page.layout;
+            paramsValue = JSON.stringify(page.params);
+            triggerValue = JSON.stringify(page.trigger);
+            parsed = parseTrigger(triggerValue);
+            parts.push(page.page, layoutValue, paramsValue, triggerValue);
+        }
+        const signature = JSON.stringify(parts);
         const current = this.tags.get(mac);
         if (current && current.signature === signature && !force) {
             return;
@@ -593,6 +618,11 @@ export class TriggerScheduler {
             const allowed = await this.nextAllowed(tag);
             if (allowed.at > this.clock.now()) {
                 await this.wait(tag, allowed.at, allowed.why ?? 'minimum interval');
+                return;
+            }
+            if (await this.host.pageChangeDue?.(mac)) {
+                this.cancel(tag.catchUp);
+                this.host.log.debug(`Tag ${mac}: trigger "${reason}": a page change is due, it draws instead`);
                 return;
             }
             await this.render(tag, reason);

@@ -420,6 +420,42 @@ def motif_tag_led(admin: Admin, tags: list[dict]) -> None:
     admin.send("setTagActions", {"mac": first_tag(tags, ASSIGNED_LARGE), "led": None})
 
 
+def motif_tag_pages(admin: Admin, tags: list[dict]) -> None:
+    mac = first_tag(tags, ASSIGNED_LARGE)
+    admin.open_config("tags")
+    pages = {
+        "pages": [{
+            "name": "Now playing",
+            "layout": "now-playing-large",
+            "params": bound_params(admin, "now-playing", LARGE),
+            "trigger": {"mode": "change"},
+            "when": {"source": {"state": f"{EXAMPLE_ROOT}.alarm"}, "op": "==", "value": False},
+        }],
+        "startName": "Devices",
+        "plan": {"mode": "times", "times": [
+            {"page": 1, "at": "06:00"},
+            {"page": 2, "at": "18:00", "days": [1, 2, 3, 4, 5]},
+        ]},
+        "buttons": {"1": "next", "2": "prev"},
+        "homeAfterMin": 10,
+    }
+    answer = admin.send("setPages", {"mac": mac, "pages": pages})
+    if not answer.get("ok"):
+        raise RuntimeError(f"setPages: {answer.get('error')}")
+    time.sleep(3)
+    tag = next(tag for tag in tags if tag["mac"] == mac)
+    admin.page.locator(f'img[alt="{tag.get("alias") or mac}"]').click()
+    admin.page.locator('[data-testid="tag-pages"]').wait_for(timeout=30000)
+    time.sleep(4)
+    admin.page.locator('[data-testid="tag-pages-budget"]').first.evaluate(
+        "element => element.scrollIntoView({block: 'center'})"
+    )
+    time.sleep(1)
+    admin.shot("tag-pages")
+    admin.page.keyboard.press("Escape")
+    admin.send("setPages", {"mac": mac, "pages": ""})
+
+
 def motif_limits(admin: Admin, tags: list[dict]) -> None:
     admin.open_config("limits")
     admin.shot("limits")
@@ -520,6 +556,7 @@ MOTIFS: dict[str, Callable[..., None]] = {
     "tag-dialog": motif_tag_dialog,
     "tag-buttons": motif_tag_buttons,
     "tag-led": motif_tag_led,
+    "tag-pages": motif_tag_pages,
     "limits": motif_limits,
     "monitoring": motif_monitoring,
     "ai-settings": motif_ai_settings,

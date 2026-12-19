@@ -1,6 +1,6 @@
 # Buttons and LED
 
-[Back to the overview](README.md) | Previous: [Examples](13-examples.md)
+[Back to the overview](README.md) | Previous: [Examples](13-examples.md) | Next: [Pages](15-pages.md)
 
 Some tags have buttons, some have an LED. A button press can store the time, switch a state and send a message; afterwards the
 adapter draws the tag again. The LED flashes on command or as long as a condition holds. Both are available from version 0.9.0.

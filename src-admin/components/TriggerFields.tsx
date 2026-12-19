@@ -91,6 +91,7 @@ function WatchSelect(props: { ctx: UiContext; onPick: (id: string) => void }): R
  * @param props.sendsToday sends of the tag today (`content.sendsToday`), shown next to the daily limit
  * @param props.sendsTodayAuto automatic sends of the tag today (`content.sendsTodayAuto`), part of `sendsToday`
  * @param props.chartBucketMs shortest bucket of the charts of the layout in ms, 0 without a chart
+ * @param props.page trigger of a page 2 to n: without quiet time and daily limit, which come from page 1
  * @param props.onChange called with the changed form
  * @returns the fields
  */
@@ -101,6 +102,7 @@ export default function TriggerFields(props: {
     sendsToday?: number;
     sendsTodayAuto?: number | null;
     chartBucketMs?: number;
+    page?: boolean;
     onChange: (form: TriggerForm) => void;
 }): React.JSX.Element {
     const { ctx, form, limits } = props;
@@ -237,39 +239,43 @@ export default function TriggerFields(props: {
                                   ),
                         )}
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        {text(
-                            'maxPerDay',
-                            ctx.t('At most per day'),
-                            sends.counted
-                                ? ctx.t(
-                                      'Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.',
-                                      maxPerDay,
-                                      sends.auto,
-                                      sends.byHand,
-                                  )
-                                : ctx.t(
-                                      'Empty = instance value (%s). Sent today: %s; automatic sends today not counted yet. Every send counts; at the limit the automatic sends stop until midnight.',
-                                      maxPerDay,
-                                      sends.total,
-                                  ),
-                        )}
-                    </Grid>
-                    <Grid size={12}>
-                        <FormControlLabel
-                            control={
-                                <Checkbox
-                                    checked={form.quiet}
-                                    slotProps={{ input: { 'aria-label': ctx.t('Quiet time') } }}
-                                    data-testid="tag-trigger-quiet"
-                                    onChange={event => set({ quiet: event.target.checked })}
-                                />
-                            }
-                            label={ctx.t('Quiet time (no automatic sends, caught up afterwards)')}
-                            sx={{ minHeight: 44 }}
-                        />
-                    </Grid>
-                    {form.quiet ? (
+                    {props.page ? null : (
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            {text(
+                                'maxPerDay',
+                                ctx.t('At most per day'),
+                                sends.counted
+                                    ? ctx.t(
+                                          'Empty = instance value (%s). Sent today: %s automatically, %s by hand (probe, editor, command). Both count; at the limit the automatic sends stop until midnight.',
+                                          maxPerDay,
+                                          sends.auto,
+                                          sends.byHand,
+                                      )
+                                    : ctx.t(
+                                          'Empty = instance value (%s). Sent today: %s; automatic sends today not counted yet. Every send counts; at the limit the automatic sends stop until midnight.',
+                                          maxPerDay,
+                                          sends.total,
+                                      ),
+                            )}
+                        </Grid>
+                    )}
+                    {props.page ? null : (
+                        <Grid size={12}>
+                            <FormControlLabel
+                                control={
+                                    <Checkbox
+                                        checked={form.quiet}
+                                        slotProps={{ input: { 'aria-label': ctx.t('Quiet time') } }}
+                                        data-testid="tag-trigger-quiet"
+                                        onChange={event => set({ quiet: event.target.checked })}
+                                    />
+                                }
+                                label={ctx.t('Quiet time (no automatic sends, caught up afterwards)')}
+                                sx={{ minHeight: 44 }}
+                            />
+                        </Grid>
+                    )}
+                    {form.quiet && !props.page ? (
                         <>
                             <Grid size={{ xs: 6, sm: 3 }}>
                                 {text('quietFrom', ctx.t('From'), 'HH:MM', { type: 'time' })}
@@ -305,7 +311,14 @@ export default function TriggerFields(props: {
                 </Grid>
             ) : null}
             <Grid size={12}>
-                {result.ok && exceedsDailyLimit(result.trigger, limits) ? (
+                {props.page ? (
+                    <Alert
+                        severity="info"
+                        data-testid="tag-page-trigger-limit"
+                    >
+                        {ctx.t('Quiet time and daily limit of page 1 apply to every page.')}
+                    </Alert>
+                ) : result.ok && exceedsDailyLimit(result.trigger, limits) ? (
                     <Alert
                         severity="warning"
                         data-testid="tag-trigger-limit"

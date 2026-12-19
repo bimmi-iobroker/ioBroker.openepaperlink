@@ -97,6 +97,11 @@ refresh, Fast without red, Fast) and **Invert**. **Save tag settings** writes th
 If the tag has buttons or an LED, the dialog shows own sections for them, see [Buttons and LED](14-buttons-and-led.md). Each has its
 own button to save.
 
+### Pages
+
+Below the layout, the section **Pages** sets up further layouts for the same tag that change by button, plan or condition (from
+0.10.0), see [Pages](15-pages.md). Every page change is a send.
+
 ### Mount a tag turned
 
 - **Upside down (180°):** set **Rotation** to 180°. The assigned layout stays the same.

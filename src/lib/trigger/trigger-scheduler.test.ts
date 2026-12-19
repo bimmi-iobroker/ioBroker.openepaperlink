@@ -123,6 +123,9 @@ class FakeHost implements SchedulerHost {
         return this.nextCheckinAt;
     }
 
+    public pageAssignment?: SchedulerHost['pageAssignment'];
+    public pageChangeDue?: SchedulerHost['pageChangeDue'];
+
     public count(text: string): number {
         return this.logs.filter(line => line.includes(text)).length;
     }
@@ -149,6 +152,61 @@ describe('TriggerScheduler', () => {
     });
 
     afterEach(() => scheduler.stop());
+
+    describe('pages of a tag', () => {
+        it('arms the trigger of the page to render and arms page 1 again when the page changes back', async () => {
+            host.layouts.set('solar', LAYOUT);
+            host.assign({ mode: 'command', quiet: { from: '22:00', to: '05:00' } });
+            let page: { page: number; layout: string; params: Record<string, unknown>; trigger: unknown } | undefined;
+            host.pageAssignment = () => page;
+            await scheduler.refresh(MAC);
+            await clock.advance(60 * MIN);
+            expect(host.renders).to.have.length(0);
+            page = {
+                page: 2,
+                layout: 'solar',
+                params: {},
+                trigger: { mode: 'interval', intervalMin: 20, quiet: { from: '22:00', to: '05:00' } },
+            };
+            await scheduler.refresh(MAC);
+            await clock.advance(41 * MIN);
+            expect(host.renders.map(r => r.extra.origin)).to.deep.equal(['trigger', 'trigger']);
+            expect(scheduler.validTrigger(MAC)).to.equal('{"mode":"command","quiet":{"from":"22:00","to":"05:00"}}');
+            page = undefined;
+            await scheduler.refresh(MAC);
+            await clock.advance(60 * MIN);
+            expect(host.renders).to.have.length(2);
+        });
+
+        it('does not send a trigger of the old page while a page change is due', async () => {
+            host.assign({ mode: 'interval', intervalMin: 30 });
+            let due = true;
+            host.pageChangeDue = () => Promise.resolve(due);
+            await scheduler.refresh(MAC);
+            await clock.advance(31 * MIN);
+            expect(host.renders).to.have.length(0);
+            due = false;
+            await clock.advance(30 * MIN);
+            expect(host.renders).to.have.length(1);
+        });
+
+        it('passes the trigger of page 1 to the pages and keeps the signature of a tag without pages', async () => {
+            host.assign({ mode: 'interval', intervalMin: 30 });
+            const seen: unknown[] = [];
+            host.pageAssignment = (_mac, first) => {
+                seen.push(first);
+                return undefined;
+            };
+            await scheduler.refresh(MAC);
+            await scheduler.refresh(MAC);
+            expect(seen).to.deep.equal([
+                '{"mode":"interval","intervalMin":30}',
+                '{"mode":"interval","intervalMin":30}',
+            ]);
+            await clock.advance(31 * MIN);
+            expect(host.renders).to.have.length(1);
+        });
+    });
 
     describe('mode "change": subscriptions and debounce (T2, T9)', () => {
         it('subscribes the states of the layout, renders once after the debounce, without force', async () => {

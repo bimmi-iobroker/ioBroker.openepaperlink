@@ -75,6 +75,7 @@ class Harness {
     public readonly deferred: { mac: string; at: number; why: string }[] = [];
     public readonly held: HeldPress[] = [];
     public sentNotes = 0;
+    public readonly shownPages: { page: number; key: string | undefined }[] = [];
     public pressLimit = 20;
     public readonly delays: number[] = [];
     public afterSent?: () => Promise<void>;
@@ -119,6 +120,7 @@ class Harness {
             pressLimit: () => this.pressLimit,
             onPressHeld: (_mac, held) => Promise.resolve(void this.held.push(held)),
             onSent: () => Promise.resolve(void this.sentNotes++),
+            pageShown: (_mac, page, key) => Promise.resolve(void this.shownPages.push({ page, key })),
             timers: {
                 ...runtimeTimers,
                 delay: async ms => {
@@ -1966,6 +1968,35 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             );
             expect((await h.content.render(TAG, { layout: variant(6) })).skipped).to.equal(undefined);
             expect(h.state('content.sendsTodayPress')).to.equal(2);
+        });
+
+        it('returns to the plan page above the limit of images after a press, without counting there (pages)', async () => {
+            limit(1);
+            h.pressLimit = 1;
+            for (const n of [1, 2]) {
+                expect((await press(n)).skipped, String(n)).to.equal(undefined);
+                await settled();
+            }
+            expect((await press(3)).skipped).to.equal('pressLimit');
+            h.held.length = 0;
+            const home = await h.content.render(TAG, { layout: variant(4), origin: 'press' }, { home: true, page: 1 });
+            expect(home.skipped).to.equal(undefined);
+            await settled();
+            expect(h.state('content.sendsTodayPress')).to.equal(1);
+            expect(h.state('content.sendsToday')).to.equal(3);
+            expect(h.held).to.deep.equal([]);
+            expect(h.shownPages.map(entry => entry.page)).to.deep.equal([1]);
+            expect(h.shownPages[0].key).to.be.a('string');
+            const again = await h.content.render(TAG, { layout: variant(4), origin: 'trigger' }, { page: 1 });
+            expect(again.skipped).to.equal('unchanged');
+            expect(h.shownPages.map(entry => entry.page)).to.deep.equal([1, 1]);
+            expect(
+                (await h.content.render(TAG, { layout: variant(5), origin: 'press', home: true, page: 3 })).skipped,
+                'page and home of a message are not taken over',
+            ).to.equal('pressLimit');
+            expect(h.shownPages.map(entry => entry.page)).to.deep.equal([1, 1]);
+            expect((await h.content.render(TAG, { layout: variant(5), home: true })).skipped).to.equal(undefined);
+            expect(h.state('content.sendsTodayPress')).to.equal(1);
         });
 
         it('starts a new day with the first press after midnight, before the minute tick', async () => {
