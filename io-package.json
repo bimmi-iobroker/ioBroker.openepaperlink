@@ -170,6 +170,7 @@
                 "admin": ">=7.6.20"
             }
         ],
+        "blockly": true,
         "messagebox": true,
         "supportedMessages": {
             "custom": true
@@ -182,6 +183,7 @@
         "minInterval": 0,
         "maxSendsPerDay": 48,
         "maxPressSendsPerDay": 20,
+        "maxNoticesPerDay": 10,
         "lowBatVoltage": 2.4,
         "offlineGraceMin": 10,
         "ghostDays": 30,

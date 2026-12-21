@@ -225,6 +225,8 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `page` | Page shown (0 = not known); writing changes the page | number, writable |
 | `pageCount` | Number of pages | number |
 | `pageName` | Name of the page shown | string |
+| `notice` | Running notice as JSON (from 0.10.0), empty without a notice, see [Notice](16-notice-blockly-image.md#states) | string |
+| `noticesToday` | Notices today (from 0.10.0) | number |
 
 ### `tags.<MAC>.cmd.*`
 
@@ -241,6 +243,7 @@ The adapter fills `display.*` only for access points with their own screen. Othe
 | `pageNext` | Next page (from 0.10.0) | boolean, writable |
 | `pagePrev` | Previous page (from 0.10.0) | boolean, writable |
 | `pageHome` | Page of the plan (from 0.10.0) | boolean, writable |
+| `notice` | Show a notice (text or JSON, empty ends it, from 0.10.0) | string, writable |
 
 ### `tags.<MAC>.events.*`
 

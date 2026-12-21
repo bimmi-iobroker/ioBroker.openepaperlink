@@ -24,6 +24,9 @@ data does not come in a suitable form, a small script prepares it and writes it 
 | [Device status](#device-status-with-device-reminder) | Device status | `device-reminder` | `oepl-device-progress` |
 | [Grill thermometer](#grill-thermometer) | Grill thermometer | probes, for example through `mqtt` | no script |
 | [Server status](#server-status) | Server status | for example `proxmox` | no script |
+| [Notice at the door](16-notice-blockly-image.md#examples) | notice (no template) | doorbell | `oepl-notice-doorbell` |
+| [Washing machine done](16-notice-blockly-image.md#examples) | notice (no template) | plug with power metering | `oepl-notice-washer` |
+| [Tag image by Telegram](16-notice-blockly-image.md#examples) | none | Telegram | `oepl-telegram-image` |
 
 The scripts are in the repository under
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):

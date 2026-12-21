@@ -150,6 +150,7 @@ For all sends: while a transfer is open, the adapter does not send. It keeps the
 | Minimum interval between automatic sends (min, 0 = longest sleep time set at the AP) | 0 | see above |
 | Sends per tag and day | 48 | Daily limit |
 | Images per tag and day after a button press, above the daily limit (0 = none) | 20 | see [Buttons and LED](14-buttons-and-led.md#the-image-after-a-press) |
+| Notices per tag and day (0 = none) | 10 | see [Notice](16-notice-blockly-image.md#limits) (from 0.10.0) |
 | Layout as JSON at most (bytes) | 32768 | Above it, the layout goes as an image. |
 | Layout as JSON at most (elements) | 1200 | Above it, the layout goes as an image. |
 | Estimated render time on the AP at most (s) | 4.8 | Above it, the layout goes as an image. |

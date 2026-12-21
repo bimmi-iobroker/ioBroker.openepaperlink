@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import type { Rgb } from '../../packages/render/src/colors';
+import type { Layout } from '../../packages/render/src/model';
 import { encodePng } from '../../packages/render/src/node/png';
 import { rasterToRgb } from '../../packages/render/src/raster';
 import { renderLayout } from '../../packages/render/src/render';
@@ -10,13 +11,16 @@ import {
     type LibraryKind,
     type LibrarySize,
 } from '../../src/lib/library/catalog';
+import { PREFERRED_FONT } from '../../src/lib/library/frame';
 import { sampleOf } from '../../src/lib/library/sample';
+import { buildNoticeCard, defaultNoticeTitle } from '../../src/lib/notice/notice-card';
 import { EXAMPLE_DATE } from '../../src/lib/library/templates';
 import { libraryLanguage, type LibraryLanguage } from '../../src/lib/library/texts';
 
 /** One picture of a sheet: a template in a size and palette with a caption. */
 export interface SheetCell {
-    kind: LibraryKind;
+    kind?: LibraryKind;
+    layout?: Layout;
     size: LibrarySize;
     palette: Record<string, Rgb>;
     bpp?: number;
@@ -29,11 +33,16 @@ const GREY: Rgb = [200, 200, 200];
 const BACKGROUND: Rgb = [245, 245, 245];
 
 function render(cell: SheetCell): { width: number; height: number; rgb: Uint8Array } | undefined {
-    const built = buildTemplate(cell.kind, cell.size, cell.language);
-    if (!built.available) {
+    const built = cell.layout
+        ? { available: true, layout: cell.layout }
+        : cell.kind
+          ? buildTemplate(cell.kind, cell.size, cell.language)
+          : { available: false, layout: undefined };
+    if (!built.available || !built.layout) {
         return undefined;
     }
     const sample = sampleOf(built.layout, {
+        ...(cell.layout ? { font: PREFERRED_FONT } : {}),
         palette: cell.palette,
         bpp: cell.bpp,
         values: cell.values,
@@ -93,6 +102,19 @@ export function writeSheet(rows: SheetCell[][], file: string): void {
     });
     fs.writeFileSync(file, encodePng({ width, height, rgb }));
 }
+
+const NOTICE_TEXTS = {
+    en: {
+        door: 'Someone is at the door',
+        washer: 'The washing machine is done',
+        parcel: 'The parcel is at the neighbours on the second floor, please pick it up before 6 pm.',
+    },
+    de: {
+        door: 'Es hat an der Tür geklingelt',
+        washer: 'Die Waschmaschine ist fertig',
+        parcel: 'Das Paket liegt bei den Nachbarn im zweiten Stock, bitte bis 18 Uhr abholen.',
+    },
+} as const;
 
 /** All kinds of the library in their fixed order. */
 export const SHEET_KINDS: readonly LibraryKind[] = LIBRARY_KINDS.map(info => info.kind);
@@ -203,6 +225,10 @@ function main(): void {
         writeSheet(docRows(language), args[1]);
         return;
     }
+    if (args[0] === '--notice' && args[1]) {
+        writeSheet(noticeRows(language), args[1]);
+        return;
+    }
     if (args[0] === '--turned' && args[1]) {
         writeSheet(turnedRows(language), args[1]);
         return;
@@ -218,7 +244,7 @@ function main(): void {
     const [file, ...sizes] = args;
     if (!file || sizes.length === 0) {
         throw new Error(
-            'usage: [LIBRARY_LANGUAGE=de] library-sheet.ts --doc <file.png> | --turned <file.png> | --acknowledge <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
+            'usage: [LIBRARY_LANGUAGE=de] library-sheet.ts --doc <file.png> | --notice <file.png> | --turned <file.png> | --acknowledge <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
         );
     }
     const rows = sizes.map(text => {
@@ -226,6 +252,27 @@ function main(): void {
         return SHEET_KINDS.map(kind => ({ kind, size: { w, h }, palette: BWR, language }));
     });
     writeSheet(rows, file);
+}
+
+/**
+ * Rows of `docs/images/<lang>/notice.png`: notices built at run time in several tag sizes, one turned and one without a symbol.
+ *
+ * @param language - language of the texts
+ */
+export function noticeRows(language: LibraryLanguage): SheetCell[][] {
+    const texts = language === 'de' ? NOTICE_TEXTS.de : NOTICE_TEXTS.en;
+    const title = defaultNoticeTitle(language);
+    const cell = (w: number, h: number, text: string, icon: string | undefined, palette = BWR): SheetCell => {
+        const card = buildNoticeCard({ size: { w, h }, title, text, icon });
+        if (!card) {
+            throw new Error(`no notice card for ${w}x${h}`);
+        }
+        return { layout: card.layout, size: { w, h }, palette, language };
+    };
+    return [
+        [cell(296, 128, texts.door, 'doorbell'), cell(128, 296, texts.washer, 'washing-machine')],
+        [cell(400, 300, texts.washer, 'washing-machine', BWY), cell(640, 384, texts.parcel, undefined)],
+    ];
 }
 
 if (require.main === module) {

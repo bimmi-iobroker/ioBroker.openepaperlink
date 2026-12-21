@@ -30,6 +30,8 @@ jobs:
           npm run build:admin
           git status --porcelain admin/
           test -z "$(git status --porcelain admin/)"
+      - name: Build the Blockly blocks and compare with the committed file
+        run: npm run check:blockly
       - name: Pixel VLW files keep their content under the same name
         run: |
           git fetch --no-tags --depth=1 origin main

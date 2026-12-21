@@ -79,6 +79,8 @@ export interface PageHost {
     allowed(mac: string): boolean;
     /** Tells the button actions which buttons belong to the pages. */
     pageButtonsChanged(mac: string, buttons: number[]): void;
+    /** A notice is sent or shown: plan changes and the return home wait until it ends. */
+    noticeHeld?(mac: string): boolean;
 }
 
 interface Memory {
@@ -444,6 +446,56 @@ export class PageService {
     }
 
     /**
+     * Return after a notice (spec `oepl-blockly-schriften` 3.5): the page asked for before the notice, the plan page of
+     * a return home that became due, the visible page while a return home still waits, otherwise the plan page. It
+     * always sends, above the daily limit like a command.
+     *
+     * @param macInput - tag MAC
+     */
+    public async afterNotice(macInput: string): Promise<RenderAnswer> {
+        const mac = macInput.toUpperCase();
+        const tag = this.tags.get(mac);
+        const extra = { origin: 'command', force: true, noticeReturn: true };
+        if (!tag || this.stopped || (!tag.config && tag.memory.visible <= 1 && !tag.memory.desired)) {
+            return this.host.sendAssigned(mac, extra);
+        }
+        let added: number | undefined;
+        if (!tag.memory.desired && tag.config) {
+            const home = tag.memory.home;
+            const now = this.clock.now();
+            if (home && home.at <= now) {
+                this.cancelHome(tag);
+                const plan = await this.planPage(tag);
+                if (plan !== tag.memory.visible) {
+                    tag.memory.desired = { page: plan, origin: 'home', since: now, homeOf: home.origin };
+                    added = plan;
+                }
+            } else if (!home) {
+                const plan = await this.planPage(tag);
+                if (plan !== tag.memory.visible && plan !== tag.memory.heldPlan) {
+                    tag.memory.desired = { page: plan, origin: 'trigger', since: now };
+                    added = plan;
+                }
+            }
+            await this.saveMemory(tag);
+            if (added !== undefined) {
+                await this.host.rearm(mac);
+            }
+        }
+        const answer = await this.host.sendAssigned(mac, extra);
+        const sent = answer.ok && (answer.queued || !answer.skipped || answer.skipped === 'unchanged');
+        if (!sent && added !== undefined && tag.memory.desired?.page === added) {
+            tag.memory.desired = undefined;
+            await this.saveMemory(tag);
+            await this.host.rearm(mac);
+        }
+        if (sent && !tag.memory.home) {
+            await this.planTick(tag);
+        }
+        return answer;
+    }
+
+    /**
      * Button press: a button with a page role moves the page that the image after the press then draws. At the limit
      * of images after a press the page stays (it would never be shown).
      *
@@ -579,13 +631,15 @@ export class PageService {
                 tag.memory.desired = undefined;
                 await this.saveMemory(tag);
                 await this.host.rearm(tag.mac);
+            } else if (this.host.noticeHeld?.(tag.mac)) {
+                return;
             } else {
                 this.host.log.info(`Tag ${tag.mac}: page ${desired.page} of the last run is sent again`);
                 await this.change(tag, desired.page, desired.origin, desired.homeOf);
                 return;
             }
         }
-        if (tag.unsure) {
+        if (tag.unsure && !this.host.noticeHeld?.(tag.mac)) {
             tag.unsure = false;
             const key = await this.host.lastKey(tag.mac);
             if (tag.memory.visible !== 0 && (tag.memory.visibleKey === undefined || key !== tag.memory.visibleKey)) {
@@ -711,7 +765,7 @@ export class PageService {
             await this.saveMemory(tag);
             await this.host.rearm(tag.mac);
         }
-        if (tag.homeTimer.at !== undefined || tag.memory.desired) {
+        if (tag.homeTimer.at !== undefined || tag.memory.desired || this.host.noticeHeld?.(tag.mac)) {
             return;
         }
         const plan = await this.planPage(tag);
@@ -829,7 +883,14 @@ export class PageService {
         if (this.stopped || this.tags.get(tag.mac) !== tag) {
             return;
         }
-        const origin = tag.memory.home?.origin ?? 'press';
+        if (!tag.memory.home) {
+            return;
+        }
+        if (this.host.noticeHeld?.(tag.mac)) {
+            this.schedule(tag.homeTimer, this.clock.now() + MIN_MS, () => this.homeTick(tag));
+            return;
+        }
+        const origin = tag.memory.home.origin;
         this.cancelHome(tag);
         await this.saveMemory(tag);
         if (tag.memory.desired) {

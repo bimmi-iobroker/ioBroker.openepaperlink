@@ -22,6 +22,7 @@
         "packages/*/src/**/*.ts",
         "test/**/*.ts",
         "scripts/**/*.ts",
+        "src-blockly/**/*.ts",
         "src-admin/components/logic/**/*.ts",
         "src-admin/components/editor/logic/**/*.ts",
         "src-admin/components/editor/preview.ts"

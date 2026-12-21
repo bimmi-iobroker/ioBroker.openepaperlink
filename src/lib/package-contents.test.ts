@@ -64,5 +64,14 @@ describe('package contents', function () {
         ]) {
             expect(files, file).to.include(file);
         }
+        expect(files.filter(file => file.startsWith('fonts/mdi/') && file.endsWith('.txt'))).to.deep.equal([]);
+    });
+
+    it('ships the Blockly blocks', () => {
+        const io = JSON.parse(fs.readFileSync(path.join(ROOT, 'io-package.json'), 'utf8')) as {
+            common: { blockly?: boolean };
+        };
+        expect(io.common.blockly).to.equal(true);
+        expect(files).to.include('admin/blockly.js');
     });
 });

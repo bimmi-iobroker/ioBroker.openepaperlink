@@ -36,7 +36,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 - Pixelschriften für kleine Texte, Textsatz passend zur Firmware des Access Points.
 - KI-Bild von Google Gemini oder OpenAI (experimentell, nicht getestet), mit Tagesgrenze und Kostenschätzung.
 - Überwachung der Access Points mit Benachrichtigungen, wahlweise Hinweis auf neue Firmware.
-- Skript-Schnittstelle per `sendTo`.
+- Skript-Schnittstelle per `sendTo`, Blockly-Blöcke, Hinweise auf einem Etikett und das Bild, das ein Etikett zeigt.
 
 ## Handbuch
 
@@ -55,6 +55,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 13. [Beispiele](13-examples.md)
 14. [Tasten und LED](14-buttons-and-led.md)
 15. [Seiten](15-pages.md)
+16. [Hinweis, Blockly und Etikettbild](16-notice-blockly-image.md)
 
 ## Schnellstart
 

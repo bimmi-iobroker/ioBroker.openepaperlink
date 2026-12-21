@@ -225,6 +225,8 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `page` | Gezeigte Seite (0 = nicht bekannt); schreiben wechselt die Seite | number, schreibbar |
 | `pageCount` | Anzahl der Seiten | number |
 | `pageName` | Name der gezeigten Seite | string |
+| `notice` | Laufender Hinweis als JSON (ab 0.10.0), leer ohne Hinweis, siehe [Hinweis](16-notice-blockly-image.md#datenpunkte) | string |
+| `noticesToday` | Hinweise heute (ab 0.10.0) | number |
 
 ### `tags.<MAC>.cmd.*`
 
@@ -241,6 +243,7 @@ Alle Objekte liegen unter `openepaperlink.0`. Für jeden Access Point gibt es `a
 | `pageNext` | Nächste Seite (ab 0.10.0) | boolean, schreibbar |
 | `pagePrev` | Vorige Seite (ab 0.10.0) | boolean, schreibbar |
 | `pageHome` | Seite des Plans (ab 0.10.0) | boolean, schreibbar |
+| `notice` | Hinweis zeigen (Text oder JSON, leer beendet ihn, ab 0.10.0) | string, schreibbar |
 
 ### `tags.<MAC>.events.*`
 

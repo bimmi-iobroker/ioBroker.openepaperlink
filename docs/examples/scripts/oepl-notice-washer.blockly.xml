@@ -1,0 +1,257 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="oepl-notice-washer-v1">power</variable>
+    <variable id="oepl-notice-washer-v2">tag</variable>
+    <variable id="oepl-notice-washer-v3">runWatts</variable>
+    <variable id="oepl-notice-washer-v4">idleWatts</variable>
+    <variable id="oepl-notice-washer-v5">running</variable>
+    <variable id="oepl-notice-washer-v6">waiting</variable>
+    <variable id="oepl-notice-washer-v7">watts</variable>
+  </variables>
+  <block type="variables_set" id="oepl-notice-washer-b2" x="20" y="20">
+    <field name="VAR" id="oepl-notice-washer-v1">power</field>
+    <value name="VALUE">
+      <block type="text" id="oepl-notice-washer-b1">
+        <field name="TEXT">0_userdata.0.washer_power</field>
+      </block>
+    </value>
+    <next>
+      <block type="variables_set" id="oepl-notice-washer-b4">
+        <field name="VAR" id="oepl-notice-washer-v2">tag</field>
+        <value name="VALUE">
+          <block type="text" id="oepl-notice-washer-b3">
+            <field name="TEXT">Kitchen</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-notice-washer-b6">
+            <field name="VAR" id="oepl-notice-washer-v3">runWatts</field>
+            <value name="VALUE">
+              <block type="math_number" id="oepl-notice-washer-b5">
+                <field name="NUM">10</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="oepl-notice-washer-b8">
+                <field name="VAR" id="oepl-notice-washer-v4">idleWatts</field>
+                <value name="VALUE">
+                  <block type="math_number" id="oepl-notice-washer-b7">
+                    <field name="NUM">3</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="oepl-notice-washer-b10">
+                    <field name="VAR" id="oepl-notice-washer-v5">running</field>
+                    <value name="VALUE">
+                      <block type="logic_boolean" id="oepl-notice-washer-b9">
+                        <field name="BOOL">FALSE</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="oepl-notice-washer-b12">
+                        <field name="VAR" id="oepl-notice-washer-v6">waiting</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="oepl-notice-washer-b11">
+                            <field name="BOOL">FALSE</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="on_ext" id="oepl-notice-washer-b49">
+                            <mutation items="1"></mutation>
+                            <field name="CONDITION">ne</field>
+                            <field name="ACK_CONDITION"></field>
+                            <value name="OID0">
+                              <block type="variables_get" id="oepl-notice-washer-b13">
+                                <field name="VAR" id="oepl-notice-washer-v1">power</field>
+                              </block>
+                            </value>
+                            <statement name="STATEMENT">
+                              <block type="variables_set" id="oepl-notice-washer-b15">
+                                <field name="VAR" id="oepl-notice-washer-v7">watts</field>
+                                <value name="VALUE">
+                                  <block type="on_source" id="oepl-notice-washer-b14">
+                                    <field name="ATTR">state.val</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="controls_if" id="oepl-notice-washer-b21">
+                                    <value name="IF0">
+                                      <block type="logic_compare" id="oepl-notice-washer-b18">
+                                        <field name="OP">GT</field>
+                                        <value name="A">
+                                          <block type="variables_get" id="oepl-notice-washer-b16">
+                                            <field name="VAR" id="oepl-notice-washer-v7">watts</field>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="variables_get" id="oepl-notice-washer-b17">
+                                            <field name="VAR" id="oepl-notice-washer-v3">runWatts</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <statement name="DO0">
+                                      <block type="variables_set" id="oepl-notice-washer-b20">
+                                        <field name="VAR" id="oepl-notice-washer-v5">running</field>
+                                        <value name="VALUE">
+                                          <block type="logic_boolean" id="oepl-notice-washer-b19">
+                                            <field name="BOOL">TRUE</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </statement>
+                                    <next>
+                                      <block type="controls_if" id="oepl-notice-washer-b48">
+                                        <mutation elseif="1"></mutation>
+                                        <value name="IF0">
+                                          <block type="logic_operation" id="oepl-notice-washer-b29">
+                                            <field name="OP">AND</field>
+                                            <value name="A">
+                                              <block type="logic_compare" id="oepl-notice-washer-b24">
+                                                <field name="OP">LT</field>
+                                                <value name="A">
+                                                  <block type="variables_get" id="oepl-notice-washer-b22">
+                                                    <field name="VAR" id="oepl-notice-washer-v7">watts</field>
+                                                  </block>
+                                                </value>
+                                                <value name="B">
+                                                  <block type="variables_get" id="oepl-notice-washer-b23">
+                                                    <field name="VAR" id="oepl-notice-washer-v4">idleWatts</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="logic_operation" id="oepl-notice-washer-b28">
+                                                <field name="OP">AND</field>
+                                                <value name="A">
+                                                  <block type="variables_get" id="oepl-notice-washer-b25">
+                                                    <field name="VAR" id="oepl-notice-washer-v5">running</field>
+                                                  </block>
+                                                </value>
+                                                <value name="B">
+                                                  <block type="logic_negate" id="oepl-notice-washer-b27">
+                                                    <value name="BOOL">
+                                                      <block type="variables_get" id="oepl-notice-washer-b26">
+                                                        <field name="VAR" id="oepl-notice-washer-v6">waiting</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <value name="IF1">
+                                          <block type="logic_compare" id="oepl-notice-washer-b44">
+                                            <field name="OP">GTE</field>
+                                            <value name="A">
+                                              <block type="variables_get" id="oepl-notice-washer-b42">
+                                                <field name="VAR" id="oepl-notice-washer-v7">watts</field>
+                                              </block>
+                                            </value>
+                                            <value name="B">
+                                              <block type="variables_get" id="oepl-notice-washer-b43">
+                                                <field name="VAR" id="oepl-notice-washer-v4">idleWatts</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                        <statement name="DO0">
+                                          <block type="variables_set" id="oepl-notice-washer-b31">
+                                            <field name="VAR" id="oepl-notice-washer-v6">waiting</field>
+                                            <value name="VALUE">
+                                              <block type="logic_boolean" id="oepl-notice-washer-b30">
+                                                <field name="BOOL">TRUE</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="timeouts_settimeout" id="oepl-notice-washer-b41">
+                                                <field name="NAME">doneTimer</field>
+                                                <field name="DELAY">3</field>
+                                                <field name="UNIT">min</field>
+                                                <statement name="STATEMENT">
+                                                  <block type="variables_set" id="oepl-notice-washer-b33">
+                                                    <field name="VAR" id="oepl-notice-washer-v6">waiting</field>
+                                                    <value name="VALUE">
+                                                      <block type="logic_boolean" id="oepl-notice-washer-b32">
+                                                        <field name="BOOL">FALSE</field>
+                                                      </block>
+                                                    </value>
+                                                    <next>
+                                                      <block type="variables_set" id="oepl-notice-washer-b35">
+                                                        <field name="VAR" id="oepl-notice-washer-v5">running</field>
+                                                        <value name="VALUE">
+                                                          <block type="logic_boolean" id="oepl-notice-washer-b34">
+                                                            <field name="BOOL">FALSE</field>
+                                                          </block>
+                                                        </value>
+                                                        <next>
+                                                          <block type="oepl_notice" id="oepl-notice-washer-b40">
+                                                            <field name="INSTANCE">.0</field>
+                                                            <field name="LED">TRUE</field>
+                                                            <value name="TAG">
+                                                              <block type="variables_get" id="oepl-notice-washer-b36">
+                                                                <field name="VAR" id="oepl-notice-washer-v2">tag</field>
+                                                              </block>
+                                                            </value>
+                                                            <value name="TEXT">
+                                                              <block type="text" id="oepl-notice-washer-b37">
+                                                                <field name="TEXT">The washing machine is done</field>
+                                                              </block>
+                                                            </value>
+                                                            <value name="ICON">
+                                                              <block type="text" id="oepl-notice-washer-b38">
+                                                                <field name="TEXT">washing-machine</field>
+                                                              </block>
+                                                            </value>
+                                                            <value name="SECONDS">
+                                                              <block type="math_number" id="oepl-notice-washer-b39">
+                                                                <field name="NUM">0</field>
+                                                              </block>
+                                                            </value>
+                                                          </block>
+                                                        </next>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </statement>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </statement>
+                                        <statement name="DO1">
+                                          <block type="timeouts_cleartimeout" id="oepl-notice-washer-b45">
+                                            <field name="NAME">doneTimer</field>
+                                            <next>
+                                              <block type="variables_set" id="oepl-notice-washer-b47">
+                                                <field name="VAR" id="oepl-notice-washer-v6">waiting</field>
+                                                <value name="VALUE">
+                                                  <block type="logic_boolean" id="oepl-notice-washer-b46">
+                                                    <field name="BOOL">FALSE</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </statement>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </statement>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+</xml>

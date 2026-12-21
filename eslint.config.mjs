@@ -31,7 +31,13 @@ export default [
         },
     },
     {
-        files: ['test/**/*.ts', 'src/**/*.test.ts', 'packages/*/src/**/*.test.ts', 'src-admin/**/*.test.ts'],
+        files: [
+            'test/**/*.ts',
+            'src/**/*.test.ts',
+            'packages/*/src/**/*.test.ts',
+            'src-admin/**/*.test.ts',
+            'src-blockly/**/*.test.ts',
+        ],
         rules: {
             'jsdoc/require-jsdoc': 'off',
             'jsdoc/require-param': 'off',

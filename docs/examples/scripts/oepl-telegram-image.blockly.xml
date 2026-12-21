@@ -1,0 +1,318 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="oepl-telegram-image-v1">request</variable>
+    <variable id="oepl-telegram-image-v2">telegram</variable>
+    <variable id="oepl-telegram-image-v3">requestTs</variable>
+    <variable id="oepl-telegram-image-v4">allowedIds</variable>
+    <variable id="oepl-telegram-image-v5">chatId</variable>
+    <variable id="oepl-telegram-image-v6">text</variable>
+    <variable id="oepl-telegram-image-v7">caption</variable>
+    <variable id="oepl-telegram-image-v8">askedTag</variable>
+    <variable id="oepl-telegram-image-v9">picture</variable>
+    <variable id="oepl-telegram-image-v10">messenger</variable>
+    <variable id="oepl-telegram-image-v11">askerId</variable>
+    <variable id="oepl-telegram-image-v12">allowedUserIds</variable>
+    <variable id="oepl-telegram-image-v13">tagName</variable>
+    <variable id="oepl-telegram-image-v14">userId</variable>
+  </variables>
+  <block type="variables_set" id="oepl-telegram-image-b25" x="20" y="20">
+    <field name="VAR" id="oepl-telegram-image-v2">telegram</field>
+    <value name="VALUE">
+      <block type="text" id="oepl-telegram-image-b24">
+        <field name="TEXT">telegram.0</field>
+      </block>
+    </value>
+    <next>
+      <block type="variables_set" id="oepl-telegram-image-b27">
+        <field name="VAR" id="oepl-telegram-image-v12">allowedUserIds</field>
+        <value name="VALUE">
+          <block type="lists_create_with" id="oepl-telegram-image-b26">
+            <mutation items="0"></mutation>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="oepl-telegram-image-b34">
+            <value name="IF0">
+              <block type="logic_compare" id="oepl-telegram-image-b31">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="lists_length" id="oepl-telegram-image-b29">
+                    <value name="VALUE">
+                      <block type="variables_get" id="oepl-telegram-image-b28">
+                        <field name="VAR" id="oepl-telegram-image-v12">allowedUserIds</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="oepl-telegram-image-b30">
+                    <field name="NUM">0</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="debug" id="oepl-telegram-image-b33">
+                <field name="Severity">warn</field>
+                <value name="TEXT">
+                  <block type="text" id="oepl-telegram-image-b32">
+                    <field name="TEXT">oepl-telegram-image: allowedUserIds is empty, add your Telegram user id to the list</field>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <next>
+              <block type="on_ext" id="oepl-telegram-image-b61">
+                <mutation items="1"></mutation>
+                <field name="CONDITION">any</field>
+                <field name="ACK_CONDITION"></field>
+                <value name="OID0">
+                  <block type="text_join" id="oepl-telegram-image-b37">
+                    <mutation items="2"></mutation>
+                    <value name="ADD0">
+                      <block type="variables_get" id="oepl-telegram-image-b35">
+                        <field name="VAR" id="oepl-telegram-image-v2">telegram</field>
+                      </block>
+                    </value>
+                    <value name="ADD1">
+                      <block type="text" id="oepl-telegram-image-b36">
+                        <field name="TEXT">.communicate.request</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="STATEMENT">
+                  <block type="variables_set" id="oepl-telegram-image-b40">
+                    <field name="VAR" id="oepl-telegram-image-v13">tagName</field>
+                    <value name="VALUE">
+                      <block type="procedures_callcustomreturn" id="oepl-telegram-image-b39">
+                        <mutation name="tagOf"><arg name="request"></arg></mutation>
+                        <value name="ARG0">
+                          <block type="on_source" id="oepl-telegram-image-b38">
+                            <field name="ATTR">state.val</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="controls_if" id="oepl-telegram-image-b60">
+                        <value name="IF0">
+                          <block type="logic_negate" id="oepl-telegram-image-b44">
+                            <value name="BOOL">
+                              <block type="logic_compare" id="oepl-telegram-image-b43">
+                                <field name="OP">EQ</field>
+                                <value name="A">
+                                  <block type="variables_get" id="oepl-telegram-image-b41">
+                                    <field name="VAR" id="oepl-telegram-image-v13">tagName</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="logic_null" id="oepl-telegram-image-b42">
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="oepl-telegram-image-b49">
+                            <field name="VAR" id="oepl-telegram-image-v14">userId</field>
+                            <value name="VALUE">
+                              <block type="procedures_callcustomreturn" id="oepl-telegram-image-b48">
+                                <mutation name="allowedSender"><arg name="telegram"></arg><arg name="requestTs"></arg><arg name="allowedIds"></arg></mutation>
+                                <value name="ARG0">
+                                  <block type="variables_get" id="oepl-telegram-image-b45">
+                                    <field name="VAR" id="oepl-telegram-image-v2">telegram</field>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="on_source" id="oepl-telegram-image-b46">
+                                    <field name="ATTR">state.ts</field>
+                                  </block>
+                                </value>
+                                <value name="ARG2">
+                                  <block type="variables_get" id="oepl-telegram-image-b47">
+                                    <field name="VAR" id="oepl-telegram-image-v12">allowedUserIds</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="controls_if" id="oepl-telegram-image-b59">
+                                <mutation else="1"></mutation>
+                                <value name="IF0">
+                                  <block type="logic_compare" id="oepl-telegram-image-b52">
+                                    <field name="OP">EQ</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="oepl-telegram-image-b50">
+                                        <field name="VAR" id="oepl-telegram-image-v14">userId</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="text" id="oepl-telegram-image-b51">
+                                        <field name="TEXT"></field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="debug" id="oepl-telegram-image-b54">
+                                    <field name="Severity">info</field>
+                                    <value name="TEXT">
+                                      <block type="text" id="oepl-telegram-image-b53">
+                                        <field name="TEXT">oepl-telegram-image: message ignored, sender not allowed</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                                <statement name="ELSE">
+                                  <block type="procedures_callnoreturn" id="oepl-telegram-image-b58">
+                                    <mutation name="sendPicture"><arg name="messenger"></arg><arg name="askerId"></arg><arg name="askedTag"></arg></mutation>
+                                    <value name="ARG0">
+                                      <block type="variables_get" id="oepl-telegram-image-b55">
+                                        <field name="VAR" id="oepl-telegram-image-v2">telegram</field>
+                                      </block>
+                                    </value>
+                                    <value name="ARG1">
+                                      <block type="variables_get" id="oepl-telegram-image-b56">
+                                        <field name="VAR" id="oepl-telegram-image-v14">userId</field>
+                                      </block>
+                                    </value>
+                                    <value name="ARG2">
+                                      <block type="variables_get" id="oepl-telegram-image-b57">
+                                        <field name="VAR" id="oepl-telegram-image-v13">tagName</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-telegram-image-b1" x="20" y="916">
+    <mutation statements="false"><arg name="request" varid="oepl-telegram-image-v1"></arg></mutation>
+    <field name="NAME">tagOf</field>
+    <field name="SCRIPT">aWYgKHR5cGVvZiByZXF1ZXN0ICE9PSAnc3RyaW5nJyB8fCAhcmVxdWVzdC5zdGFydHNXaXRoKCdbJykgfHwgcmVxdWVzdC5pbmRleE9mKCddJykgPCAwKSB7CiAgICByZXR1cm4gbnVsbDsKfQpjb25zdCB0ZXh0ID0gcmVxdWVzdC5zbGljZShyZXF1ZXN0LmluZGV4T2YoJ10nKSArIDEpLnRyaW0oKTsKY29uc3QgcXVlc3Rpb25zID0gWy9eXC8oPzppbWFnZXxiaWxkKVxzKyguKykkL2ksIC9ed2hhdCBkb2VzXHMrKC4rPylccytzaG93XD8/JC9pLCAvXndhcyB6ZWlndFxzKyguKz8pXD8/JC9pXTsKZm9yIChjb25zdCBxdWVzdGlvbiBvZiBxdWVzdGlvbnMpIHsKICAgIGNvbnN0IG1hdGNoID0gcXVlc3Rpb24uZXhlYyh0ZXh0KTsKICAgIGlmIChtYXRjaCkgewogICAgICAgIHJldHVybiBtYXRjaFsxXS50cmltKCk7CiAgICB9Cn0KcmV0dXJuIG51bGw7</field>
+  </block>
+  <block type="procedures_defcustomreturn" id="oepl-telegram-image-b2" x="20" y="998">
+    <mutation statements="false"><arg name="telegram" varid="oepl-telegram-image-v2"></arg><arg name="requestTs" varid="oepl-telegram-image-v3"></arg><arg name="allowedIds" varid="oepl-telegram-image-v4"></arg></mutation>
+    <field name="NAME">allowedSender</field>
+    <field name="SCRIPT">Y29uc3QgdXNlciA9IGdldFN0YXRlKGAke3RlbGVncmFtfS5jb21tdW5pY2F0ZS5yZXF1ZXN0VXNlcklkYCk7CmNvbnN0IGNoYXQgPSBnZXRTdGF0ZShgJHt0ZWxlZ3JhbX0uY29tbXVuaWNhdGUucmVxdWVzdENoYXRJZGApOwppZiAoIXVzZXIgfHwgIWNoYXQgfHwgdXNlci52YWwgPT09IG51bGwgfHwgdXNlci52YWwgPT09IHVuZGVmaW5lZCB8fCBjaGF0LnZhbCA9PT0gbnVsbCB8fCBjaGF0LnZhbCA9PT0gdW5kZWZpbmVkKSB7CiAgICByZXR1cm4gJyc7Cn0KY29uc3QgZnJlc2ggPSBzdGF0ZSA9PiByZXF1ZXN0VHMgLSBzdGF0ZS50cyA+PSAwICYmIHJlcXVlc3RUcyAtIHN0YXRlLnRzIDw9IDIwMDA7CmlmICghZnJlc2godXNlcikgfHwgIWZyZXNoKGNoYXQpIHx8IFN0cmluZyhjaGF0LnZhbCkgIT09IFN0cmluZyh1c2VyLnZhbCkpIHsKICAgIHJldHVybiAnJzsKfQpyZXR1cm4gYWxsb3dlZElkcy5tYXAoU3RyaW5nKS5pbmNsdWRlcyhTdHJpbmcodXNlci52YWwpKSA/IFN0cmluZyh1c2VyLnZhbCkgOiAnJzs=</field>
+  </block>
+  <block type="procedures_defcustomnoreturn" id="oepl-telegram-image-b3" x="20" y="1080">
+    <mutation statements="false"><arg name="telegram" varid="oepl-telegram-image-v2"></arg><arg name="chatId" varid="oepl-telegram-image-v5"></arg><arg name="text" varid="oepl-telegram-image-v6"></arg><arg name="caption" varid="oepl-telegram-image-v7"></arg></mutation>
+    <field name="NAME">reply</field>
+    <field name="SCRIPT">c2VuZFRvKHRlbGVncmFtLCAnc2VuZCcsIGNhcHRpb24gPyB7IHRleHQsIGNoYXRJZCwgY2FwdGlvbiB9IDogeyB0ZXh0LCBjaGF0SWQgfSk7</field>
+  </block>
+  <block type="procedures_defnoreturn" id="oepl-telegram-image-b23" x="20" y="1162">
+    <mutation><arg name="messenger" varid="oepl-telegram-image-v10"></arg><arg name="askerId" varid="oepl-telegram-image-v11"></arg><arg name="askedTag" varid="oepl-telegram-image-v8"></arg></mutation>
+    <field name="NAME">sendPicture</field>
+    <statement name="STACK">
+      <block type="oepl_tag_image" id="oepl-telegram-image-b22">
+        <field name="INSTANCE">.0</field>
+        <field name="VAR" id="oepl-telegram-image-v9">picture</field>
+        <value name="TAG">
+          <block type="variables_get" id="oepl-telegram-image-b4">
+            <field name="VAR" id="oepl-telegram-image-v8">askedTag</field>
+          </block>
+        </value>
+        <value name="SCALE">
+          <block type="math_number" id="oepl-telegram-image-b5">
+            <field name="NUM">3</field>
+          </block>
+        </value>
+        <statement name="DO">
+          <block type="controls_if" id="oepl-telegram-image-b21">
+            <mutation else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="oepl-telegram-image-b8">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="oepl-telegram-image-b6">
+                    <field name="VAR" id="oepl-telegram-image-v9">picture</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="text" id="oepl-telegram-image-b7">
+                    <field name="TEXT"></field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="procedures_callcustomnoreturn" id="oepl-telegram-image-b15">
+                <mutation name="reply"><arg name="telegram"></arg><arg name="chatId"></arg><arg name="text"></arg><arg name="caption"></arg></mutation>
+                <value name="ARG0">
+                  <block type="variables_get" id="oepl-telegram-image-b9">
+                    <field name="VAR" id="oepl-telegram-image-v10">messenger</field>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="variables_get" id="oepl-telegram-image-b10">
+                    <field name="VAR" id="oepl-telegram-image-v11">askerId</field>
+                  </block>
+                </value>
+                <value name="ARG2">
+                  <block type="text_join" id="oepl-telegram-image-b13">
+                    <mutation items="2"></mutation>
+                    <value name="ADD0">
+                      <block type="variables_get" id="oepl-telegram-image-b11">
+                        <field name="VAR" id="oepl-telegram-image-v8">askedTag</field>
+                      </block>
+                    </value>
+                    <value name="ADD1">
+                      <block type="text" id="oepl-telegram-image-b12">
+                        <field name="TEXT">: no picture, see the log</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ARG3">
+                  <block type="text" id="oepl-telegram-image-b14">
+                    <field name="TEXT"></field>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="procedures_callcustomnoreturn" id="oepl-telegram-image-b20">
+                <mutation name="reply"><arg name="telegram"></arg><arg name="chatId"></arg><arg name="text"></arg><arg name="caption"></arg></mutation>
+                <value name="ARG0">
+                  <block type="variables_get" id="oepl-telegram-image-b16">
+                    <field name="VAR" id="oepl-telegram-image-v10">messenger</field>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="variables_get" id="oepl-telegram-image-b17">
+                    <field name="VAR" id="oepl-telegram-image-v11">askerId</field>
+                  </block>
+                </value>
+                <value name="ARG2">
+                  <block type="variables_get" id="oepl-telegram-image-b18">
+                    <field name="VAR" id="oepl-telegram-image-v9">picture</field>
+                  </block>
+                </value>
+                <value name="ARG3">
+                  <block type="variables_get" id="oepl-telegram-image-b19">
+                    <field name="VAR" id="oepl-telegram-image-v8">askedTag</field>
+                  </block>
+                </value>
+              </block>
+            </statement>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+</xml>

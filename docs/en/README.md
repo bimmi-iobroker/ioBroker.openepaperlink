@@ -23,7 +23,7 @@ the tags. Status: beta. The adapter runs daily with two access points and about 
 - Pixel fonts for small texts, text layout that matches the firmware of the access point.
 - AI picture from Google Gemini or OpenAI (experimental, not tested), with daily limit and cost estimate.
 - Monitoring of the access points with notifications, optionally a hint about new firmware.
-- Script interface with `sendTo`.
+- Script interface with `sendTo`, Blockly blocks, notices on a tag and the picture a tag shows.
 
 ## Contents
 
@@ -42,6 +42,7 @@ the tags. Status: beta. The adapter runs daily with two access points and about 
 13. [Examples](13-examples.md)
 14. [Buttons and LED](14-buttons-and-led.md)
 15. [Pages](15-pages.md)
+16. [Notice, Blockly and tag image](16-notice-blockly-image.md)
 
 ## Quick start
 

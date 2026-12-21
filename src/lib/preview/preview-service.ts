@@ -25,6 +25,7 @@ export interface PreviewHost {
  */
 export class PreviewService {
     private readonly reported = new Map<string, string>();
+    private readonly images = new Map<string, { image: DecodedImage; at: number }>();
 
     /**
      * @param host - adapter
@@ -63,6 +64,46 @@ export class PreviewService {
      * @param mac - tag MAC
      */
     public async update(mac: string): Promise<string | undefined> {
+        const read = await this.read(mac);
+        if (!read) {
+            return undefined;
+        }
+        if (!read.ok) {
+            return this.fail(mac, read.error, read.expected);
+        }
+        const file = `${mac}-ap.png`;
+        await this.host.writeFileAsync(`${this.host.namespace}.previews`, file, encodePng(read.upright));
+        const url = `/files/${this.host.namespace}.previews/${file}`;
+        await this.host.setState(`tags.${mac}.preview.apUrl`, url, true);
+        await this.host.setState(`tags.${mac}.preview.apError`, '', true);
+        this.reported.delete(mac);
+        await this.host.onPreviewDecoded?.(mac, { image: read.image });
+        return url;
+    }
+
+    /**
+     * Image of the tag the service read last from an AP, upright, with the time it was read.
+     *
+     * @param mac - tag MAC
+     */
+    public lastImage(mac: string): { image: DecodedImage; at: number } | undefined {
+        return this.images.get(mac);
+    }
+
+    /**
+     * Reads and decodes the image of a tag at the AP (`/current/<MAC>.raw`) without touching `preview.*`; the image
+     * is remembered for {@link lastImage}.
+     *
+     * @param mac - tag MAC
+     * @returns `undefined` for an unknown tag or an AP display
+     */
+    public async read(
+        mac: string,
+    ): Promise<
+        | { ok: true; image: DecodedImage; upright: DecodedImage; at: number }
+        | { ok: false; error: string; expected?: boolean }
+        | undefined
+    > {
         const merged = this.host.registry.get(mac);
         if (!merged || merged.isApDisplay) {
             return undefined;
@@ -73,7 +114,7 @@ export class PreviewService {
         const settings = merged.settings;
         const type = await this.host.tagType(merged.measurement.hwType, merged.drawingAp ?? merged.linkAp);
         if (!type) {
-            return this.fail(mac, `no tag type for hardware type ${merged.measurement.hwType}`);
+            return { ok: false, error: `no tag type for hardware type ${merged.measurement.hwType}` };
         }
         const unreadable: string[] = [];
         for (const apKey of order) {
@@ -98,25 +139,30 @@ export class PreviewService {
                 });
             } catch (error) {
                 errors.report('decode', error, 'all');
-                return this.fail(mac, `not decoded (AP ${apKey}): ${(error as Error).message}`);
+                return { ok: false, error: `not decoded (AP ${apKey}): ${(error as Error).message}` };
             }
-            const file = `${mac}-ap.png`;
-            const shown = (await this.host.showsTurned?.(mac)) ? rotateClockwise(image, 3) : image;
-            await this.host.writeFileAsync(`${this.host.namespace}.previews`, file, encodePng(shown));
-            const url = `/files/${this.host.namespace}.previews/${file}`;
-            await this.host.setState(`tags.${mac}.preview.apUrl`, url, true);
-            await this.host.setState(`tags.${mac}.preview.apError`, '', true);
-            this.reported.delete(mac);
-            await this.host.onPreviewDecoded?.(mac, { image });
-            return url;
+            const upright = (await this.host.showsTurned?.(mac)) ? rotateClockwise(image, 3) : image;
+            const at = Date.now();
+            this.images.set(mac, { image: upright, at });
+            return { ok: true, image, upright, at };
         }
         const expected =
             !merged.drawingAp && unreadable.length > 0 && unreadable.every(line => line.endsWith(': HTTP 404'));
-        return this.fail(
-            mac,
-            unreadable.length > 0 ? `not readable (${unreadable.join('; ')})` : 'no AP knows the tag',
+        return {
+            ok: false,
+            error: unreadable.length > 0 ? `not readable (${unreadable.join('; ')})` : 'no AP knows the tag',
             expected,
-        );
+        };
+    }
+
+    /**
+     * Forgets the remembered image of a removed tag.
+     *
+     * @param mac - tag MAC
+     */
+    public forget(mac: string): void {
+        this.images.delete(mac);
+        this.reported.delete(mac);
     }
 
     /**

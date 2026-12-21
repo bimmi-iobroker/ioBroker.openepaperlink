@@ -1,6 +1,7 @@
 # Pages
 
-[Back to the overview](README.md) | Previous: [Buttons and LED](14-buttons-and-led.md)
+[Back to the overview](README.md) | Previous: [Buttons and LED](14-buttons-and-led.md) | Next:
+[Notice, Blockly and tag image](16-notice-blockly-image.md)
 
 A tag can show several layouts, one after the other: the weather in the morning, the waste calendar at noon, the solar
 yield in the evening. Each of them is a page. The tag changes the page by button, by plan or when a condition holds. Pages are

@@ -197,6 +197,18 @@ function arrange(spec: TemplateSpec, frame: Frame, measure: Measure): Attempt | 
     }
 }
 
+/**
+ * Places a template description of the adapter itself (not part of the library dialog), for example the notice card.
+ *
+ * @param spec - template description
+ * @param size - tag size
+ * @param measure - text measure (default: the library fonts of the package)
+ * @returns the elements, or `undefined` when the template does not fit
+ */
+export function placeSpec(spec: TemplateSpec, size: LibrarySize, measure?: Measure): LayoutElement[] | undefined {
+    return arrange(spec, frameOf(size), measure ?? libraryMeasure())?.elements;
+}
+
 /** Elements, parameters and measured texts of a template with given wordings. */
 export interface TemplateOutline {
     elements: LayoutElement[];

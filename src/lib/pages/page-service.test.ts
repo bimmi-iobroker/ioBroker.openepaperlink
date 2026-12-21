@@ -29,6 +29,7 @@ class Fixture {
     public missing = new Set<string>();
     public minInterval = 0;
     public pageButtons: number[] = [];
+    public noticeHeld = false;
     public readonly service: PageService;
 
     public constructor(start: number) {
@@ -84,6 +85,7 @@ class Fixture {
             pageButtonsChanged: (_mac, buttons) => {
                 this.pageButtons = buttons;
             },
+            noticeHeld: () => this.noticeHeld,
         };
         this.service = new PageService(host, this.clock);
         this.states.set(`tags.${TAG}.content.layout`, 'weather');
@@ -644,6 +646,119 @@ describe('pages of a tag (page service)', () => {
             await f.press(1);
             expect(f.service.assignment(TAG)?.page).to.equal(3);
             expect(f.service.assignment(TAG, true)?.page).to.equal(2);
+        });
+    });
+
+    describe('notices', () => {
+        const CYCLE = { ...THREE, plan: { mode: 'cycle', minutes: [10, 10, 10] } };
+
+        it('holds plan changes during a notice and returns to the plan page without a return home', async () => {
+            const f = new Fixture(at(7, 10, 1));
+            await f.setPages(CYCLE);
+            f.noticeHeld = true;
+            await f.clock.advanceTo(at(7, 10, 25));
+            expect(f.sent).to.deep.equal([]);
+            f.noticeHeld = false;
+            await f.service.afterNotice(TAG);
+            expect(f.sent).to.have.length(1);
+            expect(f.sent[0]).to.include({ page: 3, origin: 'command', home: false });
+            expect(f.states.get(`tags.${TAG}.content.page`)).to.equal(3);
+            await f.clock.advanceTo(at(7, 10, 29));
+            expect(f.sent).to.have.length(1);
+        });
+
+        it('keeps a return home that falls due during the notice and sends the plan page at the return', async () => {
+            const f = new Fixture(at(7, 10));
+            await f.setPages(THREE);
+            await f.pressAndDraw(1);
+            f.noticeHeld = true;
+            await f.clock.advance(11 * MIN);
+            expect(f.pages()).to.deep.equal([2]);
+            f.noticeHeld = false;
+            await f.service.afterNotice(TAG);
+            expect(f.pages()).to.deep.equal([2, 1]);
+            await f.clock.advance(60 * MIN);
+            expect(f.pages()).to.deep.equal([2, 1]);
+        });
+
+        it('returns to the visible page while the return home still waits, which comes later as usual', async () => {
+            const f = new Fixture(at(7, 10));
+            await f.setPages(THREE);
+            await f.pressAndDraw(1);
+            f.noticeHeld = true;
+            await f.clock.advance(3 * MIN);
+            f.noticeHeld = false;
+            await f.service.afterNotice(TAG);
+            expect(f.pages()).to.deep.equal([2, 2]);
+            await f.clock.advance(7 * MIN);
+            expect(f.pages()).to.deep.equal([2, 2, 1]);
+            expect(f.sent[2]).to.include({ home: true });
+        });
+
+        it('returns to the page asked for before the notice', async () => {
+            const f = new Fixture(at(7, 10));
+            await f.setPages(THREE);
+            f.answer = () => ({ ok: true, queued: true });
+            await f.service.command(TAG, 3);
+            f.answer = () => ({ ok: true, ap: 'ap1' });
+            expect(f.service.pageOf(TAG)).to.equal(3);
+            await f.service.afterNotice(TAG);
+            expect(f.pages()).to.deep.equal([3, 3]);
+            expect(f.states.get(`tags.${TAG}.content.page`)).to.equal(3);
+        });
+
+        it('sends the assignment of a tag without pages', async () => {
+            const f = new Fixture(at(7, 10));
+            await f.service.start();
+            const answer = await f.service.afterNotice(TAG);
+            expect(answer.ok).to.equal(true);
+            expect(f.sent).to.have.length(1);
+            expect(f.sent[0]).to.include({ page: 1, origin: 'command' });
+        });
+
+        it('a return home due during a notice ended by a command still comes', async () => {
+            const f = new Fixture(at(7, 10));
+            await f.setPages(THREE);
+            await f.pressAndDraw(1);
+            f.noticeHeld = true;
+            await f.clock.advance(11 * MIN);
+            expect(f.pages()).to.deep.equal([2]);
+            f.noticeHeld = false;
+            await f.clock.advance(MIN + 1000);
+            expect(f.pages()).to.deep.equal([2, 1]);
+            expect(f.sent[1]).to.include({ home: true });
+        });
+
+        it('a page asked for before a restart waits while a notice of the last run holds the tag', async () => {
+            const f = new Fixture(at(7, 10));
+            f.files.set(
+                TAG,
+                JSON.stringify({
+                    visible: 1,
+                    visibleKey: 'key-1',
+                    desired: { page: 3, origin: 'command', since: at(7, 9) },
+                    homeToday: 0,
+                }),
+            );
+            f.states.set(`tags.${TAG}.content.pages`, JSON.stringify(THREE));
+            f.noticeHeld = true;
+            await f.service.start();
+            await f.clock.advance(PAGE_START_DELAY_MS + 1);
+            expect(f.sent).to.deep.equal([]);
+            f.noticeHeld = false;
+            await f.service.afterNotice(TAG);
+            expect(f.pages()).to.deep.equal([3]);
+        });
+
+        it('forgets the added plan page when the return cannot be sent', async () => {
+            const f = new Fixture(at(7, 10, 1));
+            await f.setPages(CYCLE);
+            f.noticeHeld = true;
+            await f.clock.advanceTo(at(7, 10, 15));
+            f.noticeHeld = false;
+            f.answer = () => ({ ok: false, error: 'AP offline' });
+            expect((await f.service.afterNotice(TAG)).ok).to.equal(false);
+            expect(f.service.pageOf(TAG)).to.equal(f.service.visibleOf(TAG) || 1);
         });
     });
 });

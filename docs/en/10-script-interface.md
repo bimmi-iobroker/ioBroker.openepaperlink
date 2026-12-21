@@ -120,6 +120,90 @@ answer contains `adapter`, `path`, `width`, `height` and `bytes`. You use them t
 the file name (umlauts replaced, only letters, digits, `-` and `_`, at most 60 characters). An existing file is never
 replaced. The script adapter must allow reading a file with `fs`.
 
+### Tag by name
+
+From version 0.10.0, every command with `mac` also takes `tag`: the name (alias) or the MAC of the tag, without regard to
+upper and lower case. So the search with `getTags` is not needed:
+
+```js
+sendTo('openepaperlink.0', 'send', { tag: 'Kitchen' });
+```
+
+If two tags have the same name, the answer is `tag name is not unique: 2 tags`; an unknown name gives `unknown tag Kitchen`.
+`mac` wins if both are given.
+
+### Notice, tag image and Blockly
+
+`notice` shows a notice on a tag for a while, `noticeEnd` ends it, `getTagImage` returns the picture a tag shows as a PNG
+file, and the Blockly blocks call these commands. All three are explained in [Notice, Blockly and tag image](16-notice-blockly-image.md).
+
+## All commands
+
+"Writes" means: the command changes something (a tag, a layout, an AP, a file). `mac` can always be replaced by `tag`.
+The list is the same as the answer of `help`. `preview` was in older versions of the specification, but never existed:
+`renderPreview` renders a layout for the editor, `getTagImage` shows what a tag displays.
+
+| Command | Data | Writes | Purpose |
+|---|---|---|---|
+| `help` | - | no | list of all commands |
+| `render` | `{mac, layout, params?, force?, forceImage?}` | yes | render a layout and send it to a tag |
+| `send` | `{mac}` | yes | send the assigned layout of a tag (like cmd.send) |
+| `notice` | `{mac, text \| layout, title?, icon?, color?, params?, seconds?, led?, ignoreQuiet?}` | yes | show a notice on a tag for a while, then return to the page |
+| `noticeEnd` | `{mac}` | yes | end the notice of a tag now |
+| `getTagImage` | `{mac, scale?, fresh?, data?}` | no | picture the tag shows, as PNG file |
+| `page` | `{mac, page}` | yes | go to a page of a tag |
+| `setPages` | `{mac, pages}` | yes | check and write the pages of a tag |
+| `getPagePlan` | `{mac, pages?}` | no | page plan and sends a day of a tag |
+| `setLayout` | `{mac, layout, params?, trigger?}` | yes | assign a layout to a tag |
+| `setAssignment` | `{mac, source, layout?, params?, trigger?, drawingApWanted?}` | yes | assignment of a tag (source, layout, parameters, trigger) |
+| `tagCmd` | `{mac, cmd}` | yes | tag command: refresh, clear, reboot, scan, deepsleep |
+| `tagCommand` | `{mac, cmd, confirm, deleteCustom?}` | yes | tag command of the dialog, with confirmation |
+| `led` | `{mac, color, count?, speed?, pause?, repeats?, flash?}` | yes | flash the LED of a tag |
+| `ledStop` | `{mac}` | yes | stop the LED of a tag |
+| `setTagConfig` | `{mac, alias?, contentMode?, modeConfig?, rotate?, lut?, invert?, drawingAp?}` | yes | settings of a tag |
+| `setTagActions` | `{mac, ...}` | yes | button actions of a tag |
+| `sendTestMessage` | `{mac, button, message}` | yes | test message of a button action |
+| `sendProbe` | `{mac, forceImage?}` | yes | probe send of the tag dialog |
+| `getTags` | - | no | list of tags and APs |
+| `getTag` | `{mac}` | no | details of a tag |
+| `getContentCards` | `{mac}` | no | content cards of a tag |
+| `getAps` | - | no | list of APs |
+| `getApConfig` | `{ap, live?}` | no | settings of an AP |
+| `setApConfig` | `{ap, values, confirm}` | yes | change settings of an AP, with confirmation |
+| `rebootAp` | `{ap, confirm}` | yes | restart an AP, with confirmation |
+| `discover` | `{aps?}` | no | search for APs |
+| `getLayouts` | - | no | list of layouts |
+| `listLayouts` | - | no | list of layouts (old name of getLayouts) |
+| `getLayout` | `{id}` | no | read a layout |
+| `saveLayout` | `{layout, expectedVersion, create?}` | yes | save a layout |
+| `copyLayout` | `{id, newId, name?}` | yes | copy a layout |
+| `deleteLayout` | `{id, confirmed}` | yes | delete a layout, with confirmation |
+| `exportLayout` | `{id}` | no | export a layout as file |
+| `importLayout` | `{file}` | yes | import a layout file |
+| `getLibrary` | `{size?}` | no | templates of the library |
+| `copyFromLibrary` | `{id, newId, size, name}` | yes | copy a template of the library |
+| `getChartData` | `{layout, params?}` | no | history data for the editor preview |
+| `renderPreview` | `{layout, mac?, size?, params?}` | no | preview of the editor |
+| `previewSetup` | `{layout, mac?, size?, params?}` | no | render setup of the editor preview |
+| `getFonts` | - | no | fonts on the APs and bundled fonts |
+| `getFont` | `{name, ap?}` | no | read a font file |
+| `getSymbols` | - | no | list of symbols |
+| `planFontUpload` | `{name}` | no | plan a font upload to the APs |
+| `uploadFont` | `{name, token}` | yes | upload a font to the APs, with confirmation |
+| `uploadImage` | `{name, data}` | yes | store a picture in the adapter |
+| `getGhosts` | - | no | list of ghost entries |
+| `removeGhosts` | `{confirm, objects, apEntries}` | yes | remove ghost entries, with confirmation |
+| `getVisProjects` | `{instance?}` | no | list of VIS projects |
+| `importVis` | `{instance?, project, views?, templates?, dryRun?}` | yes | import VIS views as layouts |
+| `getNotifyInstances` | - | no | messaging instances for button actions |
+| `getMonitorInstances` | - | no | messaging instances for monitoring messages |
+| `sendMonitorTest` | `{instance?, recipient?}` | yes | test message of the monitoring |
+| `monitorSummary` | - | no | text of the running incidents |
+| `monitorHint` | - | no | hint on notification-manager |
+| `aiStatus` | - | no | state of the AI picture |
+| `aiPrompt` | `{mac?, layout, element, values?}` | no | prompt of an AI picture |
+| `aiGenerate` | `{mac?, layout, element, values?, fresh?}` | yes | generate an AI picture |
+
 ## Errors
 
 With `ok: false`, the reason is in `error`, sometimes with a `code`:

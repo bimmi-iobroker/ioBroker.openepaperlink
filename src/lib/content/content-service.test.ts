@@ -21,6 +21,7 @@ import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { ManualClock } from '../trigger/clock';
 import { runtimeTimers } from '../timers';
 import { TriggerScheduler } from '../trigger/trigger-scheduler';
+import { NoticeService } from '../notice/notice-service';
 import { ContentService, type HeldPress } from './content-service';
 import { PixelVlwFiles } from './pixel-vlw-files';
 
@@ -91,6 +92,7 @@ class Harness {
         retriggerStuckPending: true,
     } as unknown as ioBroker.AdapterConfig;
     public offset = 0;
+    public notices?: NoticeService;
 
     public avoidMidnight(): void {
         const now = new Date(Date.now() + this.offset);
@@ -121,6 +123,7 @@ class Harness {
             onPressHeld: (_mac, held) => Promise.resolve(void this.held.push(held)),
             onSent: () => Promise.resolve(void this.sentNotes++),
             pageShown: (_mac, page, key) => Promise.resolve(void this.shownPages.push({ page, key })),
+            notices: () => this.notices,
             timers: {
                 ...runtimeTimers,
                 delay: async ms => {
@@ -2080,6 +2083,136 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             await settled();
             await h.content.tick();
             expect(sends()).to.equal(1);
+        });
+    });
+
+    describe('notices (hold, end by a command, re-send, return)', () => {
+        let clock: ManualClock;
+        let returns: number;
+        const imageSends = (): number => ap1.callsTo('/imgupload').length;
+
+        beforeEach(() => {
+            h.avoidMidnight();
+            h.states.set(`tags.${TAG}.content.source`, 'layout');
+            h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(1)));
+            clock = new ManualClock(Date.now() + h.offset);
+            returns = 0;
+            h.notices = new NoticeService(
+                {
+                    log: h.log,
+                    getState: id => h.getStateAsync(id),
+                    setState: (id, value) => Promise.resolve(h.setState(id, value)),
+                    readMemory: mac => Promise.resolve(h.files.get(`${mac}.notice`) as string | undefined),
+                    writeMemory: (mac, text) => h.writeFileAsync('', `${mac}.notice`, text),
+                    deleteMemory: mac => Promise.resolve(void h.files.delete(`${mac}.notice`)),
+                    tagsWithNotice: () => Promise.resolve([]),
+                    tagMacs: () => [TAG],
+                    maxPerDay: () => undefined,
+                    language: () => 'en',
+                    target: mac => h.content.noticeTarget(mac),
+                    quietUntil: mac => h.content.quietUntil(mac),
+                    render: (mac, message, inner) => h.content.render(mac, message, inner),
+                    returnTo: mac => {
+                        returns++;
+                        return h.content.sendAssigned(mac, { origin: 'command', force: true, noticeReturn: true });
+                    },
+                    noticeOnAp: mac => h.content.noticeOnAp(mac),
+                    flash: () => Promise.resolve({ ok: true }),
+                    dropLed: () => undefined,
+                },
+                clock,
+            );
+        });
+
+        afterEach(() => h.notices?.stop());
+
+        it('sends the notice as image, holds triggers and presses, shows it and returns to the assignment', async () => {
+            const answer = await h.notices!.show(TAG, {
+                text: 'Parcel at the door',
+                icon: 'package-variant',
+                seconds: 30,
+            });
+            expect(answer.ok, answer.error).to.equal(true);
+            expect(answer.path).to.equal('image');
+            expect(imageSends()).to.equal(1);
+            expect(h.content.noticeOnAp(TAG)).to.equal(true);
+            expect(await h.content.sendAssigned(TAG, { origin: 'trigger' })).to.deep.equal({
+                ok: true,
+                skipped: 'notice',
+            });
+            expect(await h.content.sendAssigned(TAG, { origin: 'press' })).to.deep.equal({
+                ok: true,
+                skipped: 'notice',
+            });
+            await waitFor(() => h.notices!.memoryOf(TAG)?.state === 'showing');
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            const sendsBefore = ap1.callsTo('/jsonupload').length;
+            await clock.advance(30_000);
+            await waitFor(() => h.notices!.memoryOf(TAG) === undefined);
+            expect(returns).to.equal(1);
+            expect(ap1.callsTo('/jsonupload').length).to.equal(sendsBefore + 1);
+            expect(h.content.noticeOnAp(TAG)).to.equal(false);
+            expect(h.state('content.notice')).to.equal('');
+            expect(h.state('content.noticesToday')).to.equal(1);
+        });
+
+        it('counts the notice as on the AP after a restart while no other content went out', async () => {
+            expect(h.content.noticeOnAp(TAG)).to.equal(true);
+            await h.content.sendAssigned(TAG, { origin: 'command', force: true });
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            expect(h.content.noticeOnAp(TAG)).to.equal(false);
+        });
+
+        it('ends the notice by cmd.send without a return of its own', async () => {
+            await h.notices!.show(TAG, { text: 'Doorbell' });
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            const answer = await h.content.sendByCommand(TAG);
+            expect(answer.ok, answer.error).to.equal(true);
+            expect(h.notices!.memoryOf(TAG)).to.equal(undefined);
+            expect(returns).to.equal(0);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(1);
+        });
+
+        it('sends the notice image again when the AP lost it, not the assignment', async () => {
+            await h.notices!.show(TAG, { text: 'Doorbell' });
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            const answer = await h.content.sendAssigned(TAG, { force: true, forceImage: true, resend: true });
+            expect(answer.ok, answer.error).to.equal(true);
+            expect(imageSends()).to.equal(2);
+            expect(ap1.callsTo('/jsonupload')).to.have.length(0);
+            expect(h.notices!.held(TAG)).to.equal(true);
+        });
+
+        it('reads the image of the tag at the AP for getTagImage without touching preview.*', async () => {
+            await h.notices!.show(TAG, { text: 'Doorbell' });
+            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            h.states.set(`tags.${TAG}.preview.apUrl`, 'before');
+            const read = await h.previews.read(TAG);
+            expect(read?.ok, read && !read.ok ? read.error : '').to.equal(true);
+            expect(h.state('preview.apUrl')).to.equal('before');
+            expect(h.previews.lastImage(TAG)?.image.width).to.be.greaterThan(0);
+        });
+
+        it('refuses a notice when the tag has no layout to return to', async () => {
+            h.states.set(`tags.${TAG}.content.layout`, 'gone-layout');
+            const missing = await h.notices!.show(TAG, { text: 'Doorbell' });
+            expect(missing).to.include({ ok: false, error: 'assigned layout gone-layout does not exist' });
+            h.states.set(`tags.${TAG}.content.layout`, '');
+            const none = await h.notices!.show(TAG, { text: 'Doorbell' });
+            expect(none).to.include({ ok: false, error: 'notice needs an assigned layout to return to' });
+            expect(imageSends()).to.equal(0);
+            expect(h.notices!.memoryOf(TAG)).to.equal(undefined);
+        });
+
+        it('refuses a notice while the AP sleeps and leaves the tag alone', async () => {
+            const hour = new Date(Date.now() + h.offset).getHours();
+            const config = h.clients.get('ap1')!.lastApConfig as unknown as Record<string, unknown>;
+            Object.assign(config, { sleeptime1: hour, sleeptime2: (hour + 2) % 24 });
+            const answer = await h.notices!.show(TAG, { text: 'Doorbell' });
+            expect(answer.ok).to.equal(false);
+            expect(answer.error).to.match(/^AP sleep time until \d\d:00$/);
+            Object.assign(config, { sleeptime1: 0, sleeptime2: 0 });
+            expect(imageSends()).to.equal(0);
         });
     });
 

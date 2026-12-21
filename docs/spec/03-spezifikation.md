@@ -879,8 +879,18 @@ ihn aber nicht auf den Chip (der Aufruf ist auskommentiert) und meldet trotzdem 
   zeigt die Sendungen am Tag aus `planBudget` (`getPagePlan`). Ältere Versionen lesen die Zuweisung von Seite 1 unverändert.
   Vorladen von Bildern auf das Etikett (`preloadtype`) geprüft und verworfen (Firmware: nur Taste 1 und 2 mit festem Bild,
   nur M3/EFR32, Löschen nur aller Bilder).
-- **Hinweisseite:** per `cmd.notice` oder `sendTo('notice')` mit Layout oder Text, Ablaufzeit, optional LED; nach Ablauf
-  zurück zur aktuellen Seite. Höchstens eine Hinweisseite gleichzeitig je Etikett, neuere ersetzt ältere.
+- **Hinweisseite** (gebaut 21.12.2026, Version 0.10.0): per `cmd.notice` (Text oder JSON, leer beendet) oder `sendTo('notice')`
+  mit Text (Kopfzeile mit Titel, Symbol aus den mitgelieferten MDI-Schriften, Text mit Umbruch, zur Laufzeit gemessen, sonst mit
+  "..." gekürzt) oder eigenem Layout; immer über den Bildweg. Mindestdauer `seconds` (Vorgabe 120, 0 = bis `noticeEnd`, höchstens
+  24 h) ab dem Abholen durch das Etikett, optional LED (`led: true` = Akzentfarbe, oder ein Muster wie `sendTo('led')`). Während
+  des Hinweises warten Auslöser, Planwechsel und Rückkehr zur Planseite; ein Tastendruck (nach dem Hinweis) quittiert ihn, `render`,
+  `send`, `cmd.send` und Seitenbefehle beenden ihn, wenn sie senden; eine neue Zuweisung beendet ihn nicht. Danach zurück zur Seite, die das Etikett ohne Hinweis zeigen würde (gewünschte Seite,
+  fällige Rückkehr zur Planseite, sichtbare Seite oder Planseite). Höchstens ein Hinweis je Etikett, ein neuer ersetzt den alten.
+  Nicht in der Ruhezeit (außer `ignoreQuiet`), nicht bei AP offline, Schlafzeit des AP oder nicht erreichbarem Etikett (kein
+  Nachholen), nicht ohne vorhandenes zugewiesenes Layout als Ziel der Rückkehr, höchstens `maxNoticesPerDay` (Instanz, Vorgabe 10, 0 = aus) je Etikett und Tag. Ein Hinweis, der nicht binnen
+  10 min abgeholt wird, verfällt; eine gescheiterte Rückkehr wird wiederholt (AP wieder online, Ende der Schlafzeit, sonst alle
+  5 min). States `cmd.notice`, `content.notice` (JSON des laufenden Hinweises), `content.noticesToday`; Zustand je Etikett in
+  `<namespace>.previews/<MAC>.notice`.
 - **Vorlagen mit Parametern:** Ein Layout erklärt Parameter (Text, Zahl, Datenpunkt, Farbe, Symbol); ein Etikett speichert nur
   Vorlage plus Werte. Beispiel: vier gleich aufgebaute Ansichten werden eine Vorlage mit Parametern Name, Datenpunkte und
   Symbol. Mitgelieferte Bibliothek (Datum, Wert mit Trend, 2/4 Felder, Füllstand, Kurve, Hinweis).
@@ -1304,30 +1314,81 @@ jederzeit abschalten, dann nimmt Sentry nichts mehr an.
 
 `sendTo('openepaperlink.0', <befehl>, <daten>)`, Antwort immer, wenn `obj.callback` gesetzt ist, auch bei Fehlern
 (`{ok, error, ...}`). Voraussetzung in `io-package.json`: `common.messagebox: true` bzw. `common.supportedMessages.custom: true`,
-dazu `supportedMessages.help`.
+dazu `supportedMessages.help`. Die Liste steht an einer Stelle im Code (`src/lib/ui/commands.ts`); `help`, diese Tabelle und das
+Handbuch (Kapitel 10) nennen dieselben Befehle, ein Test vergleicht sie.
+
+**Etikett über den Namen (ab 0.10.0):** Jeder Befehl mit `mac` nimmt statt dessen `tag`: eine MAC oder den Namen eines Etiketts (ohne
+Groß- und Kleinschreibung, Leerzeichen am Rand entfernt). Gesucht wird im Alias der APs, kurz nach dem Start auch im Objektnamen von
+`tags.<MAC>`. Mehrere Treffer: `tag name is not unique: <n> tags`, keiner: `unknown tag <tag>`. `mac` hat Vorrang.
 
 | Befehl | Daten | Wirkung |
 |---|---|---|
-| `render` | `{mac, layout?, params?, force?}` | rendern und senden (Auslöser "Befehl") |
-| `preview` | `{mac \| size, layout, params}` | nur rendern, PNG und Ampel zurück |
-| `setLayout` | `{mac, layout, params, trigger}` | Zuweisung ändern |
-| `notice` | `{mac, text \| layout, params, seconds, led?}` | Hinweisseite |
-| `led` | `{mac, pattern \| color, count, ...}` | LED |
-| `tagCmd` | `{mac, cmd}` | refresh, clear, reboot, scan, deepsleep |
-| `setTagConfig` | `{mac, alias?, contentMode?, modeConfig?, rotate?, lut?, invert?, drawingAp?}` | Einstellungen |
-| `getTags`, `getAps`, `getLayouts` | - | Listen für Skripte und die Oberfläche |
-| `getLayout`, `saveLayout`, `copyLayout`, `deleteLayout`, `renderPreview`, `getFonts`, `getFont`, `getSymbols`, `planFontUpload`, `uploadFont` | je Befehl | Befehle des Editors und des Schrift-Uploads (Etappe 4; `saveLayout` mit Versionszähler, `deleteLayout` und `uploadFont` nur bestätigt) |
-| `setAssignment` | `{mac, layout?, params?, source?, trigger?, drawingApWanted?}` | Zuweisung aus der Oberfläche (wie `setLayout`, Etappe 5) |
-| `getLibrary`, `copyFromLibrary`, `exportLayout`, `importLayout`, `getChartData` | je Befehl | Bibliothek, Export/Import und Verlaufsdaten der Editor-Vorschau (Etappe 5) |
-| `getVisProjects`, `importVis` | `{instance?}`; `{instance?, project, views?, templates?, dryRun?}` | VIS-1-Projekte auflisten und Ansichten als Startlayouts importieren (3.16, Etappe 7) |
-| `discover` | - | AP-Suche |
-| `getMonitorInstances` | - | Melder-Instanzen als Liste `{label, value}` (Auswahl im Abschnitt "Meldungen", 3.14.8) |
+| `help` | - | Liste aller Befehle `{ok, help, commands: [{command, write, summary}]}` (`supportedMessages.help`), gleich dieser Tabelle |
+| `render` | `{mac, layout, params?, force?, forceImage?}` | rendern und senden (Herkunft "Befehl"); ändert die Zuweisung nicht |
+| `send` | `{mac}` | die Zuweisung senden wie `cmd.send` (ab 0.10.0) |
+| `notice` | `{mac, text \| layout, title?, icon?, color?, params?, seconds?, led?, ignoreQuiet?}` | Hinweisseite (3.13), Antwort von `render` plus `{notice, seconds, replaced, truncated?, ledError?}` (ab 0.10.0) |
+| `noticeEnd` | `{mac}` | Hinweis sofort beenden und zurückkehren, `{ok, ended}` (ab 0.10.0) |
+| `getTagImage` | `{mac, scale?, fresh?, data?}` | Bild, das das Etikett nach dem letzten Transfer zeigt (vom AP gelesen), als PNG: `{file, path, url, width, height, scale, readAt, state, data?}` (ab 0.10.0) |
+| `page` | `{mac, page}` | Seite wechseln (Zahl, `next`, `prev`, `home`) |
+| `setPages` | `{mac, pages}` | `content.pages` prüfen und schreiben |
+| `getPagePlan` | `{mac, pages?}` | Seitenplan und Sendungen eines Tages |
+| `setLayout` | `{mac, layout, params?, trigger?}` | Zuweisung ändern (Layout-ID oder Objekt) |
+| `setAssignment` | `{mac, source, layout?, params?, trigger?, drawingApWanted?}` | Zuweisung aus der Oberfläche |
+| `tagCmd` | `{mac, cmd}` | `refresh`, `clear`, `reboot`, `scan`, `deepsleep` |
+| `tagCommand` | `{mac, cmd, confirm, deleteCustom?}` | Etikett-Befehl des Dialogs, mit Bestätigung |
+| `led` | `{mac, color, count?, speed?, pause?, repeats?, flash?}` | LED blinken (Felder direkt in der Nachricht) |
+| `ledStop` | `{mac}` | LED stoppen |
+| `setTagConfig` | `{mac, alias?, contentMode?, modeConfig?, rotate?, lut?, invert?, drawingAp?}` | Einstellungen des Etiketts |
+| `setTagActions` | `{mac, ...}` | Tastenaktionen des Etiketts |
+| `sendTestMessage` | `{mac, button, message}` | Testnachricht einer Tastenaktion |
+| `sendProbe` | `{mac, forceImage?}` | Probesendung des Etikett-Dialogs |
+| `getTags` | - | Etiketten und APs für Skripte und Oberfläche |
+| `getTag` | `{mac}` | Einzelheiten eines Etiketts |
+| `getContentCards` | `{mac}` | Inhaltsarten des Etiketts |
+| `getAps` | - | Liste der APs |
+| `getApConfig` | `{ap, live?}` | Einstellungen eines AP |
+| `setApConfig` | `{ap, values, confirm}` | Einstellungen eines AP ändern, mit Bestätigung |
+| `rebootAp` | `{ap, confirm}` | AP neu starten, mit Bestätigung |
+| `discover` | `{aps?}` | AP-Suche |
+| `getLayouts` | - | Liste der Layouts |
+| `listLayouts` | - | wie `getLayouts` (alter Name) |
+| `getLayout` | `{id}` | Layout lesen |
+| `saveLayout` | `{layout, expectedVersion, create?}` | Layout speichern (Versionszähler) |
+| `copyLayout` | `{id, newId, name?}` | Layout kopieren |
+| `deleteLayout` | `{id, confirmed}` | Layout löschen, nur bestätigt |
+| `exportLayout` | `{id}` | Layout als Datei (3.13) |
+| `importLayout` | `{file}` | Layout-Datei importieren |
+| `getLibrary` | `{size?}` | Vorlagen der Bibliothek |
+| `copyFromLibrary` | `{id, newId, size, name}` | Vorlage der Bibliothek kopieren |
+| `getChartData` | `{layout, params?}` | Verlaufsdaten der Editor-Vorschau |
+| `renderPreview` | `{layout, mac?, size?, params?}` | Vorschau des Editors (nur rendern, Bild und Ampel zurück) |
+| `previewSetup` | `{layout, mac?, size?, params?}` | Render-Einstellungen der Editor-Vorschau |
+| `getFonts` | - | Schriften auf den APs und im Paket |
+| `getFont` | `{name, ap?}` | Schriftdatei lesen |
+| `getSymbols` | - | Liste der Symbole |
+| `planFontUpload` | `{name}` | Schrift-Upload planen |
+| `uploadFont` | `{name, token}` | Schrift auf die APs laden, nur bestätigt |
+| `uploadImage` | `{name, data}` | Bild (PNG, JPEG als Base64) im Adapter ablegen |
+| `getGhosts` | - | Geister-Einträge |
+| `removeGhosts` | `{confirm, objects, apEntries}` | Geister-Einträge entfernen, nur bestätigt |
+| `getVisProjects` | `{instance?}` | VIS-1-Projekte auflisten (3.16) |
+| `importVis` | `{instance?, project, views?, templates?, dryRun?}` | VIS-Ansichten als Startlayouts importieren (3.16) |
+| `getNotifyInstances` | - | Melder-Instanzen für Tastenaktionen |
+| `getMonitorInstances` | - | Melder-Instanzen als Liste `{label, value}` (Abschnitt "Meldungen", 3.14.8) |
 | `sendMonitorTest` | `{instance?, recipient?}` | Testnachricht der Überwachung, ohne Angaben mit den gespeicherten Werten; Antwort `{result}` oder `{error}` |
-| `monitorSummary`, `monitorHint` | - | Text "Laufende Vorfälle" und Hinweis zu `notification-manager` (leer ohne dessen Instanz) |
-| `help` | - | Befehlsliste (`supportedMessages.help`) |
+| `monitorSummary` | - | Text "Laufende Vorfälle" |
+| `monitorHint` | - | Hinweis zu `notification-manager` (leer ohne dessen Instanz) |
+| `aiStatus` | - | Zustand des KI-Bildes |
+| `aiPrompt` | `{mac?, layout, element, values?}` | Prompt eines KI-Bildes |
+| `aiGenerate` | `{mac?, layout, element, values?, fresh?}` | KI-Bild jetzt anfordern |
 
-Blockly (`common.blockly: true`, `admin/blockly.js`, Quelle in `src-blockly/`, Kategorie sendTo): "Etikett senden", "Hinweis zeigen", "LED
-blinken", "Etikett-Befehl", "Layout zuweisen". Erzeugter Code ruft `sendTo` auf.
+`preview` (nur rendern, PNG zurück) stand bis 0.9.0 in dieser Tabelle, war aber nie gebaut; den Zweck erfüllen `renderPreview`
+(Editor) und `getTagImage` (was das Etikett zeigt). Unbekannte Befehle antworten `{ok: false, error: 'not implemented'}`.
+
+**Blockly (ab 0.10.0):** `common.blockly: true`, `admin/blockly.js` (Quelle `src-blockly/`, gebaut mit `npm run build:blockly`),
+Kategorie sendTo, acht Blöcke: "Hinweis zeigen", "Hinweis beenden", "Seite wechseln", "Etikett senden", "Layout zuweisen", "LED
+blinken", "Etikett-Befehl", "Etikettbild holen". Der erzeugte Code ruft `sendTo` mit `tag` auf; Fehlerantworten landen als Warnung
+im Skript-Log.
 
 ## 3.16 Umzug und Ablösung des Altbestands (Entscheidung 8)
 

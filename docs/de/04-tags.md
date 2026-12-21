@@ -156,6 +156,7 @@ und sendet es danach.
 | Mindestabstand automatischer Sendungen (min, 0 = längste Schlafzeit laut AP) | 0 | siehe oben |
 | Sendungen je Etikett und Tag | 48 | Tagesgrenze |
 | Bilder je Etikett und Tag nach einem Tastendruck, über der Tagesgrenze (0 = keine) | 20 | siehe [Tasten und LED](14-buttons-and-led.md#das-bild-nach-dem-druck) |
+| Hinweise je Etikett und Tag (0 = keine) | 10 | siehe [Hinweis](16-notice-blockly-image.md#grenzen) (ab 0.10.0) |
 | Layout als JSON höchstens (Bytes) | 32768 | Darüber geht das Layout als Bild. |
 | Layout als JSON höchstens (Elemente) | 1200 | Darüber geht das Layout als Bild. |
 | Geschätzte Renderzeit am AP höchstens (s) | 4,8 | Darüber geht das Layout als Bild. |

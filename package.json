@@ -42,6 +42,7 @@
     "@tsconfig/node22": "^22.0.7",
     "@types/iobroker": "npm:@iobroker/types@^7.2.5",
     "@types/node": "^22.20.7",
+    "blockly": "^13.4.0",
     "esbuild": "^0.28.2",
     "rimraf": "^6.1.4",
     "source-map-support": "^0.5.21",
@@ -57,7 +58,8 @@
     "io-package.json",
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
-    "fonts/"
+    "fonts/",
+    "!fonts/mdi/*.txt"
   ],
   "scripts": {
     "prebuild": "rimraf build",
@@ -67,7 +69,7 @@
     "build:ts": "build-adapter ts",
     "watch:ts": "build-adapter ts --watch",
     "pretest:ts": "npm --prefix test/sentry-real ci --no-audit --no-fund --loglevel=error",
-    "test:ts": "mocha --config test/mocharc.custom.json \"src/**/*.test.ts\" \"packages/*/src/**/*.test.ts\" --exit",
+    "test:ts": "mocha --config test/mocharc.custom.json \"src/**/*.test.ts\" \"packages/*/src/**/*.test.ts\" \"src-blockly/**/*.test.ts\" --exit",
     "test:package": "mocha test/package --exit",
     "test:integration": "mocha --config test/mocharc.custom.json test/integration.ts --exit",
     "test": "npm run test:ts && npm run test:admin && npm run test:package",
@@ -79,6 +81,8 @@
     "test:admin": "mocha --config test/mocharc.custom.json \"src-admin/components/logic/**/*.test.ts\" \"src-admin/components/editor/logic/**/*.test.ts\" --exit",
     "build:admin": "npm --prefix src-admin run build",
     "check:admin": "npm --prefix src-admin run check",
+    "build:blockly": "node scripts/build-blockly.mjs",
+    "check:blockly": "node scripts/build-blockly.mjs --check",
     "build:tab": "npm --prefix src-admin run build:tab",
     "build:mdi": "ts-node scripts/build-mdi-subset.ts",
     "build:pixelfont": "python3 scripts/build-pixel-font.py",

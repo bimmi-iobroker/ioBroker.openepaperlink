@@ -691,7 +691,7 @@ tests.integration(path.join(__dirname, '..'), {
             });
 
             it('answers unknown commands', async () => {
-                const answer = await sendTo('notice', {});
+                const answer = await sendTo('preview', {});
                 expect(answer).to.deep.equal({ ok: false, error: 'not implemented' });
             });
         });
@@ -1043,6 +1043,46 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(await write({})).to.equal('{}');
                 await waitFor(() => Promise.resolve(taken()[before + 2] === stop), 30000);
                 await waitFor(async () => !(await active()));
+            });
+
+            it('shows a notice, ends it by a press and by noticeEnd, and returns to the assigned layout', async () => {
+                const tag = `tags.${TEST_TAG}`;
+                const sendTo = (command: string, message: unknown): Promise<Record<string, unknown>> =>
+                    new Promise(resolve =>
+                        harness.sendTo(NS, command, message, answer =>
+                            resolve(answer as unknown as Record<string, unknown>),
+                        ),
+                    );
+                const images = (): number => ap1.callsTo('/imgupload').length + ap2.callsTo('/imgupload').length;
+                const uploads = (): number => ap1.callsTo('/jsonupload').length + ap2.callsTo('/jsonupload').length;
+                const notice = async (): Promise<string> => String((await state(`${tag}.content.notice`)) ?? '');
+                const showing = async (): Promise<boolean> => {
+                    network.checkIn(TEST_TAG, ap2, 0);
+                    return (await notice()).includes('"showing"');
+                };
+                await waitFor(async () => (await state(`${tag}.content.state`)) === 'shown', 30000);
+                const imagesBefore = images();
+                const first = await sendTo('notice', { mac: TEST_TAG, text: 'Door', icon: 'doorbell', seconds: 0 });
+                expect(first.ok, JSON.stringify(first)).to.equal(true);
+                await waitFor(() => Promise.resolve(images() === imagesBefore + 1), 30000);
+                await waitFor(showing, 30000);
+                expect(await state(`${tag}.content.noticesToday`)).to.equal(1);
+
+                const uploadsBefore = uploads();
+                network.checkIn(TEST_TAG, ap2, 4);
+                await waitFor(async () => (await notice()) === '', 30000);
+                await waitFor(() => Promise.resolve(uploads() > uploadsBefore), 30000);
+                await waitFor(async () => (await state(`${tag}.content.state`)) === 'shown', 30000);
+
+                const second = await sendTo('notice', { mac: TEST_TAG, text: 'Second', seconds: 30 });
+                expect(second.ok, JSON.stringify(second)).to.equal(true);
+                await waitFor(showing, 30000);
+                const name = String((await harness.objects.getObjectAsync(`${NS}.${tag}`))?.common?.name);
+                const ended = await sendTo('noticeEnd', { tag: name });
+                expect(ended).to.include({ ok: true, ended: true });
+                await waitFor(async () => (await notice()) === '', 30000);
+                expect(await state(`${tag}.content.noticesToday`)).to.equal(2);
+                expect(await sendTo('noticeEnd', { tag: name.toUpperCase() })).to.include({ ok: true, ended: false });
             });
 
             it('accepts an own time for "acknowledged", refuses others and removes it with 0', async () => {

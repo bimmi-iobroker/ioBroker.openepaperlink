@@ -49,7 +49,7 @@ values to ioBroker states, and the adapter sends the content when the states cha
 - Templates with parameters and a library of 29 ready layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
-- Script interface by `sendTo`.
+- Script interface by `sendTo`, Blockly blocks, notices on a tag and the picture a tag shows.
 
 ## Documentation
 
@@ -71,6 +71,7 @@ The user guide explains every part step by step, with screenshots:
 13. [Examples](docs/en/13-examples.md)
 14. [Buttons and LED](docs/en/14-buttons-and-led.md)
 15. [Pages](docs/en/15-pages.md)
+16. [Notice, Blockly and tag image](docs/en/16-notice-blockly-image.md)
 
 ![Library templates drawn by the adapter](docs/images/library.png)
 
@@ -146,6 +147,11 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: ioBroker notifications for a low tag battery (`tagLowBattery`) and for an access point that is not reachable for 10 minutes (`apUnreachable`), switchable like the other events
 - (bimmi) new: battery forecast per tag from a daily recording in the data folder of the instance (months with range, step texts for tags with voltage steps), shown in the tag dialog ("Battery and radio"), on the tag card and in `tags.<MAC>.status.batteryForecast*`
 - (bimmi) new: radio check per tag over 7 days (`status.signalCheck`, `status.weakSignal`, `status.rssiMedian`), chip "Weak radio" on the tag card
+- (bimmi) new: notice page: `sendTo('notice')` or `tags.<MAC>.cmd.notice` shows a short notice (title, symbol, text) in the size of the tag for at least the given seconds, optionally with the LED; a button press acknowledges it, then the tag returns to its page. Not in the quiet time, at most 10 notices per tag and day (instance setting), `noticeEnd` ends it
+- (bimmi) new: Blockly blocks in the category sendTo: show and end a notice, change the page, send a tag, assign a layout, flash the LED, tag command, get the tag image
+- (bimmi) new: `sendTo('getTagImage')` returns the picture a tag shows (read from the AP) as a PNG file, for example to send it by Telegram; examples `oepl-notice-doorbell`, `oepl-notice-washer`, `oepl-telegram-image`
+- (bimmi) new: all `sendTo` commands with `mac` also take `tag`, the name of the tag; new command `send` (like `cmd.send`)
+- (bimmi) change: `help` lists all 58 commands with a short text; user guide chapter "Script interface" has the full list
 
 ### 0.9.0 (2026-12-18)
 - (bimmi) new: library templates for tags mounted turned by 90 degrees (field "Mounting" in the dialog "From library"); a layout with the swapped size of the tag is drawn upright and sent as a turned image, the tag dialog sets the mounting direction

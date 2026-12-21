@@ -78,6 +78,10 @@ import {
     type ReachableId,
 } from './lib/objects/unreachable';
 import { PreviewService } from './lib/preview/preview-service';
+import { helpAnswer } from './lib/ui/commands';
+import { withTagMac, type NamedTag } from './lib/tags/tag-resolve';
+import { NoticeService } from './lib/notice/notice-service';
+import { getTagImage } from './lib/preview/tag-image';
 import type { DecodedImage } from './lib/preview/raw-decoder';
 import { TagRegistry, availability, batteryPercent, toMs, type MergedTag } from './lib/tags/tag-registry';
 import { normalizeTagMac } from './lib/tags/mac';
@@ -192,6 +196,9 @@ class Openepaperlink extends utils.Adapter {
     private aiApi?: AiApi;
     public scheduler: TriggerScheduler | undefined;
     public pages: PageService | undefined;
+    /** Notices of the tags (spec `oepl-blockly-schriften` 3). */
+    public notices: NoticeService | undefined;
+    private noticeLanguage = 'en';
     private pageApi?: PageApi;
     public devMode: DevMode = { mode: 'off' };
     private readonly ui = new UiApi(this);
@@ -361,6 +368,7 @@ class Openepaperlink extends utils.Adapter {
     private devSettings: Readonly<Record<string, string | undefined>> = {};
     private contentModes: Record<string, string> = {};
     private tickTimer: ioBroker.Interval | undefined;
+    private tmpSequence = 0;
     private initialSyncs = new Set<string>();
     private readonly compactMode: boolean;
     private readonly apAliases = new Map<string, string>();
@@ -458,6 +466,7 @@ class Openepaperlink extends utils.Adapter {
             pageAssignment: (mac, visibleOnly) => this.pageAssignment(mac, visibleOnly),
             pageShown: (mac, page, key) => this.pages?.shown(mac, page, key) ?? Promise.resolve(),
             pageDropped: (mac, page) => this.pages?.dropped(mac, page) ?? Promise.resolve(),
+            notices: () => this.notices,
         });
         const symbols = await loadSymbolCatalog();
         this.previews = new PreviewService(this);
@@ -468,17 +477,22 @@ class Openepaperlink extends utils.Adapter {
         this.triggersOn = triggersOn;
         await this.loadButtons();
         await this.loadLedRules();
+        this.buttons.onPress(press => this.notices?.onPressBefore(press));
         this.buttons.onPress(async press => {
             await Promise.all([this.ledRules.onPress(press), this.actions.run(press)]);
         });
         this.buttons.onPress(press => this.pages?.onPress(press));
         this.buttons.onPress(press => this.pressImages.onPress(press));
+        this.buttons.onPress(press => this.notices?.onPressAfter(press));
         this.scheduler = new TriggerScheduler(this.schedulerHost(), {
             enabled: triggersOn,
             clock: this.clock,
             resolveLayout: (layout, params) => this.resolveForTrigger(layout, params, symbols),
             chartBucketMs: (layout, params) => chartBucketMs(this.resolveForTrigger(layout, params, symbols)),
         });
+        this.noticeLanguage = await this.libraryLanguage();
+        this.notices = this.createNotices();
+        await this.notices.start();
         this.pages = this.createPages();
         const pages = this.pages;
         this.pageApi = new PageApi({
@@ -1072,6 +1086,53 @@ class Openepaperlink extends utils.Adapter {
         return this.pages.assignment(mac, visibleOnly) ?? { page: 1 };
     }
 
+    private createNotices(): NoticeService {
+        const folder = `${this.namespace}.previews`;
+        return new NoticeService(
+            {
+                log: this.log,
+                getState: id => this.getStateAsync(id),
+                setState: (id, value) => this.writeOwnState(id, value, true),
+                readMemory: async mac => {
+                    if (!(await this.fileExistsAsync(folder, `${mac}.notice`))) {
+                        return undefined;
+                    }
+                    const file = await this.readFileAsync(folder, `${mac}.notice`);
+                    return Buffer.isBuffer(file.file) ? file.file.toString('utf8') : String(file.file);
+                },
+                writeMemory: (mac, text) => this.writeFileAsync(folder, `${mac}.notice`, text),
+                deleteMemory: async mac => {
+                    if (await this.fileExistsAsync(folder, `${mac}.notice`)) {
+                        await this.delFileAsync(folder, `${mac}.notice`);
+                    }
+                },
+                tagsWithNotice: async () =>
+                    (await this.readDirAsync(folder, '').catch(() => []))
+                        .map(entry => entry.file)
+                        .filter(name => /^[0-9A-F]{16}\.notice$/.test(name))
+                        .map(name => name.slice(0, -'.notice'.length)),
+                tagMacs: () =>
+                    this.registry
+                        .tags()
+                        .filter(tag => !tag.isApDisplay)
+                        .map(tag => tag.mac),
+                maxPerDay: () => this.config.maxNoticesPerDay,
+                language: () => this.noticeLanguage,
+                target: mac => this.content.noticeTarget(mac),
+                quietUntil: mac => this.content.quietUntil(mac),
+                render: (mac, message, inner) => this.content.render(mac, message, inner),
+                returnTo: mac =>
+                    this.pages
+                        ? this.pages.afterNotice(mac)
+                        : this.content.sendAssigned(mac, { origin: 'command', force: true, noticeReturn: true }),
+                noticeOnAp: mac => this.content.noticeOnAp(mac),
+                flash: (mac, hex) => this.flashLed(mac, hex),
+                dropLed: (mac, hex) => this.led.dropWaiting(mac, hex),
+            },
+            this.clock,
+        );
+    }
+
     private createPages(): PageService {
         const folder = `${this.namespace}.previews`;
         return new PageService(
@@ -1120,6 +1181,7 @@ class Openepaperlink extends utils.Adapter {
                 minIntervalMin: mac => this.scheduler?.minIntervalMin(mac) ?? 0,
                 allowed: mac => this.writeAllowed(mac),
                 pageButtonsChanged: (mac, buttons) => this.actions.setPageButtons(mac, buttons),
+                noticeHeld: mac => this.notices?.held(mac) === true,
             },
             this.clock,
         );
@@ -1167,6 +1229,7 @@ class Openepaperlink extends utils.Adapter {
             this.firmware.resetUptime(ap.key);
             if (online) {
                 this.content.onReconnect();
+                this.safe('notice return', this.notices?.retryPending() ?? Promise.resolve());
                 this.safe('AP info', this.readApInfo(ap.key, client));
             }
         });
@@ -1882,6 +1945,9 @@ class Openepaperlink extends utils.Adapter {
             'cmd.pageNext',
             'cmd.pagePrev',
             'cmd.pageHome',
+            'content.notice',
+            'content.noticesToday',
+            'cmd.notice',
             ...MONITOR_TAG_STATES.map(def => def.id),
         ]);
         const defs = tagStateDefs([...this.clients.keys()], this.contentModes).filter(def => added.has(def.id));
@@ -2125,6 +2191,8 @@ class Openepaperlink extends utils.Adapter {
                 await this.writeTagSetting(mac, parts[5], state.val, id);
             } else if (parts[4] === 'cmd' && parts[5] === 'led') {
                 await this.runLedCommand(mac, state.val, id);
+            } else if (parts[4] === 'cmd' && parts[5] === 'notice') {
+                await this.runNoticeCommand(mac, state.val, id);
             } else if (parts[4] === 'cmd' && state.val) {
                 await this.runTagCommand(mac, parts[5], id);
             } else if (parts[4] === 'content' && parts[5] === 'trigger') {
@@ -2604,6 +2672,75 @@ class Openepaperlink extends utils.Adapter {
         }
     }
 
+    private tagImage(mac: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
+        const folder = `${this.namespace}.previews`;
+        const dataDir = utils.getAbsoluteInstanceDataDir(this);
+        const previews = this.previews;
+        return getTagImage(
+            {
+                namespace: this.namespace,
+                tagName: tag => {
+                    const merged = this.registry.get(tag);
+                    return merged && !merged.isApDisplay ? merged.alias || tag : undefined;
+                },
+                contentState: async tag => (await this.getStateAsync(`tags.${tag}.content.state`))?.val,
+                lastImage: tag => previews?.lastImage(tag),
+                read: async tag => previews?.read(tag),
+                writeFile: (name, data) => this.writeFileAsync(folder, name, data),
+                writeDataFile: async (name, data) => {
+                    const file = join(dataDir, name);
+                    await mkdir(dirname(file), { recursive: true });
+                    const temporary = `${file}.${process.pid}-${++this.tmpSequence}.tmp`;
+                    await writeFile(temporary, data);
+                    await rename(temporary, file);
+                    return file;
+                },
+            },
+            mac,
+            message,
+        );
+    }
+
+    private async forgetTagImages(mac: string): Promise<void> {
+        const folder = `${this.namespace}.previews`;
+        const dataDir = utils.getAbsoluteInstanceDataDir(this);
+        for (let scale = 1; scale <= 4; scale++) {
+            if (await this.fileExistsAsync(folder, `${mac}-image-${scale}.png`)) {
+                await this.delFileAsync(folder, `${mac}-image-${scale}.png`);
+            }
+            await rm(join(dataDir, 'tag-image', `${mac}-${scale}.png`), { force: true });
+        }
+    }
+
+    private async runNoticeCommand(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
+        const text =
+            typeof value === 'string' ? value.trim() : value === null || value === undefined ? '' : String(value);
+        let answer: { ok: boolean; error?: string } | undefined;
+        if (!this.notices) {
+            answer = { ok: false, error: 'notices not ready' };
+        } else if (text === '') {
+            answer = await this.notices.end(mac, 'ended by cmd.notice');
+        } else if (text.startsWith('{')) {
+            let message: unknown;
+            try {
+                message = JSON.parse(text);
+            } catch {
+                message = undefined;
+            }
+            answer =
+                message && typeof message === 'object' && !Array.isArray(message)
+                    ? await this.notices.show(mac, message as Record<string, unknown>)
+                    : { ok: false, error: 'cmd.notice is not valid JSON' };
+        } else {
+            answer = await this.notices.show(mac, { text });
+        }
+        if (!answer.ok) {
+            this.log.warn(`Tag ${mac}: notice failed: ${answer.error}`);
+            await this.writeOwnState(`tags.${mac}.content.lastError`, String(answer.error), true);
+        }
+        await this.setState(id, value ?? '', true);
+    }
+
     private async runLedCommand(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {
         if (typeof value === 'string' && value.trim() !== '') {
             const result = await this.ledCommand(mac, value);
@@ -2832,7 +2969,10 @@ class Openepaperlink extends utils.Adapter {
         }
         let answer: Record<string, unknown>;
         try {
-            answer = await this.handleCommand(obj.command, (obj.message ?? {}) as Record<string, unknown>);
+            const resolved = await withTagMac((obj.message ?? {}) as Record<string, unknown>, () => this.namedTags());
+            answer = resolved.ok
+                ? await this.handleCommand(obj.command, resolved.message)
+                : { ok: false, error: resolved.error };
         } catch (error) {
             errors.report('command', error);
             answer = { ok: false, error: (error as Error).message };
@@ -2840,6 +2980,31 @@ class Openepaperlink extends utils.Adapter {
         if (obj.callback) {
             this.sendTo(obj.from, obj.command, answer, obj.callback);
         }
+    }
+
+    private async namedTags(): Promise<NamedTag[]> {
+        const tags = new Map<string, Set<string>>();
+        for (const merged of this.registry.tags()) {
+            if (merged.isApDisplay) {
+                continue;
+            }
+            const names = new Set<string>([merged.alias]);
+            for (const record of merged.entries.values()) {
+                if (typeof record.alias === 'string') {
+                    names.add(record.alias);
+                }
+            }
+            tags.set(merged.mac, names);
+        }
+        const objects = await this.getForeignObjectsAsync(`${this.namespace}.tags.*`, 'device');
+        for (const [id, object] of Object.entries(objects)) {
+            const mac = normalizeTagMac(id.split('.').pop());
+            const name = object?.common?.name;
+            if (mac && !tags.has(mac) && typeof name === 'string') {
+                tags.set(mac, new Set([name]));
+            }
+        }
+        return [...tags].map(([mac, names]) => ({ mac, names: [...names] }));
     }
 
     private async handleCommand(command: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -2904,6 +3069,20 @@ class Openepaperlink extends utils.Adapter {
                 return this.flashLed(mac, LED_STOP);
             case 'render':
                 return { ...(await this.content.render(mac, message)) };
+            case 'send':
+                return mac ? { ...(await this.content.sendByCommand(mac)) } : { ok: false, error: 'mac or tag needed' };
+            case 'notice':
+                if (!this.notices) {
+                    return { ok: false, error: 'notices not ready' };
+                }
+                return mac ? { ...(await this.notices.show(mac, message)) } : { ok: false, error: 'mac or tag needed' };
+            case 'noticeEnd':
+                if (!this.notices) {
+                    return { ok: false, error: 'notices not ready' };
+                }
+                return mac ? { ...(await this.notices.end(mac)) } : { ok: false, error: 'mac or tag needed' };
+            case 'getTagImage':
+                return mac ? this.tagImage(mac, message) : { ok: false, error: 'mac or tag needed' };
             case 'sendMonitorTest': {
                 const instance =
                     typeof message.instance === 'string' && message.instance.trim()
@@ -2924,65 +3103,7 @@ class Openepaperlink extends utils.Adapter {
                 await this.refreshMonitorLanguage();
                 return { text: await this.monitorHint() };
             case 'help':
-                return {
-                    ok: true,
-                    help: 'OpenEPaperLink adapter commands',
-                    commands: [
-                        { command: 'render', write: true },
-                        { command: 'page', write: true },
-                        { command: 'setPages', write: true },
-                        { command: 'getPagePlan', write: false },
-                        { command: 'tagCmd', write: true },
-                        { command: 'led', write: true },
-                        { command: 'ledStop', write: true },
-                        { command: 'setTagConfig', write: true },
-                        { command: 'getTags', write: false },
-                        { command: 'getTag', write: false },
-                        { command: 'getContentCards', write: false },
-                        { command: 'getApConfig', write: false },
-                        { command: 'setApConfig', write: true },
-                        { command: 'rebootAp', write: true },
-                        { command: 'tagCommand', write: true },
-                        { command: 'setTagActions', write: true },
-                        { command: 'getNotifyInstances', write: false },
-                        { command: 'sendTestMessage', write: true },
-                        { command: 'getMonitorInstances', write: false },
-                        { command: 'sendMonitorTest', write: true },
-                        { command: 'monitorSummary', write: false },
-                        { command: 'monitorHint', write: false },
-                        { command: 'sendProbe', write: true },
-                        { command: 'setAssignment', write: true },
-                        { command: 'setLayout', write: true },
-                        { command: 'getLayouts', write: false },
-                        { command: 'getGhosts', write: false },
-                        { command: 'removeGhosts', write: true },
-                        { command: 'getLayout', write: false },
-                        { command: 'saveLayout', write: true },
-                        { command: 'copyLayout', write: true },
-                        { command: 'deleteLayout', write: true },
-                        { command: 'renderPreview', write: false },
-                        { command: 'getChartData', write: false },
-                        { command: 'getLibrary', write: false },
-                        { command: 'copyFromLibrary', write: true },
-                        { command: 'exportLayout', write: false },
-                        { command: 'importLayout', write: true },
-                        { command: 'getVisProjects', write: false },
-                        { command: 'importVis', write: true },
-                        { command: 'previewSetup', write: false },
-                        { command: 'getFont', write: false },
-                        { command: 'getSymbols', write: false },
-                        { command: 'getFonts', write: false },
-                        { command: 'planFontUpload', write: false },
-                        { command: 'uploadFont', write: true },
-                        { command: 'uploadImage', write: true },
-                        { command: 'getAps', write: false },
-                        { command: 'discover', write: false },
-                        { command: 'aiStatus', write: false },
-                        { command: 'aiPrompt', write: false },
-                        { command: 'aiGenerate', write: true },
-                        { command: 'help', write: false },
-                    ],
-                };
+                return helpAnswer();
             default:
                 return { ok: false, error: 'not implemented' };
         }
@@ -3011,6 +3132,9 @@ class Openepaperlink extends utils.Adapter {
         this.seenVoltages.delete(mac);
         void this.scheduler?.forget(mac);
         void this.pages?.forget(mac);
+        void this.notices?.forget(mac);
+        this.previews?.forget(mac);
+        this.safe('tag images', this.forgetTagImages(mac));
         this.pressImages.forget(mac);
         this.led.forget(mac);
         void this.ledRules.forget(mac);
@@ -3118,6 +3242,7 @@ class Openepaperlink extends utils.Adapter {
             this.ai?.stop();
             this.content?.stop();
             this.pages?.stop();
+            this.notices?.stop();
             this.scheduler?.stop();
             this.hints?.stop();
             done();

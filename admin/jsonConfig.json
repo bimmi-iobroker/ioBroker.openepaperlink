@@ -478,6 +478,17 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "maxNoticesPerDay": {
+                    "type": "number",
+                    "label": "Notices per tag and day (0 = none)",
+                    "min": 0,
+                    "max": 100,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "maxJsonBytes": {
                     "type": "number",
                     "label": "Layout as JSON at most (bytes), above it goes as image",

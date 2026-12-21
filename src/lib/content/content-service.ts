@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+    accentColor,
     collectHistoryRequests,
     collectStateIds,
     compareImages,
@@ -67,6 +68,7 @@ import { reportsTagAfterSameImage, vlwGzBlocked, type EngineChoice } from '../ap
 import type { PixelVlwFiles } from './pixel-vlw-files';
 import type { DecodedImage } from '../preview/raw-decoder';
 import { isLedHash } from '../led/led-pattern';
+import type { NoticeTarget } from '../notice/notice-service';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
 import { StuckPendingWatcher, parseTransferError, parseTransferLog, STUCK_TOLERANCE_MS } from './stuck-pending';
 import { hasTimeValues, timeNeutralLayout } from '../trigger/time-neutral';
@@ -128,6 +130,22 @@ export interface ContentHost {
 export interface RenderInner {
     page?: number;
     home?: boolean;
+    /** Id of the notice this content shows (only the notice service sets it). */
+    notice?: number;
+    /** Return after a notice: does not end the notice like other commands. */
+    noticeReturn?: boolean;
+}
+
+/** What the content needs from the notices of the tags. */
+export interface NoticeHooks {
+    /** A notice is sent or shown: other contents wait. */
+    held(mac: string): boolean;
+    /** Renders and sends the notice again (lost image, changed rotation). */
+    resend(mac: string): Promise<RenderAnswer>;
+    /** A command sends another content: the notice ends without a return. */
+    interrupted(mac: string): Promise<void>;
+    /** A content went to the AP or the tag fetched it; `noticeId` of a notice, else `undefined`. */
+    contentEvent(mac: string, event: 'sent' | 'shown', noticeId: number | undefined): Promise<void>;
 }
 
 export interface ContentOptions {
@@ -160,6 +178,8 @@ export interface ContentOptions {
     pageDropped?: (mac: string, page: number) => Promise<void>;
     /** pictures of AI picture elements; without it they are read like other images */
     ai?: AiImages;
+    /** notices of the tags; without them nothing is held */
+    notices?: () => NoticeHooks | undefined;
     /** timers (the adapter passes its own, which end with the instance); default the Node.js timers */
     timers?: Timers;
 }
@@ -264,6 +284,8 @@ interface Prepared {
     page?: number;
     /** Return to the plan page after a press: may go above the limit of images after a press, not counted there. */
     home?: boolean;
+    /** Id of the notice this content shows. */
+    notice?: number;
 }
 
 interface TagContent {
@@ -421,6 +443,7 @@ export class ContentService {
     private readonly pageShown?: ContentOptions['pageShown'];
     private readonly pageDropped?: ContentOptions['pageDropped'];
     private readonly ai?: AiImages;
+    private readonly notices: () => NoticeHooks | undefined;
 
     /**
      * @param host - adapter
@@ -444,6 +467,7 @@ export class ContentService {
         this.pageShown = options.pageShown;
         this.pageDropped = options.pageDropped;
         this.ai = options.ai;
+        this.notices = options.notices ?? (() => undefined);
     }
 
     private async putState(id: string, value: ioBroker.StateValue): Promise<void> {
@@ -925,6 +949,7 @@ export class ContentService {
             if (late) {
                 await this.host.setState(`tags.${mac}.content.lastError`, '', true);
             }
+            await this.notices()?.contentEvent(mac, 'shown', content.lastPrepared?.notice);
         }
         const merged = this.host.registry.get(mac);
         if (merged) {
@@ -1198,9 +1223,22 @@ export class ContentService {
      * @param extra - additional render options (`force`, `forceImage`)
      */
     public async sendAssigned(mac: string, extra: Record<string, unknown> = {}): Promise<RenderAnswer> {
-        const { home, ...message } = extra;
+        const { home, noticeReturn, ...message } = extra;
+        const notices = this.notices();
+        if (notices?.held(mac) && noticeReturn !== true) {
+            if (message.resend === true || message.rotated === true) {
+                return notices.resend(mac);
+            }
+            if (message.origin === 'trigger' || message.origin === 'press') {
+                return { ok: true, skipped: 'notice' };
+            }
+        }
         const page = this.pageAssignment?.(mac, message.resend === true);
-        const inner: RenderInner = { ...(page ? { page: page.page } : {}), ...(home === true ? { home: true } : {}) };
+        const inner: RenderInner = {
+            ...(page ? { page: page.page } : {}),
+            ...(home === true ? { home: true } : {}),
+            ...(noticeReturn === true ? { noticeReturn: true } : {}),
+        };
         const answer = await this.renderAssigned(mac, message, page, inner);
         if (page && message.origin === 'press' && pressDropped(answer)) {
             await this.pageDropped?.(mac, page.page);
@@ -1260,6 +1298,84 @@ export class ContentService {
      */
     public async lastKeyOf(macInput: string): Promise<string | undefined> {
         return (await this.loadedContent(macInput.toUpperCase())).lastKey;
+    }
+
+    /**
+     * Where a notice of the tag would go now (the AP `render` sends to), with the size of the tag type, its accent
+     * colour and the start of the next sleep time of that AP; or why a notice may not go there now.
+     *
+     * @param macInput - tag MAC
+     */
+    public async noticeTarget(macInput: string): Promise<NoticeTarget> {
+        const mac = macInput.toUpperCase();
+        const merged = this.host.registry.get(mac);
+        if (!merged || merged.isApDisplay) {
+            return { ok: false, error: `unknown tag ${mac}` };
+        }
+        if (this.host.writeAllowed && !this.host.writeAllowed(mac)) {
+            return { ok: false, error: `write to tag ${mac} blocked by write guard` };
+        }
+        if ((await this.host.getStateAsync(`tags.${mac}.content.source`))?.val !== 'layout') {
+            return { ok: false, error: 'notice needs content source "layout"' };
+        }
+        const missing = await this.assignmentProblem(mac);
+        if (missing) {
+            return { ok: false, error: missing };
+        }
+        const target = this.host.contentTarget?.(merged) ?? this.host.writeTarget(merged);
+        const client = target ? this.host.clients.get(target) : undefined;
+        if (!target || !client?.isOnline) {
+            return { ok: false, error: 'AP offline' };
+        }
+        const sleep = this.sleepTimeBlock(client);
+        if (sleep) {
+            const end = new Date(sleep.until);
+            return {
+                ok: false,
+                error: `AP sleep time until ${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`,
+            };
+        }
+        const type = await this.host.tagType(merged.measurement.hwType, target);
+        if (!type || !(type.width > 0 && type.height > 0)) {
+            return { ok: false, error: 'tag type unknown' };
+        }
+        return {
+            ok: true,
+            width: type.width,
+            height: type.height,
+            accent: accentColor(paletteOf(type), type.bpp),
+            sleepsAt: this.nextSleepStart(client),
+        };
+    }
+
+    /**
+     * Asked while a notice runs: no other content went to the AP since the notice, and no other result waits. After a
+     * start the last content is unknown; then only a waiting result counts as another content.
+     *
+     * @param macInput - tag MAC
+     */
+    public noticeOnAp(macInput: string): boolean {
+        const content = this.tags.get(macInput.toUpperCase());
+        if (content?.queued) {
+            return false;
+        }
+        return content?.lastPrepared === undefined || content.lastPrepared.notice !== undefined;
+    }
+
+    private nextSleepStart(client: ApClient): number | undefined {
+        const config = client.lastApConfig;
+        const from = Number(config?.sleeptime1 ?? 0);
+        const to = Number(config?.sleeptime2 ?? 0);
+        if (from === to) {
+            return undefined;
+        }
+        const start = new Date(this.now());
+        start.setHours(from, 0, 0, 0);
+        if (start.getTime() <= this.now()) {
+            start.setDate(start.getDate() + 1);
+            start.setHours(from, 0, 0, 0);
+        }
+        return start.getTime();
     }
 
     /**
@@ -1351,6 +1467,9 @@ export class ContentService {
         if (inner.home === true && origin === 'press') {
             prepared.home = true;
         }
+        if (inner.notice !== undefined) {
+            prepared.notice = inner.notice;
+        }
         await this.writeResultStates(mac, prepared);
         await this.noteStateIssues(merged, prepared.stateIssues);
         const content = await this.loadedContent(mac);
@@ -1374,6 +1493,9 @@ export class ContentService {
         const daily = await this.dailyLimit(mac);
         if (unchanged && origin === 'command' && content.sendsToday >= daily.limit && !this.blocked(merged)) {
             return { ...this.describe(prepared), ...this.unchangedAtLimit(mac, daily.limit) };
+        }
+        if (origin === 'command' && inner.notice === undefined && inner.noticeReturn !== true) {
+            await this.notices()?.interrupted(mac);
         }
         if (this.blocked(merged)) {
             const held = content.queued;
@@ -2111,6 +2233,9 @@ export class ContentService {
             content.lastPrepared = prepared;
             content.lastTarget = target;
             if (record) {
+                await this.notices()?.contentEvent(mac, 'sent', prepared.notice);
+            }
+            if (record) {
                 await this.host.afterContentSent?.(mac, target);
             }
             if (record && Object.keys(prepared.result.trendValues ?? {}).length > 0) {
@@ -2173,6 +2298,9 @@ export class ContentService {
             if (this.finishing.get(mac) === check) {
                 this.finishing.delete(mac);
             }
+        }
+        if (shown) {
+            await this.notices()?.contentEvent(mac, 'shown', prepared.notice);
         }
         const ownCheck = content.drawCheck === check;
         if (ownCheck && !shown && this.takeCompleted(content)) {
@@ -2407,6 +2535,23 @@ export class ContentService {
             }
         }
         await this.setWarningPart(mac, 'states', stateWarningText(current));
+    }
+
+    private async assignmentProblem(mac: string): Promise<string | undefined> {
+        const assigned = (await this.host.getStateAsync(`tags.${mac}.content.layout`))?.val;
+        const text = typeof assigned === 'string' ? assigned.trim() : '';
+        if (!text) {
+            return 'notice needs an assigned layout to return to';
+        }
+        if (!isLayoutId(text)) {
+            return undefined;
+        }
+        try {
+            await this.host.readFileAsync(`${this.host.namespace}.layouts`, `${text}.json`);
+            return undefined;
+        } catch {
+            return `assigned layout ${text} does not exist`;
+        }
     }
 
     /**

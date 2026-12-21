@@ -640,6 +640,27 @@ export function tagStateDefs(apKeys: string[], contentModes: Record<string, stri
             def: '',
         },
         {
+            id: 'content.notice',
+            name: t('Notice on the tag', 'Hinweis auf dem Etikett'),
+            type: 'string',
+            role: 'json',
+            def: '',
+        },
+        {
+            id: 'content.noticesToday',
+            name: t('Notices today', 'Hinweise heute'),
+            type: 'number',
+            role: 'value',
+        },
+        {
+            id: 'cmd.notice',
+            name: t('Show a notice', 'Hinweis zeigen'),
+            type: 'string',
+            role: 'text',
+            write: true,
+            def: '',
+        },
+        {
             id: 'cmd.send',
             name: t('Render and send now', 'Jetzt rendern und senden'),
             type: 'boolean',

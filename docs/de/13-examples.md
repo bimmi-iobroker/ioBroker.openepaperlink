@@ -24,6 +24,9 @@ Wo die Daten nicht passend vorliegen, bereitet ein kleines Skript sie auf und sc
 | Gerätestatus | Gerätestatus | `device-reminder` | `oepl-device-progress` |
 | Grillthermometer | Grillthermometer | Fühler, z. B. über `mqtt` | kein Skript |
 | Serverstatus | Serverstatus | z. B. `proxmox` | kein Skript |
+| [Hinweis an der Tür](16-notice-blockly-image.md#beispiele) | Hinweis (ohne Vorlage) | Türklingel | `oepl-notice-doorbell` |
+| [Waschmaschine fertig](16-notice-blockly-image.md#beispiele) | Hinweis (ohne Vorlage) | Steckdose mit Leistungsmessung | `oepl-notice-washer` |
+| [Etikettbild per Telegram](16-notice-blockly-image.md#beispiele) | keine | Telegram | `oepl-telegram-image` |
 
 Die Skripte liegen im Repository unter
 [`docs/examples/scripts/`](https://github.com/bimmi-iobroker/ioBroker.openepaperlink/tree/main/docs/examples/scripts):

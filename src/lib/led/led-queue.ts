@@ -121,6 +121,18 @@ export class LedQueue {
     }
 
     /**
+     * Drops the pattern that still waits for the tag, when it is this one (a pattern already sent stays).
+     *
+     * @param mac - tag MAC
+     * @param hex - pattern as hex text
+     */
+    public dropWaiting(mac: string, hex: string): void {
+        if (this.waiting.get(mac) === hex) {
+            this.waiting.delete(mac);
+        }
+    }
+
+    /**
      * `wait` while an image has to wait for the LED command, `pass` when the LED command is still open but may be
      * overtaken.
      *

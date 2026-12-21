@@ -1,6 +1,7 @@
 # Seiten
 
-[Zurück zur Übersicht](README.md) | Zurück: [Tasten und LED](14-buttons-and-led.md)
+[Zurück zur Übersicht](README.md) | Zurück: [Tasten und LED](14-buttons-and-led.md) | Weiter:
+[Hinweis, Blockly und Etikettbild](16-notice-blockly-image.md)
 
 Ein Etikett kann mehrere Layouts nacheinander zeigen: morgens das Wetter, mittags den Abfallkalender, abends den Solarertrag.
 Jedes davon ist eine Seite. Das Etikett wechselt die Seite per Taste, nach Zeitplan oder wenn eine Bedingung erfüllt ist. Seiten

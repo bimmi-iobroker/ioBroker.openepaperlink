@@ -1,0 +1,133 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="oepl-notice-doorbell-v1">bell</variable>
+    <variable id="oepl-notice-doorbell-v2">tag</variable>
+    <variable id="oepl-notice-doorbell-v3">pause</variable>
+  </variables>
+  <block type="variables_set" id="oepl-notice-doorbell-b2" x="20" y="20">
+    <field name="VAR" id="oepl-notice-doorbell-v1">bell</field>
+    <value name="VALUE">
+      <block type="text" id="oepl-notice-doorbell-b1">
+        <field name="TEXT">0_userdata.0.doorbell</field>
+      </block>
+    </value>
+    <next>
+      <block type="variables_set" id="oepl-notice-doorbell-b4">
+        <field name="VAR" id="oepl-notice-doorbell-v2">tag</field>
+        <value name="VALUE">
+          <block type="text" id="oepl-notice-doorbell-b3">
+            <field name="TEXT">Hall</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="oepl-notice-doorbell-b6">
+            <field name="VAR" id="oepl-notice-doorbell-v3">pause</field>
+            <value name="VALUE">
+              <block type="logic_boolean" id="oepl-notice-doorbell-b5">
+                <field name="BOOL">FALSE</field>
+              </block>
+            </value>
+            <next>
+              <block type="on_ext" id="oepl-notice-doorbell-b25">
+                <mutation items="1"></mutation>
+                <field name="CONDITION">any</field>
+                <field name="ACK_CONDITION"></field>
+                <value name="OID0">
+                  <block type="variables_get" id="oepl-notice-doorbell-b7">
+                    <field name="VAR" id="oepl-notice-doorbell-v1">bell</field>
+                  </block>
+                </value>
+                <statement name="STATEMENT">
+                  <block type="controls_if" id="oepl-notice-doorbell-b24">
+                    <value name="IF0">
+                      <block type="logic_operation" id="oepl-notice-doorbell-b13">
+                        <field name="OP">AND</field>
+                        <value name="A">
+                          <block type="logic_compare" id="oepl-notice-doorbell-b10">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="on_source" id="oepl-notice-doorbell-b8">
+                                <field name="ATTR">state.val</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="logic_boolean" id="oepl-notice-doorbell-b9">
+                                <field name="BOOL">TRUE</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_negate" id="oepl-notice-doorbell-b12">
+                            <value name="BOOL">
+                              <block type="variables_get" id="oepl-notice-doorbell-b11">
+                                <field name="VAR" id="oepl-notice-doorbell-v3">pause</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="oepl-notice-doorbell-b15">
+                        <field name="VAR" id="oepl-notice-doorbell-v3">pause</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="oepl-notice-doorbell-b14">
+                            <field name="BOOL">TRUE</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="oepl_notice" id="oepl-notice-doorbell-b20">
+                            <field name="INSTANCE">.0</field>
+                            <field name="LED">TRUE</field>
+                            <value name="TAG">
+                              <block type="variables_get" id="oepl-notice-doorbell-b16">
+                                <field name="VAR" id="oepl-notice-doorbell-v2">tag</field>
+                              </block>
+                            </value>
+                            <value name="TEXT">
+                              <block type="text" id="oepl-notice-doorbell-b17">
+                                <field name="TEXT">Someone is at the door</field>
+                              </block>
+                            </value>
+                            <value name="ICON">
+                              <block type="text" id="oepl-notice-doorbell-b18">
+                                <field name="TEXT">doorbell</field>
+                              </block>
+                            </value>
+                            <value name="SECONDS">
+                              <block type="math_number" id="oepl-notice-doorbell-b19">
+                                <field name="NUM">120</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="timeouts_settimeout" id="oepl-notice-doorbell-b23">
+                                <field name="NAME">pauseTimer</field>
+                                <field name="DELAY">60</field>
+                                <field name="UNIT">sec</field>
+                                <statement name="STATEMENT">
+                                  <block type="variables_set" id="oepl-notice-doorbell-b22">
+                                    <field name="VAR" id="oepl-notice-doorbell-v3">pause</field>
+                                    <value name="VALUE">
+                                      <block type="logic_boolean" id="oepl-notice-doorbell-b21">
+                                        <field name="BOOL">FALSE</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+</xml>
