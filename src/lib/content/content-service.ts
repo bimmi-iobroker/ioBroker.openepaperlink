@@ -1327,9 +1327,9 @@ export class ContentService {
         if (!target || !client?.isOnline) {
             return { ok: false, error: 'AP offline' };
         }
-        const sleep = this.sleepTimeBlock(client);
-        if (sleep) {
-            const end = new Date(sleep.until);
+        const sleepBlock = this.sleepTimeBlock(client);
+        if (sleepBlock) {
+            const end = new Date(sleepBlock.until);
             return {
                 ok: false,
                 error: `AP sleep time until ${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`,
