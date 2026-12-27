@@ -24,4 +24,19 @@ describe('Editor API', () => {
         const answer = await new EditorApi({} as EditorHost).handle('getSymbols', {});
         expect(answer?.symbols).to.equal(catalog);
     });
+
+    it('keeps font, name and code in getSymbols and adds groups and search terms', async () => {
+        const answer = (await new EditorApi({} as EditorHost).handle('getSymbols', {})) as unknown as {
+            symbols: Record<string, Record<string, number>>;
+            groups: { id: string; names: string[] }[];
+            terms: { mdi: Record<string, string>; weather: Record<string, string> };
+        };
+        expect(answer.symbols['oepl-mdi.ttf'].home).to.equal(0xe000);
+        expect(answer.symbols['oepl-mdi-3.ttf'].home).to.equal(0xe000);
+        expect(answer.symbols['oepl-mdi-3.ttf'].cat).to.be.within(0xe001, 0xf8ff);
+        expect(answer.symbols['oepl-mdi.ttf'].cat).to.equal(undefined);
+        expect(answer.terms.mdi.cat).to.include('Katze');
+        expect(answer.terms.weather['day-sunny']).to.be.a('string');
+        expect(answer.groups.find(group => group.id === 'animals')?.names).to.include('cat');
+    });
 });

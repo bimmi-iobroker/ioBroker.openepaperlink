@@ -19,6 +19,7 @@ describe('Template library in the package', () => {
             'fonts/signika/Signika-SB.ttf',
             'fonts/barlow/Barlow-SemiBold.ttf',
             'fonts/mdi/oepl-mdi.ttf',
+            'fonts/mdi/oepl-mdi-3.ttf',
             'fonts/mdi/symbols.json',
         ]) {
             expect(files.has(file), file).to.equal(true);

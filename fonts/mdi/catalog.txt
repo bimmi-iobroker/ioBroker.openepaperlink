@@ -1,0 +1,1039 @@
+# Symbols of the picker by group: "name: German search terms; more English search terms". Read by scripts/build-mdi-subset.ts.
+[home]
+awning-outline: Markise Sonnenschutz Vordach Terrasse Umriss; sunshade canopy
+balcony: Balkon Geländer
+barn: Scheune Stall Schuppen Bauernhof; farm shed stable
+blinds: Jalousie Rollo Rollladen geschlossen; shutter shade
+blinds-horizontal: Jalousie Lamellen Raffstore; venetian
+blinds-open: Jalousie Rollo Rollladen offen; shutter shade
+curtains: Vorhang Gardine; drapes
+curtains-closed: Vorhang Gardine geschlossen
+door: Haustür Zimmertür; entrance
+door-closed: Haustür geschlossen; shut
+door-closed-lock: Haustür abgeschlossen verriegelt; locked
+door-open: Haustür offen geöffnet; entrance
+door-sliding: Schiebetür Terrassentür; patio
+doorbell: Haustürklingel Gong; ringer chime
+doorbell-video: Türklingel Videoklingel Kamera; camera
+elevator: Aufzug Fahrstuhl Lift; lift
+fence: Gartenzaun
+garage: Garagentor geschlossen
+garage-alert: Garagentor Alarm Warnung; warning
+garage-open: Garagentor offen geöffnet
+gate: Gartentor Hoftor Pforte geschlossen; closed
+gate-open: Gartentor Hoftor Pforte offen
+greenhouse: Gewächshaus Treibhaus Glashaus; glasshouse conservatory
+home: Zuhause Startseite Wohnung; house
+home-account: Zuhause Bewohner Anwesenheit Person; house presence
+home-alert: Hausalarm Warnung Zuhause; house warning alarm
+home-automation: Smarthome Hausautomation Haussteuerung; house smart
+home-city: Stadt Häuser Gebäude; house buildings
+home-city-outline: Stadt Häuser Gebäude Umriss; house buildings
+home-export-outline: Haus Einspeisung Ausgang Pfeil Umriss; leave
+home-floor-0: Erdgeschoss Stockwerk Etage Null; house storey level
+home-floor-1: Obergeschoss Stockwerk Etage Eins; house storey level
+home-floor-2: Obergeschoss Stockwerk Etage Zwei; house storey level
+home-floor-3: Obergeschoss Stockwerk Etage Drei; house storey level
+home-floor-g: Erdgeschoss Stockwerk Etage; house ground level
+home-group: Siedlung Häuser Nachbarschaft; neighborhood
+home-heart: Zuhause Herz Lieblingsplatz Familie; house love
+home-import-outline: Haus Netzbezug Eingang Pfeil Umriss; arrive
+home-lock: Haus abgeschlossen verriegelt Sicherheit; house locked
+home-lock-open: Haus unverschlossen offen entriegelt; unlocked
+home-outline: Zuhause Startseite Umriss; house
+home-roof: Dachboden Speicher; house attic
+home-variant: Zuhause Wohnung; house
+office-building: Bürogebäude Firma Hochhaus Arbeit; company work
+roller-shade: Rollo Rollladen Verdunkelung; blind shutter
+roller-shade-closed: Rollo geschlossen; blind
+stairs: Stufen Treppenhaus Aufgang; staircase steps
+stairs-down: Treppe runter abwärts; downstairs
+stairs-up: Treppe hoch aufwärts; upstairs
+warehouse: Lagerhalle Lagerhaus Depot; storage depot
+window-closed: Fenster geschlossen
+window-open: Fenster offen geöffnet
+window-shutter: Rollladen Fensterladen geschlossen; blind
+window-shutter-alert: Rollladen Fensterladen Alarm Warnung; blind warning
+window-shutter-open: Rollladen Fensterladen offen; blind
+
+[furniture]
+bathtub: Badewanne Badezimmer Baden
+bed: Bett Schlafzimmer Schlafen; sleep
+bed-double: Doppelbett Ehebett Schlafzimmer
+bed-outline: Bett Schlafzimmer Schlafen Umriss; sleep
+bed-single: Einzelbett Kinderbett Gästebett
+bookshelf: Bücherregal Bibliothek; library
+candle: Kerzenlicht Advent
+ceiling-light: Deckenlampe Deckenleuchte Hängelampe Licht
+ceiling-light-outline: Deckenlampe Deckenleuchte Licht Umriss; lamp
+chair-rolling: Bürostuhl Drehstuhl; office
+chandelier: Kronleuchter Lüster Deckenlampe; lamp
+cradle: Wiege Babybett Stubenwagen; crib cot
+desk: Schreibtisch Büro Arbeitsplatz; office table
+desk-lamp: Schreibtischlampe Leuchte Licht
+dresser: Kommode Schubladen; drawers
+floor-lamp: Stehlampe Stehleuchte Licht; light
+floor-lamp-outline: Stehlampe Stehleuchte Licht Umriss; light
+lamp: Nachttischlampe Leuchte Licht; light
+led-strip: LED-Streifen Lichtband Lichtleiste; light
+light-switch: Lichtschalter Wandschalter
+lightbulb: Glühbirne Lampe Licht Leuchtmittel
+lightbulb-group: Glühbirnen Lampengruppe Lichtgruppe
+lightbulb-off: Licht aus Lampe Glühbirne
+lightbulb-off-outline: Licht aus Lampe Glühbirne Umriss
+lightbulb-on: Licht an Lampe Glühbirne
+lightbulb-on-outline: Licht an Lampe Glühbirne Umriss
+lightbulb-outline: Glühbirne Lampe Licht Umriss Idee; idea
+mirror: Spiegel Badspiegel
+paper-roll: Küchenrolle Papierrolle Küchenpapier; towel
+shower: Dusche Badewanne Badezimmer; bath
+shower-head: Duschkopf Brause Dusche
+sofa: Sofa Couch Wohnzimmer; couch
+sofa-outline: Sofa Couch Wohnzimmer Umriss; couch
+sofa-single: Sessel Lesesessel; armchair
+string-lights: Lichterkette Partybeleuchtung Weihnachtsbeleuchtung; fairy garland
+table-chair: Esstisch Stuhl Esszimmer Sitzplatz; dining furniture
+toilet: Toilette Klo WC; restroom lavatory
+wall-sconce: Wandlampe Wandleuchte Licht; wall lamp
+wardrobe: Kleiderschrank Garderobe; closet cupboard
+
+[household]
+biohazard: Biogefährdung Gefahrstoff Gift Ansteckung; danger toxic
+blender: Standmixer Smoothie; mixer
+bottle-soda-classic: Limonadenflasche Cola Getränk Sprudel; drink pop
+broom: Besen Kehren Putzen; sweep cleaning
+bucket: Putzeimer Kübel; pail
+coffee-maker: Kaffeemaschine Kaffeeautomat; machine
+dishwasher: Spülmaschine Geschirrspüler
+dishwasher-alert: Spülmaschine Geschirrspüler Alarm Störung; warning
+flashlight: Taschenlampe; torch
+fridge: Kühlschrank Gefrierschrank Kühlen; refrigerator freezer
+fridge-alert: Kühlschrank Alarm Warnung; refrigerator warning
+fridge-outline: Kühlschrank Gefrierschrank Umriss; refrigerator freezer
+glass-fragile: Zerbrechlich Vorsicht Glasbruch; breakable
+hair-dryer: Föhn Haartrockner Fön; blow
+hammer: Hammer Werkzeug Reparatur; tool
+hammer-wrench: Werkzeug Reparatur Werkstatt Handwerker; repair workshop
+iron: Bügeleisen Bügeln; ironing
+kettle: Wasserkocher Teekessel; boiler
+kettle-steam: Wasserkocher Teekessel kocht Dampf; boiling
+ladder: Trittleiter
+microwave: Mikrowelle; oven
+newspaper: Zeitung Altpapier Nachrichten Papiermüll
+recycle: Recycling Wertstoffe Gelber-Sack Wiederverwertung Müll
+robot-vacuum: Saugroboter Staubsaugerroboter; cleaner
+robot-vacuum-alert: Saugroboter Staubsauger Alarm Störung; cleaner
+screwdriver: Schraubendreher Schraubenzieher Werkzeug; tool
+spray-bottle: Sprühflasche Reiniger Putzmittel; cleaner
+stove: Herd Backofen Kochfeld Küche; oven cooker
+toaster: Toaster
+toolbox: Werkzeugkasten Werkzeugkiste Werkzeugkoffer
+tools: Werkzeug Reparatur Werkstatt; repair workshop
+toothbrush: Zahnbürste Zähneputzen; teeth
+toothbrush-electric: Zahnbürste elektrisch Zähneputzen; teeth
+trash-can: Mülleimer Mülltonne Abfall Restmüll; garbage waste bin
+trash-can-outline: Mülleimer Mülltonne Abfall Restmüll Umriss; garbage waste bin
+tshirt-crew: T-Shirt Kleidung Wäsche Oberteil; clothes laundry
+tumble-dryer: Wäschetrockner; laundry
+tumble-dryer-alert: Wäschetrockner Alarm fertig; laundry
+vacuum: Staubsauger Staubsaugen; cleaner hoover
+washing-machine: Waschmaschine Wäsche; laundry washer
+washing-machine-alert: Waschmaschine Wäsche Alarm Störung; laundry warning
+washing-machine-off: Waschmaschine aus Wäsche; laundry
+wrench: Schraubenschlüssel Maulschlüssel Werkzeug Reparatur; spanner tool
+
+[kitchen]
+baby-bottle: Babyflasche Fläschchen Milchflasche; milk feeding
+baguette: Baguette Brot Bäckerei; bread bakery
+beer: Bierglas Getränk; drink
+bottle-wine: Weinflasche Sekt; drink
+bowl-mix: Rührschüssel Backen; baking
+bowl-mix-outline: Rührschüssel Backen Umriss; baking
+bread-slice: Brotscheibe Toast; toast
+cake: Kuchen Torte Geburtstag; birthday
+cake-variant: Geburtstagstorte Kuchen; birthday
+candy: Bonbon Süßigkeiten Naschen; sweets
+carrot: Karotte Möhre Gemüse; vegetable
+cheese: Käse
+chef-hat: Kochmütze Kochen; cook
+chili-mild: Chili Peperoni Schärfe Gewürz; pepper spicy
+coffee: Kaffeetasse Becher; cup mug
+coffee-outline: Kaffeetasse Becher Umriss; cup mug
+coffee-to-go: Kaffeebecher Mitnehmen; takeaway cup
+cookie: Keks Plätzchen Gebäck; biscuit
+corn: Maiskolben Gemüse; maize
+cup-water: Wasserglas Trinkglas Getränk; drink glass
+cupcake: Muffin Cupcake Törtchen; muffin
+egg: Eier Frühstück
+egg-fried: Spiegelei Eier Frühstück
+food: Essen Mahlzeit Fastfood Imbiss; meal
+food-apple: Apfel Obst; fruit
+food-drumstick: Hähnchenkeule Hühnchen Geflügel Fleisch; chicken meat
+food-drumstick-outline: Hähnchenkeule Hühnchen Geflügel Fleisch Umriss; chicken meat
+food-outline: Essen Mahlzeit Fastfood Imbiss Umriss; meal
+food-steak: Steak Fleisch Schnitzel; meat
+french-fries: Pommes Fritten; chips
+fruit-cherries: Kirschen Obst; cherry
+fruit-citrus: Zitrone Orange Zitrusfrucht Obst; lemon
+fruit-grapes: Weintrauben Obst
+fruit-pear: Birne Obst
+fruit-watermelon: Wassermelone Obst
+glass-cocktail: Cocktailglas Longdrink Bar; drink
+glass-flute: Sektglas Champagner Prosecco; champagne
+glass-mug-variant: Bierkrug Maßkrug Bierglas; beer
+glass-wine: Weinglas Rotwein Weißwein; drink
+grill: Grillen Barbecue; barbecue bbq
+grill-outline: Grillen Barbecue Umriss; barbecue bbq
+hamburger: Hamburger Fastfood
+ice-cream: Eiswaffel Speiseeis Eistüte; cone
+mushroom: Pilz Champignon
+noodles: Nudeln Ramen Nudelsuppe; ramen soup
+pasta: Nudeln Spaghetti Teigwaren; spaghetti
+pizza: Pizzastück
+popcorn: Popcorn Kino; cinema
+pot-steam: Kochtopf Kochen Eintopf Suppe; cooking soup
+rice: Reisschüssel; bowl
+silverware-fork-knife: Besteck Gabel Messer Essen Restaurant; cutlery restaurant
+tea: Teetasse Teebecher; cup mug
+water-boiler: Boiler Warmwasserbereiter Warmwasserspeicher Therme; heater
+
+[shopping]
+barcode: Strichcode Barcode EAN
+basket: Einkaufskorb Warenkorb; shopping
+cart: Einkaufswagen Warenkorb; shopping trolley
+cart-outline: Einkaufswagen Warenkorb Umriss; shopping trolley
+cash: Bargeld Geldschein; money
+credit-card: Kreditkarte EC-Karte Bankkarte Bezahlen; payment
+currency-eur: Eurozeichen Preis Geld; money price
+gift: Geschenk Präsent Geburtstag; present
+gift-outline: Geschenk Präsent Geburtstag Umriss; present
+package-variant: Paket Karton geöffnet Lieferung; box parcel
+package-variant-closed: Paket Karton geschlossen Lieferung; box parcel
+piggy-bank: Sparschwein Sparen; savings money
+qrcode: QR-Code
+receipt-text: Kassenbon Quittung Rechnung Beleg; invoice bill
+sale: Angebot Rabatt Aktion Ausverkauf; discount offer percent
+shopping: Einkaufstasche Einkaufen Tüte; bag
+store: Laden Geschäft Supermarkt; shop market
+tag: Preisschild Etikett Anhänger; label price
+truck-delivery: Lieferwagen Lieferung LKW Versand Paketdienst; shipping
+wallet: Geldbörse Geldbeutel Portemonnaie Brieftasche; purse
+
+[weather]
+cloud: Wolke bewölkt; weather
+cloud-outline: Wolke bewölkt Umriss; weather
+compass: Kompass Himmelsrichtung Navigation; direction
+gauge: Messgerät Manometer Tacho Anzeige Luftdruck; pressure meter
+moon-first-quarter: Mondphase zunehmend Halbmond; waxing
+moon-full: Mondphase Vollmond
+moon-last-quarter: Mondphase abnehmend Halbmond; waning
+moon-new: Mondphase Neumond
+moon-waning-crescent: Mondphase abnehmend Sichel
+moon-waning-gibbous: Mondphase abnehmend
+moon-waxing-crescent: Mondphase zunehmend Sichel
+moon-waxing-gibbous: Mondphase zunehmend
+snowflake: Schneeflocke Frost Gefrieren Kälte Winter; freeze cold
+snowflake-alert: Frostwarnung Glätte Alarm; freeze warning
+snowflake-melt: Tauwetter Abtauen Schneeschmelze; thaw defrost
+sun-thermometer: Sonnentemperatur Hitze Außentemperatur; temperature heat
+sun-wireless: Sonneneinstrahlung Helligkeit UV Lichtsensor; brightness radiation
+thermometer: Thermometer Temperatur
+thermometer-alert: Temperaturalarm Temperaturwarnung Thermometer; temperature warning
+thermometer-high: Temperatur hoch Hitze warm Thermometer; temperature hot
+thermometer-low: Temperatur niedrig Kälte kalt Thermometer; temperature cold
+umbrella: Regenschirm offen; rain
+umbrella-closed: Regenschirm geschlossen; rain
+umbrella-outline: Regenschirm Umriss; rain
+waves: Wellen Wasser Meer See; water sea
+weather-cloudy: Wetter bewölkt Wolke
+weather-fog: Wetter Nebel neblig
+weather-hail: Wetter Hagel
+weather-hazy: Wetter Dunst diesig; haze
+weather-hurricane: Wetter Orkan Wirbelsturm; storm
+weather-lightning: Wetter Gewitter Blitz; thunderstorm
+weather-lightning-rainy: Wetter Gewitter Regen Blitz; thunderstorm
+weather-night: Wetter Nacht klar Mond Sterne; moon
+weather-night-partly-cloudy: Wetter Nacht teilweise bewölkt Mond; moon
+weather-partly-cloudy: Wetter heiter wolkig Sonne bewölkt; sunny
+weather-partly-lightning: Wetter Gewitter Sonne Blitz wechselhaft; thunderstorm
+weather-partly-rainy: Wetter Regen Sonne Schauer wechselhaft; shower
+weather-partly-snowy: Wetter Sonne Schneeschauer wechselhaft
+weather-pouring: Wetter Starkregen Platzregen Wolkenbruch; heavy rain
+weather-rainy: Wetter Regen regnerisch
+weather-snowy: Wetter Schneefall
+weather-snowy-heavy: Wetter Schneefall stark Schneesturm; blizzard
+weather-snowy-rainy: Wetter Schneeregen; sleet
+weather-sunny: Wetter Sonne sonnig heiter
+weather-sunset: Sonnenuntergang Sonnenaufgang Abendrot Dämmerung; dusk
+weather-sunset-down: Sonnenuntergang Abend Dämmerung; dusk
+weather-sunset-up: Sonnenaufgang Morgen Dämmerung; sunrise dawn
+weather-tornado: Wetter Tornado Windhose Wirbelsturm; storm
+weather-windy: Wetter windig Sturm; storm
+windsock: Windsack Windrichtung
+
+[climate]
+air-conditioner: Klimaanlage Klimagerät Kühlung; ac cooling
+air-filter: Luftfilter Lüftung; ventilation
+air-humidifier: Luftbefeuchter
+air-humidifier-off: Luftbefeuchter aus
+air-purifier: Luftreiniger; cleaner
+ceiling-fan: Deckenventilator Lüfter
+fan: Ventilator Lüfter Gebläse; ventilation
+fan-alert: Ventilator Lüfter Alarm Störung; ventilation
+fan-off: Ventilator Lüfter aus; ventilation
+fire: Feuer Flamme Brand Heizen; flame
+fire-alert: Feueralarm Brandalarm Brandwarnung; flame warning
+fire-off: Feuer Flamme aus gelöscht; flame
+fireplace: Kaminofen Feuerstelle; stove
+fireplace-off: Kamin Ofen aus
+heat-pump: Wärmepumpe Außengerät; heating
+heat-pump-outline: Wärmepumpe Außengerät Umriss; heating
+heating-coil: Heizspirale Fußbodenheizung Heizstab; floor
+home-thermometer: Raumtemperatur Haustemperatur Innentemperatur; house temperature
+home-thermometer-outline: Raumtemperatur Haustemperatur Innentemperatur Umriss; house temperature
+hvac: Klimatechnik Lüftungsanlage Heizung; heating ventilation
+hvac-off: Lüftungsanlage Klimaanlage aus; ventilation
+molecule-co: Kohlenmonoxid CO Gas Melder; carbon monoxide
+molecule-co2: CO2 Kohlendioxid Luftqualität Lüften; carbon dioxide
+radiator: Heizkörper Heizung Heizen; heating
+radiator-disabled: Heizkörper Heizung gesperrt aus; heating
+radiator-off: Heizkörper Heizung aus; heating
+thermostat: Thermostat Heizungsregler Temperaturregler; heating
+thermostat-auto: Thermostat Automatik Heizung; automatic
+water-percent: Luftfeuchtigkeit Feuchte Prozent; humidity
+water-percent-alert: Luftfeuchtigkeit Feuchte Alarm Warnung; humidity warning
+
+[water]
+faucet: Wasserhahn Armatur; tap
+faucet-variant: Wasserhahn Armatur; tap
+hot-tub: Whirlpool Badezuber; jacuzzi spa
+pipe: Rohr Wasserleitung Abfluss; plumbing
+pipe-leak: Rohrbruch Leck Wasserschaden undicht; burst
+pipe-valve: Ventil Absperrhahn Rohr Leitung
+pool: Schwimmbecken Pool Schwimmbad; swimming
+water: Wassertropfen; drop
+water-alert: Wasseralarm Leck Wasserwarnung; leak warning
+water-alert-outline: Wasseralarm Leck Wasserwarnung Umriss; leak warning
+water-check: Wassertropfen okay Haken; drop ok
+water-minus: Wasser weniger niedrig Tropfen; low
+water-off: Wassersperre aus abgestellt; drop
+water-off-outline: Wassersperre aus abgestellt Umriss; drop
+water-outline: Wassertropfen Umriss; drop
+water-plus: Wasser mehr nachfüllen Tropfen; refill
+water-pump: Wasserpumpe Brunnenpumpe
+water-pump-off: Wasserpumpe aus
+water-thermometer: Wassertemperatur Thermometer; temperature
+water-thermometer-outline: Wassertemperatur Thermometer Umriss; temperature
+water-well: Ziehbrunnen Wasser
+
+[energy]
+battery: Batterie Akku voll; full
+battery-10: Batterie Akku 10 Prozent leer; low
+battery-20: Batterie Akku 20% schwach fast-leer; low
+battery-30: Batterie Akku 30 Prozent
+battery-40: Batterie Akku 40% Ladestand; level
+battery-50: Batterie Akku 50 Prozent halb; half
+battery-60: Batterie Akku 60% Ladestand; level
+battery-70: Batterie Akku 70 Prozent
+battery-80: Batterie Akku 80% Ladestand; level
+battery-90: Batterie Akku 90 Prozent
+battery-alert: Batterie Akku leer Warnung Alarm; empty low warning
+battery-charging: Batterie Akku lädt Laden
+battery-charging-100: Batterie Akku voll geladen; full
+battery-charging-outline: Batterie Akku lädt Laden Umriss
+battery-outline: Batterie Akku leer Umriss; empty
+battery-unknown: Batterie Akku unbekannt Fragezeichen
+counter: Zählerstand Zählwerk; meter
+ev-plug-type2: Ladestecker Typ2 Wallbox Elektroauto; charger connector car
+ev-station: Ladestation Ladesäule Wallbox Elektroauto; charger car
+flash: Blitz Strom Energie; lightning power
+flash-alert: Blitz Stromausfall Warnung Spannung; outage
+flash-outline: Blitz Strom Energie Umriss; lightning power
+gas-cylinder: Gasflasche Propan; bottle propane
+generator-stationary: Stromerzeuger Generator Notstrom Aggregat
+home-battery: Hausspeicher Batteriespeicher Stromspeicher Akku; house storage
+home-battery-outline: Hausbatterie Stromspeicher Akku Umriss; storage
+home-lightning-bolt: Hausstrom Hausverbrauch Energie Zuhause; house power
+home-lightning-bolt-outline: Hausstrom Hausverbrauch Energie Zuhause Umriss; house power
+leaf: Blatt Öko Umwelt Natur Bio; eco
+lightning-bolt: Blitz Strom Energie; flash power
+lightning-bolt-outline: Blitz Strom Energie Umriss; flash power
+meter-electric: Stromzähler Zählerstand
+meter-electric-outline: Stromzähler Zählerstand Umriss
+meter-gas: Gaszähler Zählerstand
+meter-gas-outline: Gaszähler Zählerstand Umriss
+oil: Ölkanne Heizöl Schmieren; lubricant
+power: Einschalter Ausschalter Netzschalter Standby; switch
+power-off: Strom aus Ausschalten
+power-on: Strom ein Einschalten
+power-plug: Netzstecker Strom; electricity
+power-plug-off: Netzstecker gezogen Strom aus; unplugged
+power-plug-off-outline: Netzstecker gezogen Strom aus Umriss; unplugged
+power-plug-outline: Netzstecker Strom Umriss; electricity
+power-socket-de: Steckdose Schuko Strom; outlet
+propane-tank: Gastank Flüssiggas Propan; lpg
+solar-panel: Solarmodul Solarpanel Photovoltaik PV-Anlage
+solar-power: Solarstrom Solarenergie Photovoltaik PV-Ertrag; sun
+transmission-tower: Strommast Stromnetz Hochspannung; grid pylon
+transmission-tower-export: Netzeinspeisung Stromnetz Strommast; grid feed-in
+transmission-tower-import: Netzbezug Stromnetz Strommast; grid
+wind-turbine: Windrad Windkraftanlage Windenergie
+
+[security]
+alarm-light: Alarmleuchte Blaulicht Warnleuchte Sirene; siren beacon
+alarm-light-outline: Alarmleuchte Blaulicht Warnleuchte Sirene Umriss; siren beacon
+alert: Warnung Achtung Gefahr Ausrufezeichen; warning
+alert-circle: Warnung Achtung Fehler Ausrufezeichen Kreis; warning error
+alert-circle-outline: Warnung Achtung Fehler Ausrufezeichen Umriss; warning error
+alert-outline: Warnung Achtung Gefahr Ausrufezeichen Umriss; warning
+bell: Glocke Klingel Benachrichtigung; notification
+bell-off: Glocke aus stumm Klingel; mute notification
+bell-outline: Glocke Klingel Benachrichtigung Umriss; notification
+bell-ring: Glocke klingelt läutet Alarm; notification
+bell-ring-outline: Glocke klingelt läutet Alarm Umriss; notification
+bell-sleep: Schlummern Nichtstören Ruhezeit Glocke; snooze mute
+cancel: Verboten Abbrechen Gesperrt Durchgestrichen; forbidden block
+cctv: Überwachungskamera Videoüberwachung; camera surveillance
+cctv-off: Überwachungskamera aus; camera
+check-circle: Erledigt Haken Okay Fertig; done ok
+close-circle: Fehler Schließen Abbrechen Kreuz; error cancel
+fire-extinguisher: Feuerlöscher Brandschutz
+fire-truck: Löschfahrzeug Feuerwehrauto; engine
+help-circle: Hilfe Fragezeichen; question
+information: Information Hinweis Auskunft
+key: Schlüssel Zugang
+key-outline: Schlüssel Zugang Umriss
+lock: Vorhängeschloss abgeschlossen verriegelt gesperrt; locked padlock
+lock-alert: Vorhängeschloss Alarm Warnung; warning
+lock-check: Vorhängeschloss abgeschlossen geprüft; locked
+lock-open: Vorhängeschloss offen entriegelt aufgeschlossen; unlocked padlock
+lock-open-outline: Vorhängeschloss offen entriegelt aufgeschlossen Umriss; unlocked padlock
+lock-outline: Vorhängeschloss abgeschlossen verriegelt gesperrt Umriss; locked padlock
+motion-sensor: Bewegungsmelder Anwesenheit; detector presence pir
+motion-sensor-off: Bewegungsmelder aus; pir
+shield: Schild Schutz Sicherheit; security protection
+shield-alert: Schutzschild Sicherheitswarnung Alarm; security warning
+shield-check: Schutzschild Sicherheit geprüft Haken; security protected
+shield-check-outline: Schutzschild Sicherheit geprüft Haken Umriss; security protected
+shield-home: Alarmanlage Hausschutz Sicherheit Schild; house security
+shield-home-outline: Alarmanlage Hausschutz Sicherheit Schild Umriss; house security
+smoke-detector: Rauchmelder Brandmelder
+smoke-detector-alert: Rauchmelder Feuermelder Alarm; fire
+smoke-detector-outline: Rauchmelder Brandmelder Umriss
+
+[technology]
+access-point: Accesspoint Funk Sender Empfang; wireless hotspot
+antenna: Antenne Funkmast Sender Empfang; radio
+bluetooth: Bluetooth Funk
+camera: Kamera Fotoapparat; photo
+cellphone: Handy Smartphone Mobiltelefon; mobile
+cellphone-nfc: Handy NFC Kontaktlos Bezahlen; mobile contactless
+cellphone-off: Handy Smartphone aus; mobile
+chip: Chip Prozessor Mikrocontroller; cpu processor
+cloud-check: Wolke Cloud verbunden synchronisiert; online
+cloud-off-outline: Offline Cloud Wolke getrennt Umriss; disconnected
+cog: Zahnrad Einstellungen; gear settings
+controller: Gamepad Spielekonsole Controller; gamepad game
+desktop-tower: Computer PC Rechner Tower; computer
+gesture-tap: Antippen Berühren Finger Touch; touch click
+gesture-tap-button: Taste drücken Knopf Antippen Finger; touch click press
+harddisk: Festplatte Speicher Datenträger; drive storage
+headphones: Kopfhörer; headset
+lan: Netzwerk LAN Ethernet; network
+lan-disconnect: Netzwerk getrennt offline Verbindung; network disconnected
+laptop: Laptop Notebook Computer; notebook computer
+leak: Leck Wassermelder Wassersensor; water sensor
+microphone: Mikrofon Sprache Aufnahme
+monitor: Bildschirm Monitor; screen display
+nas: Netzwerkspeicher NAS; storage
+phone: Telefonhörer Anruf; call
+phone-missed: Anruf verpasst Telefon; call
+printer: Drucker Ausdrucken
+printer-3d: 3D-Drucker
+radio: Radio Rundfunk Musik
+remote: Fernbedienung
+restart: Neustarten Zurücksetzen; reboot reload
+robot: Roboter Automatik
+router-wireless: WLAN-Router Netzwerk; wifi
+router-wireless-off: Router WLAN aus Internet; offline
+server: Server Rechenzentrum Rack
+server-off: Server aus Rechner; offline
+server-outline: Server Rechenzentrum Rack Umriss
+signal: Signalstärke Empfang Balken; reception strength
+speaker: Lautsprecher Box Musik; loudspeaker
+speaker-off: Lautsprecher aus stumm; mute
+sync: Synchronisieren Abgleich Aktualisieren; refresh
+sync-alert: Synchronisierung Fehler Abgleich; error
+tablet: Tablet
+television: Fernseher Fernsehen Bildschirm; tv
+television-off: Fernseher aus; tv
+toggle-switch: Kippschalter eingeschaltet; on
+toggle-switch-off: Schalter aus; button
+update: Aktualisierung Aktualisieren Verlauf; refresh
+watch: Armbanduhr Smartwatch; wristwatch clock
+webcam: Webcam Kamera; camera
+wifi: WLAN Funknetz Empfang; wireless
+wifi-alert: WLAN Warnung Störung; wireless
+wifi-off: WLAN aus Funknetz offline; wireless
+wifi-strength-1: WLAN Signal schwach Empfang; wireless
+wifi-strength-2: WLAN Signal mittel Empfang; wireless
+wifi-strength-3: WLAN Signal gut Empfang; wireless
+wifi-strength-4: WLAN Signal voll Empfang; wireless
+
+[calendar]
+alarm: Wecker Alarm Weckzeit; clock
+alarm-off: Wecker aus Alarm; clock
+book-open-variant: Buch offen Lesen Anleitung; manual read
+bookmark: Lesezeichen Merken Favorit
+calendar: Kalender Termin Datum; date appointment
+calendar-account: Kalender Termin Person Besuch; appointment user
+calendar-alert: Kalender Termin Frist Warnung; deadline warning
+calendar-check: Kalender Termin erledigt bestätigt; done appointment
+calendar-check-outline: Kalender Termin erledigt bestätigt Umriss; done appointment
+calendar-clock: Kalender Termin Uhrzeit Zeitplan; schedule appointment
+calendar-clock-outline: Kalender Termin Uhrzeit Zeitplan Umriss; schedule appointment
+calendar-heart: Kalender Jahrestag Hochzeitstag Herz; anniversary date
+calendar-month: Monatskalender Monatsübersicht
+calendar-outline: Kalender Termin Datum Umriss; date appointment
+calendar-star: Kalender Feiertag Ereignis Stern; holiday event
+calendar-today: Kalender Heute Tagestermin; date
+calendar-today-outline: Kalender Heute Tagestermin Umriss; date
+calendar-week: Wochenkalender Kalenderwoche
+calendar-weekend: Kalender Wochenende
+clipboard-check: Klemmbrett erledigt Checkliste Haken; done checklist
+clipboard-text: Klemmbrett Liste Notizen Protokoll; list notes
+clock: Uhrzeit; time
+clock-alert: Uhr Überfällig Frist Warnung; time deadline warning
+clock-outline: Uhrzeit Umriss; time
+format-list-checks: Checkliste Aufgabenliste To-do Einkaufsliste; todo tasks
+history: Verlauf Historie Vergangenheit
+note: Notizzettel Merkzettel; memo
+note-text: Notizzettel Merkzettel Text; memo
+notebook: Notizbuch Heft
+pencil: Bleistift Bearbeiten Schreiben; edit write
+pin: Pinnnadel Reißzwecke Anpinnen; thumbtack
+pin-outline: Pinnnadel Reißzwecke Anpinnen Umriss; thumbtack
+timer: Stoppuhr Kurzzeitmesser Countdown; stopwatch
+timer-off: Stoppuhr Countdown aus; stopwatch
+timer-outline: Stoppuhr Kurzzeitmesser Countdown Umriss; stopwatch
+timer-sand: Sanduhr Eieruhr Warten; hourglass
+
+[festive]
+balloon: Luftballon Party Geburtstag; birthday
+church: Kirche Gottesdienst Hochzeit
+clover: Kleeblatt Glücksklee Silvester; luck
+crown: Krone König; king queen
+drama-masks: Theatermasken Fasching Karneval; theater carnival
+egg-easter: Osterei Ostern
+firework: Feuerwerk Rakete Silvester; rocket
+ghost: Gespenst Geist Spuk
+guitar-acoustic: Gitarre Musik Konzert; music
+halloween: Halloween Kürbisgesicht; pumpkin
+heart: Herz Liebe Valentinstag Favorit; love
+heart-outline: Herz Liebe Valentinstag Umriss; love
+horseshoe: Hufeisen Glück Pferd; luck
+medal: Medaille Auszeichnung Orden Sieger; award
+movie-open: Filmklappe Kino; cinema clapper
+music: Musik Noten; notes
+music-note: Musiknote Lied; song
+party-popper: Konfetti Party Feier Silvester; celebration confetti
+pumpkin: Kürbis Herbst; autumn
+ring: Verlobungsring Ehering Hochzeit Schmuck; wedding jewelry
+snowman: Schneemann Winter Weihnachten
+star: Stern Favorit; favorite
+star-outline: Stern Favorit Umriss; favorite
+star-shooting: Sternschnuppe Komet Wunsch
+ticket: Eintrittskarte Fahrkarte Ticket Gutschein; voucher
+trophy: Pokal Sieger Gewinn; cup award
+
+[garden]
+barley: Getreide Gerste Weizen Ähre; wheat grain
+cactus: Kaktus Pflanze; plant
+campfire: Lagerfeuer Feuerstelle
+flower: Blume Blüte; blossom
+flower-outline: Blume Blüte Umriss; blossom
+flower-poppy: Mohnblume Blüte
+flower-tulip: Tulpe Blume Frühling
+forest: Wald Bäume Tannen; woods trees
+grass: Gras Rasen Wiese; lawn
+leaf-maple: Ahornblatt Laub Herbst; autumn
+mower: Rasenmäher Rasenmähen; lawn
+palm-tree: Palme Urlaub; holiday
+pine-tree: Tannenbaum Kiefer Nadelbaum Christbaum; fir christmas
+rake: Harke Laubrechen
+robot-mower: Mähroboter Rasenroboter; lawn
+robot-mower-outline: Mähroboter Rasenroboter Umriss; lawn
+seed: Samen Saatgut Aussaat Kern
+shovel: Schaufel Spaten; spade
+sprinkler: Rasensprenger Bewässerung Gießen; irrigation
+sprout: Keimling Setzling Sämling Pflanze; seedling plant
+sprout-outline: Keimling Setzling Sämling Pflanze Umriss; seedling plant
+table-picnic: Picknicktisch Bierbank Biergarten; bench
+tent: Camping Zelten; camping
+tree: Laubbaum
+tree-outline: Laubbaum Umriss
+umbrella-beach: Sonnenschirm Strandschirm Urlaub; parasol
+watering-can: Gießkanne Gießen
+watering-can-outline: Gießkanne Gießen Umriss
+wheel-barrow: Schubkarre; wheelbarrow cart
+
+[animals]
+bee: Biene Imker Honig Insekt; insect honey
+bird: Vogel Haustier; pet
+bone: Knochen Hund Leckerli; dog treat
+bug: Käfer Insekt Schädling Fehler; insect beetle
+butterfly: Schmetterling Falter Insekt; insect
+cat: Katze Kater Haustier; pet kitten
+cow: Kuh Rind Milch Bauernhof; cattle farm
+dog: Hund Welpe Haustier; pet puppy
+dog-side: Hund Gassi Haustier; pet walk
+duck: Ente Vogel; bird
+elephant: Elefant Zoo; zoo
+feather: Feder Leicht Vogel; light
+fish: Fisch Aquarium Angeln; aquarium fishing
+horse-variant: Pferd Pony Reiten; pony riding
+ladybug: Marienkäfer Glück Insekt; ladybird
+owl: Eule Uhu Vogel; bird
+panda: Panda Bär Zoo; bear
+paw: Pfote Tatze Haustier; pet animal
+penguin: Pinguin Vogel; bird
+pig: Schwein Ferkel Bauernhof; farm
+rabbit: Hase Kaninchen Ostern Haustier; bunny easter
+sheep: Schaf Lamm Wolle; lamb wool
+snail: Schnecke Langsam; slow
+snake: Schlange Reptil; reptile
+spider: Spinne Insekt Halloween; insect halloween
+teddy-bear: Teddybär Kuscheltier Spielzeug; toy plush
+turtle: Schildkröte Reptil Langsam; tortoise slow
+unicorn: Einhorn Fabelwesen
+
+[people]
+account: Person Benutzer Profil Mensch Konto; user profile
+account-child: Kind Eltern Betreuung Familie; parent family
+account-group: Gruppe Personen Team Familie; people users
+account-group-outline: Gruppe Personen Team Umriss; people users
+account-heart: Liebling Person Herz Pflege; user love care
+account-outline: Person Benutzer Profil Umriss; user
+baby: Baby Säugling Kleinkind; infant
+baby-carriage: Kinderwagen Baby; pram stroller
+baby-face: Babygesicht Kind Säugling; infant child
+emoticon: Smiley Gesicht Lachen; face smile
+emoticon-happy: Smiley Fröhlich Gesicht Lachen; face smile
+emoticon-neutral: Smiley Neutral Gesicht; face
+emoticon-sad: Smiley Traurig Gesicht; face unhappy
+hand-wave: Winken Hallo Hand Begrüßung; hello greeting
+human-cane: Senior Gehstock Oma Opa Rentner; elderly
+human-child: Kind Junge Mädchen; kid
+human-female: Frau Dame WC Toilette; woman toilet
+human-male: Mann Herr WC Toilette; man toilet
+human-male-female-child: Familie Eltern Kind; family
+human-wheelchair: Rollstuhl Barrierefrei Behinderung; accessible disabled
+run: Laufen Rennen Joggen Sport; jogging
+sleep: Schlaf Ruhe Nacht Pause; zzz rest
+thumb-down: Daumen Schlecht Nein Ablehnen; dislike
+thumb-up: Daumen Gut Ja Super; like
+walk: Gehen Spaziergang Fußgänger Person; pedestrian
+
+[health]
+ambulance: Krankenwagen Rettungswagen Notfall; emergency
+bandage: Pflaster Verband Verletzung; plaster
+dumbbell: Hantel Fitness Training Sport; gym workout
+eye: Auge Sehen Ansicht; view visible
+face-mask: Maske Mundschutz Atemschutz
+glasses: Brille Lesen Optiker; spectacles
+hand-wash: Händewaschen Hygiene Seife; soap hygiene
+heart-pulse: Puls Herzschlag Gesundheit Blutdruck; heartbeat health
+hospital-box: Erste Hilfe Verbandskasten Notfall; first-aid
+hospital-building: Krankenhaus Klinik Spital; clinic
+medical-bag: Arzttasche Notfallkoffer Doktor; doctor
+medication: Medikament Arznei Flasche Saft Medizin; medicine drugs
+pill: Tablette Pille Medikament Kapsel; medicine capsule
+scale-bathroom: Gewicht Körperwaage; weight
+stethoscope: Stethoskop Arzt Doktor Untersuchung; doctor
+tooth: Zahnarzt Zähneputzen; dentist
+virus: Virus Krankheit Erkältung Grippe Corona; germ flu
+weight-lifter: Gewichtheben Krafttraining Fitness Sport; gym
+yoga: Yoga Meditation Entspannung Sport; meditation
+
+[leisure]
+airplane: Flugzeug Reise Urlaub; plane flight
+bag-personal: Rucksack Schulranzen Tasche; backpack
+bag-suitcase: Koffer Reise Urlaub Gepäck; luggage travel
+basketball: Basketball Sport
+beach: Strand Urlaub Sonnenschirm Meer; vacation holiday
+briefcase: Aktentasche Arbeit Büro Koffer; work job
+cards-playing-outline: Spielkarten Kartenspiel Umriss
+dice-5: Würfel Spiel Fünf; game
+hiking: Wandern Ausflug Berge; trekking
+image: Bild Foto Galerie; picture photo
+map: Landkarte Plan
+map-marker: Standort Markierung Adresse; location pin
+palette: Farben Malen Kunst Basteln; art paint
+puzzle: Puzzle Spiel Rätsel Erweiterung; jigsaw
+sail-boat: Segelboot Schiff Segeln; sailing ship
+school: Schule Studium Abschluss Lernen; education graduation
+ski: Skifahren Winter; skiing
+snowboard: Snowboard Winter Sport
+soccer: Fußball Sport; football
+swim: Schwimmen Schwimmbad Baden Pool; swimming
+tennis: Tennis Ball Sport Schläger
+toy-brick: Spielzeug Klemmbaustein; block
+
+[traffic]
+bicycle: Fahrrad Radfahren; bike cycling
+bus: Omnibus Schulbus
+bus-stop: Bushaltestelle
+car: Auto Wagen PKW Fahrzeug; vehicle
+car-battery: Autobatterie Starterbatterie Akku
+car-electric: Elektroauto Stromer Laden; ev
+car-electric-outline: Elektroauto Stromer Laden Umriss; ev
+car-key: Autoschlüssel
+car-outline: Auto Wagen PKW Umriss; vehicle
+car-wash: Autowäsche Waschanlage
+car-wrench: Werkstatt Autoreparatur Inspektion Service; repair mechanic
+caravan: Wohnwagen Anhänger Camping; trailer
+excavator: Bagger Baustelle Baumaschine; digger construction
+gas-station: Tankstelle Tanken Benzin Diesel Zapfsäule; fuel petrol
+gas-station-outline: Tankstelle Tanken Benzin Zapfsäule Umriss; fuel petrol
+moped: Moped Mofa Roller Lieferdienst; scooter delivery
+motorbike: Motorrad Kraftrad; motorcycle
+parking: Parkplatz Parken Stellplatz
+rocket-launch: Rakete Start Weltraum; space
+rv-truck: Wohnmobil Camper Camping; motorhome
+scooter-electric: Tretroller Elektroroller; kickscooter
+sign-direction: Wegweiser Schild Richtung; signpost
+taxi: Taxi Fahrt; cab
+tractor: Traktor Schlepper Bauernhof Landwirtschaft; farm
+traffic-light: Ampel Verkehr Signal
+train: Zug Eisenbahn; railway
+tram: Straßenbahn Trambahn; streetcar
+truck: LKW Lastwagen Laster Lieferung Müllabfuhr; lorry delivery
+
+[mail]
+bullhorn: Megafon Durchsage Ankündigung Werbung; megaphone announcement
+chat: Chat Sprechblase Gespräch Unterhaltung; speech bubble
+email: Mail Brief Post Umschlag; letter envelope
+email-open: Mail Brief geöffnet Umschlag offen; letter envelope
+email-outline: Mail Brief Post Umschlag Umriss; letter envelope
+mailbox: Briefkasten Post; letterbox
+mailbox-outline: Briefkasten Post Umriss; letterbox
+mailbox-up: Briefkasten Post Fahne Eingang; letterbox
+message: Nachricht Sprechblase Meldung; chat
+message-text: Nachricht Text Sprechblase SMS; chat
+message-text-outline: Nachricht Text Sprechblase SMS Umriss; chat
+send: Absenden Papierflieger; submit
+
+[arrows]
+arrow-bottom-left: Pfeil unten links schräg
+arrow-bottom-right: Pfeil unten rechts schräg
+arrow-down: Pfeil unten runter abwärts
+arrow-down-bold: Pfeil unten runter fett
+arrow-left: Pfeil links zurück; back
+arrow-left-bold: Pfeil links zurück fett; back
+arrow-right: Pfeil rechts weiter vorwärts; forward next
+arrow-right-bold: Pfeil rechts weiter fett; forward next
+arrow-top-left: Pfeil oben links schräg
+arrow-top-right: Pfeil oben rechts schräg
+arrow-up: Pfeil oben hoch aufwärts
+arrow-up-bold: Pfeil oben hoch fett
+arrow-up-down: Pfeil oben unten Wechsel Höhe; vertical sort
+chevron-down: Winkel unten Pfeil runter
+chevron-left: Winkel links Pfeil zurück; back
+chevron-right: Winkel rechts Pfeil weiter; next
+chevron-up: Winkel oben Pfeil hoch
+menu-down: Dreieck unten Pfeil Menü; triangle dropdown
+menu-down-outline: Dreieck unten Pfeil Menü Umriss; triangle dropdown
+menu-up: Dreieck oben Pfeil Menü; triangle
+menu-up-outline: Dreieck oben Pfeil Menü Umriss; triangle
+navigation: Navigation Richtung Pfeil Kompass; compass direction
+refresh: Aktualisieren Neuladen Kreislauf Wiederholen; reload sync
+trending-down: Trend fallend sinkend Abwärts; decrease
+trending-neutral: Trend gleichbleibend Stabil Seitwärts; stable flat
+trending-up: Trend steigend Aufwärts Anstieg; increase
+
+[signs]
+chart-bar: Diagramm Balken Statistik Verbrauch; graph statistics
+chart-donut: Diagramm Kreis Ring Anteil; graph pie
+chart-line: Diagramm Linie Verlauf Kurve Statistik; graph trend
+check: Haken Erledigt Fertig OK Ja; done tick
+check-outline: Haken Erledigt OK Umriss; done tick
+checkbox-blank-outline: Kästchen leer offen Umriss; unchecked
+checkbox-marked-outline: Kästchen Haken erledigt angekreuzt Umriss; checked
+circle: Kreis Punkt voll; dot
+circle-half-full: Kreis halb Kontrast; contrast
+circle-outline: Kreis Ring leer Umriss; ring
+close: Schließen Kreuz Nein Abbrechen; cross cancel
+close-outline: Schließen Kreuz Abbrechen Umriss; cross cancel
+flag: Fahne Flagge Markierung
+flag-checkered: Zielflagge Rennen Fertig; finish race
+magnify: Lupe Suchen Zoom; search
+minus: Minus Weniger Abziehen; subtract
+minus-circle: Minus Entfernen Kreis; remove subtract
+numeric-0-circle: Null Zahl 0 Kreis; number zero
+numeric-1-circle: Eins Zahl 1 Kreis; number one
+numeric-2-circle: Zwei Zahl 2 Kreis; number two
+numeric-3-circle: Drei Zahl 3 Kreis; number three
+numeric-4-circle: Vier Zahl 4 Kreis; number four
+numeric-5-circle: Fünf Zahl 5 Kreis; number five
+numeric-6-circle: Sechs Zahl 6 Kreis; number six
+numeric-7-circle: Sieben Zahl 7 Kreis; number seven
+numeric-8-circle: Acht Zahl 8 Kreis; number eight
+numeric-9-circle: Neun Zahl 9 Kreis; number nine
+pause: Pause Anhalten
+percent: Prozent Rabatt Angebot; discount sale
+play: Abspielen Start Wiedergabe; start
+plus: Plus Mehr Hinzufügen Neu; add
+plus-circle: Plus Hinzufügen Kreis Neu; add
+square: Quadrat Viereck Rechteck voll; box
+stop: Stopp Halt Ende
+volume-high: Lautstärke Lautsprecher Ton; speaker sound
+volume-off: Ton aus Stumm Lautsprecher leise; mute speaker
+
+[weather-icons]
+alien: Außerirdischer Ufo Alien
+barometer: Barometer Luftdruck; pressure
+celsius: Celsius Grad Temperatur; temperature
+cloud: Wolke bewölkt
+cloud-down: Wolke Pfeil unten Herunterladen; download
+cloud-refresh: Wolke Aktualisieren Synchronisieren; sync
+cloud-up: Wolke Pfeil oben Hochladen; upload
+cloudy: bewölkt Wolken; overcast
+cloudy-gusts: bewölkt Böen
+cloudy-windy: bewölkt Wind
+day-cloudy: bewölkt Tag Sonne Wolke heiter
+day-cloudy-gusts: bewölkt Böen Tag Sonne
+day-cloudy-high: bewölkt Schleierwolken Tag Sonne
+day-cloudy-windy: bewölkt Wind Tag Sonne
+day-fog: Nebel Tag Sonne
+day-hail: Hagel Tag Sonne
+day-haze: Dunst Tag Sonne diesig
+day-light-wind: Wind leicht Tag Sonne Brise; breeze
+day-lightning: Blitz Tag Sonne
+day-rain: Regen Tag Sonne
+day-rain-mix: Schneeregen Tag Sonne
+day-rain-wind: Regen Wind Tag Sonne
+day-showers: Schauer Regen Tag Sonne
+day-sleet: Schneeregen Graupel Tag Sonne
+day-sleet-storm: Schneeregen Gewitter Tag Sonne
+day-snow: Schnee Tag Sonne
+day-snow-thunderstorm: Schnee Gewitter Tag Sonne
+day-snow-wind: Schnee Wind Tag Sonne
+day-sprinkle: Nieselregen Tag Sonne; drizzle
+day-storm-showers: Gewitter Schauer Tag Sonne
+day-sunny: Sonne Tag sonnig heiter; clear
+day-sunny-overcast: bedeckt Tag Sonne bewölkt
+day-thunderstorm: Gewitter Blitz Tag Sonne
+day-windy: Wind Tag Sonne
+degrees: Grad Temperatur Winkel; temperature
+direction-down: Pfeil unten Richtung
+direction-down-left: Pfeil unten links Richtung
+direction-down-right: Pfeil unten rechts Richtung
+direction-left: Pfeil links Richtung
+direction-right: Pfeil rechts Richtung
+direction-up: Pfeil oben Richtung
+direction-up-left: Pfeil oben links Richtung
+direction-up-right: Pfeil oben rechts Richtung
+dust: Feinstaub Dunst; haze
+earthquake: Erdbeben; quake
+fahrenheit: Fahrenheit Grad Temperatur; temperature
+fire: Feuer Flamme Waldbrand; flame
+flood: Hochwasser Flut Überschwemmung
+fog: Nebel
+gale-warning: Sturmwarnung Wind Warnflagge; flag
+hail: Hagel
+horizon: Horizont Sonne Dämmerung; dusk
+horizon-alt: Horizont Sonne Dämmerung; dusk
+hot: Hitze heiß Sonne Sommer; heat
+humidity: Luftfeuchtigkeit Feuchte Tropfen
+hurricane: Hurrikan Orkan Wirbelsturm; cyclone
+hurricane-warning: Orkanwarnung Hurrikan Warnflagge; flag
+lightning: Blitz
+lunar-eclipse: Mondfinsternis
+meteor: Meteor Sternschnuppe Komet; comet
+moon-0: Neumond
+moon-1: Mondsichel zunehmend; crescent
+moon-10: Dreiviertelmond zunehmend; gibbous
+moon-11: Dreiviertelmond zunehmend; gibbous
+moon-12: Dreiviertelmond zunehmend; gibbous
+moon-13: Dreiviertelmond zunehmend; gibbous
+moon-14: Vollmond
+moon-15: Dreiviertelmond abnehmend; gibbous
+moon-16: Dreiviertelmond abnehmend; gibbous
+moon-17: Dreiviertelmond abnehmend; gibbous
+moon-18: Dreiviertelmond abnehmend; gibbous
+moon-19: Dreiviertelmond abnehmend; gibbous
+moon-2: Mondsichel zunehmend; crescent
+moon-20: Dreiviertelmond abnehmend; gibbous
+moon-21: Halbmond abnehmend; half
+moon-22: Mondsichel abnehmend; crescent
+moon-23: Mondsichel abnehmend; crescent
+moon-24: Mondsichel abnehmend; crescent
+moon-25: Mondsichel abnehmend; crescent
+moon-26: Mondsichel abnehmend; crescent
+moon-27: Mondsichel abnehmend; crescent
+moon-3: Mondsichel zunehmend; crescent
+moon-4: Mondsichel zunehmend; crescent
+moon-5: Mondsichel zunehmend; crescent
+moon-6: Mondsichel zunehmend; crescent
+moon-7: Halbmond zunehmend; half
+moon-8: Dreiviertelmond zunehmend; gibbous
+moon-9: Dreiviertelmond zunehmend; gibbous
+moon-alt-first-quarter: Halbmond zunehmend; half
+moon-alt-full: Vollmond
+moon-alt-new: Neumond
+moon-alt-third-quarter: Halbmond abnehmend; half
+moon-alt-waning-crescent-1: Mondsichel abnehmend
+moon-alt-waning-crescent-2: Mondsichel abnehmend
+moon-alt-waning-crescent-3: Mondsichel abnehmend
+moon-alt-waning-crescent-4: Mondsichel abnehmend
+moon-alt-waning-crescent-5: Mondsichel abnehmend
+moon-alt-waning-crescent-6: Mondsichel abnehmend
+moon-alt-waning-gibbous-1: Dreiviertelmond abnehmend
+moon-alt-waning-gibbous-2: Dreiviertelmond abnehmend
+moon-alt-waning-gibbous-3: Dreiviertelmond abnehmend
+moon-alt-waning-gibbous-4: Dreiviertelmond abnehmend
+moon-alt-waning-gibbous-5: Dreiviertelmond abnehmend
+moon-alt-waning-gibbous-6: Dreiviertelmond abnehmend
+moon-alt-waxing-crescent-1: Mondsichel zunehmend
+moon-alt-waxing-crescent-2: Mondsichel zunehmend
+moon-alt-waxing-crescent-3: Mondsichel zunehmend
+moon-alt-waxing-crescent-4: Mondsichel zunehmend
+moon-alt-waxing-crescent-5: Mondsichel zunehmend
+moon-alt-waxing-crescent-6: Mondsichel zunehmend
+moon-alt-waxing-gibbous-1: Dreiviertelmond zunehmend
+moon-alt-waxing-gibbous-2: Dreiviertelmond zunehmend
+moon-alt-waxing-gibbous-3: Dreiviertelmond zunehmend
+moon-alt-waxing-gibbous-4: Dreiviertelmond zunehmend
+moon-alt-waxing-gibbous-5: Dreiviertelmond zunehmend
+moon-alt-waxing-gibbous-6: Dreiviertelmond zunehmend
+moon-first-quarter: Halbmond zunehmend; half
+moon-full: Vollmond
+moon-new: Neumond
+moon-third-quarter: Halbmond abnehmend; half
+moon-waning-crescent-1: Mondsichel abnehmend
+moon-waning-crescent-2: Mondsichel abnehmend
+moon-waning-crescent-3: Mondsichel abnehmend
+moon-waning-crescent-4: Mondsichel abnehmend
+moon-waning-crescent-5: Mondsichel abnehmend
+moon-waning-crescent-6: Mondsichel abnehmend
+moon-waning-gibbous-1: Dreiviertelmond abnehmend
+moon-waning-gibbous-2: Dreiviertelmond abnehmend
+moon-waning-gibbous-3: Dreiviertelmond abnehmend
+moon-waning-gibbous-4: Dreiviertelmond abnehmend
+moon-waning-gibbous-5: Dreiviertelmond abnehmend
+moon-waning-gibbous-6: Dreiviertelmond abnehmend
+moon-waxing-crescent-1: Mondsichel zunehmend
+moon-waxing-crescent-2: Mondsichel zunehmend
+moon-waxing-crescent-3: Mondsichel zunehmend
+moon-waxing-crescent-4: Mondsichel zunehmend
+moon-waxing-crescent-5: Mondsichel zunehmend
+moon-waxing-crescent-6: Mondsichel zunehmend
+moon-waxing-gibbous-1: Dreiviertelmond zunehmend
+moon-waxing-gibbous-2: Dreiviertelmond zunehmend
+moon-waxing-gibbous-3: Dreiviertelmond zunehmend
+moon-waxing-gibbous-4: Dreiviertelmond zunehmend
+moon-waxing-gibbous-5: Dreiviertelmond zunehmend
+moon-waxing-gibbous-6: Dreiviertelmond zunehmend
+moonrise: Mondaufgang Nacht
+moonset: Monduntergang Nacht
+na: unbekannt Daten fehlen; unavailable
+night-alt-cloudy: bewölkt Wolke Nacht Mond
+night-alt-cloudy-gusts: bewölkt Böen Nacht Mond
+night-alt-cloudy-high: bewölkt Schleierwolken Nacht Mond
+night-alt-cloudy-windy: bewölkt Wind Nacht Mond
+night-alt-hail: Hagel Nacht Mond
+night-alt-lightning: Blitz Nacht Mond
+night-alt-partly-cloudy: bewölkt teilweise Nacht Mond
+night-alt-rain: Regen Nacht Mond
+night-alt-rain-mix: Schneeregen Nacht Mond
+night-alt-rain-wind: Regen Wind Nacht Mond
+night-alt-showers: Schauer Regen Nacht Mond
+night-alt-sleet: Schneeregen Graupel Nacht Mond
+night-alt-sleet-storm: Schneeregen Gewitter Nacht Mond
+night-alt-snow: Schnee Nacht Mond
+night-alt-snow-thunderstorm: Schnee Gewitter Nacht Mond
+night-alt-snow-wind: Schnee Wind Nacht Mond
+night-alt-sprinkle: Nieselregen Nacht Mond; drizzle
+night-alt-storm-showers: Gewitter Schauer Nacht Mond
+night-alt-thunderstorm: Gewitter Blitz Nacht Mond
+night-clear: Nacht klar Mondsichel
+night-cloudy: bewölkt Wolke Nacht Mond
+night-cloudy-gusts: bewölkt Böen Nacht Mond
+night-cloudy-high: bewölkt Schleierwolken Nacht Mond
+night-cloudy-windy: bewölkt Wind Nacht Mond
+night-fog: Nebel Nacht Mond
+night-hail: Hagel Nacht Mond
+night-lightning: Blitz Nacht Mond
+night-partly-cloudy: bewölkt teilweise Nacht Mond
+night-rain: Regen Nacht Mond
+night-rain-mix: Schneeregen Nacht Mond
+night-rain-wind: Regen Wind Nacht Mond
+night-showers: Schauer Regen Nacht Mond
+night-sleet: Schneeregen Graupel Nacht Mond
+night-sleet-storm: Schneeregen Gewitter Nacht Mond
+night-snow: Schnee Nacht Mond
+night-snow-thunderstorm: Schnee Gewitter Nacht Mond
+night-snow-wind: Schnee Wind Nacht Mond
+night-sprinkle: Nieselregen Nacht Mond; drizzle
+night-storm-showers: Gewitter Schauer Nacht Mond
+night-thunderstorm: Gewitter Blitz Nacht Mond
+rain: Regen
+rain-mix: Schneeregen
+rain-wind: Regen Wind
+raindrop: Regentropfen Wasser Feuchtigkeit; water
+raindrops: Regentropfen Wasser Feuchtigkeit; water
+refresh: Aktualisieren Neuladen Wiederholen; reload sync
+refresh-alt: Aktualisieren Neuladen Wiederholen; reload sync
+sandstorm: Sandsturm Staub Wüste
+showers: Schauer Regen
+sleet: Schneeregen Graupel
+small-craft-advisory: Windwarnung Wimpel Boote Warnflagge; flag
+smog: Smog Abgase Luftverschmutzung; pollution
+smoke: Rauch Qualm Brand
+snow: Schnee
+snow-wind: Schnee Wind
+snowflake-cold: Schneeflocke Frost Kälte Eis Winter; freeze ice
+solar-eclipse: Sonnenfinsternis
+sprinkle: Nieselregen; drizzle
+stars: Sterne Nacht Himmel; sky
+storm-showers: Gewitter Schauer
+storm-warning: Sturmwarnung Unwetter Warnflagge; flag
+strong-wind: Wind Sturm stark; gale
+sunrise: Sonnenaufgang Morgen; morning dawn
+sunset: Sonnenuntergang Abend; evening dusk
+thermometer: Thermometer Temperatur Grad; temperature
+thermometer-exterior: Außentemperatur Thermometer draußen; outdoor temperature
+thermometer-internal: Innentemperatur Thermometer drinnen; indoor temperature
+thunderstorm: Gewitter Blitz
+time-1: Uhr 1; clock
+time-10: Uhr 10; clock
+time-11: Uhr 11; clock
+time-12: Uhr 12; clock
+time-2: Uhr 2; clock
+time-3: Uhr 3; clock
+time-4: Uhr 4; clock
+time-5: Uhr 5; clock
+time-6: Uhr 6; clock
+time-7: Uhr 7; clock
+time-8: Uhr 8; clock
+time-9: Uhr 9; clock
+tornado: Tornado Windhose Wirbelsturm; twister
+train: Zug Eisenbahn; railway
+tsunami: Tsunami Flutwelle
+umbrella: Regenschirm
+volcano: Vulkan Ausbruch; eruption
+wind-beaufort-0: Windstärke 0 Beaufort
+wind-beaufort-1: Windstärke 1 Beaufort
+wind-beaufort-10: Windstärke 10 Beaufort
+wind-beaufort-11: Windstärke 11 Beaufort
+wind-beaufort-12: Windstärke 12 Beaufort
+wind-beaufort-2: Windstärke 2 Beaufort
+wind-beaufort-3: Windstärke 3 Beaufort
+wind-beaufort-4: Windstärke 4 Beaufort
+wind-beaufort-5: Windstärke 5 Beaufort
+wind-beaufort-6: Windstärke 6 Beaufort
+wind-beaufort-7: Windstärke 7 Beaufort
+wind-beaufort-8: Windstärke 8 Beaufort
+wind-beaufort-9: Windstärke 9 Beaufort
+wind-direction: Windrichtung Kompass Pfeil; compass
+windy: Wind

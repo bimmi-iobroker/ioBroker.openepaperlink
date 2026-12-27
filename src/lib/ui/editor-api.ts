@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import {
     isVlwFontName,
     ParamError,
@@ -9,45 +7,56 @@ import {
 } from '../../../packages/render/src/index';
 import type { PreviewResult } from '../content/content-service';
 import { packageRoot } from '../content/render-input';
+import { SYMBOL_FONTS } from '../../../packages/render/src/symbol-fonts';
 import type { SymbolCatalog } from '../content/template';
+import { mdiCodes, readCatalogFile, weatherCodes, type SymbolGroup } from '../library/symbol-catalog';
 import type { MergedTag, TagRegistry } from '../tags/tag-registry';
 import { checkLayout } from './layout-api';
 import { errors } from '../report/reporter';
 
 type Answer = { ok: boolean; error?: string; code?: string } & Record<string, unknown>;
 
-/** Symbol fonts shipped with the adapter and their name lists. */
-export const SYMBOL_FONTS: Record<string, string> = {
-    'oepl-mdi.ttf': 'fonts/mdi/symbols.json',
-    'oepl-mdi-2.ttf': 'fonts/mdi/symbols-2.json',
-    'weathericons.ttf': 'fonts/weathericons/symbols.json',
-};
+/** What the symbol choice of the editor needs besides the code points: groups of the MDI names and search terms. */
+export interface SymbolSearchData {
+    groups: SymbolGroup[];
+    terms: { mdi: Record<string, string>; weather: Record<string, string> };
+}
 
-let symbolCatalog: Promise<SymbolCatalog> | undefined;
+let symbolData: { catalog: SymbolCatalog; search: SymbolSearchData } | undefined;
+
+function readSymbolData(): { catalog: SymbolCatalog; search: SymbolSearchData } {
+    const root = packageRoot();
+    const catalog: SymbolCatalog = Object.fromEntries(SYMBOL_FONTS.map(font => [font, {}]));
+    const search: SymbolSearchData = { groups: [], terms: { mdi: {}, weather: {} } };
+    try {
+        const file = readCatalogFile(root);
+        Object.assign(catalog, mdiCodes(file));
+        search.groups = file.groups;
+        search.terms = { mdi: file.terms, weather: file.weatherTerms };
+    } catch (error) {
+        errors.report('package', error, 'all');
+    }
+    try {
+        Object.assign(catalog, weatherCodes(root));
+    } catch (error) {
+        errors.report('package', error, 'all');
+    }
+    return { catalog, search };
+}
 
 /**
  * Symbol name lists of the shipped symbol fonts (code point by font file and name), read once; a list that cannot be
  * read is empty.
  */
 export function loadSymbolCatalog(): Promise<SymbolCatalog> {
-    if (!symbolCatalog) {
-        symbolCatalog = (async () => {
-            const result: SymbolCatalog = {};
-            for (const [font, file] of Object.entries(SYMBOL_FONTS)) {
-                try {
-                    result[font] = JSON.parse(await readFile(join(packageRoot(), file), 'utf8')) as Record<
-                        string,
-                        number
-                    >;
-                } catch (error) {
-                    errors.report('package', error, 'all');
-                    result[font] = {};
-                }
-            }
-            return result;
-        })();
-    }
-    return symbolCatalog;
+    symbolData ??= readSymbolData();
+    return Promise.resolve(symbolData.catalog);
+}
+
+/** Groups and search terms of the symbols, read once with the catalogue. */
+export function loadSymbolSearch(): SymbolSearchData {
+    symbolData ??= readSymbolData();
+    return symbolData.search;
 }
 
 /** Adapter functions the editor commands use. */
@@ -99,7 +108,7 @@ export class EditorApi {
             case 'previewSetup':
                 return this.previewSetup(message);
             case 'getSymbols':
-                return { ok: true, symbols: await this.loadSymbols() };
+                return { ok: true, symbols: await loadSymbolCatalog(), ...loadSymbolSearch() };
             default:
                 return undefined;
         }
@@ -222,9 +231,5 @@ export class EditorApi {
             return { ok: false, code: 'notFound', error: `font ${name} not available` };
         }
         return { ok: true, name, source: file.source, data: Buffer.from(file.data).toString('base64') };
-    }
-
-    private loadSymbols(): Promise<SymbolCatalog> {
-        return loadSymbolCatalog();
     }
 }

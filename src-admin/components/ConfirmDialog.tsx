@@ -9,6 +9,8 @@ export interface ConfirmDialogProps {
     title: string;
     children: React.ReactNode;
     confirmLabel?: string;
+    confirmDisabled?: boolean;
+    maxWidth?: 'sm' | 'md';
     danger?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
@@ -28,7 +30,7 @@ export default function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Elem
             open={props.open}
             onClose={props.onCancel}
             fullScreen={phone}
-            maxWidth="sm"
+            maxWidth={props.maxWidth ?? 'sm'}
             fullWidth
         >
             <DialogTitle>{props.title}</DialogTitle>
@@ -43,6 +45,7 @@ export default function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Elem
                 <Button
                     variant="contained"
                     color={props.danger ? 'error' : 'primary'}
+                    disabled={props.confirmDisabled}
                     onClick={props.onConfirm}
                     sx={{ minHeight: 44 }}
                 >

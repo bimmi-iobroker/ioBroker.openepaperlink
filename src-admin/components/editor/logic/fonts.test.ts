@@ -16,8 +16,9 @@ const INFO: GetFontsAnswer = {
                 { name: 'Extra.ttf', size: 1 },
             ],
             fsFree: null,
+            known: true,
         },
-        { apKey: 'b', fonts: [{ name: 'Base.ttf', size: 1 }], fsFree: null },
+        { apKey: 'b', fonts: [{ name: 'Base.ttf', size: 1 }], fsFree: null, known: true },
     ],
     onAllAps: ['Base.ttf'],
     bundled: [bundled('Base.ttf', []), bundled('Extra.ttf', ['b'])],
@@ -26,7 +27,7 @@ const INFO: GetFontsAnswer = {
 describe('font choices', () => {
     it('offers the fonts on all APs and the shipped fonts missing on an AP', () => {
         expect(fontChoicesFor(INFO, [])).to.deep.include({ onAll: ['Base.ttf'], uploadNeeded: ['Extra.ttf'] });
-        expect(fontChoicesFor(null, [])).to.deep.include({ onAll: [], uploadNeeded: [] });
+        expect(fontChoicesFor(null, [])).to.deep.include({ onAll: [], uploadNeeded: [], unknown: true });
     });
 });
 

@@ -197,6 +197,7 @@ export default function ApList(props: { ctx: UiContext }): React.JSX.Element {
                 <ApSettingsDialog
                     ctx={ctx}
                     apKey={openAp}
+                    aps={aps}
                     onClose={changed => {
                         setOpenAp(null);
                         if (changed) {

@@ -7,6 +7,7 @@ import type {
     ioBrokerLikeValue,
 } from '../../../packages/render/src/model';
 import { pixelFontSizes } from '../../../packages/render/src/pixel-font';
+import { FIRST_SYMBOL_CODE, MDI_SYMBOL_FONTS } from '../../../packages/render/src/symbol-fonts';
 import type { UiAnswer } from '../../../src/lib/ui/ui-types';
 import { request } from '../api';
 import type { UiContext } from '../types';
@@ -19,9 +20,6 @@ export interface EditorAnswer {
     error?: string;
     code?: string;
 }
-
-/** Symbol fonts shipped with the adapter. */
-export const SYMBOL_FONTS: readonly string[] = ['oepl-mdi.ttf', 'oepl-mdi-2.ttf', 'weathericons.ttf'];
 
 /** Default text font when Barlow SemiBold is on all APs. */
 export const PREFERRED_FONT = 'Barlow-SemiBold.ttf';
@@ -248,7 +246,16 @@ export function createElement(type: AddableType, options: NewElementOptions): La
                 fill: 'black',
             };
         case 'symbol':
-            return { type, x, y, font: SYMBOL_FONTS[0], symbol: 'home', code: 0xe000, size: 32, color: 'black' };
+            return {
+                type,
+                x,
+                y,
+                font: MDI_SYMBOL_FONTS[0],
+                symbol: 'home',
+                code: FIRST_SYMBOL_CODE,
+                size: 32,
+                color: 'black',
+            };
         case 'trend':
             return {
                 type,

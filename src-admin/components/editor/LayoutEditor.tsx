@@ -29,6 +29,7 @@ import { withAiPaths } from '../../../packages/render/src/ai-prompt';
 import { collectStateIds } from '../../../packages/render/src/compiler';
 import type { Layout, StateSnapshot } from '../../../packages/render/src/model';
 import { isTurnedLayout } from '../../../packages/render/src/setup';
+import { SYMBOL_FONTS } from '../../../packages/render/src/symbol-fonts';
 import { metricsForEngine } from '../../../packages/render/src/ttf';
 import type {
     GetFontsAnswer,
@@ -43,10 +44,11 @@ import { useLatest } from '../hooks';
 import type { UiContext } from '../types';
 import EditorCanvas from './EditorCanvas';
 import EditorFrame from './EditorFrame';
-import { call, createElement, defaultFont, instanceKey, SYMBOL_FONTS, type AddableType } from './editor-helpers';
+import { call, createElement, defaultFont, instanceKey, usedFonts, type AddableType } from './editor-helpers';
 import LayersPanel from './LayersPanel';
 import LayoutExchange from './LayoutExchange';
 import LayoutList, { type DeleteResult } from './LayoutList';
+import { symbolLibrary, type SymbolLibrary, type SymbolsAnswer } from '../logic/symbol-search';
 import { missingAiPictures } from './logic/ai-image';
 import { editorDrafts } from './logic/draft-store';
 import { fontChoicesFor } from './logic/fonts';
@@ -186,7 +188,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     const [layouts, setLayouts] = useState<LayoutFile[]>([]);
     const [tags, setTags] = useState<TagView[]>([]);
     const [fontsInfo, setFontsInfo] = useState<GetFontsAnswer | null>(null);
-    const [symbols, setSymbols] = useState<Record<string, Record<string, number>> | undefined>(undefined);
+    const [symbols, setSymbols] = useState<SymbolLibrary | undefined>(undefined);
     const [targetMac, setTargetMacState] = useState<string>(() => lastTarget.get(inst) ?? '');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<FeedbackMessage | null>(null);
@@ -252,7 +254,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
             const [tagAnswer, fontAnswer, symbolAnswer] = await Promise.all([
                 call<GetTagsAnswer>(ctxRef.current, 'getTags'),
                 call<GetFontsAnswer>(ctxRef.current, 'getFonts'),
-                call<{ symbols?: Record<string, Record<string, number>> }>(ctxRef.current, 'getSymbols'),
+                call<SymbolsAnswer>(ctxRef.current, 'getSymbols'),
             ]);
             if (tagAnswer.ok) {
                 setTags((tagAnswer.tags ?? []).filter(tag => !tag.ghost));
@@ -261,7 +263,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                 setFontsInfo(fontAnswer);
             }
             if (symbolAnswer.ok) {
-                setSymbols(symbolAnswer.symbols);
+                setSymbols(symbolLibrary(symbolAnswer));
             }
         })();
         const initial = lastOpened.get(inst);
@@ -290,7 +292,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         [state.layout.testValues, state.layout.params],
     );
     const instance = useMemo(
-        () => instantiateForPreview(state.layout, params, symbols),
+        () => instantiateForPreview(state.layout, params, symbols?.codes),
         [state.layout, params, symbols],
     );
     const aiAdapter = inst;
@@ -665,6 +667,14 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         }
     };
 
+    const reloadFonts = async (): Promise<void> => {
+        const answer = await call<GetFontsAnswer>(ctxRef.current, 'getFonts');
+        if (answer.ok) {
+            setFontsInfo(answer);
+        }
+        setSetupReload(value => value + 1);
+    };
+
     const onAllAps = fontsInfo?.onAllAps ?? [];
     const targetApKeys = useMemo(() => (tag ? (tag.drawingAp ? [tag.drawingAp] : tag.knownAt) : []), [tag]);
     const fontChoices = useMemo(() => fontChoicesFor(fontsInfo, targetApKeys), [fontsInfo, targetApKeys]);
@@ -692,7 +702,9 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
     const fullscreen = state.view === 'fullscreen';
     const hasLayout = openId !== null;
     const sendBlocked = sendBlockedReason(ctx.t, { dirty: state.dirty, hasTag: !!tag });
-    const symbolFontsMissing = SYMBOL_FONTS.filter(font => !onAllAps.includes(font));
+    const symbolFontsMissing = usedFonts(state.layout).filter(
+        font => SYMBOL_FONTS.includes(font) && !fontChoices.onAll.includes(font),
+    );
     const previewMessage = preview.setupError || preview.renderError;
 
     return (
@@ -1132,6 +1144,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                                         palette={palette}
                                         fonts={fontChoices}
                                         symbols={symbols}
+                                        onFontUploaded={() => void reloadFonts()}
                                         ai={{
                                             layout: renderLayout,
                                             mac: tag?.mac,

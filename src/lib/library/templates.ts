@@ -1,6 +1,7 @@
 import { AI_WEATHER_RULES } from '../../../packages/render/src/ai-prompt';
 import type { Condition, LayoutElement, ParamDef, ioBrokerLikeValue } from '../../../packages/render/src/model';
 import { keepNumberAndUnit } from '../../../packages/render/src/since';
+import { MDI_SYMBOL_FONTS } from '../../../packages/render/src/symbol-fonts';
 import {
     bar,
     chart,
@@ -18,7 +19,7 @@ import {
     type TextNode,
     TEMPLATE_FONT,
 } from './blocks';
-import { INK, LIBRARY_SYMBOL_FONTS, type Measure } from './frame';
+import { INK, type Measure } from './frame';
 import { libraryTexts, type LibraryLanguage, type TextKey } from './texts';
 
 /** Kinds of library templates. */
@@ -88,7 +89,7 @@ const param = (key: string): string => `{{param.${key}}}`;
 const state = (key: string): { state: string } => ({ state: param(key) });
 const isTrue = (key: string): Condition => ({ source: state(key), op: '==', value: true });
 /** Second MDI subset with the symbols added in 0.7.0. */
-const MDI2 = LIBRARY_SYMBOL_FONTS[1].font;
+const MDI2 = MDI_SYMBOL_FONTS[1];
 /**
  * Source written by an example script into its folder (parameter `folder`).
  *

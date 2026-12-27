@@ -1,14 +1,16 @@
-oepl-mdi.ttf, oepl-mdi-2.ttf
+oepl-mdi.ttf, oepl-mdi-2.ttf, oepl-mdi-3.ttf
 
 These fonts are modified versions of the Material Design Icons webfont (npm package @mdi/font 7.4.47,
 file fonts/materialdesignicons-webfont.ttf, https://github.com/Templarian/MaterialDesign-Webfont),
 distributed under the Apache License, Version 2.0. The full license of the package is in LICENSE.
 
-Changes made on 2026-12-01 (oepl-mdi.ttf) and 2026-12-13 (oepl-mdi-2.ttf):
-- Subset: only the 158 symbols listed in symbols.json (oepl-mdi.ttf) and the 16 symbols listed
-  in symbols-2.json (oepl-mdi-2.ttf) are kept (source lists symbols.txt and symbols-2.txt in the repository).
+Changes made:
+- oepl-mdi.ttf (2026-12-01): subset of 158 symbols, "OEPL MDI Subset".
+- oepl-mdi-2.ttf (2026-12-13): subset of 16 symbols, "OEPL MDI Subset 2".
+- oepl-mdi-3.ttf (2026-12-27): subset of 746 symbols, "OEPL MDI Subset 3".
+- The symbols of each font are listed in symbols.json (source lists in the repository).
 - Code points: the symbols are moved from U+F0001 and above to the private use area, consecutively from
-  U+E000 in the order of the list (mapping name -> code point in symbols.json and symbols-2.json).
+  U+E000 in the order of the list in symbols.json.
 - Tables rebuilt for the OpenEPaperLink access point: character map (3,1) format 4 only,
   numberOfHMetrics = numGlyphs, glyf/loca, head, hhea, maxp 1.0, OS/2, post 3.0, name.
-- Renamed to "OEPL MDI Subset" and "OEPL MDI Subset 2". Glyph outlines and advance widths are unchanged.
+- Glyph outlines and advance widths are unchanged.

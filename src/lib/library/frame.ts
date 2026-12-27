@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { wrapWords } from '../../../packages/render/src/compiler';
+import { fontForSymbols, MDI_SYMBOL_FONTS, type SymbolCodes } from '../../../packages/render/src/symbol-fonts';
 import { metricsForEngine, readFontMetrics, textWidth, type FontMetrics } from '../../../packages/render/src/ttf';
 import { packageRoot } from '../content/render-input';
+import { mdiCodes, readCatalogFile } from './symbol-catalog';
 
 /** Smallest font size of a library template in pixels. */
 export const MIN_FONT = 10;
@@ -103,40 +105,26 @@ export function libraryMeasure(root: string = packageRoot()): Measure {
     return shared;
 }
 
-/** The MDI subsets of the library in the order they are searched: font file and name list. */
-export const LIBRARY_SYMBOL_FONTS: readonly { font: string; list: string }[] = [
-    { font: 'oepl-mdi.ttf', list: 'symbols.json' },
-    { font: 'oepl-mdi-2.ttf', list: 'symbols-2.json' },
-];
+const symbolCodes = new Map<string, SymbolCodes>();
 
-const symbolLists = new Map<string, Record<string, number>>();
-
-function symbolList(font: string, root: string): Record<string, number> {
-    let list = symbolLists.get(font);
-    if (!list) {
-        const entry = LIBRARY_SYMBOL_FONTS.find(item => item.font === font);
-        if (!entry) {
-            throw new Error(`${font} is no symbol font of the library`);
-        }
-        list = JSON.parse(readFileSync(join(root, 'fonts', 'mdi', entry.list), 'utf8')) as Record<string, number>;
-        symbolLists.set(font, list);
+function codesOf(root: string): SymbolCodes {
+    let codes = symbolCodes.get(root);
+    if (!codes) {
+        codes = mdiCodes(readCatalogFile(root));
+        symbolCodes.set(root, codes);
     }
-    return list;
+    return codes;
 }
 
 /**
- * Code point of a symbol of a bundled MDI subset (`fonts/mdi/symbols.json`, `symbols-2.json`).
+ * Code point of a symbol of a bundled MDI subset (`fonts/mdi/symbols.json`).
  *
  * @param name - symbol name
  * @param font - font file (default: the first subset `oepl-mdi.ttf`)
  * @param root - package folder (default: the adapter package)
  */
-export function symbolCode(
-    name: string,
-    font: string = LIBRARY_SYMBOL_FONTS[0].font,
-    root: string = packageRoot(),
-): number {
-    const code = symbolList(font, root)[name];
+export function symbolCode(name: string, font: string = MDI_SYMBOL_FONTS[0], root: string = packageRoot()): number {
+    const code = codesOf(root)[font]?.[name];
     if (code === undefined) {
         throw new Error(`symbol ${name} is not in the bundled subset ${font}`);
     }
@@ -150,11 +138,9 @@ export function symbolCode(
  * @param root - package folder (default: the adapter package)
  */
 export function symbolFontOf(names: readonly string[], root: string = packageRoot()): string {
-    const entry = LIBRARY_SYMBOL_FONTS.find(item =>
-        names.every(name => symbolList(item.font, root)[name] !== undefined),
-    );
-    if (!entry) {
+    const font = fontForSymbols('mdi', names, { codes: codesOf(root), present: [] });
+    if (!font) {
         throw new Error(`no bundled subset holds all of ${names.join(', ')}`);
     }
-    return entry.font;
+    return font;
 }

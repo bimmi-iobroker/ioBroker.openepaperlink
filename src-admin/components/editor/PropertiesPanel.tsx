@@ -10,9 +10,13 @@ import type {
     LayoutElement,
     ParamDef,
     StateBinding,
+    SymbolElement,
     SymbolVariant,
     ValueFormat,
 } from '../../../packages/render/src/model';
+import { SYMBOL_FONTS, type SymbolFamily } from '../../../packages/render/src/symbol-fonts';
+import { useFontUpload } from '../FontUpload';
+import type { SymbolLibrary } from '../logic/symbol-search';
 import type { UiContext } from '../types';
 import {
     ColorRulesEditor,
@@ -21,9 +25,17 @@ import {
     ThresholdEditor,
     VisibleIfEditor,
 } from './ConditionEditor';
-import { bindingWithUse, defaultFont, parseValue, stateUseOptions, SYMBOL_FONTS, valueText } from './editor-helpers';
+import { bindingWithUse, defaultFont, parseValue, stateUseOptions, valueText } from './editor-helpers';
 import type { EditorAction, EditorState, ElementPatch } from './logic/editor-state';
 import { paramListIssues, parseParamDefault, sanitizeParamKey, type ParamType } from './logic/params';
+import {
+    chooseSymbol,
+    hasSymbolPlaceholder,
+    namesMissingIn,
+    symbolLimit,
+    withSymbolFont,
+    type SymbolPatch,
+} from './logic/symbol-choice';
 import { findElement } from './logic/tree';
 import {
     BoolProp,
@@ -50,7 +62,9 @@ export interface PropertiesPanelProps {
     dispatch: (action: EditorAction) => void;
     palette: readonly string[];
     fonts: FontChoices;
-    symbols: Record<string, Record<string, number>> | undefined;
+    symbols: SymbolLibrary | undefined;
+    /** A symbol font was uploaded from the panel. */
+    onFontUploaded?: () => void;
     /** Draft as rendered, preview tag and values, for the AI picture. */
     ai?: AiEditorContext;
 }
@@ -274,14 +288,14 @@ function FormatEditor(props: {
 
 function VariantsEditor(props: {
     ctx: UiContext;
-    font: string;
-    symbols: Record<string, number> | undefined;
-    value: SymbolVariant[] | undefined;
+    element: SymbolElement;
+    library: SymbolLibrary | undefined;
     params: readonly ParamDef[] | undefined;
+    onSymbol: (index: number, choice: { family: SymbolFamily; name: string }) => void;
     onChange: (value: SymbolVariant[] | undefined) => void;
 }): React.JSX.Element {
-    const { ctx } = props;
-    const list = props.value ?? [];
+    const { ctx, element } = props;
+    const list = element.variants ?? [];
     const set = (next: SymbolVariant[]): void => props.onChange(next.length ? next : undefined);
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -294,13 +308,12 @@ function VariantsEditor(props: {
                         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                             <SymbolPicker
                                 ctx={ctx}
-                                font={props.font}
-                                symbols={props.symbols}
+                                library={props.library}
+                                font={element.font}
                                 value={variant.symbol}
                                 code={variant.code}
-                                onChange={(symbol, code) =>
-                                    set(list.map((v, i) => (i === index ? { ...v, symbol, code } : v)))
-                                }
+                                limit={symbolLimit(element, index)}
+                                onChange={choice => props.onSymbol(index, choice)}
                             />
                         </Box>
                         <IconButton
@@ -321,15 +334,111 @@ function VariantsEditor(props: {
             <Button
                 size="small"
                 startIcon={<AddIcon />}
-                onClick={() => {
-                    const first = Object.entries(props.symbols ?? {})[0];
-                    set([...list, { when: DEFAULT_COMPARISON, symbol: first?.[0] ?? '', code: first?.[1] ?? 0xe000 }]);
-                }}
+                onClick={() => set([...list, { when: DEFAULT_COMPARISON, symbol: element.symbol, code: element.code }])}
                 sx={{ alignSelf: 'flex-start' }}
             >
                 {ctx.t('Add variant')}
             </Button>
         </Box>
+    );
+}
+
+function SymbolProperties(props: {
+    ctx: UiContext;
+    element: SymbolElement;
+    library: SymbolLibrary | undefined;
+    fonts: FontChoices;
+    params: readonly ParamDef[] | undefined;
+    update: (patch: SymbolPatch) => void;
+    onFontUploaded?: () => void;
+    children: React.ReactNode;
+}): React.JSX.Element {
+    const { ctx, element, library, update } = props;
+    const upload = useFontUpload(ctx, () => props.onFontUploaded?.());
+    const choose = (index: number | undefined, choice: { family: SymbolFamily; name: string }): void => {
+        if (library) {
+            update(chooseSymbol(element, index, choice, library.codes, props.fonts.onAll));
+        }
+    };
+    const missing = !props.fonts.unknown && !props.fonts.onAll.includes(element.font);
+    return (
+        <>
+            <SymbolPicker
+                ctx={ctx}
+                library={library}
+                font={element.font}
+                value={element.symbol}
+                code={element.code}
+                limit={symbolLimit(element, undefined)}
+                onChange={choice => choose(undefined, choice)}
+            />
+            {hasSymbolPlaceholder(element) ? (
+                <SelectProp
+                    label={ctx.t('Symbol font')}
+                    value={element.font}
+                    options={SYMBOL_FONTS.map(font => ({
+                        value: font,
+                        label: font,
+                        disabled: namesMissingIn(element, font, library?.codes).length > 0,
+                    }))}
+                    helperText={ctx.t('Decides which names the parameter may have.')}
+                    onChange={font => update(withSymbolFont(element, font, library?.codes))}
+                />
+            ) : (
+                <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    data-testid="symbol-font"
+                >
+                    {ctx.t('Symbol font')}: {element.font}
+                </Typography>
+            )}
+            {missing ? (
+                <Box
+                    data-testid="symbol-font-missing"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+                >
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ flexGrow: 1, minWidth: 0 }}
+                    >
+                        {ctx.t('Not on all APs: the layout is sent as image until the font is uploaded.')}
+                    </Typography>
+                    {SYMBOL_FONTS.includes(element.font) ? (
+                        <Button
+                            size="small"
+                            variant="outlined"
+                            disabled={upload.busy}
+                            onClick={() => void upload.start(element.font)}
+                        >
+                            {ctx.t('Upload now')}
+                        </Button>
+                    ) : null}
+                </Box>
+            ) : null}
+            {upload.error ? (
+                <Alert
+                    severity="error"
+                    onClose={() => upload.setError('')}
+                >
+                    {upload.error}
+                </Alert>
+            ) : null}
+            {upload.resultView}
+            {upload.dialog}
+            {props.children}
+            <Section title={ctx.t('Variants by condition')}>
+                <VariantsEditor
+                    ctx={ctx}
+                    element={element}
+                    library={library}
+                    params={props.params}
+                    onSymbol={choose}
+                    onChange={variants => update({ variants })}
+                />
+            </Section>
+        </>
     );
 }
 
@@ -1069,40 +1178,21 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                         {num('x', 'X')}
                         {num('y', 'Y')}
                     </Grid2>
-                    <SelectProp
-                        label={ctx.t('Symbol font')}
-                        value={element.font}
-                        options={SYMBOL_FONTS.map(font => ({ value: font, label: font }))}
-                        helperText={
-                            props.fonts.onAll.includes(element.font)
-                                ? undefined
-                                : ctx.t('Not on all APs: the layout is sent as image until the font is uploaded.')
-                        }
-                        onChange={font => update({ font })}
-                    />
-                    <SymbolPicker
+                    <SymbolProperties
                         ctx={ctx}
-                        font={element.font}
-                        symbols={props.symbols?.[element.font]}
-                        value={element.symbol}
-                        code={element.code}
-                        onChange={(symbol, code) => update({ symbol, code })}
-                    />
-                    <Grid2>
-                        {num('size', ctx.t('Size'), false, 1)}
-                        {color('color', ctx.t('Colour'))}
-                        {align(element.align)}
-                    </Grid2>
-                    <Section title={ctx.t('Variants by condition')}>
-                        <VariantsEditor
-                            ctx={ctx}
-                            font={element.font}
-                            symbols={props.symbols?.[element.font]}
-                            value={element.variants}
-                            params={params}
-                            onChange={variants => update({ variants })}
-                        />
-                    </Section>
+                        element={element}
+                        library={props.symbols}
+                        fonts={props.fonts}
+                        params={params}
+                        update={update}
+                        onFontUploaded={props.onFontUploaded}
+                    >
+                        <Grid2>
+                            {num('size', ctx.t('Size'), false, 1)}
+                            {color('color', ctx.t('Colour'))}
+                            {align(element.align)}
+                        </Grid2>
+                    </SymbolProperties>
                 </>
             );
             break;

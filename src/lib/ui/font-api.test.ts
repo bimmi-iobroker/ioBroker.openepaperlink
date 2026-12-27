@@ -284,6 +284,70 @@ describe('font API with two mock APs', () => {
         expect(exact.results.map(entry => entry.result)).to.deep.equal(['uploaded', 'uploaded']);
     });
 
+    it('(g3) counts an upload the AP has not reported yet against its free space', async () => {
+        const second = 'oepl-mdi-2.ttf';
+        ap1.reportSpaceAfterUpload = false;
+        ap1.fsFree = 512 * 1024 + FONT_DATA.length + 1000;
+        const api = await start();
+        const reported = host!.clients.get('ap1')!.lastSys?.littlefsfree;
+        const tokens = [await confirmed(api, FONT), await confirmed(api, second)];
+        expect(((await api.handle('uploadFont', tokens[0])) as unknown as UploadFontAnswer).ok).to.equal(true);
+        expect(host!.clients.get('ap1')!.lastSys?.littlefsfree).to.equal(reported);
+        const answer = (await api.handle('uploadFont', tokens[1])) as unknown as UploadFontAnswer;
+        expect(answer.results.map(entry => entry.result)).to.deep.equal(['noSpace', 'skipped']);
+        ap1.sendSys();
+        await waitFor(() => host!.clients.get('ap1')!.lastSys?.littlefsfree !== reported);
+        const fonts = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+        expect(fonts.aps[0].fsFree).to.equal(ap1.fsFree);
+    });
+
+    it('(g3b) keeps counting an upload while the AP repeats an old measurement or reports a small change', async () => {
+        ap1.reportSpaceAfterUpload = false;
+        ap1.fsFree = 512 * 1024 + FONT_DATA.length + 1000;
+        const api = await start();
+        const reported = ap1.fsFree;
+        expect(await api.handle('uploadFont', await confirmed(api, FONT))).to.deep.include({ ok: true });
+        const realNow = Date.now;
+        const free = async (): Promise<number | null> =>
+            ((await api.handle('getFonts', {})) as unknown as GetFontsAnswer).aps[0].fsFree;
+        try {
+            Date.now = () => realNow() + 60_000;
+            expect(await free()).to.equal(reported - FONT_DATA.length);
+            host!.clients.get('ap1')!.lastSys!.littlefsfree = reported - 4096;
+            expect(await free()).to.equal(reported - FONT_DATA.length);
+            const plan = (await api.handle('planFontUpload', { name: 'oepl-mdi-2.ttf' })) as unknown as {
+                aps: { apKey: string; state: string }[];
+            };
+            expect(plan.aps.find(entry => entry.apKey === 'ap1')?.state).to.equal('noSpace');
+            Date.now = () => realNow() + 7 * 60_000;
+            expect(await free()).to.equal(reported - 4096);
+        } finally {
+            Date.now = realNow;
+        }
+    });
+
+    it('(g3c) counts an upload once when the AP reports it at once', async () => {
+        const api = await start();
+        const before = ap1.fsFree;
+        expect(await api.handle('uploadFont', await confirmed(api, FONT))).to.deep.include({ ok: true });
+        await waitFor(() => host!.clients.get('ap1')!.lastSys?.littlefsfree === ap1.fsFree);
+        const fonts = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+        expect(fonts.aps[0].fsFree).to.equal(before - FONT_DATA.length);
+    });
+
+    it('(g4) adds the overview of all fonts and marks an AP without font list', async () => {
+        ap1.files.set(FONT_PATH, FONT_DATA);
+        const api = await start();
+        host!.states.delete('aps.ap2.info.fonts');
+        const fonts = (await api.handle('getFonts', {})) as unknown as GetFontsAnswer;
+        expect(fonts.aps.map(entry => entry.known)).to.deep.equal([true, false]);
+        const row = fonts.overview?.find(entry => entry.name === FONT);
+        expect(row?.aps.map(entry => entry.state)).to.deep.equal(['ok', 'unknown']);
+        expect(fonts.overview?.filter(entry => entry.kind === 'bundled').map(entry => entry.name)).to.deep.equal(
+            fonts.bundled.map(entry => entry.name),
+        );
+    });
+
     it('(h) refuses an upload without a fresh token of a plan for the same font', async () => {
         const api = await start();
         expect(await api.handle('uploadFont', { name: FONT })).to.deep.include({ ok: false, code: 'confirm' });

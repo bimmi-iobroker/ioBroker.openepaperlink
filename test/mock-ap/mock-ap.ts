@@ -106,6 +106,8 @@ export class MockAp {
     private readonly deferredRenders = new Set<string>();
     private readonly drawTails: { mac: string; config: string }[] = [];
     public putStatus: number | undefined;
+    /** False: the free space after an upload only comes with the next regular status message, as at a real AP. */
+    public reportSpaceAfterUpload = true;
     /** Start of the AP (ms); `uptime` in the status messages counts from here. */
     public bootAtMs = Date.now() - 3_600_000;
     /** Offset of the AP clock (`currtime`) against the real clock (s). */
@@ -608,7 +610,9 @@ export class MockAp {
         this.files.set(target, multipart.file);
         this.fsFree -= needed;
         reply(res, 200, '');
-        this.send({ sys: { littlefsfree: this.fsFree } });
+        if (this.reportSpaceAfterUpload) {
+            this.send({ sys: { littlefsfree: this.fsFree } });
+        }
     }
 
     private saveCfg(form: Record<string, string>, res: http.ServerResponse): void {

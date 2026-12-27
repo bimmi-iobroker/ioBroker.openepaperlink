@@ -10,7 +10,8 @@ import type { RenderContext } from '../../../packages/render/src/render';
 import type { TextEngine } from '../../../packages/render/src/ttf';
 import { packageRoot } from '../content/render-input';
 import { replaceLibraryFont } from '../ui/library-api';
-import { LIBRARY_FONT_FILES, LIBRARY_SYMBOL_FONTS } from './frame';
+import { MDI_SYMBOL_FONTS } from '../../../packages/render/src/symbol-fonts';
+import { LIBRARY_FONT_FILES } from './frame';
 import { EXAMPLE_DATE } from './templates';
 
 /** Font files of copied templates (see `libraryFont`) by name. */
@@ -137,9 +138,7 @@ export function sampleOf(template: Layout, options: SampleOptions): Sample {
     const layout = withAiPaths(instantiate(replaceLibraryFont(template, textFont), params), ADAPTER);
     const renderFonts: Record<string, RenderFont> = {
         [textFont]: font(textFont, SAMPLE_FONTS[textFont], root),
-        ...Object.fromEntries(
-            LIBRARY_SYMBOL_FONTS.map(entry => [entry.font, font(entry.font, `mdi/${entry.font}`, root)]),
-        ),
+        ...Object.fromEntries(MDI_SYMBOL_FONTS.map(name => [name, font(name, `mdi/${name}`, root)])),
     };
     const images: RenderContext['images'] = {};
     const series: RenderContext['series'] = {};

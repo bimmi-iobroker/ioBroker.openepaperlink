@@ -19,8 +19,8 @@ import LinkIcon from '@mui/icons-material/Link';
 import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
 import type { ParamDef } from '../../../packages/render/src/model';
 import { PIXEL_FONTS } from '../../../packages/render/src/pixel-font';
+import { SYMBOL_FONTS } from '../../../packages/render/src/symbol-fonts';
 import type { UiContext } from '../types';
-import { SYMBOL_FONTS } from './editor-helpers';
 import type { FontChoices } from './logic/fonts';
 import {
     ACCENT_HINT,
@@ -389,6 +389,7 @@ export function ValueTextField<T>(props: ValueTextFieldProps<T>): React.JSX.Elem
 export interface SelectOption {
     value: string;
     label: string;
+    disabled?: boolean;
 }
 
 /** Properties of a select field. */
@@ -426,6 +427,7 @@ export function SelectProp(props: SelectPropProps): React.JSX.Element {
                 <MenuItem
                     key={option.value}
                     value={option.value}
+                    disabled={option.disabled}
                 >
                     {option.label || ' '}
                 </MenuItem>

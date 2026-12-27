@@ -14,6 +14,7 @@ import type { EngineChoice } from '../ap/firmware';
 import type { TagType } from '../ap/types';
 import { createWriteGuard, type WriteGuard } from '../ap/write-guard';
 import { buildTemplate } from '../library/catalog';
+import { loadSymbolCatalog } from '../ui/editor-api';
 import { replaceLibraryFont } from '../ui/library-api';
 import { PreviewService } from '../preview/preview-service';
 import { decodePreview, rotateClockwise, type DecodedImage } from '../preview/raw-decoder';
@@ -24,6 +25,7 @@ import { TriggerScheduler } from '../trigger/trigger-scheduler';
 import { NoticeService } from '../notice/notice-service';
 import { ContentService, type HeldPress } from './content-service';
 import { PixelVlwFiles } from './pixel-vlw-files';
+import { resolveTemplate } from './template';
 
 const TAG = '0000AA000000000E';
 const FAST = { timeoutMs: 500, backoffMs: [10, 20, 40], uploadGapMs: 10 };
@@ -1511,6 +1513,45 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(preview.fonts).to.deep.equal({ 'Barlow-SemiBold.ttf': 'shipped' });
             expect(preview.missingFonts).to.deep.equal([]);
             expect(preview.raster!.textMask.some(v => v === 1)).to.equal(true);
+        });
+
+        it('sends a symbol of the third symbol font as image until the APs have it, then as JSON', async () => {
+            const font = 'oepl-mdi-3.ttf';
+            const code = (await loadSymbolCatalog())[font].cat;
+            const layout: Layout = {
+                schema: 1,
+                size: 'tag',
+                elements: [{ type: 'symbol', x: 4, y: 4, font, symbol: 'cat', code, size: 48 }],
+            };
+            const before = await h.content.preview({ layout, mac: TAG });
+            expect(before.path).to.equal('image');
+            expect(before.fonts).to.deep.equal({ [font]: 'shipped' });
+            const data = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'fonts', 'mdi', font));
+            for (const [key, ap] of [
+                ['ap1', ap1],
+                ['ap2', ap2],
+            ] as const) {
+                ap.files.set(`/fonts/${font}`, data);
+                h.states.set(`aps.${key}.info.fonts`, JSON.stringify([{ name: font, size: data.length }]));
+                h.content.clearFonts(key);
+            }
+            const after = await h.content.preview({ layout, mac: TAG });
+            expect(after.path).to.equal('json');
+            expect(after.result.json).to.contain(String.fromCodePoint(code));
+            expect(after.raster!.indices.some(index => index !== after.raster!.indices[0])).to.equal(true);
+        });
+
+        it('takes a new symbol as parameter in the third symbol font and refuses it in the first one', async () => {
+            const layout = (font: string): Layout => ({
+                schema: 1,
+                size: 'tag',
+                params: [{ key: 'icon', type: 'symbol', default: 'home' }],
+                elements: [{ type: 'symbol', x: 4, y: 4, font, symbol: '{{param.icon}}', code: 0xe000, size: 48 }],
+            });
+            const symbols = await loadSymbolCatalog();
+            const [element] = resolveTemplate(layout('oepl-mdi-3.ttf'), { icon: 'cat' }, symbols).elements;
+            expect(element).to.include({ symbol: 'cat', code: symbols['oepl-mdi-3.ttf'].cat });
+            expect(() => resolveTemplate(layout('oepl-mdi.ttf'), { icon: 'cat' }, symbols)).to.throw(/icon/);
         });
     });
 

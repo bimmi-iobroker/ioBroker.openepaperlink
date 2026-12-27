@@ -12,6 +12,7 @@ import { SORT_LABELS, STATE_FILTER_LABELS, STATUS_LABELS } from './filter';
 import { PAGES_FORM_MESSAGES, WEEKDAYS } from './pages-form';
 import { PARAM_FORM_MESSAGES } from './param-form';
 import { LED_COLORS, LED_SPEEDS, TAG_ACTION_MESSAGES } from './tag-actions';
+import { GROUP_LABELS } from './symbol-search';
 import { CRON_FIELD_LABELS, TRIGGER_FORM_MESSAGES } from './trigger-form';
 
 const COMPONENTS = path.join(__dirname, '..');
@@ -74,6 +75,7 @@ function dynamicKeys(): string[] {
         ...Object.values(TAG_ACTION_MESSAGES),
         ...PAGES_FORM_MESSAGES,
         ...WEEKDAYS.map(day => day.label),
+        ...Object.values(GROUP_LABELS),
     ];
     return labels.filter(isTranslatableLabel);
 }

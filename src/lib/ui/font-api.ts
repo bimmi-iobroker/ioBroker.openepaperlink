@@ -12,6 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { WriteBlockedError, isAllowedApFilePath, type ApClient, type ApFileCheck } from '../ap/ap-client';
 import type { WriteGuard } from '../ap/write-guard';
+import { fontOverview } from './font-overview';
 import type {
     ApFontFile,
     ApFontsView,
@@ -28,6 +29,9 @@ import type {
 export const FONT_COMMANDS = ['getFonts', 'planFontUpload', 'uploadFont'] as const;
 export const MIN_FREE_AFTER_UPLOAD = 512 * 1024;
 const TOKEN_TTL_MS = 10 * 60_000;
+// The AP measures its free space only every 5 minutes and repeats the last measurement in between: until then the
+// reported value does not know the last uploads.
+const SPACE_MEASURE_MS = 6 * 60_000;
 // Earlier versions shipped by the adapter that may be replaced: Barlow 1.408 as published, with nested composite
 // glyphs the AP firmware cannot read (measured 01.12.2026). Any other file of the same name is never touched.
 const EARLIER_VERSIONS: Record<string, string[]> = {
@@ -98,6 +102,7 @@ function present(check: ApFileCheck | null): check is ApFileCheck {
 export class FontApi {
     private readonly options: FontApiOptions;
     private uploading = false;
+    private readonly freeAfterUploads = new Map<string, { free: number; until: number }>();
     private readonly tokens = new Map<string, { name: string; md5: string; apKeys: string; expires: number }>();
 
     /**
@@ -135,7 +140,8 @@ export class FontApi {
     public async getFonts(): Promise<GetFontsAnswer> {
         const aps: ApFontsView[] = [];
         for (const apKey of this.host.clients.keys()) {
-            aps.push({ apKey, fonts: await this.apFonts(apKey), fsFree: await this.fsFree(apKey) });
+            const fonts = await this.apFonts(apKey);
+            aps.push({ apKey, fonts: fonts ?? [], fsFree: await this.fsFree(apKey), known: fonts !== undefined });
         }
         const onAllAps =
             aps.length === 0
@@ -164,7 +170,16 @@ export class FontApi {
                     .map(ap => ap.apKey),
             });
         }
-        return { ok: true, aps, onAllAps, bundled, pixelFiles: await this.pixelFiles(aps) };
+        const layouts = (await this.host.storedLayouts?.()) ?? [];
+        const pixelFiles = await this.pixelFiles(aps, layouts);
+        return {
+            ok: true,
+            aps,
+            onAllAps,
+            bundled,
+            pixelFiles,
+            overview: fontOverview(aps, bundled, pixelFiles, layouts),
+        };
     }
 
     /**
@@ -172,14 +187,15 @@ export class FontApi {
      * lists, without reading the files) and whether it is of an older version.
      *
      * @param aps - fonts per AP
+     * @param layouts - stored layouts
      */
-    private async pixelFiles(aps: ApFontsView[]): Promise<PixelFileView[]> {
+    private async pixelFiles(aps: ApFontsView[], layouts: Layout[]): Promise<PixelFileView[]> {
         const pixel = this.host.pixelVlw;
         if (!pixel) {
             return [];
         }
         const needed = new Map<string, string[]>();
-        for (const layout of (await this.host.storedLayouts?.()) ?? []) {
+        for (const layout of layouts) {
             const id = String(layout.id ?? '');
             for (const [font, sizes] of Object.entries(pixelFontSizes(layout.elements ?? []))) {
                 for (const size of sizes) {
@@ -430,7 +446,9 @@ export class FontApi {
                 }
                 this.host.log.info(`Earlier ${source.apPath} deleted on AP ${apKey}`);
             }
+            const freeBefore = await this.fsFree(apKey);
             await client.putFile(source.apPath, source.data);
+            this.noteUpload(apKey, freeBefore, source.data.length);
             const written = await client.checkFile(source.apPath);
             if (written.filesize !== source.data.length || written.md5 !== source.md5) {
                 return {
@@ -549,15 +567,15 @@ export class FontApi {
         return result;
     }
 
-    private async apFonts(apKey: string): Promise<ApFontFile[]> {
+    private async apFonts(apKey: string): Promise<ApFontFile[] | undefined> {
         const state = await this.host.getStateAsync(`aps.${apKey}.info.fonts`);
         if (typeof state?.val !== 'string' || state.val === '') {
-            return [];
+            return undefined;
         }
         try {
             const parsed = JSON.parse(state.val) as unknown;
             if (!Array.isArray(parsed)) {
-                return [];
+                return undefined;
             }
             return parsed
                 .filter((entry): entry is { name: string; size?: unknown } => typeof entry?.name === 'string')
@@ -566,11 +584,28 @@ export class FontApi {
                     size: typeof entry.size === 'number' ? entry.size : null,
                 }));
         } catch {
-            return [];
+            return undefined;
+        }
+    }
+
+    private noteUpload(apKey: string, before: number | null, bytes: number): void {
+        if (before !== null) {
+            this.freeAfterUploads.set(apKey, {
+                free: Math.max(0, before - bytes),
+                until: Date.now() + SPACE_MEASURE_MS,
+            });
         }
     }
 
     private async fsFree(apKey: string): Promise<number | null> {
+        const reported = await this.reportedFree(apKey);
+        const expected = this.freeAfterUploads.get(apKey);
+        return reported === null || !expected || expected.until <= Date.now()
+            ? reported
+            : Math.min(reported, expected.free);
+    }
+
+    private async reportedFree(apKey: string): Promise<number | null> {
         const live = this.host.clients.get(apKey)?.lastSys?.littlefsfree;
         if (typeof live === 'number') {
             return live;

@@ -9,6 +9,8 @@ export interface FontChoices {
     uploadNeeded: readonly string[];
     /** No target tag: nothing is marked as missing, the traffic light shows it once a target is chosen. */
     neutral?: boolean;
+    /** The font lists of the APs have not been read yet (or could not be read): nothing is known to be missing. */
+    unknown?: boolean;
 }
 
 /**
@@ -28,6 +30,7 @@ export function fontChoicesFor(info: GetFontsAnswer | null, targetApKeys: readon
                 .filter(font => font.missingOn.length > 0 || (info?.aps.length ?? 0) === 0)
                 .map(font => font.name),
             neutral: true,
+            unknown: info === null,
         };
     }
     const onAll = aps[0].fonts

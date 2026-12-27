@@ -48,6 +48,10 @@ async function main(): Promise<void> {
                 ap.files.set(name, fs.readFileSync(file));
             }
         }
+        const symbolFonts = ap === ap1 ? ['oepl-mdi.ttf', 'oepl-mdi-2.ttf'] : ['oepl-mdi.ttf'];
+        for (const name of symbolFonts) {
+            ap.files.set(`/fonts/${name}`, fs.readFileSync(path.join(__dirname, '..', '..', 'fonts', 'mdi', name)));
+        }
         ap.previews.set(
             TEST_TAG,
             fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'preview', 'layout-bwr-384x168.raw')),

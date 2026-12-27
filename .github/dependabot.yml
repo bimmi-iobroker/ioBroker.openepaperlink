@@ -18,6 +18,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # stays on 7.4.47: another version would change the shipped symbol fonts, an AP keeps its file of the same name
+      - dependency-name: "@mdi/font"
 
   - package-ecosystem: npm
     directories:

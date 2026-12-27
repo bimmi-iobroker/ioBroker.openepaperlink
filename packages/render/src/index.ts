@@ -19,4 +19,5 @@ export * from './tinyttf';
 export * from './ttf';
 export * from './setup';
 export * from './since';
+export * from './symbol-fonts';
 export * from './vlw';

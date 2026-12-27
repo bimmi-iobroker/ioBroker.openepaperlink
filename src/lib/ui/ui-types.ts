@@ -375,6 +375,42 @@ export interface ApFontsView {
     apKey: string;
     fonts: ApFontFile[];
     fsFree: number | null;
+    /** The font list of this AP was read at least once; without it `fonts` is empty and says nothing. */
+    known: boolean;
+}
+
+/** Stored layout in a list. */
+export interface LayoutRef {
+    id: string;
+    name: string;
+}
+
+/** Font of one AP compared with the shipped file or the other APs, by name and size. */
+export type FontOverviewState = 'ok' | 'missing' | 'different' | 'outdated' | 'unknown';
+
+/** Font on one AP; `files` holds `x.vlw` and `x.vlw.gz` when both are there. */
+export interface FontOverviewAp {
+    apKey: string;
+    state: FontOverviewState;
+    files: ApFontFile[];
+}
+
+/** One font across all APs. */
+export interface FontOverviewRow {
+    name: string;
+    /** Shipped with the adapter, built by it (pixel font file) or put on the AP by someone else. */
+    kind: 'bundled' | 'generated' | 'foreign';
+    /** Size of the file the adapter would upload, for other files the size on the first AP that has it. */
+    bytes: number | null;
+    /** Pixel font file of an older version, no longer used. */
+    outdated: boolean;
+    /** The adapter can upload the font. */
+    uploadable: boolean;
+    /** Stored layouts that use the font. */
+    usedBy: LayoutRef[];
+    aps: FontOverviewAp[];
+    /** The font is missing on an AP or another file there. */
+    differs: boolean;
 }
 
 /** Font bundled with the adapter (`fonts/<folder>/<name>.ttf`). */
@@ -412,6 +448,8 @@ export interface GetFontsAnswer extends UiAnswer {
     bundled: BundledFontView[];
     /** Pixel font files stored layouts need or that lie on an AP. */
     pixelFiles?: PixelFileView[];
+    /** All fonts side by side for every AP. */
+    overview?: FontOverviewRow[];
 }
 
 export type FontPlanState = 'upload' | 'replace' | 'present' | 'conflict' | 'noSpace' | 'unknownSpace' | 'blocked';

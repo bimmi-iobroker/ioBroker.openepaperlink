@@ -110,7 +110,7 @@ function PageCard(props: {
     const values = parsed?.ok ? parsed.values : {};
     const errors = checkParamValues(fields, values, {
         colorNames: info?.palette ? colorChoices(info.palette) : undefined,
-        symbols: info?.symbols,
+        symbols: info?.symbols?.codes,
     });
     const set = (patch: Partial<PageForm>): void => props.onChange({ ...page, ...patch });
     return (

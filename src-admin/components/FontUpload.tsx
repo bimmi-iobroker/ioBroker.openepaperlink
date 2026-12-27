@@ -118,7 +118,7 @@ export function useFontUpload(ctx: UiContext, onDone: () => void | Promise<void>
             ctx={ctx}
             open={plan !== null}
             title={ctx.t('Upload font?')}
-            confirmLabel={ctx.t('Upload')}
+            confirmLabel={ctx.t('Upload now')}
             onCancel={() => setPlan(null)}
             onConfirm={() => {
                 if (canUpload) {

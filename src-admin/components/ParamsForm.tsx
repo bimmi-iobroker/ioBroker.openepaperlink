@@ -4,6 +4,7 @@ import { Autocomplete, Box, Grid, IconButton, MenuItem, TextField, Tooltip, useT
 import ListIcon from '@mui/icons-material/List';
 import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
 import { symbolChoices, type ParamField, type ParamValues } from './logic/param-form';
+import { searchNames, type SymbolLibrary } from './logic/symbol-search';
 import type { UiContext } from './types';
 
 const FIELD_SX = { '& .MuiInputBase-root': { minHeight: 44 } };
@@ -82,7 +83,7 @@ function StateParam(props: {
  * @param props.values typed values
  * @param props.errors message key per invalid parameter
  * @param props.palette colour names of the tag
- * @param props.symbols symbol names by font
+ * @param props.symbols symbols with their search terms
  * @param props.onChange called with key and new value
  * @returns the form
  */
@@ -92,7 +93,7 @@ export default function ParamsForm(props: {
     values: ParamValues;
     errors: Record<string, string>;
     palette: readonly string[];
-    symbols: Record<string, Record<string, number>> | undefined;
+    symbols: SymbolLibrary | undefined;
     onChange: (key: string, value: string) => void;
 }): React.JSX.Element {
     const { ctx } = props;
@@ -167,7 +168,10 @@ export default function ParamsForm(props: {
                         input = (
                             <Autocomplete
                                 freeSolo
-                                options={symbolChoices(field, props.symbols)}
+                                options={symbolChoices(field, props.symbols?.codes)}
+                                filterOptions={(options, state) =>
+                                    searchNames(props.symbols, options, state.inputValue, field.fonts)
+                                }
                                 value={value}
                                 onInputChange={(_event, next) => set(next)}
                                 renderInput={params => (

@@ -48,6 +48,7 @@ import {
     probeSummary,
     type ProbeLine,
 } from './logic/probe-status';
+import { symbolLibrary, type SymbolLibrary, type SymbolsAnswer } from './logic/symbol-search';
 import { needsAcknowledge, suggestedState } from './logic/tag-actions';
 import { colorChoices } from './editor/logic/params';
 import ParamsForm from './ParamsForm';
@@ -63,7 +64,7 @@ const FALLBACK_PALETTE = ['white', 'black', 'red'];
 export interface LayoutInfo {
     fields: ParamField[];
     palette: string[];
-    symbols?: Record<string, Record<string, number>>;
+    symbols?: SymbolLibrary;
     error: string;
     /** shortest bucket of the charts of the layout in ms, 0 without a chart */
     chartBucketMs?: number;
@@ -122,7 +123,7 @@ export function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): La
                       })
                     : Promise.resolve(undefined),
                 fields.some(field => field.type === 'symbol')
-                    ? request<{ ok: boolean; symbols?: Record<string, Record<string, number>> }>(current, 'getSymbols')
+                    ? request<SymbolsAnswer>(current, 'getSymbols')
                     : Promise.resolve(undefined),
             ]);
             if (cancelled) {
@@ -132,7 +133,7 @@ export function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): La
             setInfo({
                 fields,
                 palette,
-                symbols: symbols?.ok ? symbols.symbols : undefined,
+                symbols: symbolLibrary(symbols),
                 error: layoutReadError(current.t, { id: layoutId, answer }),
                 chartBucketMs: chartBucketOf(layout),
             });
@@ -295,7 +296,7 @@ export default function LayoutSection(props: {
     const fields = info?.fields ?? [];
     const formErrors = checkParamValues(fields, values, {
         colorNames: info?.palette ? colorChoices(info.palette) : undefined,
-        symbols: info?.symbols,
+        symbols: info?.symbols?.codes,
     });
     const jsonParsed = parseLayoutParams(paramsText);
     const currentParams = jsonMode || !formReady ? paramsText : paramsToJson(fields, values, extra);

@@ -60,7 +60,7 @@ describe('package contents', function () {
             'fonts/mdi/NOTICE',
             'fonts/mdi/symbols.json',
             'fonts/mdi/oepl-mdi-2.ttf',
-            'fonts/mdi/symbols-2.json',
+            'fonts/mdi/oepl-mdi-3.ttf',
         ]) {
             expect(files, file).to.include(file);
         }

@@ -22,14 +22,13 @@ import type {
     ApFieldSchema,
     ApView,
     GetApConfigAnswer,
-    GetFontsAnswer,
     RebootApAnswer,
     SetApConfigAnswer,
 } from '../../src/lib/ui/ui-types';
 import { request } from './api';
 import ConfirmDialog from './ConfirmDialog';
-import { useFontUpload } from './FontUpload';
 import Feedback, { type FeedbackMessage } from './Feedback';
+import FontSection from './FontSection';
 import { useIsPhone, useLatest, useNow } from './hooks';
 import { changedApKeys, validateApValues, type ApValues } from './logic/ap-form';
 import {
@@ -42,7 +41,6 @@ import {
     subGhzRegion,
     timezoneLabel,
 } from './logic/ap-labels';
-import { formatBytes } from './logic/format';
 import TimeText from './TimeText';
 import type { UiContext } from './types';
 
@@ -55,12 +53,14 @@ const HOURS = Array.from({ length: 24 }, (_v, hour) => hour);
  * @param props AP key and close handler
  * @param props.ctx UI context
  * @param props.apKey AP key
+ * @param props.aps all access points, for the font table
  * @param props.onClose called with true if something was written
  * @returns the dialog
  */
 export default function ApSettingsDialog(props: {
     ctx: UiContext;
     apKey: string;
+    aps: ApView[];
     onClose: (changed: boolean) => void;
 }): React.JSX.Element {
     const { ctx, apKey } = props;
@@ -71,6 +71,7 @@ export default function ApSettingsDialog(props: {
     const [base, setBase] = useState<ApValues>({});
     const [values, setValues] = useState<ApValues>({});
     const [busy, setBusy] = useState(true);
+    const [fontsBusy, setFontsBusy] = useState(false);
     const [loadError, setLoadError] = useState('');
     const [result, setResult] = useState<FeedbackMessage | null>(null);
     const resultRef = useRef<HTMLDivElement | null>(null);
@@ -327,7 +328,7 @@ export default function ApSettingsDialog(props: {
     return (
         <Dialog
             open
-            onClose={() => props.onClose(changed)}
+            onClose={() => (fontsBusy ? undefined : props.onClose(changed))}
             fullScreen={phone}
             maxWidth="md"
             fullWidth
@@ -426,9 +427,11 @@ export default function ApSettingsDialog(props: {
                             </Alert>
                         ) : null}
                         <Divider sx={{ my: 2 }} />
-                        <ApFontsSection
+                        <FontSection
                             ctx={ctx}
                             ap={ap}
+                            aps={props.aps}
+                            onBusy={setFontsBusy}
                         />
                     </Box>
                 ) : null}
@@ -443,6 +446,7 @@ export default function ApSettingsDialog(props: {
                     {ctx.t('Reboot')}
                 </Button>
                 <Button
+                    disabled={fontsBusy}
                     onClick={() => props.onClose(changed)}
                     sx={{ minHeight: 44 }}
                 >
@@ -500,188 +504,5 @@ export default function ApSettingsDialog(props: {
                 onClose={() => setMessage(null)}
             />
         </Dialog>
-    );
-}
-
-function ApFontsSection(props: { ctx: UiContext; ap: ApView }): React.JSX.Element {
-    const { ctx, ap } = props;
-    const ctxRef = useLatest(ctx);
-    const [fonts, setFonts] = useState<GetFontsAnswer | null>(null);
-    const [error, setError] = useState('');
-    const load = useCallback(async (): Promise<void> => {
-        const answer = await request<GetFontsAnswer>(ctxRef.current, 'getFonts');
-        if (answer.ok) {
-            setFonts(answer);
-            setError('');
-        } else {
-            setError(answer.error ?? ctxRef.current.t('Unknown error'));
-        }
-    }, [ctxRef]);
-
-    useEffect(() => {
-        void load();
-    }, [load]);
-
-    const upload = useFontUpload(ctx, () => load());
-    const own = fonts?.aps.find(entry => entry.apKey === ap.key);
-    const list = own ? own.fonts : ap.fonts.map(font => ({ name: font.name, size: font.size ?? null }));
-    const fsFree = own ? own.fsFree : ap.fsFree;
-    const missing = (fonts?.bundled ?? []).filter(font => font.missingOn.includes(ap.key));
-    const different = (fonts?.bundled ?? []).filter(font => font.differentOn.includes(ap.key));
-    const pixelFiles = (fonts?.pixelFiles ?? []).filter(
-        file =>
-            (file.neededBy.length > 0 && file.missingOn.includes(ap.key)) ||
-            (file.outdated && file.presentOn.includes(ap.key)),
-    );
-    const busy = upload.busy;
-    const shownError = error || upload.error;
-
-    return (
-        <Box data-testid="ap-fonts">
-            <Typography
-                variant="subtitle2"
-                gutterBottom
-            >
-                {ctx.t('Fonts and space')}
-            </Typography>
-            <Typography
-                variant="body2"
-                color="text.secondary"
-            >
-                {ctx.t('Free space')}: {formatBytes(fsFree, ctx.lang) || '?'}
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, my: 1 }}>
-                {list.length
-                    ? list.map(font => (
-                          <Chip
-                              key={font.name}
-                              size="small"
-                              label={
-                                  font.size === null ? font.name : `${font.name} (${formatBytes(font.size, ctx.lang)})`
-                              }
-                          />
-                      ))
-                    : ctx.t('No fonts found')}
-            </Box>
-            {busy ? <LinearProgress sx={{ my: 1 }} /> : null}
-            {shownError ? (
-                <Alert
-                    severity="error"
-                    sx={{ my: 1 }}
-                >
-                    {shownError}
-                </Alert>
-            ) : null}
-            {fonts ? (
-                <>
-                    <Typography
-                        variant="body2"
-                        sx={{ mt: 1 }}
-                    >
-                        {missing.length
-                            ? ctx.t('Shipped fonts missing on this AP:')
-                            : ctx.t('All shipped fonts are on this AP.')}
-                    </Typography>
-                    {missing.map(font => (
-                        <Box
-                            key={font.name}
-                            sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', my: 0.5 }}
-                        >
-                            <Typography
-                                variant="body2"
-                                sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}
-                            >
-                                {font.name} ({formatBytes(font.bytes, ctx.lang)})
-                            </Typography>
-                            <Button
-                                size="small"
-                                variant="outlined"
-                                disabled={busy}
-                                data-testid={`ap-font-upload-${font.name}`}
-                                onClick={() => void upload.start(font.name)}
-                                sx={{ minHeight: 44 }}
-                            >
-                                {ctx.t('Upload')}
-                            </Button>
-                        </Box>
-                    ))}
-                    {different.length ? (
-                        <Alert
-                            severity="warning"
-                            sx={{ my: 1 }}
-                        >
-                            {ctx.t(
-                                'A different file with the same name as a shipped font is on this AP: %s',
-                                different.map(font => font.name).join(', '),
-                            )}
-                        </Alert>
-                    ) : null}
-                    {different.map(font => (
-                        <Box
-                            key={font.name}
-                            sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}
-                        >
-                            <Typography
-                                variant="body2"
-                                sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}
-                            >
-                                {font.name} ({formatBytes(font.bytes, ctx.lang)})
-                            </Typography>
-                            <Button
-                                size="small"
-                                variant="outlined"
-                                disabled={busy}
-                                data-testid={`ap-font-upload-${font.name}`}
-                                onClick={() => void upload.start(font.name)}
-                                sx={{ minHeight: 44 }}
-                            >
-                                {ctx.t('Check and replace')}
-                            </Button>
-                        </Box>
-                    ))}
-                </>
-            ) : null}
-            {pixelFiles.length ? (
-                <Box data-testid="ap-pixel-files">
-                    <Typography
-                        variant="body2"
-                        sx={{ mt: 1 }}
-                    >
-                        {ctx.t('Pixel font files for sending as JSON:')}
-                    </Typography>
-                    {pixelFiles.map(file => (
-                        <Box
-                            key={file.name}
-                            sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', my: 0.5 }}
-                        >
-                            <Typography
-                                variant="body2"
-                                sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}
-                            >
-                                {file.name}
-                                {file.bytes !== null ? ` (${formatBytes(file.bytes, ctx.lang)})` : ''}:{' '}
-                                {file.outdated
-                                    ? ctx.t('outdated version, no longer used')
-                                    : ctx.t('missing, needed by %s', file.neededBy.join(', '))}
-                            </Typography>
-                            {file.outdated ? null : (
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    disabled={busy}
-                                    data-testid={`ap-pixel-upload-${file.name}`}
-                                    onClick={() => void upload.start(file.name)}
-                                    sx={{ minHeight: 44 }}
-                                >
-                                    {ctx.t('Upload')}
-                                </Button>
-                            )}
-                        </Box>
-                    ))}
-                </Box>
-            ) : null}
-            {upload.resultView}
-            {upload.dialog}
-        </Box>
     );
 }

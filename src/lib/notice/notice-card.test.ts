@@ -139,6 +139,14 @@ describe('notice card in all tag sizes', function () {
         expect(black!.layout.elements.find(element => element.type === 'symbol')).to.include({ color: 'black' });
     });
 
+    it('takes a new symbol from the third symbol font', () => {
+        const card = buildNoticeCard({ size: { w: 296, h: 128 }, title: 'Notice', text: SHORT, icon: 'cat' })!;
+        expect(card.layout.elements.find(element => element.type === 'symbol')).to.include({
+            symbol: 'cat',
+            font: 'oepl-mdi-3.ttf',
+        });
+    });
+
     it('refuses an unknown symbol', () => {
         expect(() =>
             buildNoticeCard({ size: { w: 296, h: 128 }, title: 'N', text: SHORT, icon: 'no-such-symbol' }),

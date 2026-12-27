@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { loadFont } from '../font';
 import { readFontMetrics } from '../ttf';
+import { mdiCodes, readCatalogFile } from '../../../../src/lib/library/symbol-catalog';
 import { buildSubsetFont, type SubsetGlyph } from './ttf-writer';
 import { readTrueTypeSource } from './ttf-source';
 
@@ -166,19 +167,16 @@ describe('TrueType subset writer', () => {
         expect(loadFont('empty.ttf', font).outline(1).contours).to.deep.equal([]);
     });
 
-    for (const [file, list, least] of [
-        ['oepl-mdi.ttf', 'symbols.json', 100],
-        ['oepl-mdi-2.ttf', 'symbols-2.json', 15],
+    for (const [file, count] of [
+        ['oepl-mdi.ttf', 158],
+        ['oepl-mdi-2.ttf', 16],
+        ['oepl-mdi-3.ttf', 746],
     ] as const) {
-        it(`ships fonts/mdi/${file} with a glyph for every name of ${list}`, () => {
+        it(`ships fonts/mdi/${file} with a glyph for every name of the catalogue`, () => {
             const font = new Uint8Array(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', file)));
-            const symbols = JSON.parse(fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', list), 'utf8')) as Record<
-                string,
-                number
-            >;
             const metrics = readFontMetrics(font);
-            const codes = Object.values(symbols);
-            expect(codes.length).to.be.at.least(least);
+            const codes = Object.values(mdiCodes(readCatalogFile(ROOT))[file]);
+            expect(codes.length).to.equal(count);
             for (const code of codes) {
                 expect(code).to.be.within(0xe000, 0xf8ff);
                 expect(metrics.glyphIndex(code)).to.be.greaterThan(0);
@@ -193,6 +191,11 @@ describe('TrueType subset writer', () => {
     it('keeps oepl-mdi.ttf as shipped up to 0.6.1 (the APs hold this file)', () => {
         const font = fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi.ttf'));
         expect(createHash('md5').update(font).digest('hex')).to.equal('04f3e3e1a0955cdb5a0a9f1633c004af');
+    });
+
+    it('keeps oepl-mdi-2.ttf as shipped since 0.7.0', () => {
+        const font = fs.readFileSync(path.join(ROOT, 'fonts', 'mdi', 'oepl-mdi-2.ttf'));
+        expect(createHash('md5').update(font).digest('hex')).to.equal('80b22595be61cfe7e46ce23652422233');
     });
 
     describe('from Material Design Icons', () => {
