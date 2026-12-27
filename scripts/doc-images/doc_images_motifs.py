@@ -376,6 +376,16 @@ def motif_ap_settings(admin: Admin, tags: list[dict]) -> None:
     admin.shot("ap-settings")
 
 
+def motif_ap_fonts(admin: Admin, tags: list[dict]) -> None:
+    admin.open_config("apSettings")
+    admin.page.locator(".MuiCardActionArea-root:visible").first.click()
+    admin.page.locator('[data-testid="font-table"]').wait_for(timeout=30000)
+    scroll_to(admin, '[data-testid="ap-fonts"]')
+    admin.page.mouse.move(5, 5)
+    admin.shot("ap-fonts")
+    admin.page.keyboard.press("Escape")
+
+
 def motif_tags(admin: Admin, tags: list[dict]) -> None:
     admin.open_config("tags")
     time.sleep(4)
@@ -547,6 +557,17 @@ def motif_editor(admin: Admin, tags: list[dict]) -> None:
     admin.shot("editor")
 
 
+def motif_symbol_picker(admin: Admin, tags: list[dict]) -> None:
+    admin.open_editor("doors-windows")
+    admin.page.locator('[data-testid="editor-add-symbol"]').click()
+    admin.page.locator('[data-testid="symbol-open"]').first.click()
+    admin.page.locator('[data-testid="symbol-group-animals"]').click()
+    time.sleep(1)
+    admin.page.mouse.move(5, 5)
+    admin.shot("symbol-picker")
+    admin.page.keyboard.press("Escape")
+
+
 def motif_library(admin: Admin, tags: list[dict]) -> None:
     admin.open_editor()
     wide = next(tag["alias"] for tag in tags if (tag["width"], tag["height"]) == (296, 128))
@@ -600,6 +621,7 @@ def motif_objects(admin: Admin, tags: list[dict]) -> None:
 MOTIFS: dict[str, Callable[..., None]] = {
     "access-points": motif_access_points,
     "ap-settings": motif_ap_settings,
+    "ap-fonts": motif_ap_fonts,
     "tags": motif_tags,
     "tag-dialog": motif_tag_dialog,
     "tag-buttons": motif_tag_buttons,
@@ -611,6 +633,7 @@ MOTIFS: dict[str, Callable[..., None]] = {
     "battery-radio": motif_battery_radio,
     "ai-settings": motif_ai_settings,
     "editor": motif_editor,
+    "symbol-picker": motif_symbol_picker,
     "library": motif_library,
     "image-upload": motif_image_upload,
     "ai-element": motif_ai_element,

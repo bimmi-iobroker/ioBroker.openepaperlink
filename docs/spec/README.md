@@ -27,7 +27,9 @@ Stand: Etappe 0 (Recherche, Probe, Spec), 30.11.2026. Sprache der Spec: Deutsch.
 5. **Auslöser je Etikett:** bei Änderung (gebremst: nur bei geändertem Ergebnis, Sammelpause, Mindestabstand, Ruhezeit),
    im festen Takt oder nur per Befehl.
 6. **Zusätze später:** LED, Tasten-Ereignisse, Vorschau als PNG-Datenpunkt, Skript-Schnittstelle (sendTo, Blockly).
-7. **Schriften** auf die APs nur nach Rückfrage je Upload, vorher Anzeige von Bedarf und Platz.
+7. **Schriften** auf die APs nur nach Rückfrage je Upload, vorher Anzeige von Bedarf und Platz. Beim Abgleich der APs gilt
+   seit 27.12.2026 eine Rückfrage für die ganze gezeigte Liste: Jede Datei steht mit Größe, Ziel-APs und Haken darin, ohne
+   Klick wird nichts geladen.
 8. **Umzug** aller bestehenden Screenshot-Ansichten, Import einfacher VIS-Widgets als Startlayout; Altbestand nach
    Zustimmung erst sichern und deaktivieren, nach Probezeit löschen.
 9. **Bedienung:** Etikettenliste als Kacheln; Klick öffnet Einstellungen wie im AP mit Inhaltsart "eingebaut" oder "Layout

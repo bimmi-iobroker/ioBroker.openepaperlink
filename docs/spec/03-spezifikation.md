@@ -601,12 +601,20 @@ damit sich die Frage später noch stellen lässt.
   gilt eine Datei als vorhanden, wenn ihr entpackter Inhalt gleich ist (der Adapter liest sie dazu vom AP); gepackte Bytes
   können je Host verschieden sein. TrueType wird bevorzugt (scharf, jede Größe). Grenzen des AP-Lesers:
   nur cmap Format 4, also nur Zeichen bis U+FFFF. **Material Design Icons liegen ab U+F0001 und gehen so nicht**: Das Paket
-  bringt eine feste Teilmenge mit (`fonts/mdi/oepl-mdi.ttf`, rund 150 Symbole für Haus, Wetter, Energie und Trends, umbelegt
-  in den privaten Bereich ab U+E000, Namen in `fonts/mdi/symbols.json`), gebaut mit `npm run build:mdi` aus `@mdi/font`
-  (nur Bauzeit). Ein Upload je AP genügt; der Editor bietet nur Symbole dieser Teilmenge an (auf dem Host gibt es keine
-  volle MDI-Schrift). Eine je Installation erzeugte Teilmenge der benutzten Symbole kommt mit dem Schriftabgleich in
-  Etappe 6 (freigegeben 01.12.2026).
-  Regeln für die erzeugte Datei (01, 1.6): cmap Plattform 3, Kodierung 1, Format 4; `numberOfHMetrics = numGlyphs` (keine
+  bringt feste Teilmengen mit, umbelegt in den privaten Bereich ab U+E000 (Code = U+E000 plus Stelle in der Liste), gebaut
+  mit `npm run build:mdi` aus `@mdi/font` 7.4.47 (nur Bauzeit, Version fest: eine andere ändert die Dateien und damit die
+  MD5, dann gälte jede Schrift am AP als fremde Datei). `oepl-mdi.ttf` und `oepl-mdi-2.ttf` bleiben bytegleich, weil sie
+  schon auf APs liegen. `oepl-mdi-3.ttf` (seit 27.12.2026, 746 Symbole, 105 296 Bytes) enthält alle Symbole der ersten beiden
+  und 573 weitere. Der Editor bietet nur Symbole dieser Teilmengen an (auf dem Host gibt es keine volle MDI-Schrift).
+- **Symbolkatalog** (`fonts/mdi/symbols.json`): Codes je Schrift, Gruppen und Suchwörter (Deutsch und Englisch) für alle
+  mitgelieferten Symbole. Der Editor speichert Name, Schrift und Code; die Schrift wählt er selbst: zuerst die bisherige,
+  sonst eine, die auf allen APs liegt, sonst die nötige. Symbol und Varianten teilen sich eine Schrift. Bei einem Namen aus
+  einem Parameter legt der Nutzer die Schrift fest.
+- **Schriftliste und Abgleich** (27.12.2026): Die AP-Einstellungen zeigen alle Schriften mit Herkunft, Größe, Zustand je AP
+  (Vergleich über Name und Größe) und den gespeicherten Layouts, die sie benutzen. "Schriften abgleichen" legt fehlende
+  Schriften des Adapters auf alle APs, ersetzt nur deren frühere Fassungen und lädt keine fremden Schriften. Eine je Installation
+  erzeugte Teilmenge und weitere Ersatzschriften entfallen.
+- **Regeln für jede erzeugte Schrift** (01, 1.6): cmap Plattform 3, Kodierung 1, Format 4; `numberOfHMetrics = numGlyphs` (keine
   verdichtete `hmtx`); TrueType-Umrisse (`glyf`/`loca`), kein CFF. Der Renderer rechnet Breiten wie der AP.
 - **Keine verschachtelten oder skalierten zusammengesetzten Glyphen** (gemessen 01.12.2026): `readCompoundGlyph`
   (`AP/src/truetype.cpp:605-656`) liest jeden Baustein einer zusammengesetzten Glyphe als einfache Glyphe und überspringt
@@ -616,7 +624,8 @@ damit sich die Frage später noch stellen lässt.
   Schriften erfüllen die Regel; `scripts/decompose-font.py` löst zusammengesetzte Glyphen in einfache auf.
 - **Hochladen nur nach Rückfrage je Upload** (Entscheidung 7): Der Adapter zeigt vorher, was fehlt (Schrift, Größe in
   Bytes, Ziel-APs, freier Platz danach), lädt nach Ja auf **alle** beteiligten APs und prüft danach Größe und
-  `/check_file`-MD5 (`AP/src/ota.cpp:73-107`). Kein stilles Hochladen. In der Entwicklung gilt zusätzlich eine Freigabe je
+  `/check_file`-MD5 (`AP/src/ota.cpp:73-107`). Kein stilles Hochladen. Beim Abgleich genügt eine Rückfrage für die ganze
+  gezeigte Liste: Jede Datei steht mit Größe, Ziel-APs und Haken darin, ohne Klick wird nichts geladen (27.12.2026). In der Entwicklung gilt zusätzlich eine Freigabe je
   AP und Zielpfad (Schreibsperre, standardmäßig zu).
 - **Hauptschrift Barlow** (E6; OFL 1.1, Version 1.408, Copyright 2017 The Barlow Project Authors, ohne Reserved Font Name,
   `fsType` 0). Gewählt sind zwei Schnitte:
