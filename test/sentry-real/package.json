@@ -5,7 +5,7 @@
   "description": "Sentry plugins of ioBroker for the tests with the real plugin (Sentry 10 and Sentry 7); not part of the adapter",
   "license": "MIT",
   "dependencies": {
-    "@iobroker/plugin-sentry": "3.2.1",
+    "@iobroker/plugin-sentry": "3.2.2",
     "plugin-sentry-v2": "npm:@iobroker/plugin-sentry@2.0.4"
   }
 }
