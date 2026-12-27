@@ -24,6 +24,7 @@ if (tabOnly) {
     const customBuild = join(here, 'node_modules', '.oepl-build', 'custom');
     cpSync(customBuild, join(admin, 'custom'), { recursive: true });
     rmSync(join(admin, 'custom', 'index.html'), { force: true });
+    rmSync(join(admin, 'custom', '.vite'), { recursive: true, force: true });
     mkdirSync(join(admin, 'custom', 'i18n'), { recursive: true });
     for (const lang of ['en', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ru', 'uk', 'zh-cn']) {
         const source = join(here, 'components', 'i18n', `${lang}.json`);
