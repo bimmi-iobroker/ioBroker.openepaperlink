@@ -292,6 +292,40 @@ export function secretStateIds(elements: readonly LayoutElement[]): string[] {
 }
 
 /**
+ * Parameter values without secret ones.
+ *
+ * @param params - parameter values
+ * @param layout - layout, instantiated or not
+ */
+export function publicParams(
+    params: Record<string, unknown>,
+    layout: Pick<Layout, 'params' | 'elements'>,
+): Record<string, unknown> {
+    const secret = secretParamKeys(layout);
+    return secret.length === 0
+        ? params
+        : Object.fromEntries(Object.entries(params).filter(([key]) => !secret.includes(key)));
+}
+
+/**
+ * Copy of a layout whose Wi-Fi codes have the example password, for previews.
+ *
+ * @param layout - layout, not changed
+ */
+export function withExamplePassword(layout: Layout): Layout {
+    const replace = (elements: LayoutElement[]): LayoutElement[] =>
+        elements.map(element => {
+            if (element.type === 'group') {
+                return { ...element, elements: replace(element.elements) };
+            }
+            return element.type === 'image' && element.qr?.password !== undefined
+                ? { ...element, qr: { ...element.qr, password: QR_EXAMPLE_PASSWORD } }
+                : element;
+        });
+    return qrPasswords(layout.elements).length === 0 ? layout : { ...layout, elements: replace(layout.elements) };
+}
+
+/**
  * State values without those of passwords, for everything outside the codes.
  *
  * @param states - state values

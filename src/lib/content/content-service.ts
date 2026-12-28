@@ -1,9 +1,19 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import {
     accentColor,
     collectHistoryRequests,
     collectStateIds,
     compareImages,
+    compileLayout,
+    isPasswordPlaceholder,
+    publicParams,
+    publicStates,
+    qrPasswords,
+    secretOutsideCode,
+    secretParamKeys,
+    secretStateIds,
+    withExamplePassword,
+    type QrReport,
     DEFAULT_LIMITS,
     DEFAULT_SHARP_TEXT_BELOW_PX,
     loadFont,
@@ -67,6 +77,16 @@ import {
 import { reportsTagAfterSameImage, vlwGzBlocked, type EngineChoice } from '../ap/firmware';
 import type { PixelVlwFiles } from './pixel-vlw-files';
 import type { DecodedImage } from '../preview/raw-decoder';
+import {
+    areaBoxes,
+    codesAt,
+    coverBoxes,
+    findCodes,
+    QrMemory,
+    wifiAreas,
+    type AreaFiles,
+    type QrArea,
+} from './qr-areas';
 import { isLedHash } from '../led/led-pattern';
 import type { NoticeTarget } from '../notice/notice-service';
 import { availability, type MergedTag, type TagRegistry } from '../tags/tag-registry';
@@ -77,6 +97,7 @@ import { loadSymbolCatalog } from '../ui/editor-api';
 import { isLayoutId } from '../ui/layout-api';
 import {
     contentWarningText,
+    qrWarningText,
     layoutWarningText,
     parseContentWarning,
     stateWarningText,
@@ -87,6 +108,11 @@ import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from 
 import { runtimeTimers, type Timers } from '../timers';
 import { errors } from '../report/reporter';
 import { parseJsonQuiet } from '../storage/quiet-json';
+
+const PASSWORD_OUTSIDE = 'password used outside the code';
+const MIN_SECRET_LENGTH = 4;
+const MAX_SECRETS = 50;
+const OWN_CONTENT_MODES = [CONTENT_MODE_JSON_TEMPLATE, CONTENT_MODE_EXTERNAL_IMAGE, CONTENT_MODE_REMOTE];
 
 export interface ContentHost {
     namespace: string;
@@ -125,6 +151,8 @@ export interface ContentHost {
     textLanguage?(): Promise<string>;
     /** Pixel VLW files of the adapter; without it pixel fonts always go the image way. */
     pixelVlw?: PixelVlwFiles;
+    /** Private files of the instance: places of Wi-Fi codes and the key of the comparison keys; without it no such code is sent. */
+    privateFiles?: AreaFiles & { hashKey(): Promise<Buffer> };
 }
 
 /** Page of a content and whether it is the return to the plan page after a press (only `sendAssigned` sets them). */
@@ -136,6 +164,9 @@ export interface RenderInner {
     /** Return after a notice: does not end the notice like other commands. */
     noticeReturn?: boolean;
 }
+
+/** Readability of a QR code, without anything of its content. */
+export type QrCheck = Pick<QrReport, 'id' | 'kind' | 'size' | 'scale' | 'reason'>;
 
 /** What the content needs from the notices of the tags. */
 export interface NoticeHooks {
@@ -277,6 +308,12 @@ interface Prepared {
     /** Upright raster of a layout for a tag mounted turned by 90 degrees, for previews. */
     upright?: Raster;
     result: CompileResult;
+    /** The layout has a Wi-Fi code: comparison keys are made with the key of the installation. */
+    secret?: boolean;
+    /** Places of the Wi-Fi codes in the image as sent. */
+    areas?: QrArea[];
+    /** Why QR codes are missing or hard to read. */
+    qrReasons?: string[];
     /** Text engine the content was rendered for. */
     engine?: TextEngine;
     /** States of the layout without object or value at this render. */
@@ -293,6 +330,10 @@ interface TagContent {
     lastKey?: string;
     lastNeutral?: string;
     keyLoaded?: boolean;
+    /** `<MAC>.key` exists: a content of this installation went to the tag. */
+    keyFound?: boolean;
+    /** A Wi-Fi code went to the tag at some time. */
+    codeSent?: boolean;
     limitWarnDay?: string;
     anywayWarnDay?: string;
     unchangedLimitDay?: string;
@@ -445,6 +486,11 @@ export class ContentService {
     private readonly pageDropped?: ContentOptions['pageDropped'];
     private readonly ai?: AiImages;
     private readonly notices: () => NoticeHooks | undefined;
+    private readonly areas?: QrMemory;
+    private hashSecret?: Buffer;
+    private readonly secrets = new Set<string>();
+    /** Reasons of QR codes warned about per tag in this run. */
+    private readonly qrWarned = new Map<string, string>();
 
     /**
      * @param host - adapter
@@ -469,6 +515,7 @@ export class ContentService {
         this.pageDropped = options.pageDropped;
         this.ai = options.ai;
         this.notices = options.notices ?? (() => undefined);
+        this.areas = host.privateFiles ? new QrMemory(host.privateFiles) : undefined;
     }
 
     private async putState(id: string, value: ioBroker.StateValue): Promise<void> {
@@ -1432,11 +1479,14 @@ export class ContentService {
         } catch (error) {
             return this.fail(mac, `layout not usable: ${(error as Error).message}`);
         }
+        let outside = secretOutsideCode(layout, params);
         try {
             layout = await this.instantiate(layout, params);
         } catch (error) {
             return this.fail(mac, paramErrorText(error) ?? `layout not usable: ${(error as Error).message}`);
         }
+        outside ||= secretOutsideCode(layout);
+        const open = publicParams(params, layout);
         const forceImage = message.forceImage === true || (layout as { forceImage?: boolean }).forceImage === true;
         const origin: RenderOrigin =
             message.origin === 'trigger' || message.origin === 'press' ? message.origin : 'command';
@@ -1451,13 +1501,12 @@ export class ContentService {
                 );
                 return { ok: true, skipped: 'historyError' };
             }
-            prepared = await this.prepare(merged, layout, params, forceImage, history, mayGenerate);
+            prepared = await this.prepare(merged, layout, open, forceImage, history, mayGenerate);
             prepared.neutralKey = hasTimeValues(layout)
-                ? hashKey(
-                      (await this.prepare(merged, timeNeutralLayout(layout), params, forceImage, history, false, false))
-                          .key,
+                ? this.keyOf(
+                      await this.prepare(merged, timeNeutralLayout(layout), open, forceImage, history, false, false),
                   )
-                : hashKey(prepared.key);
+                : this.keyOf(prepared);
         } catch (error) {
             errors.report('render', error);
             return this.fail(mac, `rendering failed: ${(error as Error).message}`);
@@ -1472,7 +1521,11 @@ export class ContentService {
             prepared.notice = inner.notice;
         }
         await this.writeResultStates(mac, prepared);
+        if (outside) {
+            (prepared.qrReasons ??= []).push(PASSWORD_OUTSIDE);
+        }
         await this.noteStateIssues(merged, prepared.stateIssues);
+        await this.noteQrReasons(merged, prepared.qrReasons ?? []);
         const content = await this.loadedContent(mac);
         if (origin === 'press') {
             await this.startDay(mac, content, dayKey(new Date(this.now())));
@@ -1577,7 +1630,7 @@ export class ContentService {
         if (prepared.path === 'image' && this.rotationChanged(merged, content)) {
             return false;
         }
-        if (content.lastKey !== undefined && content.lastKey === hashKey(prepared.key)) {
+        if (content.lastKey !== undefined && content.lastKey === this.keyOf(prepared)) {
             return true;
         }
         return compareNeutral && content.lastNeutral !== undefined && content.lastNeutral === prepared.neutralKey;
@@ -1593,8 +1646,10 @@ export class ContentService {
                     neutral: content.lastNeutral ?? null,
                     ...(content.sentRotation ? { rotation: content.sentRotation } : {}),
                     ...(content.turned ? { turned: true } : {}),
+                    ...(content.codeSent ? { code: true } : {}),
                 }),
             );
+            content.keyFound = true;
         } catch (error) {
             this.host.log.debug(`Tag ${mac}: comparison key not stored: ${(error as Error).message}`);
         }
@@ -1608,7 +1663,10 @@ export class ContentService {
                 neutral?: unknown;
                 rotation?: { ap?: unknown; rotate?: unknown };
                 turned?: unknown;
+                code?: unknown;
             };
+            content.keyFound = true;
+            content.codeSent ||= stored.code === true;
             const { ap, rotate } = stored.rotation ?? {};
             if (content.sentRotation === undefined && typeof ap === 'string' && typeof rotate === 'number') {
                 content.sentRotation = { ap, rotate };
@@ -1666,6 +1724,10 @@ export class ContentService {
     }
 
     private describe(prepared: Prepared): RenderAnswer {
+        const warning = contentWarningText({
+            states: stateWarningText(prepared.stateIssues),
+            qr: qrWarningText(prepared.qrReasons ?? []),
+        });
         return {
             ok: true,
             path: prepared.path,
@@ -1676,7 +1738,7 @@ export class ContentService {
             level: prepared.result.level,
             reasons: prepared.result.reasons,
             reports: prepared.result.reports,
-            ...(stateWarningText(prepared.stateIssues) ? { warning: stateWarningText(prepared.stateIssues) } : {}),
+            ...(warning ? { warning } : {}),
         };
     }
 
@@ -2152,6 +2214,10 @@ export class ContentService {
         }
         this.sending.add(mac);
         this.handing.delete(mac);
+        if (prepared.areas?.length && !(await this.rememberAreas(mac, prepared.areas))) {
+            this.sending.delete(mac);
+            return this.fail(mac, 'not sent: the place of the Wi-Fi code could not be stored');
+        }
         content.completedWhileSending = false;
         content.pendingBeforeSend = retrigger ? 0 : (merged.entries.get(target)?.pending ?? 0);
         content.lowMemory = false;
@@ -2222,7 +2288,7 @@ export class ContentService {
                 await this.countSend(mac, content, origin, limit, prepared.home);
                 await this.onSent?.(mac);
             }
-            content.lastKey = record ? hashKey(prepared.key) : undefined;
+            content.lastKey = record ? this.keyOf(prepared) : undefined;
             content.lastNeutral = record ? prepared.neutralKey : undefined;
             content.sentRotation = isImage ? { ap: target, rotate: rotation.rotate } : undefined;
             content.turned = prepared.upright !== undefined;
@@ -2248,7 +2314,7 @@ export class ContentService {
                 this.previous.set(mac, memory);
             }
             if (prepared.raster) {
-                await this.writePreview(mac, prepared.upright ?? prepared.raster);
+                await this.writePreview(mac, prepared.upright ?? prepared.raster, prepared.result.qr);
             }
             await this.host.setState(`tags.${mac}.content.turned`, content.turned, true);
             content.awaitingPreview = prepared.path === 'image';
@@ -2481,6 +2547,12 @@ export class ContentService {
                 (known === null ? issues.missing : issues.noValue).push(id);
             }
         }
+        for (const secret of [
+            ...qrPasswords(layout.elements),
+            ...secretStateIds(layout.elements).map(id => states[id]?.val),
+        ]) {
+            this.noteSecret(secret);
+        }
         const turned = isTurnedLayout(layout, width, height);
         const output = await this.renderFor({
             layout,
@@ -2497,9 +2569,16 @@ export class ContentService {
             previous: this.previous.get(merged.mac),
             history,
             checkFiles: true,
-            ai: { states, mayGenerate },
+            ai: { states: publicStates(states, layout.elements), mayGenerate },
             aiScope: merged.mac,
         });
+        const codes = output.prepared.result.qr ?? [];
+        if (codes.some(code => code.kind === 'wifi')) {
+            output.prepared.secret = true;
+            output.prepared.areas = wifiAreas(codes, turned ? height : width, turned ? width : height, turned);
+            this.hashSecret ??= (await this.host.privateFiles?.hashKey()) ?? randomBytes(32);
+        }
+        output.prepared.qrReasons = codes.flatMap(code => code.reason ?? []);
         return collectIssues ? { ...output.prepared, stateIssues: issues } : output.prepared;
     }
 
@@ -2536,6 +2615,127 @@ export class ContentService {
             }
         }
         await this.setWarningPart(mac, 'states', stateWarningText(current));
+    }
+
+    private async noteQrReasons(merged: MergedTag, reasons: readonly string[]): Promise<void> {
+        const mac = merged.mac;
+        const layoutSource = (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val === 'layout';
+        const text = layoutSource ? qrWarningText(reasons) : '';
+        if (text && this.qrWarned.get(mac) !== text) {
+            const label = merged.alias ? `${merged.alias} (${mac})` : mac;
+            this.host.log.warn(`Tag ${label}: QR code: ${text.slice('qr: '.length)}`);
+        }
+        this.qrWarned.set(mac, text);
+        await this.setWarningPart(mac, 'qr', text);
+    }
+
+    private noteSecret(value: unknown): void {
+        const text = typeof value === 'number' ? String(value) : value;
+        if (typeof text !== 'string' || text.length < MIN_SECRET_LENGTH || isPasswordPlaceholder(text)) {
+            return;
+        }
+        this.secrets.delete(text);
+        this.secrets.add(text);
+        if (this.secrets.size > MAX_SECRETS) {
+            this.secrets.delete([...this.secrets][0]);
+        }
+    }
+
+    /** Passwords of Wi-Fi codes seen in this run, so that error reports can leave them out. */
+    public knownSecrets(): string[] {
+        return [...this.secrets];
+    }
+
+    private keyOf(prepared: Prepared): string {
+        return prepared.secret && this.hashSecret
+            ? `hmac:${createHmac('sha256', this.hashSecret).update(prepared.key).digest('hex')}`
+            : hashKey(prepared.key);
+    }
+
+    private codesPossible(content: TagContent): boolean {
+        return content.keyFound !== true || content.codeSent === true;
+    }
+
+    private async rememberAreas(mac: string, areas: readonly QrArea[]): Promise<boolean> {
+        const content = await this.loadedContent(mac);
+        try {
+            if (!this.areas) {
+                return false;
+            }
+            await this.areas.remember(mac, areas, this.codesPossible(content));
+            content.codeSent = true;
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+     * Copy of an image read from an AP with every Wi-Fi code covered. The image itself decides: an AP may keep an old
+     * one for long. Without the remembered places the whole image is searched, but only for contents of the adapter.
+     *
+     * @param mac - tag MAC
+     * @param image - image as sent (not turned back for a tag mounted turned)
+     */
+    public async coverCodes(mac: string, image: DecodedImage): Promise<DecodedImage> {
+        const known = await this.areas?.load(mac);
+        const boxes = codesAt(image, known?.areas ?? []);
+        const mode = this.host.registry.get(mac)?.settings.contentMode;
+        const own = mode === undefined || OWN_CONTENT_MODES.includes(mode);
+        const search = known ? known.search === true : this.codesPossible(await this.loadedContent(mac));
+        const turned = await this.showsTurned(mac);
+        const covered = boxes.length > 0 ? coverBoxes(image, boxes, turned) : image;
+        const more = own && search ? findCodes(covered) : [];
+        return more.length > 0 ? coverBoxes(covered, more, turned) : covered;
+    }
+
+    /**
+     * Whether a layout has a secret parameter or the password of a code; true also when it cannot be read.
+     *
+     * @param input - layout, JSON text or layout id
+     */
+    public async hasSecrets(input: unknown): Promise<boolean> {
+        try {
+            const layout = await this.loadLayout(input);
+            return secretParamKeys(layout).length > 0 || qrPasswords(layout.elements).length > 0;
+        } catch {
+            return true;
+        }
+    }
+
+    /**
+     * `checkQr`: how readable the QR codes of a layout are with the values of a tag, without anything of their content.
+     *
+     * @param input - layout, parameter values and tag
+     * @param input.layout - layout, JSON text or layout id
+     * @param input.params - parameter values
+     * @param input.mac - tag that shows the layout
+     * @throws {ParamError} when other parameters are missing or invalid
+     */
+    public async checkCodes(input: {
+        layout: unknown;
+        params?: Record<string, unknown>;
+        mac?: string;
+    }): Promise<QrCheck[]> {
+        const layout = await this.instantiate(await this.loadLayout(input.layout), input.params ?? {});
+        const { width, height } = await this.targetOf({
+            layout,
+            mac: input.mac,
+            size: typeof layout.size === 'object' ? layout.size : undefined,
+        });
+        const states: Record<string, StateSnapshot | undefined> = {};
+        for (const id of collectStateIds(layout)) {
+            const state = await this.host.getForeignStateAsync(id);
+            states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
+        }
+        const palette = { white: [255, 255, 255], black: [0, 0, 0] } satisfies Record<string, Rgb>;
+        const { qr } = compileLayout(layout, { width, height, palette, fonts: {}, states });
+        return (qr ?? []).map(({ id, kind, size, scale, reason }) => ({
+            id,
+            kind,
+            ...(size !== undefined ? { size, scale } : {}),
+            ...(reason ? { reason } : {}),
+        }));
     }
 
     private async assignmentProblem(mac: string): Promise<string | undefined> {
@@ -2636,10 +2836,11 @@ export class ContentService {
     }): Promise<PreviewResult> {
         const { merged, target, type, width, height, turned } = await this.targetOf(input);
         const values = testValuesForPreview(input.values ?? {}, input.layout.params);
-        const params = paramsFromTestValues(values, input.layout.params);
+        let params = paramsFromTestValues(values, input.layout.params);
         const states: Record<string, StateSnapshot | undefined> = {};
-        const layout = await this.instantiateWithExamples(input.layout, params, values);
-        for (const id of collectStateIds(layout)) {
+        let layout = await this.instantiateWithExamples(input.layout, params, values);
+        const secret = secretStateIds(layout.elements);
+        for (const id of collectStateIds(layout).filter(candidate => !secret.includes(candidate))) {
             if (id in values) {
                 states[id] = { val: values[id], ts: 0, lc: 0 };
             } else {
@@ -2649,6 +2850,8 @@ export class ContentService {
         }
         const apKeys = merged ? [...merged.entries.keys()] : [...this.host.clients.keys()];
         const history = await this.historyData(layout, this.now(), merged?.mac ?? 'preview');
+        params = publicParams(params, layout);
+        layout = withExamplePassword(layout);
         const output = await this.renderFor({
             layout,
             params,
@@ -3123,7 +3326,7 @@ export class ContentService {
         const images: Record<string, RgbImageLike> = {};
         const visible = ai ? visibleImageKeys(layout, ai.states, params) : undefined;
         for (const element of flatElements(layout.elements)) {
-            if (element.type !== 'image') {
+            if (element.type !== 'image' || element.qr) {
                 continue;
             }
             const key = `${element.adapter}/${element.path}`;
@@ -3170,13 +3373,15 @@ export class ContentService {
         return images;
     }
 
-    private async writePreview(mac: string, raster: Raster): Promise<void> {
+    private async writePreview(mac: string, raster: Raster, codes: QrReport[] | undefined): Promise<void> {
         try {
+            const image = { width: raster.width, height: raster.height, rgb: rasterToRgb(raster) };
+            const boxes = areaBoxes(wifiAreas(codes, raster.width, raster.height, false));
             const file = `${mac}.png`;
             await this.host.writeFileAsync(
                 `${this.host.namespace}.previews`,
                 file,
-                encodePng({ width: raster.width, height: raster.height, rgb: rasterToRgb(raster) }),
+                encodePng(coverBoxes(image, boxes, false)),
             );
             await this.host.setState(`tags.${mac}.preview.url`, `/files/${this.host.namespace}.previews/${file}`, true);
         } catch (error) {
@@ -3322,7 +3527,7 @@ export class ContentService {
                 states[id] = state ? { val: state.val, ts: state.ts, lc: state.lc } : undefined;
             }
         }
-        return { element, palette, states };
+        return { element, palette, states: publicStates(states, layout.elements) };
     }
 
     /**

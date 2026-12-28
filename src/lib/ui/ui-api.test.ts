@@ -185,6 +185,42 @@ describe('UI API: library, export/import and chart data', () => {
     });
 });
 
+describe('UI API: checkQr', () => {
+    const codes = [{ id: 'wifi', kind: 'wifi', size: 29, scale: 3 }];
+    const setup = (): { api: UiApi; calls: unknown[] } => {
+        const calls: unknown[] = [];
+        const { host } = fakeHost();
+        const checkCodes = (input: { params?: Record<string, unknown> }): Promise<unknown> => {
+            calls.push(input);
+            if (input.params?.fail) {
+                throw new ParamError([{ key: 'src', reason: 'missing' }]);
+            }
+            return Promise.resolve(codes);
+        };
+        Object.assign(host.content, { checkCodes });
+        return { api: new UiApi(host), calls };
+    };
+
+    it('answers modules, pixels and reason of the codes for the tag', async () => {
+        const { api, calls } = setup();
+        const params = { ssid: 'Beispiel-Gast' };
+        expect(await api.handle('checkQr', { mac: MAC, layout: 'main', params })).to.deep.equal({ ok: true, codes });
+        expect(calls).to.deep.equal([{ mac: MAC, layout: 'main', params }]);
+    });
+
+    it('rejects an unusable layout, unusable parameters and an unknown tag', async () => {
+        const { api } = setup();
+        expect(await api.handle('checkQr', { mac: MAC })).to.include({ ok: false, code: 'invalid' });
+        expect(await api.handle('checkQr', { mac: MAC, layout: '../x' })).to.include({ ok: false, code: 'invalid' });
+        expect(await api.handle('checkQr', { mac: MAC, layout: 'a', params: 'x' })).to.include({ code: 'invalid' });
+        expect(await api.handle('checkQr', { mac: MAC, layout: 'a', params: { fail: 1 } })).to.include({
+            ok: false,
+            code: 'params',
+        });
+        expect(await api.handle('checkQr', { mac: '0000021EAABBCCDD', layout: 'a' })).to.include({ code: 'unknown' });
+    });
+});
+
 describe('UI API: AP views (UA-12)', () => {
     it('gives the number of watched tags of an AP to the card', async () => {
         const ns = 'openepaperlink.0';

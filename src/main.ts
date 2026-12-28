@@ -80,6 +80,7 @@ import {
 import { PreviewService } from './lib/preview/preview-service';
 import { helpAnswer } from './lib/ui/commands';
 import { withTagMac, type NamedTag } from './lib/tags/tag-resolve';
+import { acknowledgedNotice } from './lib/notice/notice-command';
 import { NoticeService } from './lib/notice/notice-service';
 import { getTagImage } from './lib/preview/tag-image';
 import type { DecodedImage } from './lib/preview/raw-decoder';
@@ -324,7 +325,7 @@ class Openepaperlink extends utils.Adapter {
     );
     /** Users per foreign state: the triggers and the LED rules may watch the same one. */
     private readonly foreignWatches = new Map<string, number>();
-    private privateFiles?: TagFiles;
+    private storedTagFiles?: TagFiles;
     /** Actions of the tag buttons. */
     public readonly actions = new ButtonActions({
         log: {
@@ -617,9 +618,12 @@ class Openepaperlink extends utils.Adapter {
             macs: tags.map(tag => tag.mac),
             names: [...tags.map(tag => tag.alias).filter(Boolean), hostname(), this.host ?? ''].filter(Boolean),
             ids: this.scheduler?.watchedIds() ?? [],
-            secrets: [this.config.aiGeminiKey, this.config.aiOpenaiKey].filter(
-                (key): key is string => typeof key === 'string' && key !== '',
-            ),
+            secrets: [
+                ...[this.config.aiGeminiKey, this.config.aiOpenaiKey].filter(
+                    (key): key is string => typeof key === 'string' && key !== '',
+                ),
+                ...(this.content?.knownSecrets() ?? []),
+            ],
         };
     }
 
@@ -1089,9 +1093,16 @@ class Openepaperlink extends utils.Adapter {
         return this.pages.assignment(mac, visibleOnly) ?? { page: 1 };
     }
 
+    /** Private files the content keeps per tag. */
+    public readonly privateFiles = {
+        read: (mac: string): Promise<string | undefined> => this.tagFiles.read(mac, 'qr'),
+        write: (mac: string, text: string): Promise<void> => this.tagFiles.write(mac, 'qr', text),
+        hashKey: (): Promise<Buffer> => this.tagFiles.hashKey(),
+    };
+
     private get tagFiles(): TagFiles {
-        this.privateFiles ??= new TagFiles(utils.getAbsoluteInstanceDataDir(this));
-        return this.privateFiles;
+        this.storedTagFiles ??= new TagFiles(utils.getAbsoluteInstanceDataDir(this));
+        return this.storedTagFiles;
     }
 
     private async takeOverTagFiles(): Promise<void> {
@@ -2129,6 +2140,16 @@ class Openepaperlink extends utils.Adapter {
     }
 
     /**
+     * Copy of an image of a tag with Wi-Fi codes covered.
+     *
+     * @param mac - tag MAC
+     * @param image - image as the AP has it
+     */
+    public coverCodes(mac: string, image: DecodedImage): Promise<DecodedImage> {
+        return this.content.coverCodes(mac, image);
+    }
+
+    /**
      * Writes a state of this instance; `null` removes the value instead, because the object types (number, boolean)
      * do not allow `null` as a value.
      *
@@ -2732,7 +2753,7 @@ class Openepaperlink extends utils.Adapter {
             this.log.warn(`Tag ${mac}: notice failed: ${answer.error}`);
             await this.writeOwnState(`tags.${mac}.content.lastError`, String(answer.error), true);
         }
-        await this.setState(id, value ?? '', true);
+        await this.setState(id, await acknowledgedNotice(value, layout => this.content.hasSecrets(layout)), true);
     }
 
     private async runLedCommand(mac: string, value: ioBroker.StateValue, id: string): Promise<void> {

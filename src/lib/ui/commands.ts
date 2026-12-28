@@ -49,6 +49,7 @@ export const COMMANDS: readonly CommandInfo[] = [
     { command: 'getLibrary', write: false, summary: 'templates of the library' },
     { command: 'copyFromLibrary', write: true, summary: 'copy a template of the library' },
     { command: 'getChartData', write: false, summary: 'history data for the editor preview' },
+    { command: 'checkQr', write: false, summary: 'how readable the QR codes of a layout are on a tag' },
     { command: 'renderPreview', write: false, summary: 'preview of the editor' },
     { command: 'previewSetup', write: false, summary: 'render setup of the editor preview' },
     { command: 'getFonts', write: false, summary: 'fonts on the APs and bundled fonts' },

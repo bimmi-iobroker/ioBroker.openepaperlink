@@ -7,7 +7,7 @@ import { planApWrite, schemaFor } from './ap-fields';
 import type { Layout } from '../../../packages/render/src/model';
 import { ParamError } from '../../../packages/render/src/params';
 import { isTurnedLayout } from '../../../packages/render/src/setup';
-import type { HistoryData } from '../content/content-service';
+import type { HistoryData, QrCheck } from '../content/content-service';
 import { BARLOW_JSON_APPROVED } from './font-policy';
 import { checkLayout, isLayoutId } from './layout-api';
 import { findGhosts } from './ghosts';
@@ -53,6 +53,7 @@ export interface UiHost extends TagActionsHost {
     readonly content: {
         sendAssigned(mac: string, extra?: Record<string, unknown>): Promise<{ ok: boolean; error?: string }>;
         chartData(input: { layout: unknown; params?: Record<string, unknown> }): Promise<HistoryData>;
+        checkCodes(input: { layout: unknown; params?: Record<string, unknown>; mac?: string }): Promise<QrCheck[]>;
     };
     /** Font files present on every AP (as `getFonts` answers them in `onAllAps`). */
     fontsOnAllAps(): Promise<string[]>;
@@ -185,6 +186,8 @@ export class UiApi {
                 return this.removeGhosts(message);
             case 'getChartData':
                 return this.getChartData(message);
+            case 'checkQr':
+                return this.known(mac, () => this.checkQr(mac, message));
             case 'copyFromLibrary':
                 return this.library(command, {
                     ...message,
@@ -223,7 +226,30 @@ export class UiApi {
         return (answer ?? { ok: false, error: 'not a library command' }) as Answer;
     }
 
-    private async getChartData(message: Record<string, unknown>): Promise<Answer> {
+    private getChartData(message: Record<string, unknown>): Promise<Answer> {
+        return this.withLayout(message, async (layout, params) => {
+            const data = await this.host.content.chartData({ layout, params });
+            return {
+                ok: true,
+                now: data.now,
+                series: data.series,
+                historyValues: data.historyValues,
+                errors: data.errors,
+            };
+        });
+    }
+
+    private checkQr(mac: string, message: Record<string, unknown>): Promise<Answer> {
+        return this.withLayout(message, async (layout, params) => {
+            const codes = await this.host.content.checkCodes({ mac, layout, params });
+            return { ok: true, codes };
+        });
+    }
+
+    private async withLayout(
+        message: Record<string, unknown>,
+        run: (layout: unknown, params: Record<string, unknown> | undefined) => Promise<Answer>,
+    ): Promise<Answer> {
         const layout = message.layout;
         const isObject = (value: unknown): boolean =>
             typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -237,17 +263,7 @@ export class UiApi {
             return { ok: false, code: 'invalid', error: 'params must be an object' };
         }
         try {
-            const data = await this.host.content.chartData({
-                layout,
-                params: message.params as Record<string, unknown> | undefined,
-            });
-            return {
-                ok: true,
-                now: data.now,
-                series: data.series,
-                historyValues: data.historyValues,
-                errors: data.errors,
-            };
+            return await run(layout, message.params as Record<string, unknown> | undefined);
         } catch (error) {
             if (error instanceof ParamError) {
                 return {

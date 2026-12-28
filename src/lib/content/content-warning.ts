@@ -12,6 +12,8 @@ export interface WarningParts {
     layout?: string;
     /** States without object or value. */
     states?: string;
+    /** QR codes that are missing or hard to read. */
+    qr?: string;
 }
 
 /**
@@ -40,6 +42,15 @@ export function layoutWarningText(layoutId: string): string {
 }
 
 /**
+ * Part of `content.warning` for the QR codes of a layout: `qr: <reason>, <reason>`, empty without reason.
+ *
+ * @param reasons - reasons, they never name the content of a code
+ */
+export function qrWarningText(reasons: readonly string[]): string {
+    return reasons.length > 0 ? `qr: ${[...new Set(reasons)].join(', ')}` : '';
+}
+
+/**
  * Splits a stored `content.warning` into its parts (to keep the part of the other check after a restart).
  *
  * @param text - stored value
@@ -47,14 +58,16 @@ export function layoutWarningText(layoutId: string): string {
 export function parseContentWarning(text: string): WarningParts {
     const parts = text.split('; ').filter(part => part !== '');
     const layout = parts.find(part => part.startsWith('layoutMissing: '));
-    return { layout: layout ?? '', states: parts.filter(part => part !== layout).join('; ') };
+    const qr = parts.find(part => part.startsWith('qr: '));
+    const states = parts.filter(part => part !== layout && part !== qr).join('; ');
+    return { layout: layout ?? '', states, qr: qr ?? '' };
 }
 
 /**
- * Value of `content.warning`: the parts in the order layout, states, joined by `; `; empty without warning.
+ * Value of `content.warning`: the parts in the order layout, states, QR codes, joined by `; `; empty without warning.
  *
  * @param parts - parts of the checks
  */
 export function contentWarningText(parts: WarningParts): string {
-    return [parts.layout, parts.states].filter((part): part is string => !!part).join('; ');
+    return [parts.layout, parts.states, parts.qr].filter((part): part is string => !!part).join('; ');
 }

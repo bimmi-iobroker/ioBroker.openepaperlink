@@ -1,5 +1,11 @@
 import { expect } from 'chai';
-import { contentWarningText, layoutWarningText, parseContentWarning, stateWarningText } from './content-warning';
+import {
+    contentWarningText,
+    layoutWarningText,
+    parseContentWarning,
+    qrWarningText,
+    stateWarningText,
+} from './content-warning';
 
 describe('content.warning text', () => {
     it('lists missing states before states without value, empty without issue', () => {
@@ -15,6 +21,10 @@ describe('content.warning text', () => {
         expect(contentWarningText({ layout: layoutWarningText('kitchen'), states: 'missing: a.0.x' })).to.equal(
             'layoutMissing: kitchen; missing: a.0.x',
         );
+        expect(contentWarningText({ states: 'noValue: a.0.x', qr: qrWarningText(['too small']) })).to.equal(
+            'noValue: a.0.x; qr: too small',
+        );
+        expect(qrWarningText([])).to.equal('');
         expect(contentWarningText({ layout: '', states: '' })).to.equal('');
         expect(contentWarningText({})).to.equal('');
     });
@@ -23,8 +33,14 @@ describe('content.warning text', () => {
         expect(parseContentWarning('layoutMissing: kitchen; missing: a.0.x; noValue: b.0.z')).to.deep.equal({
             layout: 'layoutMissing: kitchen',
             states: 'missing: a.0.x; noValue: b.0.z',
+            qr: '',
         });
-        expect(parseContentWarning('noValue: b.0.z')).to.deep.equal({ layout: '', states: 'noValue: b.0.z' });
-        expect(parseContentWarning('')).to.deep.equal({ layout: '', states: '' });
+        expect(parseContentWarning('noValue: b.0.z; qr: too small, password missing')).to.deep.equal({
+            layout: '',
+            states: 'noValue: b.0.z',
+            qr: 'qr: too small, password missing',
+        });
+        expect(parseContentWarning('noValue: b.0.z')).to.deep.equal({ layout: '', states: 'noValue: b.0.z', qr: '' });
+        expect(parseContentWarning('')).to.deep.equal({ layout: '', states: '', qr: '' });
     });
 });

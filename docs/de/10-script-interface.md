@@ -187,6 +187,7 @@ nie: `renderPreview` rendert ein Layout für den Editor, `getTagImage` zeigt, wa
 | `getLibrary` | `{size?}` | nein | Vorlagen der Bibliothek |
 | `copyFromLibrary` | `{id, newId, size, name}` | ja | Vorlage der Bibliothek kopieren |
 | `getChartData` | `{layout, params?}` | nein | Verlaufsdaten der Editor-Vorschau |
+| `checkQr` | `{tag, layout, params?}` | nein | Lesbarkeit der QR-Codes eines Layouts am Etikett: Module, Pixel je Modul, Grund |
 | `renderPreview` | `{layout, mac?, size?, params?}` | nein | Vorschau des Editors (nur rendern, Bild und Ampel zurück) |
 | `previewSetup` | `{layout, mac?, size?, params?}` | nein | Render-Einstellungen der Editor-Vorschau |
 | `getFonts` | - | nein | Schriften auf den APs und im Paket, mit Vergleich aller APs und den Layouts je Schrift (`overview`) |

@@ -1370,6 +1370,7 @@ Groß- und Kleinschreibung, Leerzeichen am Rand entfernt). Gesucht wird im Alias
 | `getLibrary` | `{size?}` | Vorlagen der Bibliothek |
 | `copyFromLibrary` | `{id, newId, size, name}` | Vorlage der Bibliothek kopieren |
 | `getChartData` | `{layout, params?}` | Verlaufsdaten der Editor-Vorschau |
+| `checkQr` | `{mac, layout, params?}` | Lesbarkeit der QR-Codes eines Layouts am Etikett (nur Module, Pixel je Modul, Grund) |
 | `renderPreview` | `{layout, mac?, size?, params?}` | Vorschau des Editors (nur rendern, Bild und Ampel zurück) |
 | `previewSetup` | `{layout, mac?, size?, params?}` | Render-Einstellungen der Editor-Vorschau |
 | `getFonts` | - | Schriften auf den APs und im Paket |

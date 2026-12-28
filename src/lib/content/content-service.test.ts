@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import { build } from 'esbuild';
+import jsQR from 'jsqr';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { rasterToRgb, type Condition, type ImageElement, type Layout } from '../../../packages/render/src/index';
@@ -26,6 +27,9 @@ import { NoticeService } from '../notice/notice-service';
 import { ContentService, type HeldPress } from './content-service';
 import { PixelVlwFiles } from './pixel-vlw-files';
 import { resolveTemplate } from './template';
+
+const GIVEN_BY_PARAM = '{{param.password}}';
+const STATE_GUEST = '{{state:0_userdata.0.guest}}';
 
 const TAG = '0000AA000000000E';
 const FAST = { timeoutMs: 500, backoffMs: [10, 20, 40], uploadGapMs: 10 };
@@ -95,6 +99,19 @@ class Harness {
     } as unknown as ioBroker.AdapterConfig;
     public offset = 0;
     public notices?: NoticeService;
+    public readonly areaFiles = new Map<string, string>();
+    public areaFilesFail = false;
+    public readonly privateFiles = {
+        read: (mac: string): Promise<string | undefined> => Promise.resolve(this.areaFiles.get(mac)),
+        write: (mac: string, text: string): Promise<void> => {
+            if (this.areaFilesFail) {
+                return Promise.reject(new Error('disk full'));
+            }
+            this.areaFiles.set(mac, text);
+            return Promise.resolve();
+        },
+        hashKey: (): Promise<Buffer> => Promise.resolve(Buffer.alloc(32, 7)),
+    };
 
     public avoidMidnight(): void {
         const now = new Date(Date.now() + this.offset);
@@ -249,6 +266,10 @@ class Harness {
         return this.content.showsTurned(mac);
     }
 
+    public coverCodes(mac: string, image: DecodedImage): Promise<DecodedImage> {
+        return this.content.coverCodes(mac, image);
+    }
+
     public async onPreviewDecoded(
         mac: string,
         result: { image?: { width: number; height: number; rgb: Uint8Array }; error?: string },
@@ -283,6 +304,291 @@ class Harness {
         await delay(120);
     }
 }
+
+const CANARY = 'Kanarienvogel-4711';
+
+function guestLayout(qr: Partial<NonNullable<ImageElement['qr']>> = {}, more: Layout['elements'] = []): Layout {
+    return {
+        schema: 1,
+        size: 'tag',
+        params: [
+            { key: 'ssid', type: 'string', default: 'Beispiel-Gast' },
+            { key: 'password', type: 'string', secret: true },
+        ],
+        elements: [
+            { type: 'box', x: 0, y: 0, w: 384, h: 20, fill: 'black' },
+            {
+                id: 'wifi',
+                type: 'image',
+                x: 200,
+                y: 30,
+                w: 130,
+                h: 130,
+                adapter: 'openepaperlink.0',
+                path: '',
+                qr: { kind: 'wifi', ssid: '{{param.ssid}}', password: GIVEN_BY_PARAM, ...qr },
+            },
+            ...more,
+        ],
+    };
+}
+
+function scanCode(image: { width: number; height: number; rgb: Uint8Array }): string | undefined {
+    const data = new Uint8ClampedArray(image.width * image.height * 4).fill(255);
+    for (let i = 0; i < image.width * image.height; i++) {
+        data.set(image.rgb.subarray(i * 3, i * 3 + 3), i * 4);
+    }
+    return jsQR(data, image.width, image.height)?.data;
+}
+
+describe('ContentService with QR codes', function () {
+    this.timeout(15_000);
+    let ap1: MockAp;
+    let ap2: MockAp;
+    let network: MockNetwork;
+    let h: Harness;
+
+    beforeEach(async () => {
+        ({ ap1, ap2, network } = await startMockPair(20));
+        h = new Harness(ap1, ap2);
+        await h.start();
+        h.states.set(`tags.${TAG}.content.source`, 'layout');
+    });
+
+    afterEach(async () => {
+        h.stop();
+        await ap1.stop();
+        await ap2.stop();
+    });
+
+    const pngs = (): string[] => [...h.files.keys()].filter(name => name.endsWith('.png'));
+
+    const expectNoTrace = (answers: unknown[] = []): void => {
+        const all = [
+            ...h.logs,
+            JSON.stringify([...h.states]),
+            JSON.stringify(answers),
+            JSON.stringify([...h.areaFiles]),
+            ...[...h.files].filter(([name]) => !name.endsWith('.png')).map(([, data]) => data.toString()),
+        ];
+        expect(all.filter(text => text.includes(CANARY))).to.deep.equal([]);
+        for (const name of pngs()) {
+            expect(scanCode(decodePng(h.files.get(name) as Buffer)), name).to.equal(undefined);
+        }
+    };
+
+    const rawOfAp = async (): Promise<string | undefined> => {
+        const read = await h.previews.read(TAG);
+        return read?.ok ? scanCode(read.image) : undefined;
+    };
+
+    it('sends the password to the AP and shows it nowhere else', async () => {
+        const answer = await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
+        expect(answer.ok, answer.error).to.equal(true);
+        expect(answer.path).to.equal('image');
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        expect(await rawOfAp()).to.contain(CANARY);
+        expect(pngs()).to.have.members([`${TAG}.png`, `${TAG}-ap.png`]);
+        expect(scanCode(h.previews.lastImage(TAG)!.image)).to.equal(undefined);
+        expectNoTrace([answer]);
+        expect(h.count('WARN')).to.equal(0);
+    });
+
+    it('takes the password from a state', async () => {
+        h.states.set('0_userdata.0.guest', CANARY);
+        const text = {
+            type: 'text',
+            x: 5,
+            y: 40,
+            font: 'Signika-SB.ttf',
+            size: 20,
+            text: '{{state:0_userdata.0.guest}}',
+        };
+        const layout = guestLayout({ password: STATE_GUEST }, [text as Layout['elements'][0]]);
+        const answer = await h.content.render(TAG, { layout, params: {} });
+        expect(answer.warning).to.equal('qr: password used outside the code');
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        expect(await rawOfAp()).to.contain(CANARY);
+        h.states.delete('0_userdata.0.guest');
+        expectNoTrace([answer]);
+        expect(h.content.knownSecrets()).to.deep.equal([CANARY]);
+    });
+
+    it('covers the old code while the AP still shows it, also after a restart', async () => {
+        await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        const later = new Harness(ap1, ap2);
+        await later.start();
+        for (const [mac, text] of h.areaFiles) {
+            later.areaFiles.set(mac, text);
+        }
+        later.states.set(`tags.${TAG}.content.layout`, JSON.stringify(SHAPES));
+        await later.previews.update(TAG);
+        expect(scanCode(decodePng(later.files.get(`${TAG}-ap.png`) as Buffer))).to.equal(undefined);
+        later.stop();
+    });
+
+    it('covers the code after the memory was lost', async () => {
+        await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        for (const keep of [true, false]) {
+            const later = new Harness(ap1, ap2);
+            await later.start();
+            if (keep) {
+                later.files.set(`${TAG}.key`, h.files.get(`${TAG}.key`)!);
+            }
+            await later.previews.update(TAG);
+            expect(scanCode(decodePng(later.files.get(`${TAG}-ap.png`) as Buffer)), `${keep}`).to.equal(undefined);
+            later.stop();
+        }
+    });
+
+    it('covers the stored picture of the adapter also when something hides the corners of the code', async () => {
+        const corners = [200, 270].flatMap(x => [30, 100].map(y => ({ x, y, w: 60, h: 60, fill: 'black' })));
+        const layout = guestLayout(
+            {},
+            corners.map(corner => ({ type: 'box' as const, ...corner })),
+        );
+        await h.content.render(TAG, { layout, params: { password: CANARY } });
+        const { rgb, width } = decodePng(h.files.get(`${TAG}.png`) as Buffer);
+        const inside = (60 * width + 225) * 3;
+        expect([...rgb.subarray(inside, inside + 3)]).to.deep.equal([255, 255, 255]);
+    });
+
+    it('covers a code at an unknown place next to a known one', async () => {
+        const second = guestLayout();
+        const code = second.elements[1] as ImageElement;
+        second.elements[0] = { ...code, id: 'left', x: 10 };
+        await h.content.render(TAG, { layout: second, params: { password: CANARY } });
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        const { areas } = JSON.parse(h.areaFiles.get(TAG)!) as { areas: unknown[] };
+        expect(areas).to.have.length(2);
+        for (const known of areas) {
+            const later = new Harness(ap1, ap2);
+            await later.start();
+            later.areaFiles.set(TAG, JSON.stringify({ areas: [known], search: true }));
+            await later.previews.update(TAG);
+            expect(scanCode(decodePng(later.files.get(`${TAG}-ap.png`) as Buffer))).to.equal(undefined);
+            later.stop();
+        }
+    });
+
+    it('shows a link code and an own picture with a code as they are', async () => {
+        const layout = guestLayout({ kind: 'text', text: 'https://example.org/guest', password: undefined });
+        await h.content.render(TAG, { layout, params: {} });
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        expect(scanCode(decodePng(h.files.get(`${TAG}-ap.png`) as Buffer))).to.equal('https://example.org/guest');
+        expect(scanCode(decodePng(h.files.get(`${TAG}.png`) as Buffer))).to.equal('https://example.org/guest');
+        expect(h.areaFiles.size).to.equal(0);
+    });
+
+    it('sends no Wi-Fi code when its place cannot be stored, but everything else', async () => {
+        h.areaFilesFail = true;
+        const answer = await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
+        expect(answer).to.include({ ok: false });
+        expect(answer.error).to.contain('place of the Wi-Fi code');
+        expect(ap1.callsTo('/imgupload')).to.have.length(0);
+        expectNoTrace([answer]);
+        const other = await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+        expect(other.ok, other.error).to.equal(true);
+        expect(ap1.callsTo('/imgupload')).to.have.length(1);
+    });
+
+    it('counts as sending while the place of the code is stored', async () => {
+        const write = h.privateFiles.write;
+        let second: Promise<{ ok: boolean; skipped?: string }> | undefined;
+        h.privateFiles.write = async (mac, text) => {
+            second = h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await delay(150);
+            expect(ap1.callsTo('/imgupload')).to.have.length(0);
+            await write(mac, text);
+        };
+        const first = await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
+        expect(first.ok, first.error).to.equal(true);
+        await second;
+    });
+
+    it('stores comparison keys that say nothing about the password', async () => {
+        await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
+        const stored = JSON.parse(String(h.files.get(`${TAG}.key`))) as {
+            key: string;
+            neutral: string;
+            code?: boolean;
+        };
+        expect(stored.key).to.match(/^hmac:[0-9a-f]{64}$/);
+        expect(stored.neutral).to.match(/^hmac:/);
+        expect(stored.code).to.equal(true);
+        const again = await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
+        expect(again.skipped).to.equal('unchanged');
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        h.checkIn(network);
+        await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+        await waitFor(() => ap1.callsTo('/imgupload').length === 2);
+        await waitFor(() => /"key":"[0-9a-f]{40}"/.test(String(h.files.get(`${TAG}.key`))));
+        expect(String(h.files.get(`${TAG}.key`))).to.contain('"code":true');
+    });
+
+    it('sends the rest and names the reason when the password is missing', async () => {
+        const answer = await h.content.render(TAG, { layout: guestLayout(), params: {} });
+        expect(answer.ok, answer.error).to.equal(true);
+        expect(ap1.callsTo('/imgupload')).to.have.length(1);
+        expect(answer.warning).to.equal('qr: password missing');
+        expect(h.state('content.warning')).to.equal('qr: password missing');
+        expect(h.count('WARN Tag')).to.equal(1);
+        await h.content.render(TAG, { layout: guestLayout(), params: {} });
+        expect(h.count('WARN Tag')).to.equal(1);
+        await h.content.render(TAG, { layout: SHAPES });
+        expect(h.state('content.warning')).to.equal('');
+    });
+
+    it('draws the preview with an example password, also when the real one comes along', async () => {
+        h.states.set('0_userdata.0.guest', CANARY);
+        const layout = guestLayout({ password: STATE_GUEST });
+        const given: Record<string, string>[] = [{}, { '0_userdata.0.guest': CANARY }, { 'param.password': CANARY }];
+        for (const values of given) {
+            for (const used of [layout, guestLayout()]) {
+                const result = await h.content.preview({ layout: used, mac: TAG, values });
+                const raster = result.raster!;
+                const text = scanCode({ width: raster.width, height: raster.height, rgb: rasterToRgb(raster) });
+                expect(text).to.contain('S:Beispiel-Gast;P:Beispiel-1234567;');
+                expect(JSON.stringify({ ...result, raster: undefined })).to.not.contain(CANARY);
+            }
+        }
+    });
+
+    it('gives nothing of the password to an AI picture', async () => {
+        h.states.set('0_userdata.0.guest', CANARY);
+        const picture: ImageElement = {
+            id: 'ai',
+            type: 'image',
+            x: 0,
+            y: 0,
+            w: 50,
+            h: 50,
+            adapter: 'openepaperlink.0',
+            path: '',
+            ai: { source: { state: '0_userdata.0.guest' }, rules: [{ prompt: 'a {{state:0_userdata.0.guest}} b' }] },
+        };
+        const layout = guestLayout({ password: STATE_GUEST }, [picture]);
+        const input = await h.content.aiInput({ layout, element: 'ai', mac: TAG });
+        expect(JSON.stringify(input)).to.not.contain(CANARY);
+    });
+
+    it('checks codes with the real values and answers only with sizes', async () => {
+        const long = guestLayout();
+        const good = await h.content.checkCodes({ mac: TAG, layout: long, params: { password: CANARY } });
+        expect(good).to.deep.equal([{ id: 'wifi', kind: 'wifi', size: 33, scale: 3 }]);
+        const bad = await h.content.checkCodes({ mac: TAG, layout: long, params: { password: 'x'.repeat(63) } });
+        expect(bad).to.deep.equal([{ id: 'wifi', kind: 'wifi', size: 41, scale: 2, reason: 'hard to read' }]);
+        expect(JSON.stringify(good)).to.not.contain(CANARY);
+    });
+
+    it('knows layouts with secrets', async () => {
+        expect(await h.content.hasSecrets(guestLayout())).to.equal(true);
+        expect(await h.content.hasSecrets(SHAPES)).to.equal(false);
+        expect(await h.content.hasSecrets('missing')).to.equal(true);
+    });
+});
 
 describe('ContentService against mock APs (image way, stuck pending, re-send)', function () {
     this.timeout(15_000);

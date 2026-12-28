@@ -154,7 +154,7 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: 573 more Material Design Icons (746 in total) in the new symbol font oepl-mdi-3.ttf; only layouts with the new symbols need it on the access points, otherwise they go as an image
 - (bimmi) new: symbol selection with groups and search in German and English; the adapter chooses the symbol font, symbol and variants can mix all Material Design Icons
 - (bimmi) new: AP settings, "Fonts and space": table of all fonts with a comparison of all access points and the layouts that use them; "Align fonts" uploads missing fonts to all access points after one confirmation
-- (bimmi) change: `help` lists all 58 commands with a short text; user guide chapter "Script interface" has the full list
+- (bimmi) change: `help` lists all 59 commands with a short text; user guide chapter "Script interface" has the full list
 
 ### 0.9.0 (2026-12-18)
 - (bimmi) new: library templates for tags mounted turned by 90 degrees (field "Mounting" in the dialog "From library"); a layout with the swapped size of the tag is drawn upright and sent as a turned image, the tag dialog sets the mounting direction

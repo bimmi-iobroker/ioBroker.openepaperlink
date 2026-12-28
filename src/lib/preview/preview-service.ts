@@ -17,6 +17,8 @@ export interface PreviewHost {
     setTimeout: (callback: () => void, ms: number) => ioBroker.Timeout | undefined;
     /** The tag shows an image for a tag mounted turned by 90 degrees: the stored preview is turned upright. */
     showsTurned?(mac: string): Promise<boolean>;
+    /** Copy of the image with Wi-Fi codes covered; stored and handed out images always go through it. */
+    coverCodes?(mac: string, image: DecodedImage): Promise<DecodedImage>;
     onPreviewDecoded?(mac: string, result: { image?: DecodedImage; error?: string }): Promise<void>;
 }
 
@@ -92,7 +94,8 @@ export class PreviewService {
 
     /**
      * Reads and decodes the image of a tag at the AP (`/current/<MAC>.raw`) without touching `preview.*`; the image
-     * is remembered for {@link lastImage}.
+     * is remembered for {@link lastImage}. `image` is the image as the AP has it, only for the self test; `upright` is
+     * the one to show, with Wi-Fi codes covered.
      *
      * @param mac - tag MAC
      * @returns `undefined` for an unknown tag or an AP display
@@ -141,7 +144,14 @@ export class PreviewService {
                 errors.report('decode', error, 'all');
                 return { ok: false, error: `not decoded (AP ${apKey}): ${(error as Error).message}` };
             }
-            const upright = (await this.host.showsTurned?.(mac)) ? rotateClockwise(image, 3) : image;
+            let covered: DecodedImage;
+            try {
+                covered = (await this.host.coverCodes?.(mac, image)) ?? image;
+            } catch (error) {
+                errors.report('decode', error);
+                return { ok: false, error: 'QR codes in the image could not be covered' };
+            }
+            const upright = (await this.host.showsTurned?.(mac)) ? rotateClockwise(covered, 3) : covered;
             const at = Date.now();
             this.images.set(mac, { image: upright, at });
             return { ok: true, image, upright, at };

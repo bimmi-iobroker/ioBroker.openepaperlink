@@ -183,6 +183,7 @@ The list is the same as the answer of `help`. `preview` was in older versions of
 | `getLibrary` | `{size?}` | no | templates of the library |
 | `copyFromLibrary` | `{id, newId, size, name}` | yes | copy a template of the library |
 | `getChartData` | `{layout, params?}` | no | history data for the editor preview |
+| `checkQr` | `{tag, layout, params?}` | no | how readable the QR codes of a layout are on the tag: modules, pixels per module, reason |
 | `renderPreview` | `{layout, mac?, size?, params?}` | no | preview of the editor |
 | `previewSetup` | `{layout, mac?, size?, params?}` | no | render setup of the editor preview |
 | `getFonts` | - | no | fonts on the APs and bundled fonts, with a comparison of all APs and the layouts per font (`overview`) |
