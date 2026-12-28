@@ -1,5 +1,7 @@
 import { AI_MAX_PROMPT, AI_MAX_RULES, AI_MAX_WORDS } from '../../../../packages/render/src/ai-prompt';
 import type { Layout } from '../../../../packages/render/src/model';
+import { isPasswordPlaceholder } from '../../../../packages/render/src/qr';
+import { secretOutsideCode } from '../../../../packages/render/src/secrets';
 
 /** Problem found when checking a layout; `key` is a translation key, `path` points to the value (e.g. `elements[2].x`). */
 export interface LayoutIssue {
@@ -23,6 +25,8 @@ export const LAYOUT_ERROR_KEYS = [
     'editor_error_bad_option',
     'editor_error_bad_points',
     'editor_error_duplicate_element_id',
+    'editor_error_plain_password',
+    'editor_error_password_outside',
 ] as const;
 
 /** Translation key of a layout problem. */
@@ -296,6 +300,9 @@ class Checker {
         ) {
             this.add('editor_error_bad_option', `${path}.fit`);
         }
+        if (element.qr !== undefined) {
+            this.qr(element.qr, `${path}.qr`);
+        }
         const ai = element.ai;
         if (ai === undefined) {
             return;
@@ -334,6 +341,27 @@ class Checker {
         }
         if (ai.reuse !== undefined && typeof ai.reuse !== 'boolean') {
             this.add('editor_error_bad_option', `${path}.ai.reuse`);
+        }
+    }
+
+    qr(qr: unknown, path: string): void {
+        if (!isRecord(qr)) {
+            this.add('editor_error_bad_element', path);
+            return;
+        }
+        if (qr.kind !== 'text' && qr.kind !== 'wifi') {
+            this.add('editor_error_bad_option', `${path}.kind`);
+        }
+        for (const field of ['text', 'ssid', 'security', 'password']) {
+            if (qr[field] !== undefined && typeof qr[field] !== 'string') {
+                this.add('editor_error_bad_element', `${path}.${field}`);
+            }
+        }
+        if (qr.hidden !== undefined && typeof qr.hidden !== 'boolean') {
+            this.add('editor_error_bad_option', `${path}.hidden`);
+        }
+        if (typeof qr.password === 'string' && qr.password !== '' && !isPasswordPlaceholder(qr.password)) {
+            this.add('editor_error_plain_password', `${path}.password`);
         }
     }
 
@@ -443,6 +471,9 @@ export function validateLayout(layout: unknown, options: ValidateOptions = {}): 
     }
     checker.color(layout.background, 'background');
     checker.elements(layout.elements, 'elements');
+    if (checker.issues.length === 0 && secretOutsideCode(layout as unknown as Layout)) {
+        checker.add('editor_error_password_outside', 'elements');
+    }
     return checker.issues;
 }
 

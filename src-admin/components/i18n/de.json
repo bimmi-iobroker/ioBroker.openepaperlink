@@ -976,5 +976,7 @@
     "Other origin": "fremd",
     "No layout": "kein Layout",
     "Compared by name and size. \"Used by layouts\" counts the stored layouts only.": "Verglichen werden Name und Größe. \"Benutzt von\" zählt nur gespeicherte Layouts.",
-    "Upload now": "Hochladen"
+    "Upload now": "Hochladen",
+    "The password of a QR code must come from a data point or a parameter": "Das Passwort eines QR-Codes muss aus einem Datenpunkt oder Parameter kommen",
+    "The password of a QR code is used elsewhere in the layout; it only works in the code": "Das Passwort eines QR-Codes wird an anderer Stelle im Layout benutzt; es wirkt nur im Code"
 }

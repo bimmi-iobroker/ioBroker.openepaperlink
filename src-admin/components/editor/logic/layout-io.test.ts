@@ -12,6 +12,9 @@ import {
     type LayoutIssue,
 } from './layout-io';
 
+const MIXED = 'x{{param.pass}}';
+const PARAM_PASS = '{{param.pass}}';
+
 const valid = (): Layout => ({
     schema: 1,
     id: 'living_room-1',
@@ -310,6 +313,32 @@ describe('editor layout check', () => {
         ]);
         expect(keys(validateLayout(trend({ mode: 'later' })))).to.deep.equal(['editor_error_bad_option']);
         expect(keys(validateLayout(trend({ instance: '' })))).to.deep.equal(['editor_error_bad_option']);
+    });
+
+    it('checks the fields of a QR code and takes no password in plain text', () => {
+        const check = (qr: unknown, more: object[] = []): string[] =>
+            validateLayout({
+                schema: 1,
+                id: 'guest',
+                elements: [{ type: 'image', x: 0, y: 0, w: 120, h: 120, adapter: 'a', path: '', qr }, ...more],
+            }).map(issue => `${issue.path}: ${issue.key}`);
+        for (const password of ['{{param.pass}}', '{{state:a.0.b}}', '{{state:{{param.pass}}}}', '']) {
+            expect(check({ kind: 'wifi', ssid: 'Guest', password })).to.deep.equal([]);
+        }
+        expect(check({ kind: 'text', text: 'https://example.org' })).to.deep.equal([]);
+        expect(check({ kind: 'wifi', password: MIXED })).to.deep.equal([
+            'elements[0].qr.password: editor_error_plain_password',
+        ]);
+        expect(check({ kind: 'other', text: 5, hidden: 'yes' })).to.deep.equal([
+            'elements[0].qr.kind: editor_error_bad_option',
+            'elements[0].qr.text: editor_error_bad_element',
+            'elements[0].qr.hidden: editor_error_bad_option',
+        ]);
+        expect(check(null)).to.deep.equal(['elements[0].qr: editor_error_bad_element']);
+        const text = { type: 'text', x: 0, y: 0, size: 9, font: 'F', text: '{{param.pass}}' };
+        expect(check({ kind: 'wifi', ssid: 'Guest', password: PARAM_PASS }, [text])).to.deep.equal([
+            'elements: editor_error_password_outside',
+        ]);
     });
 
     it('exports all used translation keys', () => {

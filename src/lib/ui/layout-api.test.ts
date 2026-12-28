@@ -1,6 +1,9 @@
 import { expect } from 'chai';
 import { checkLayout, LayoutApi, type LayoutHost } from './layout-api';
 
+const PARAM_PASS = '{{param.pass}}';
+const PLAIN = 'Example-4711';
+
 function fakeHost(assigned: Record<string, string> = {}): LayoutHost & { files: Map<string, string> } {
     const files = new Map<string, string>();
     return {
@@ -142,6 +145,34 @@ describe('layout commands', () => {
         expect((read?.layout as { version: number }).version).to.equal(1);
         const second = await api.handle('saveLayout', { layout: { ...layout, name: 'K2' }, expectedVersion: 1 });
         expect(second).to.include({ ok: true, version: 2 });
+    });
+
+    it('stores no password of a QR code', async () => {
+        const host = fakeHost();
+        const code = {
+            type: 'image',
+            x: 0,
+            y: 0,
+            w: 120,
+            h: 120,
+            adapter: 'openepaperlink.0',
+            path: '',
+            qr: { kind: 'wifi', ssid: 'Guest', password: PARAM_PASS },
+        };
+        const guest = {
+            ...layout,
+            params: [{ key: 'pass', type: 'string', default: 'Example-4711' }],
+            testValues: { 'param.pass': 'Example-4711' },
+            elements: [code],
+        };
+        const answer = await new LayoutApi(host).handle('saveLayout', { layout: guest, create: true });
+        expect(answer).to.include({ ok: true });
+        const stored = [...host.files.values()].join('');
+        expect(stored).to.contain('"secret": true').and.not.to.contain('Example-4711');
+        const plain = { ...guest, elements: [{ ...code, qr: { ...code.qr, password: PLAIN } }] };
+        const refused = await new LayoutApi(host).handle('saveLayout', { layout: { ...plain, id: 'b' }, create: true });
+        expect(refused).to.include({ ok: false, code: 'invalid' });
+        expect(JSON.stringify(refused)).not.to.contain('Example-4711');
     });
 
     it('refuses to overwrite a layout changed elsewhere', async () => {

@@ -2,6 +2,7 @@ import { aiStateIds } from './ai-prompt';
 import { addConditionStateIds, evaluateCondition, type ConditionContext } from './conditions';
 import type { ColorRule, GroupElement, LayoutElement } from './model';
 import { textStateIds } from './format';
+import { qrStateIds } from './qr';
 
 /** Every layout element except `group`. */
 export type LeafElement = Exclude<LayoutElement, GroupElement>;
@@ -168,6 +169,9 @@ export function elementStateIds(elements: LayoutElement[]): string[] {
             case 'image':
                 if (element.ai) {
                     aiStateIds(element.ai).forEach(id => ids.add(id));
+                }
+                if (element.qr) {
+                    qrStateIds(element.qr).forEach(id => ids.add(id));
                 }
                 break;
             case 'group':

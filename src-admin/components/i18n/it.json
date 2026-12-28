@@ -976,5 +976,7 @@
     "Arrows and directions": "Frecce e direzioni",
     "Signs and numbers": "Segni e numeri",
     "Weather Icons": "Weather Icons",
-    "Upload now": "Carica"
+    "Upload now": "Carica",
+    "The password of a QR code must come from a data point or a parameter": "La password di un codice QR deve provenire da un punto dati o da un parametro",
+    "The password of a QR code is used elsewhere in the layout; it only works in the code": "La password di un codice QR è usata altrove nel layout; funziona solo nel codice"
 }

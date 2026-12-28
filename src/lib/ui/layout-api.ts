@@ -1,5 +1,6 @@
 import { withAiPaths } from '../../../packages/render/src/ai-prompt';
 import type { Layout } from '../../../packages/render/src/model';
+import { cleanSecrets } from '../../../packages/render/src/secrets';
 import { validateLayout } from '../../../src-admin/components/editor/logic/layout-io';
 import { parseJsonQuiet } from '../storage/quiet-json';
 
@@ -340,7 +341,7 @@ export class LayoutApi {
                 };
             }
         }
-        const next: Layout = { ...withAiPaths(layout, this.host.namespace), version: storedVersion + 1 };
+        const next: Layout = { ...cleanSecrets(withAiPaths(layout, this.host.namespace)), version: storedVersion + 1 };
         await this.host.writeFileAsync(this.dir, `${layout.id}.json`, `${JSON.stringify(next, null, 1)}\n`);
         this.host.layoutsChanged?.();
         return { ok: true, version: next.version, layout: next };

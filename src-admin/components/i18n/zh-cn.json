@@ -976,5 +976,7 @@
     "Arrows and directions": "箭头和方向",
     "Signs and numbers": "符号和数字",
     "Weather Icons": "Weather Icons",
-    "Upload now": "上传"
+    "Upload now": "上传",
+    "The password of a QR code must come from a data point or a parameter": "二维码的密码必须来自数据点或参数",
+    "The password of a QR code is used elsewhere in the layout; it only works in the code": "二维码的密码在布局的其他位置被使用；它只在二维码中有效"
 }

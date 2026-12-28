@@ -1,6 +1,8 @@
 import { checkLayout } from '../../../src/lib/ui/layout-api';
 import type { Layout, ParamDef } from './model';
-import { PARAM_PLACEHOLDER } from './params';
+import { PARAM_PLACEHOLDER, placeholderKeys } from './params';
+import { qrElements } from './qr';
+import { cleanSecrets } from './secrets';
 
 /** Value of `format` in an exported layout file. */
 export const EXPORT_FORMAT = 'openepaperlink-layout';
@@ -36,6 +38,8 @@ const PARAM_KEY = /^[a-zA-Z0-9_]+$/;
 const PARAM_TYPES = new Set(['string', 'number', 'state', 'color', 'symbol']);
 const MAX_ID_LENGTH = 40;
 const IMAGE_FIELDS = ['adapter', 'path'] as const;
+const QR_FIELDS = ['text', 'ssid', 'security', 'password'] as const;
+const QR_IMAGE = { adapter: 'openepaperlink.0', path: '' };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -105,7 +109,7 @@ class Extractor {
                       : String(element.type),
             );
             delete element.instance;
-            if (element.type === 'image' && !isRecord(element.ai)) {
+            if (element.type === 'image' && !isRecord(element.ai) && !isRecord(element.qr)) {
                 for (const field of IMAGE_FIELDS) {
                     const value = element[field];
                     if (typeof value === 'string' && !isPlaceholder(value)) {
@@ -120,6 +124,14 @@ class Extractor {
                 for (const rule of element.ai.rules) {
                     if (isRecord(rule) && typeof rule.prompt === 'string') {
                         rule.prompt = this.inlineStates(rule.prompt, base);
+                    }
+                }
+            }
+            if (element.type === 'image' && isRecord(element.qr)) {
+                for (const field of QR_FIELDS) {
+                    const value = element.qr[field];
+                    if (typeof value === 'string') {
+                        element.qr[field] = this.inlineStates(value, `${base}_${field}`);
                     }
                 }
             }
@@ -190,7 +202,7 @@ class Extractor {
 }
 
 function extract(layout: Layout): { layout: Layout; bindings: Record<string, string> } {
-    const copy = structuredClone(layout);
+    const copy = structuredClone(cleanSecrets(layout));
     delete copy.testValues;
     delete copy.version;
     delete copy.library;
@@ -225,6 +237,7 @@ function sortKeys(value: unknown): unknown {
  * `state` without default (key from element id or name, the same state id gives the same key); a `state` field that
  * only partly is a placeholder (`hm-rpc.0.{{param.dev}}.TEMP`) becomes one such parameter as a whole. Image
  * `adapter`/`path` become `string` parameters without default. Dropped: `default` of state parameters and of every
+ * secret parameter and of every
  * parameter used in a `state` field, `instance` of elements, `testValues`, `version`, `library`. Object keys are sorted, so the
  * JSON text is stable.
  *
@@ -242,6 +255,28 @@ export function exportLayout(layout: Layout): ExportFile {
  */
 export function extractBindings(layout: Layout): Record<string, string> {
     return extract(layout).bindings;
+}
+
+function conditionParams(value: unknown, keys: Set<string>): void {
+    if (Array.isArray(value)) {
+        value.forEach(item => conditionParams(item, keys));
+    } else if (isRecord(value)) {
+        if (typeof value.param === 'string') {
+            keys.add(value.param);
+        }
+        Object.values(value).forEach(item => conditionParams(item, keys));
+    }
+}
+
+function resetQrImages(layout: Layout): void {
+    const codes = qrElements(layout.elements);
+    const before = new Set(codes.flatMap(code => IMAGE_FIELDS.flatMap(field => placeholderKeysOf(code[field]))));
+    codes.forEach(code => Object.assign(code, QR_IMAGE));
+    if (before.size > 0 && layout.params) {
+        const used = new Set(placeholderKeys(layout));
+        conditionParams(layout.elements, used);
+        layout.params = layout.params.filter(def => used.has(def.key) || !before.has(def.key));
+    }
 }
 
 function freeId(id: string, taken: Set<string>): string {
@@ -280,7 +315,8 @@ function paramProblems(params: unknown): string[] {
 /**
  * Reads an export file (object or JSON text) and checks it like `saveLayout`. The layout keeps its id unless it is
  * taken; then `<id>-2`, `<id>-3`, ... is used, so an import never overwrites a stored layout. `version`, `testValues`
- * and `library` are dropped.
+ * and `library` are dropped, and so are defaults of secret parameters and the picture parameters versions without QR
+ * codes make of one.
  *
  * @param file - export file as object or JSON text
  * @param existingIds - ids of the stored layouts
@@ -318,8 +354,9 @@ export function importLayout(file: unknown, existingIds: Iterable<string>): Impo
     if (problems.length > 0) {
         throw new ExchangeError(problems);
     }
+    resetQrImages(layout);
     const original = layout.id;
     const id = freeId(original, new Set(existingIds));
     layout.id = id;
-    return { layout, id, renamed: id !== original };
+    return { layout: cleanSecrets(layout), id, renamed: id !== original };
 }

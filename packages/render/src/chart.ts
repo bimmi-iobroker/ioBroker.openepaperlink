@@ -1,6 +1,7 @@
 import type { FirmwareElement } from './compiler';
 import { formatValue } from './format';
 import type { ChartElement, ChartPoint, Layout, LayoutElement, TextElement } from './model';
+import { secretStateIds } from './qr';
 
 const HOUR_MS = 3_600_000;
 const DEFAULT_WINDOW_MIN = 60;
@@ -47,12 +48,13 @@ function walk(elements: LayoutElement[], visit: (element: LayoutElement) => void
 
 /**
  * Lists the history data a layout needs: every `chart` and every `trend` with mode `history` that has an `id`, also
- * inside groups. Elements without id are left out (the compiler marks them yellow).
+ * inside groups. Elements without id are left out (the compiler marks them yellow), and so is the state of a password.
  *
  * @param layout - layout
  */
 export function collectHistoryRequests(layout: Layout): HistoryRequest[] {
     const result: HistoryRequest[] = [];
+    const secret = secretStateIds(layout.elements);
     walk(layout.elements, element => {
         if (!element.id) {
             return;
@@ -75,7 +77,7 @@ export function collectHistoryRequests(layout: Layout): HistoryRequest[] {
                 windowMin: element.windowMin ?? DEFAULT_WINDOW_MIN,
             };
         }
-        if (request) {
+        if (request && !request.stateIds.some(id => secret.includes(id))) {
             if ('instance' in element && element.instance) {
                 request.instance = element.instance;
             }

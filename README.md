@@ -131,7 +131,7 @@ The adapter ships fonts that are uploaded to the access points on request:
 
 The text engine for access points with firmware 2.95 or later (`packages/render/src/tinyttf.ts`) is translated from
 TinyTTF, MIT License; the notice is in `THIRD-PARTY-NOTICES.md` and in the built files. The admin interface bundles
-React, MUI, Emotion, clsx, opentype.js and the Module Federation runtime (all MIT License), listed with their copyright
+React, MUI, Emotion, clsx, opentype.js, uqr and the Module Federation runtime (all MIT License), listed with their copyright
 notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink firmware.
 
 ## Changelog

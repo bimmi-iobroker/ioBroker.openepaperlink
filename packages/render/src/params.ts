@@ -1,4 +1,5 @@
 import type { Layout, ParamDef } from './model';
+import { secretParamKeys } from './qr';
 
 /** Placeholder of a layout parameter inside a string. */
 export const PARAM_PLACEHOLDER = /\{\{\s*param\.([a-zA-Z0-9_]+)\s*\}\}/g;
@@ -113,6 +114,8 @@ function hasPlaceholder(text: unknown): boolean {
 interface Replacement {
     values: Record<string, string | number>;
     declared: Record<string, string | number>;
+    /** Values for `qr.password` only; everywhere else these parameters are empty. */
+    secrets: Record<string, string | number>;
     problems: ParamProblem[];
 }
 
@@ -141,7 +144,10 @@ function replaceDeep(value: unknown, replacement: Replacement, field?: string): 
     if (isRecord(value)) {
         const result: Record<string, unknown> = {};
         for (const [key, item] of Object.entries(value)) {
-            result[key] = replaceDeep(item, replacement, key);
+            result[key] =
+                field === 'qr' && key === 'password' && typeof item === 'string'
+                    ? replaceText(item, { ...replacement.values, ...replacement.secrets })
+                    : replaceDeep(item, replacement, key);
         }
         return result;
     }
@@ -246,7 +252,8 @@ function fixSymbolCodes(
  * complete state id afterwards (otherwise a `type` problem of the parameters used there). The resolved values are
  * stored as defaults of the returned layout, so that `{param}` operands of conditions keep working without passing
  * the values again. Placeholders of undeclared parameters stay as they are in `state` fields, elsewhere only when no
- * value is given.
+ * value is given. A secret parameter (`secretParamKeys`) goes into `qr.password` only: everywhere else it is empty, it
+ * is not stored as a default, and a missing value is no problem of the layout.
  *
  * @param layout - layout with parameters, not changed
  * @param params - parameter values by key (missing keys take the default)
@@ -259,7 +266,18 @@ export function instantiate(layout: Layout, params: Record<string, unknown>, opt
     const problems: ParamProblem[] = [];
     const values: Record<string, string | number> = {};
     const defs = layout.params ?? [];
+    const secrets: Record<string, string | number> = {};
+    const secretKeys = secretParamKeys(layout);
+    for (const key of secretKeys) {
+        const def = defs.find(candidate => candidate.key === key);
+        const raw = (Object.prototype.hasOwnProperty.call(params, key) ? params[key] : undefined) ?? def?.default;
+        secrets[key] = typeof raw === 'string' || typeof raw === 'number' ? raw : '';
+        values[key] = '';
+    }
     for (const def of defs) {
+        if (secretKeys.includes(def.key)) {
+            continue;
+        }
         const given = Object.prototype.hasOwnProperty.call(params, def.key) ? params[def.key] : undefined;
         const raw = given ?? def.default;
         if (raw === undefined || raw === null || raw === '') {
@@ -277,12 +295,16 @@ export function instantiate(layout: Layout, params: Record<string, unknown>, opt
     }
     const declared = { ...values };
     for (const [key, value] of Object.entries(params)) {
-        if (!defs.some(def => def.key === key) && (typeof value === 'string' || typeof value === 'number')) {
+        if (
+            !defs.some(def => def.key === key) &&
+            !secretKeys.includes(key) &&
+            (typeof value === 'string' || typeof value === 'number')
+        ) {
             values[key] = value;
         }
     }
 
-    const replacement: Replacement = { values, declared, problems };
+    const replacement: Replacement = { values, declared, secrets, problems };
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(layout)) {
         result[key] = SKIPPED_LAYOUT_KEYS.has(key) ? structuredClone(value) : replaceDeep(value, replacement);
@@ -294,10 +316,20 @@ export function instantiate(layout: Layout, params: Record<string, unknown>, opt
     if (problems.length > 0) {
         throw new ParamError(problems);
     }
-    if (Array.isArray(result.params)) {
-        result.params = (result.params as ParamDef[]).map(def =>
-            values[def.key] === undefined ? def : { ...def, default: values[def.key] },
-        );
+    if (Array.isArray(result.params) || secretKeys.length > 0) {
+        const all = (result.params as ParamDef[] | undefined) ?? [];
+        result.params = [
+            ...all.map(def => {
+                if (secretKeys.includes(def.key)) {
+                    const { default: _dropped, ...rest } = def;
+                    return { ...rest, secret: true };
+                }
+                return values[def.key] === undefined ? def : { ...def, default: values[def.key] };
+            }),
+            ...secretKeys
+                .filter(key => !all.some(def => def.key === key))
+                .map(key => ({ key, type: 'string' as const, secret: true })),
+        ];
     }
     return result as unknown as Layout;
 }

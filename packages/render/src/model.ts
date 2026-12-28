@@ -6,6 +6,8 @@ export interface ParamDef {
     default?: string | number;
     /** State below `tags.<MAC>` the assignment dialog offers for a tag that has it, e.g. `events.acknowledged`. */
     suggest?: string;
+    /** The value is a password: it only works in `qr.password`, and neither layouts nor exports carry a default. */
+    secret?: boolean;
 }
 
 export type StateUse = 'val' | 'ts' | 'lc' | 'days';
@@ -258,6 +260,23 @@ export interface ImageElement extends ElementBase {
     fit?: 'stretch' | 'contain' | 'cover';
     /** Picture made by an image AI service; `adapter` and `path` are then set by the adapter. */
     ai?: AiImageOptions;
+    /** QR code drawn instead of a picture; `adapter` and `path` then have no meaning. */
+    qr?: QrOptions;
+}
+
+/** Content of a QR code; every text may contain `{{param.<key>}}` and `{{state:<id>}}`. */
+export interface QrOptions {
+    kind: 'text' | 'wifi';
+    /** Text or link (`kind` `text`). */
+    text?: string;
+    /** Name of the network (`kind` `wifi`). */
+    ssid?: string;
+    /** Encryption as a router reports it (`WPA2`, `wpapsk`, `WPA3`, `WEP`, `open`); empty: WPA. */
+    security?: string;
+    /** Password, stored only as `{{param.<key>}}`, `{{state:<id>}}` or `{{state:{{param.<key>}}}}`. */
+    password?: string;
+    /** The network does not send its name. */
+    hidden?: boolean;
 }
 
 /** Rule of an AI picture: the first rule whose words occur in the source value gives the prompt. */

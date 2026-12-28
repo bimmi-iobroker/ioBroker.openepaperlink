@@ -58,6 +58,7 @@ MIT License (text below), with these copyright notices:
 | `@emotion/hash`, `@emotion/memoize`, `@emotion/serialize`, `@emotion/unitless`            | 0.9.2, 0.9.0, 1.3.3, 0.10.0 | Copyright (c) Emotion team and other contributors                           |
 | `clsx`                                                                                    | 2.1.1                       | Copyright (c) Luke Edwards (lukeed.com)                                     |
 | `opentype.js`                                                                             | 2.0.0                       | Copyright (c) 2020 Frederik De Bleser                                       |
+| `uqr`                                                                                     | 0.1.3                       | Copyright (c) Project Nayuki, Copyright (c) 2023 Anthony Fu                 |
 | `@module-federation/runtime`, `@module-federation/runtime-core`                           | 2.9.4                       | Copyright (c) 2023-present zhouxiao (zhoushaw)                              |
 | `@module-federation/sdk`                                                                  | 2.9.4                       | Copyright (c) 2023-present zhanghang (2heal1)                               |
 | `@module-federation/error-codes`                                                          | 2.9.4                       | Copyright (c) 2020 ScriptedAlchemy LLC (Zack Jackson), Zhou Shaw (zhouxiao) |
@@ -65,7 +66,7 @@ MIT License (text below), with these copyright notices:
 | `vite` (preload helper)                                                                   | 8.4.0                       | Copyright (c) 2019-present, VoidZero Inc. and Vite contributors             |
 
 `build/main.js` contains only the code of this adapter (with the TinyTTF part above); the packages it needs at runtime
-(`@iobroker/adapter-core`, `jpeg-js`, `opentype.js`) are installed by npm with their own licenses.
+(`@iobroker/adapter-core`, `jpeg-js`, `opentype.js`, `uqr`) are installed by npm with their own licenses.
 
 ```
 MIT License

@@ -3,6 +3,7 @@ import { isPaletteRed, isPaletteYellow } from './ai-prompt';
 import { compileLayout, type CompileContext, type CompileResult, type FirmwareElement } from './compiler';
 import type { RenderFont } from './font';
 import type { Layout } from './model';
+import { QR_QUIET } from './qr';
 import {
     createRaster,
     expandRgb565,
@@ -74,6 +75,7 @@ export function renderLayout(layout: Layout, context: RenderContext): RenderResu
  * luminance (0.299 R + 0.587 G + 0.114 B) below the threshold becomes black, the rest white; transparent pixels
  * (`alpha` below 128) are not drawn. A sixth value 1 dithers, 2 takes the nearest palette colour; a seventh value
  * `contain` or `cover` fits the picture into the box instead of stretching it. Missing images are skipped.
+ * Pseudo elements `{ qr: [...] }` draw a code in black on a white box.
  *
  * @param elements - firmware element list
  * @param context - size, palette and fonts
@@ -135,6 +137,8 @@ function drawElement(
         painter.text = true;
         drawFirmwareText(painter, font, v, context);
         painter.text = false;
+    } else if (Array.isArray(element.qr)) {
+        drawQr(painter, element.qr, colorIndex);
     } else if (Array.isArray(element.image)) {
         const v = element.image;
         const image = context.images?.[String(v[4] ?? '')];
@@ -258,6 +262,27 @@ function fitImage(
         }
     }
     return { image: { width: cropW, height: cropH, rgb, ...(alpha ? { alpha } : {}) }, box: [x, y, w, h] };
+}
+
+function drawQr(
+    painter: Painter,
+    v: (number | string)[],
+    colorIndex: (value: number | string | undefined) => number,
+): void {
+    painter.color = colorIndex('white');
+    painter.fillRect(num(v, 0), num(v, 1), num(v, 2), num(v, 3));
+    painter.color = colorIndex('black');
+    const scale = num(v, 6);
+    const size = num(v, 7);
+    const modules = String(v[8] ?? '');
+    for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+            if (modules[row * size + col] === '1') {
+                const left = num(v, 4) + (QR_QUIET + col) * scale;
+                painter.fillRect(left, num(v, 5) + (QR_QUIET + row) * scale, scale, scale);
+            }
+        }
+    }
 }
 
 function drawNearest(painter: Painter, image: RgbImageLike, x: number, y: number, w: number, h: number): void {

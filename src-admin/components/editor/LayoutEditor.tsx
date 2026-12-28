@@ -151,6 +151,12 @@ function issueText(ctx: UiContext, issue: LayoutIssue): string {
         case 'editor_error_duplicate_element_id':
             text = ctx.t('Element ID used twice');
             break;
+        case 'editor_error_plain_password':
+            text = ctx.t('The password of a QR code must come from a data point or a parameter');
+            break;
+        case 'editor_error_password_outside':
+            text = ctx.t('The password of a QR code is used elsewhere in the layout; it only works in the code');
+            break;
     }
     return issue.path ? `${text} (${issue.path})` : text;
 }

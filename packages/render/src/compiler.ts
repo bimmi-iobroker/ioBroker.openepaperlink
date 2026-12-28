@@ -22,6 +22,8 @@ import type {
     ValueElement,
     ioBrokerLikeValue,
 } from './model';
+import { publicStates, qrContent, qrModules, QR_GOOD_SCALE, QR_MIN_SCALE, QR_QUIET, secretParamKeys } from './qr';
+import type { QrReport } from './qr';
 import type { RgbImageLike } from './raster';
 import { elementStateIds, resolveElements, type LeafElement } from './resolve';
 import { PIXEL_VLW_MAX_BYTES, PIXEL_VLW_MAX_SIZE, pixelVlwName } from './pixel-vlw';
@@ -143,11 +145,14 @@ export interface CompileResult {
     reasons: string[];
     /**
      * Drawing list: the elements of `json` in order plus pseudo elements `{ image: [x, y, w, h, key, threshold] }`
-     * for `image` elements, which are not part of the JSON.
+     * for `image` elements and `{ qr: [x, y, w, h, codeX, codeY, scale, size, modules] }` for QR codes, which are not
+     * part of the JSON. The modules hold the content of the code: they never leave the adapter.
      */
     draw: FirmwareElement[];
     /** Current values of `trend` elements with mode `previous`, by element id; pass them as `previous` next time. */
     trendValues: Record<string, number>;
+    /** QR codes of the layout: place, size and reason, never the content. */
+    qr?: QrReport[];
     /** Notes about the target from the context, e.g. an unknown firmware of the drawing AP. */
     notes?: string[];
     /** Pixel VLW files (`<name>.vlw.gz`) the JSON template needs on the drawing AP; only on the JSON way. */
@@ -198,6 +203,11 @@ interface Session {
     /** Second pass: every pixel font text goes the image way; `pixelOffReason` tells why when its own file is fine. */
     pixelOff: boolean;
     pixelOffReason?: string;
+    /** State values with those of passwords; `context.states` has them not. */
+    allStates: Record<string, StateSnapshot | undefined>;
+    /** Values of secret parameters of a layout that was not instantiated. */
+    secrets: Record<string, unknown>;
+    qr: QrReport[];
 }
 
 /**
@@ -241,9 +251,19 @@ function compilePass(
     pixelOff: boolean,
     pixelOffReason?: string,
 ): { result: CompileResult; session: Session } {
-    const context: CompileContext = { ...input, fonts: fontsForEngine(input.fonts, input.textEngine) };
+    const allStates = input.states ?? {};
+    const context: CompileContext = {
+        ...input,
+        fonts: fontsForEngine(input.fonts, input.textEngine),
+        states: publicStates(allStates, layout.elements),
+    };
     const limits = { ...DEFAULT_LIMITS, ...context.limits };
     const params = defaultParams(layout, context.params ?? {});
+    const secrets: Record<string, unknown> = {};
+    for (const key of secretParamKeys(layout)) {
+        secrets[key] = params[key];
+        params[key] = '';
+    }
     const conditions: ConditionContext = { states: context.states, params, now: context.now };
     const session: Session = {
         context,
@@ -262,6 +282,9 @@ function compilePass(
         pixelBytes: new Map(),
         pixelOff,
         pixelOffReason,
+        allStates,
+        secrets,
+        qr: [],
     };
     const reports: ElementReport[] = [];
     const reasons: string[] = [];
@@ -297,7 +320,7 @@ function compilePass(
         reports.push(report);
     }
 
-    const firmware = session.out.filter(item => !Array.isArray(item.image));
+    const firmware = session.out.filter(item => !Array.isArray(item.image) && !Array.isArray(item.qr));
     const json = JSON.stringify(firmware);
     const bytes = new TextEncoder().encode(json).length;
     const renderEstimate =
@@ -346,6 +369,7 @@ function compilePass(
         reasons,
         draw: session.out,
         trendValues: session.trendValues,
+        ...(session.qr.length > 0 ? { qr: session.qr } : {}),
         ...(context.notes?.length ? { notes: [...context.notes] } : {}),
         ...(pathReason === 'json' && session.pixelFiles.size > 0
             ? { pixelFiles: [...session.pixelFiles.keys()].sort().map(name => `${name}.vlw.gz`) }
@@ -451,7 +475,11 @@ function compileElement(element: LeafElement, id: string, session: Session, flag
             shapes(compileBar(element, context, flag, color));
             break;
         case 'image':
-            compileImage(element, session, flag);
+            if (element.qr) {
+                compileQr(element, id, session, flag);
+            } else {
+                compileImage(element, session, flag);
+            }
             break;
         case 'box':
             shapes(compileBox(element, color));
@@ -806,6 +834,41 @@ function compileImage(element: ImageElement, session: Session, flag: Flag): void
             ...imageModeTail(element),
         ],
     });
+}
+
+function compileQr(element: ImageElement, id: string, session: Session, flag: Flag): void {
+    flag('red', 'QR code needs the image way');
+    const { context } = session;
+    const qr = element.qr!;
+    const report: QrReport = { id, kind: qr.kind === 'wifi' ? 'wifi' : 'text' };
+    session.qr.push(report);
+    const refuse = (reason: QrReport['reason']): void => {
+        report.reason = reason;
+        flag('red', `QR code: ${reason}`);
+    };
+    const text = qrContent(qr, session.params, session.allStates, context.states ?? {}, session.secrets);
+    if ('reason' in text) {
+        refuse(text.reason);
+        return;
+    }
+    const x = Math.max(0, Math.round(element.x));
+    const y = Math.max(0, Math.round(element.y));
+    const w = Math.min(context.width, Math.round(element.x) + Math.round(element.w)) - x;
+    const h = Math.min(context.height, Math.round(element.y) + Math.round(element.h)) - y;
+    const code = qrModules(text.content, w, h);
+    if (!code || code.scale < QR_MIN_SCALE) {
+        refuse('too small');
+        return;
+    }
+    if (code.scale < QR_GOOD_SCALE) {
+        refuse('hard to read');
+    }
+    const side = (code.size + 2 * QR_QUIET) * code.scale;
+    report.x = x + Math.floor((w - side) / 2);
+    report.y = y + Math.floor((h - side) / 2);
+    report.size = code.size;
+    report.scale = code.scale;
+    session.out.push({ qr: [x, y, w, h, report.x, report.y, code.scale, code.size, code.modules] });
 }
 
 function imageModeTail(element: { dither?: boolean; nearest?: boolean; fit?: string }): Array<number | string> {

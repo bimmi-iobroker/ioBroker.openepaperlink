@@ -976,5 +976,7 @@
     "Arrows and directions": "Pijlen en richtingen",
     "Signs and numbers": "Tekens en cijfers",
     "Weather Icons": "Weather Icons",
-    "Upload now": "Uploaden"
+    "Upload now": "Uploaden",
+    "The password of a QR code must come from a data point or a parameter": "Het wachtwoord van een QR-code moet uit een datapunt of een parameter komen",
+    "The password of a QR code is used elsewhere in the layout; it only works in the code": "Het wachtwoord van een QR-code wordt elders in de layout gebruikt; het werkt alleen in de code"
 }

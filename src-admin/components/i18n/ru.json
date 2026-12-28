@@ -976,5 +976,7 @@
     "Arrows and directions": "Стрелки и направления",
     "Signs and numbers": "Знаки и числа",
     "Weather Icons": "Weather Icons",
-    "Upload now": "Загрузить"
+    "Upload now": "Загрузить",
+    "The password of a QR code must come from a data point or a parameter": "Пароль QR-кода должен поступать из точки данных или параметра",
+    "The password of a QR code is used elsewhere in the layout; it only works in the code": "Пароль QR-кода используется в другом месте макета; он действует только в коде"
 }
