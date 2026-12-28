@@ -21,6 +21,21 @@ describe('acknowledged value of cmd.notice', () => {
         expect(await acknowledgedNotice(null, secret)).to.equal('');
     });
 
+    it('leaves out a complete layout with a secret, a layout id stays', async () => {
+        const layout = { schema: 1, elements: [{ type: 'image', qr: { kind: 'wifi', ssid: 'a', password: VALUE } }] };
+        for (const given of [layout, JSON.stringify(layout)]) {
+            const text = JSON.stringify({ title: 'Guests', layout: given });
+            expect(await acknowledgedNotice(text, secret)).to.equal('{"title":"Guests"}');
+            expect(await acknowledgedNotice(text, open)).to.equal(text);
+            expect(await acknowledgedNotice(text.slice(0, -1), open)).to.equal('');
+        }
+        expect(await acknowledgedNotice(JSON.stringify({ text: 'a', params: { password: VALUE } }), secret)).to.equal(
+            '{"text":"a"}',
+        );
+        const byId = '{"title":"Guests","layout":"wifi"}';
+        expect(await acknowledgedNotice(byId, secret)).to.equal(byId);
+    });
+
     it('asks for the layout of the command', async () => {
         const asked: unknown[] = [];
         await acknowledgedNotice(command, layout => {
