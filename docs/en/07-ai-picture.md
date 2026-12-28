@@ -23,6 +23,9 @@ Without a key nothing is sent, and the area stays white. Every new picture costs
 
 The daily limit of requests applies to all tags together and is separate from the battery protection.
 
+> By the [terms of Google](https://ai.google.dev/gemini-api/docs/terms) only persons of 18 years or older may use the Gemini API, and
+> not for services that are directed towards minors or are likely to be used by them.
+
 ## Create the element
 
 ![AI picture element in the editor with rules and prompt](../../docs/images/en/ai-element.png)

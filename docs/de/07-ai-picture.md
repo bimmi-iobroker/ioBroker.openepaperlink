@@ -24,6 +24,9 @@ Ohne Schlüssel wird nichts gesendet, und die Fläche bleibt weiß. Jedes neue B
 
 Die Tagesgrenze der Anfragen gilt für alle Etiketten zusammen und ist getrennt vom Batterieschutz.
 
+> Nach den [Bedingungen von Google](https://ai.google.dev/gemini-api/docs/terms) darf die Gemini API nur nutzen, wer mindestens
+> 18 Jahre alt ist, und nicht für Angebote, die sich an Minderjährige richten oder die sie wahrscheinlich nutzen.
+
 ## Element anlegen
 
 ![KI-Bild-Element im Editor mit Regeln und Prompt](../../docs/images/de/ai-element.png)
