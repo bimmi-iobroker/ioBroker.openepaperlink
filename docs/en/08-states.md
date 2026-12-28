@@ -289,7 +289,8 @@ Only for tags with a button (`nfc` with the first event), from 0.9.0, see [Butto
   and sets them to the opposite of the old value; a tag without a value in `status.available` stays without a value in
   `status.unreachable` until the first sync with the access points.
 - `tags.<MAC>.content.warning`: `layoutMissing: <id>` (the assigned layout no longer exists) and/or
-  `missing: <ids>; noValue: <ids>` (states without an object or without a value).
+  `missing: <ids>; noValue: <ids>` (states without an object or without a value) and/or `qr: <reasons>` (a
+  [QR code](17-qr-code.md#if-the-code-is-missing) is missing or hard to read).
 - `tags.<MAC>.cmd.send` sends even without a change of the content. Such a send counts against the daily limit and is
   dropped above it.
 - `tags.<MAC>.settings.buttons` and `settings.led` are JSON texts. It is easier to set them in the

@@ -300,7 +300,27 @@ Elementtypen der ersten nutzbaren Version (Entscheidung 4) und ihre Abbildung:
 | `bar` | Füllstand: Wert, Bereich min/max, Richtung (rechts, links, oben, unten), Hintergrund, Rahmen, Farbe nach Schwellwert | `box` plus Rand | ja |
 | `chart` | Kurve aus dem Verlauf: Datenpunkt(e), Zeitraum, Aggregation, Achsen min/max oder automatisch, Linienbreite, Stufe/Linie, Gitter | Folge von `line` (je Segment, Breite n = n Linien), Achsentexte als `text` | ja |
 | `image` | Bilddatei aus dem ioBroker-Datei-Speicher (PNG grau, RGB, Palette, mit Transparenz; JPEG) | **nur Bildweg** (Firmware kann nur JPEG aus dem AP-Flash) | ja, Schwellwert auf Palette ohne Raster, optional Raster nur für Fotos; durchsichtige Pixel bleiben ungemalt (Etappe 7) |
+| `image` mit `qr` (0.10.0) | QR-Code: `kind` `text` (`text`) oder `wifi` (`ssid`, `security`, `password`, `hidden`); Regeln unten unter "QR-Code" | **nur Bildweg** | ja, schwarz auf weiß in ganzen Pixeln, Rand 4 Module |
 | `group` / Kachel | Zusammenfassung mehrerer Elemente, Grundlage der Baukasten-Kacheln | aufgelöst | aufgelöst |
+
+**QR-Code** (gebaut 28.12.2026, Version 0.10.0): ein Zusatzblock `qr` an einem Bildelement mit leerem `path`, kein eigener Typ, weil
+Versionen bis 0.9.0 bei einem unbekannten Typ mit Farbregel abbrechen. Sie zeigen stattdessen eine leere Fläche.
+
+- **Lesbarkeit:** mindestens 3 Pixel je Modul (0,41 bis 0,77 mm auf den bekannten Panels, GS1 verlangt an der Kasse 0,396 mm). 2 Pixel:
+  gezeichnet mit Warnung `hard to read`. 1 Pixel: nicht gezeichnet, `too small`. Fehlerkorrektur M, L nur wenn M keine 3 Pixel
+  ergibt, sonst die höchste Stufe ohne größeren Code. Der Editor lässt keine kleinere Seite zu; kommt der Inhalt aus Parametern oder
+  Datenpunkten, rechnet er mit einem Referenzinhalt (WLAN 46 Bytes = 111 px, Link 32 Bytes = 99 px).
+- **WLAN-Text:** `WIFI:T:...;R:1;S:...;P:...;H:true;;`, Maskierung von `\ ; , : "` mit `\`, Hexwerte ohne Anführungszeichen,
+  `R:1` nur bei reinem WPA3, Verschlüsselung mit Benutzername wird abgelehnt.
+- **Passwort:** im Layout nur als Platzhalter (`{{param.x}}`, `{{state:id}}`), der Parameter trägt `secret: true` und hat nie eine Vorgabe.
+  Der Wert wirkt nur in `qr.password`, sonst ist er leer. Log, `content.warning`, `content.lastError`, Antworten, Fehlerberichte und Export
+  enthalten ihn nie; Editor und Vorschau zeichnen ein Beispielpasswort. Lesbar bleibt er in `content.params` und `content.pages`, wenn der
+  Nutzer ihn dort einträgt, und im Bild auf dem AP.
+- **Überdecken:** Vor jedem Upload mit WLAN-Code schreibt der Adapter die Lage des Codes in den privaten Datenordner
+  (`tags/<MAC>.qr`); gelingt das nicht, sendet er nicht. In jedem vom AP gelesenen Bild sucht er an den gemerkten Stellen die
+  Eckmuster, dazu im ganzen Bild nach vollständigen Codes, und überdeckt sie, auch Links und fremde Bilder. Fehlt der Merker, reicht ein
+  einzelnes Eckmuster ab 2 Pixeln je Modul, und das ganze Bild wird überdeckt. Vergleichsschlüssel solcher Bilder sind HMAC mit einem Zufallsschlüssel
+  der Installation.
 
 **Regel für den Notweg Bild** (je Element eine Ampel, das Layout als Ganzes geht entweder als JSON oder als Bild):
 
@@ -884,7 +904,7 @@ ihn aber nicht auf den Chip (der Aufruf ist auskommentiert) und meldet trotzdem 
   `cmd.pagePrev`, `cmd.pageHome`, `content.page`, `sendTo('page')`) wie `cmd.send`. Nach Taste oder Befehl kehrt das
   Etikett nach `homeAfterMin` (Vorgabe 10, 0 = aus) zur Planseite zurück; diese Rückkehr geht über die Tagesgrenze mit
   eigenem Zähler, gedeckelt mit `maxPressSendsPerDay`, danach als Planwechsel. Zustand je Etikett in
-  `<namespace>.previews/<MAC>.page` (gezeigte Seite, Seite unterwegs, Rückkehr, Zähler, letzter gültiger Wert). Der Dialog
+  `tags/<MAC>.page` im privaten Datenordner der Instanz (gezeigte Seite, Seite unterwegs, Rückkehr, Zähler, letzter gültiger Wert). Der Dialog
   zeigt die Sendungen am Tag aus `planBudget` (`getPagePlan`). Ältere Versionen lesen die Zuweisung von Seite 1 unverändert.
   Vorladen von Bildern auf das Etikett (`preloadtype`) geprüft und verworfen (Firmware: nur Taste 1 und 2 mit festem Bild,
   nur M3/EFR32, Löschen nur aller Bilder).
@@ -899,10 +919,11 @@ ihn aber nicht auf den Chip (der Aufruf ist auskommentiert) und meldet trotzdem 
   Nachholen), nicht ohne vorhandenes zugewiesenes Layout als Ziel der Rückkehr, höchstens `maxNoticesPerDay` (Instanz, Vorgabe 10, 0 = aus) je Etikett und Tag. Ein Hinweis, der nicht binnen
   10 min abgeholt wird, verfällt; eine gescheiterte Rückkehr wird wiederholt (AP wieder online, Ende der Schlafzeit, sonst alle
   5 min). States `cmd.notice`, `content.notice` (JSON des laufenden Hinweises), `content.noticesToday`; Zustand je Etikett in
-  `<namespace>.previews/<MAC>.notice`.
+  `tags/<MAC>.notice` im privaten Datenordner der Instanz.
 - **Vorlagen mit Parametern:** Ein Layout erklärt Parameter (Text, Zahl, Datenpunkt, Farbe, Symbol); ein Etikett speichert nur
   Vorlage plus Werte. Beispiel: vier gleich aufgebaute Ansichten werden eine Vorlage mit Parametern Name, Datenpunkte und
-  Symbol. Mitgelieferte Bibliothek (Datum, Wert mit Trend, 2/4 Felder, Füllstand, Kurve, Hinweis).
+  Symbol. Mitgelieferte Bibliothek (Datum, Wert mit Trend, 2/4 Felder, Füllstand, Kurve, Hinweis; seit 0.10.0 auch "Gäste-WLAN" und
+  "Link als QR-Code" in allen Größen, die einen lesbaren Code tragen).
   Export/Import als JSON-Datei (Datenpunkt-Bindungen als Parameter, damit Vorlagen ohne private Pfade teilbar sind).
   Umsetzung (Etappe 5): Platzhalter `{{param.key}}` wirken in allen Zeichenketten eines Layouts (Texte, Datenpunkt-IDs
   aller Elemente und Bedingungen, Farben, Symbolname); **Zahlenfelder (Koordinaten, Bereiche, Schwellen) nehmen keine

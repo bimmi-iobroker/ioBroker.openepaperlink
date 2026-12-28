@@ -60,4 +60,5 @@ The key is stored encrypted in the instance and appears neither in the log, nor 
 
 - Layouts as JSON files in `openepaperlink.0.layouts`, uploaded images in `openepaperlink.0.images`, preview images in
   `openepaperlink.0.previews`, AI pictures in `openepaperlink.0/ai/`.
-- An exported layout contains no state IDs and no image paths (see [Export and import](05-layout-editor.md#export-and-import)).
+- Wi-Fi codes are covered in the preview images. [QR code](17-qr-code.md#where-the-password-is) says where else the password is.
+- An exported layout contains no state IDs, no image paths and no Wi-Fi password (see [Export and import](05-layout-editor.md#export-and-import)).

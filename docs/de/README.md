@@ -32,8 +32,9 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 - Auslöser je Etikett: bei Änderung, im Takt oder per Cron, oder nur per Befehl.
 - Batterieschutz: Sammelpause, Mindestabstand, kein doppeltes Bild, Ruhezeit, Tagesgrenze.
 - Tasten der Etiketten: quittieren, Datenpunkt schalten, Nachricht senden; LED auf Befehl oder nach einer Regel.
-- Bibliothek mit 29 fertigen Layouts in allen 44 Größen der OpenEPaperLink-Etiketten, Beispiele mit Skripten, Vorlagen mit Parametern, Export und Import, Import von VIS-1-Ansichten.
+- Bibliothek mit 31 fertigen Layouts in allen 44 Größen der OpenEPaperLink-Etiketten, Beispiele mit Skripten, Vorlagen mit Parametern, Export und Import, Import von VIS-1-Ansichten.
 - Pixelschriften für kleine Texte, Textsatz passend zur Firmware des Access Points.
+- QR-Codes für Gäste-WLAN, Links und Texte; das WLAN-Passwort erscheint nicht in Vorschaubildern, Log und Export.
 - KI-Bild von Google Gemini oder OpenAI (experimentell, nicht getestet), mit Tagesgrenze und Kostenschätzung.
 - Überwachung der Access Points mit Benachrichtigungen, wahlweise Hinweis auf neue Firmware.
 - Skript-Schnittstelle per `sendTo`, Blockly-Blöcke, Hinweise auf einem Etikett und das Bild, das ein Etikett zeigt.
@@ -56,6 +57,7 @@ die Datenpunkte ändern, mit Rücksicht auf die Batterien der Etiketten.
 14. [Tasten und LED](14-buttons-and-led.md)
 15. [Seiten](15-pages.md)
 16. [Hinweis, Blockly und Etikettbild](16-notice-blockly-image.md)
+17. [QR-Code](17-qr-code.md)
 
 ## Schnellstart
 

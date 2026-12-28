@@ -63,5 +63,7 @@ Antwort von `aiStatus`.
 
 - Layouts als JSON-Dateien in `openepaperlink.0.layouts`, hochgeladene Bilder in `openepaperlink.0.images`,
   Vorschaubilder in `openepaperlink.0.previews`, KI-Bilder in `openepaperlink.0/ai/`.
-- Ein exportiertes Layout enthält keine Datenpunkt-IDs und keine Bildpfade (siehe
+- WLAN-Codes sind in den Vorschaubildern verdeckt. Wo das Passwort sonst steht, beschreibt
+  [QR-Code](17-qr-code.md#wo-das-passwort-steht).
+- Ein exportiertes Layout enthält keine Datenpunkt-IDs, keine Bildpfade und kein WLAN-Passwort (siehe
   [Export und Import](05-layout-editor.md#export-und-import)).

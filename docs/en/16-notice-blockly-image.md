@@ -1,6 +1,7 @@
 # Notice, Blockly and tag image
 
-[Back to the overview](README.md) | Previous: [Pages](15-pages.md)
+[Back to the overview](README.md) | Previous: [Pages](15-pages.md) | Next:
+[QR code](17-qr-code.md)
 
 From version 0.10.0, a script can show a short notice on a tag, use own Blockly blocks and ask for the picture a tag shows.
 
@@ -110,6 +111,7 @@ Scripts with these blocks show unknown blocks under versions before 0.10.0.
 
 `getTagImage` returns the picture a tag shows as a PNG file: the picture the adapter reads from the AP after the last
 transfer, not the preview of the adapter. So it also shows content of the AP.
+[QR codes](17-qr-code.md#where-the-password-is) are covered in it.
 
 ```js
 sendTo('openepaperlink.0', 'getTagImage', { tag: 'Kitchen', scale: 3 }, answer => {

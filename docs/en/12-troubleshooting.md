@@ -83,6 +83,8 @@ point cmd.send sends it again."
 |---|---|
 | `Tag <label>: assigned layout <id> does not exist` (`content.warning` `layoutMissing: <id>`) | The assigned layout was deleted or renamed. Choose another one in the tag dialog. |
 | `Tag <label>: state <id> does not exist` / `... has no value yet` (`content.warning` `missing: ...; noValue: ...`) | A state of the layout is missing or has no value yet. Check the ID in the layout or in the parameters. The element shows its fallback text. |
+| `Tag <label>: QR code: <reason>` (`content.warning` `qr: <reason>`) | A QR code is missing or hard to read. Reasons and what to do: [If the code is missing](17-qr-code.md#if-the-code-is-missing). |
+| `not sent: the place of the Wi-Fi code could not be stored` (`content.lastError`) | Before every send the adapter notes where a Wi-Fi code is in the image, so that it can cover it in preview pictures. The data folder of the instance is not writable: check the free space and the rights, then send again. |
 | `Tag <mac>: trigger not active, layout not usable: <message>` | The layout cannot be used. If a required parameter has no value, add it in the tag dialog. If `<message>` is `Not exists` (a send then writes `layout not usable: Not exists` to `content.lastError`), the assigned layout no longer exists (deleted or renamed): choose an existing layout in the tag dialog. |
 | `layout <id> is assigned to <tags>` | A layout that tags use can be deleted only after a confirmation question. |
 | "Your changes were not saved: the stored layout has version ..." | Someone saved the layout in another window. Keep your draft safe, then load the stored version. |

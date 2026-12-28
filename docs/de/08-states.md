@@ -289,7 +289,8 @@ Nur bei Etiketten mit Taste (`nfc` beim ersten Ereignis), ab 0.9.0, siehe [Taste
   vorhandenen Etiketten und Access Points an und setzt sie auf das Gegenteil des alten Werts; ein Etikett ohne Wert in
   `status.available` bleibt auch in `status.unreachable` ohne Wert bis zum ersten Abgleich mit den Access Points.
 - `tags.<MAC>.content.warning`: `layoutMissing: <id>` (das zugewiesene Layout gibt es nicht mehr) und/oder
-  `missing: <ids>; noValue: <ids>` (Datenpunkte ohne Objekt oder ohne Wert).
+  `missing: <ids>; noValue: <ids>` (Datenpunkte ohne Objekt oder ohne Wert) und/oder `qr: <gründe>` ([QR-Code](17-qr-code.md#wenn-der-code-fehlt) fehlt oder ist
+  schwer lesbar).
 - `tags.<MAC>.cmd.send` sendet auch ohne Änderung des Inhalts. Eine solche Sendung zählt gegen die Tagesgrenze und
   entfällt darüber.
 - `tags.<MAC>.settings.buttons` und `settings.led` sind JSON-Texte. Einfacher stellst du sie im

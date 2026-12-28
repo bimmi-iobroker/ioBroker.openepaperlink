@@ -1,6 +1,7 @@
 # Hinweis, Blockly und Etikettbild
 
-[Zurück zur Übersicht](README.md) | Zurück: [Seiten](15-pages.md)
+[Zurück zur Übersicht](README.md) | Zurück: [Seiten](15-pages.md) | Weiter:
+[QR-Code](17-qr-code.md)
 
 Ab Version 0.10.0 kann ein Skript einen kurzen Hinweis auf einem Etikett zeigen, eigene Blockly-Blöcke nutzen und das Bild
 abfragen, das ein Etikett zeigt.
@@ -114,6 +115,7 @@ Skripte mit diesen Blöcken zeigen unter Versionen vor 0.10.0 unbekannte Blöcke
 
 `getTagImage` liefert das Bild, das ein Etikett zeigt, als PNG-Datei: das Bild, das der Adapter nach der letzten Übertragung vom AP
 liest, nicht die Vorschau des Adapters. Es zeigt also auch Inhalte des AP.
+[QR-Codes](17-qr-code.md#wo-das-passwort-steht) sind darin verdeckt.
 
 ```js
 sendTo('openepaperlink.0', 'getTagImage', { tag: 'Küche', scale: 3 }, answer => {

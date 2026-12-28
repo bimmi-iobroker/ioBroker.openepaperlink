@@ -191,6 +191,26 @@ export function acknowledgeRows(language: LibraryLanguage): SheetCell[][] {
     ];
 }
 
+/**
+ * Rows of `docs/images/<lang>/qr-templates.png`: the templates with a QR code, drawn with invented example values.
+ *
+ * @param language - language of the texts
+ */
+export function qrRows(language: LibraryLanguage): SheetCell[][] {
+    const rows: [number, number][][] = [
+        [[250, 122]],
+        [[296, 128]],
+        [
+            [400, 300],
+            [128, 296],
+        ],
+    ];
+    const kinds: LibraryKind[] = ['guestWifi', 'qrLink'];
+    return rows.map(sizes =>
+        sizes.flatMap(([w, h]) => kinds.map(kind => ({ kind, size: { w, h }, palette: BWR, language }))),
+    );
+}
+
 /** Sizes of the pictures in `docs/images/examples/`: one template per picture, small, medium and large tag. */
 export const EXAMPLE_SIZES: readonly (readonly [number, number])[] = [
     [296, 128],
@@ -237,6 +257,10 @@ function main(): void {
         writeSheet(acknowledgeRows(language), args[1]);
         return;
     }
+    if (args[0] === '--qr' && args[1]) {
+        writeSheet(qrRows(language), args[1]);
+        return;
+    }
     if (args[0] === '--examples' && args[1]) {
         writeExamples(args[1], args.slice(2) as LibraryKind[], language);
         return;
@@ -244,7 +268,7 @@ function main(): void {
     const [file, ...sizes] = args;
     if (!file || sizes.length === 0) {
         throw new Error(
-            'usage: [LIBRARY_LANGUAGE=de] library-sheet.ts --doc <file.png> | --notice <file.png> | --turned <file.png> | --acknowledge <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
+            'usage: [LIBRARY_LANGUAGE=de] library-sheet.ts --doc <file.png> | --notice <file.png> | --turned <file.png> | --acknowledge <file.png> | --qr <file.png> | --examples <dir> <kind> ... | <file.png> <w>x<h> ...',
         );
     }
     const rows = sizes.map(text => {

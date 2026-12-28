@@ -48,6 +48,7 @@ the editor does not save and reports the versions.
 | Fill level | Bar between minimum and maximum |
 | Image | PNG or JPEG from the file storage (see [Images](06-images.md)) |
 | AI picture | Image from an AI service (see [AI picture](07-ai-picture.md)) |
+| QR code | Wi-Fi access, link or text as a code to scan (see [QR code](17-qr-code.md)) |
 | Chart | History of one or more states from `history`, `influxdb` or `sql` |
 
 ### Choose symbols
@@ -162,9 +163,9 @@ own values.
 
 ![Dialog "Template from the library"](../../docs/images/en/library.png)
 
-**From library** opens 29 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
+**From library** opens 31 ready-made layouts: general building blocks (date, value with trend, 2 and 4 fields, fill
 level, chart, notice), complete examples (Water level, Plant care, Greeting with reminder, Quote of the day, Doors and
-windows, Device status, Now playing), [Acknowledge](14-buttons-and-led.md#template-acknowledge) for tags with a button, the AI weather picture with temperature and templates for the
+windows, Device status, Now playing), [Acknowledge](14-buttons-and-led.md#template-acknowledge) for tags with a button, [Guest Wi-Fi and Link as QR code](17-qr-code.md), the AI weather picture with temperature and templates for the
 [examples](13-examples.md) with scripts (Meal plan, Shopping list Bring and Alexa, Pinboard, Waste and appointments,
 Weather of the day, Countdown, Solar power, Heating by room, Ventilation hint, Battery watch, Grill thermometer,
 Server status). They come in all 44 sizes of the OpenEPaperLink tags.
@@ -214,7 +215,8 @@ font on the AP for the JSON transfer.
 ## Export and import
 
 - **Export** downloads the saved version as a JSON file. State IDs and image paths are not in the file. They become
-  parameters without a default. This way you can pass on a layout without giving away paths from your system.
+  parameters without a default. This way you can pass on a layout without giving away paths from your system. The password of a
+  Wi-Fi code is never in the file.
 - **Import** reads an exported file. If the ID is already taken, the layout gets a new one.
 
 ## Import from VIS

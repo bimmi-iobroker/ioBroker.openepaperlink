@@ -83,6 +83,8 @@ Inhalt schon. Der Datenpunkt cmd.send sendet ihn erneut."
 |---|---|
 | `Tag <label>: assigned layout <id> does not exist` (`content.warning` `layoutMissing: <id>`) | Das zugewiesene Layout wurde gelöscht oder umbenannt. Im Etikett-Dialog ein anderes wählen. |
 | `Tag <label>: state <id> does not exist` / `... has no value yet` (`content.warning` `missing: ...; noValue: ...`) | Ein Datenpunkt des Layouts fehlt oder hat noch keinen Wert. ID im Layout oder in den Parametern prüfen. Das Element zeigt seinen Ersatztext. |
+| `Tag <label>: QR code: <reason>` (`content.warning` `qr: <reason>`) | Ein QR-Code fehlt oder ist schwer lesbar. Gründe und Abhilfe: [Wenn der Code fehlt](17-qr-code.md#wenn-der-code-fehlt). |
+| `not sent: the place of the Wi-Fi code could not be stored` (`content.lastError`) | Der Adapter merkt sich vor jeder Sendung, wo ein WLAN-Code im Bild liegt, damit er ihn in Vorschaubildern verdecken kann. Das Datenverzeichnis der Instanz ist nicht beschreibbar: Speicherplatz und Rechte prüfen, dann neu senden. |
 | `Tag <mac>: trigger not active, layout not usable: <message>` | Das Layout lässt sich nicht verwenden. Fehlt ein Pflicht-Parameter, ihn im Etikett-Dialog ergänzen. Lautet `<message>` `Not exists` (eine Sendung schreibt dann `layout not usable: Not exists` in `content.lastError`), gibt es das zugewiesene Layout nicht mehr (gelöscht oder umbenannt): im Etikett-Dialog ein vorhandenes Layout wählen. |
 | `layout <id> is assigned to <tags>` | Ein Layout, das Etiketten benutzen, lässt sich nur nach Rückfrage löschen. |
 | "Die Änderungen wurden nicht gespeichert: das gespeicherte Layout hat Version ..." | Jemand hat das Layout in einem anderen Fenster gespeichert. Den Entwurf sichern, dann die gespeicherte Fassung laden. |

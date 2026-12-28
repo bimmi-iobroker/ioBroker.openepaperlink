@@ -49,6 +49,7 @@ inzwischen anders gespeichert, speichert der Editor nicht und meldet die Version
 | Füllstand | Balken zwischen Minimum und Maximum |
 | Bild | PNG oder JPEG aus der Dateiablage (siehe [Bilder](06-images.md)) |
 | KI-Bild | Bild von einem KI-Dienst (siehe [KI-Bild](07-ai-picture.md)) |
+| QR-Code | WLAN-Zugang, Link oder Text als Code zum Scannen (siehe [QR-Code](17-qr-code.md)) |
 | Kurve | Verlauf eines oder mehrerer Datenpunkte aus `history`, `influxdb` oder `sql` |
 
 ### Symbolauswahl
@@ -165,9 +166,9 @@ dasselbe Layout mit eigenen Werten.
 
 ![Dialog "Vorlage aus der Bibliothek"](../../docs/images/de/library.png)
 
-**Aus Bibliothek** öffnet 29 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
+**Aus Bibliothek** öffnet 31 fertige Layouts: allgemeine Bausteine (Datum, Wert mit Trend, 2 und 4 Felder, Füllstand,
 Kurve, Hinweis), vollständige Beispiele (Pegel, Pflanzenpflege, Gruß mit Erinnerung, Spruch des Tages, Türen und Fenster,
-Gerätestatus, Gerade läuft), [Quittieren](14-buttons-and-led.md#vorlage-quittieren) für Etiketten mit Taste, das KI-Wetterbild mit Temperatur und Vorlagen für die [Beispiele](13-examples.md) mit
+Gerätestatus, Gerade läuft), [Quittieren](14-buttons-and-led.md#vorlage-quittieren) für Etiketten mit Taste, [Gäste-WLAN und Link als QR-Code](17-qr-code.md), das KI-Wetterbild mit Temperatur und Vorlagen für die [Beispiele](13-examples.md) mit
 Skripten (Essensplan, Einkaufsliste Bring und Alexa, Pinnwand, Müll und Termine, Wetter des Tages, Countdown,
 Solarstrom, Heizung nach Räumen, Lüftungshinweis, Batterie-Wächter, Grillthermometer, Serverstatus). Es gibt sie in
 allen 44 Größen der OpenEPaperLink-Etiketten.
@@ -219,7 +220,7 @@ JSON-Weg die Symbolschrift auf dem AP.
 
 - **Exportieren** lädt die gespeicherte Fassung als JSON-Datei herunter. Datenpunkt-IDs und Bildpfade stehen nicht in
   der Datei; sie werden zu Parametern ohne Vorgabe. So kannst du ein Layout weitergeben, ohne Pfade aus deinem System
-  zu verraten.
+  zu verraten. Das Passwort eines WLAN-Codes steht nie in der Datei.
 - **Importieren** liest eine exportierte Datei. Ist die ID schon vergeben, bekommt das Layout eine neue.
 
 ## Aus VIS importieren

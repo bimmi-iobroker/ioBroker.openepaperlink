@@ -9,9 +9,10 @@ import re
 import socket as netsocket
 import subprocess
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import Page, sync_playwright
@@ -26,6 +27,7 @@ CONFIG_URL = f"{ADMIN}/#tab-instances/config/{INSTANCE}"
 VIEWPORT = {"width": 1280, "height": 860}
 LOCALES = {"de": "de-DE", "en": "en-US"}
 EXAMPLE_ROOT = "0_userdata.0.example"
+GUEST_NETWORK = {"de": "Beispiel-Gast", "en": "Example-Guest"}
 MAC_TEXT = r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{16}(?![0-9A-Fa-f])"
 MAC = re.compile(MAC_TEXT)
 TAB = {"aps": 0, "connection": 1, "monitoring": 2, "limits": 3, "ai": 4, "tags": 5, "apSettings": 6, "ghosts": 7, "layouts": 8}
@@ -362,6 +364,8 @@ def render_examples(admin: Admin, tags: list[dict], lang: str) -> None:
     (IMAGES / lang).mkdir(parents=True, exist_ok=True)
     sheet(lang, "--turned", str(IMAGES / lang / "library-turned.png"))
     shrink(IMAGES / lang / "library-turned.png")
+    sheet(lang, "--qr", str(IMAGES / lang / "qr-templates.png"))
+    shrink(IMAGES / lang / "qr-templates.png")
     admin.ctx.log(f"{lang}: sheets rendered with the tag palettes")
 
 
@@ -600,6 +604,57 @@ def motif_ai_element(admin: Admin, tags: list[dict]) -> None:
     admin.shot("ai-element")
 
 
+QR_LAYOUT = "guest-wifi"
+
+
+@contextmanager
+def guest_wifi(admin: Admin) -> Iterator[None]:
+    """Layout from the template "Guest Wi-Fi", only there while its pictures are made."""
+    answer = admin.send("copyFromLibrary", {"libraryId": library(admin, "guest-wifi", SMALL)["id"], "id": QR_LAYOUT})
+    if not answer.get("ok"):
+        raise RuntimeError(f"copyFromLibrary {QR_LAYOUT}: {answer.get('error')}")
+    try:
+        yield
+    finally:
+        admin.send("deleteLayout", {"id": QR_LAYOUT, "confirmed": True})
+
+
+def motif_qr_element(admin: Admin, tags: list[dict]) -> None:
+    with guest_wifi(admin):
+        admin.open_editor(QR_LAYOUT)
+        choose_target(admin, tags, ASSIGNED_SMALL[0], live=False)
+        select_layer(admin, "code")
+        scroll_to(admin, '[data-testid="editor-qr-fit"]')
+        admin.shot("qr-element")
+
+
+def motif_qr_dialog(admin: Admin, tags: list[dict]) -> None:
+    mac = first_tag(tags, ASSIGNED_SMALL[0])
+    password = f"{EXAMPLE_ROOT}.guest_password"
+    admin.open_config("tags")
+    with guest_wifi(admin):
+        admin.emit("setObject", password, {"type": "state", "native": {}, "common": {
+            "name": "guest_password", "type": "string", "role": "text", "read": True, "write": True}})
+        admin.emit("setState", password, {"val": "12345678", "ack": True})
+        assign(admin, mac, QR_LAYOUT, {"ssid": GUEST_NETWORK[admin.lang], "password": f"{{{{state:{password}}}}}"}, "change")
+        time.sleep(3)
+        tag = next(tag for tag in tags if tag["mac"] == mac)
+        admin.page.locator("button.MuiCardActionArea-root", has_text=tag["alias"]).first.click()
+        admin.page.locator('[data-testid="tag-qr-notice"]').wait_for(timeout=30000)
+        time.sleep(3)
+        admin.shot("qr-dialog")
+        admin.page.keyboard.press("Escape")
+        assign(admin, mac, ASSIGNED_SMALL[0], bound_params(admin, ASSIGNED_SMALL[0], SMALL), "command")
+        admin.emit("delObject", password)
+
+
+def assign(admin: Admin, mac: str, layout: str, params: dict, trigger: str) -> None:
+    answer = admin.send("setAssignment", {"mac": mac, "source": "layout", "layout": layout, "params": params,
+                                          "trigger": {"mode": trigger}})
+    if not answer.get("ok"):
+        raise RuntimeError(f"setAssignment {layout}: {answer.get('error')}")
+
+
 def motif_objects(admin: Admin, tags: list[dict]) -> None:
     mac = first_tag(tags, ASSIGNED_SMALL[0])
     admin.page.goto(f"{ADMIN}/", wait_until="load")
@@ -637,6 +692,8 @@ MOTIFS: dict[str, Callable[..., None]] = {
     "library": motif_library,
     "image-upload": motif_image_upload,
     "ai-element": motif_ai_element,
+    "qr-element": motif_qr_element,
+    "qr-dialog": motif_qr_dialog,
     "objects": motif_objects,
 }
 

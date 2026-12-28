@@ -44,9 +44,11 @@ values to ioBroker states, and the adapter sends the content when the states cha
 - Error reporting of crashes and unexpected program errors through Sentry, without personal data and switchable off.
 - AI picture: a picture from Google Gemini or OpenAI (experimental, not tested), chosen by rules from a state value
   and drawn in the colours of the tag, with daily limit, cost estimate and reuse of stored pictures.
+- QR code: access to a guest Wi-Fi, a link or a text, drawn large enough to scan; the Wi-Fi password does not appear in
+  preview pictures, log, error reports and exports.
 - Buttons of the tags: acknowledge, switch a state, send a message through a messaging adapter; LED on command or as long
   as a condition holds.
-- Templates with parameters and a library of 29 ready layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, export and import
+- Templates with parameters and a library of 31 ready layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, export and import
   as JSON file without private state ids.
 - Import of VIS 1 views as start layouts, including images and templates for views of the same structure.
 - Script interface by `sendTo`, Blockly blocks, notices on a tag and the picture a tag shows.
@@ -72,6 +74,7 @@ The user guide explains every part step by step, with screenshots:
 14. [Buttons and LED](docs/en/14-buttons-and-led.md)
 15. [Pages](docs/en/15-pages.md)
 16. [Notice, Blockly and tag image](docs/en/16-notice-blockly-image.md)
+17. [QR code](docs/en/17-qr-code.md)
 
 ![Library templates drawn by the adapter](docs/images/library.png)
 
@@ -154,6 +157,12 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: 573 more Material Design Icons (746 in total) in the new symbol font oepl-mdi-3.ttf; only layouts with the new symbols need it on the access points, otherwise they go as an image
 - (bimmi) new: symbol selection with groups and search in German and English; the adapter chooses the symbol font, symbol and variants can mix all Material Design Icons
 - (bimmi) new: AP settings, "Fonts and space": table of all fonts with a comparison of all access points and the layouts that use them; "Align fonts" uploads missing fonts to all access points after one confirmation
+- (bimmi) new: QR code element in the layout editor: Wi-Fi access, link or text, always black on white with the required margin and never smaller than readable (3 pixels per module)
+- (bimmi) new: library templates "Guest Wi-Fi" and "Link as QR code" in all sizes that can hold a readable code (31 templates in total); user guide chapter "QR code" with an example for the adapter unifi
+- (bimmi) new: the password of a Wi-Fi code comes from a state or a parameter of the tag and works only in the code; preview pictures cover the code (in the picture read from the access point and in `getTagImage` every QR code), log, error reports and exports never contain the password
+- (bimmi) new: command `checkQr` and `qr: <reason>` in `content.warning` say why a code is missing or hard to read
+- (bimmi) fix: the state of notices and pages is kept in the private data folder of the instance instead of the public files; error messages for unreadable JSON no longer quote its text
+- (bimmi) fix: the size estimate of the editor for the image way uses the test values of the parameters also with live values
 - (bimmi) change: `help` lists all 59 commands with a short text; user guide chapter "Script interface" has the full list
 
 ### 0.9.0 (2026-12-18)

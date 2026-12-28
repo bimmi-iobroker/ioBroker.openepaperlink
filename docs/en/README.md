@@ -19,8 +19,9 @@ the tags. Status: beta. The adapter runs daily with two access points and about 
 - Triggers per tag: on change, at an interval or by cron, or only by command.
 - Battery protection: collection pause, minimum interval, no duplicate image, quiet time, daily limit.
 - Buttons of the tags: acknowledge, switch a state, send a message; LED on command or by a rule.
-- Library with 29 ready-made layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, templates with parameters, export and import, import of VIS 1 views.
+- Library with 31 ready-made layouts in all 44 sizes of the OpenEPaperLink tags, examples with scripts, templates with parameters, export and import, import of VIS 1 views.
 - Pixel fonts for small texts, text layout that matches the firmware of the access point.
+- QR codes for a guest Wi-Fi, links and texts; the Wi-Fi password does not appear in preview pictures, log and export.
 - AI picture from Google Gemini or OpenAI (experimental, not tested), with daily limit and cost estimate.
 - Monitoring of the access points with notifications, optionally a hint about new firmware.
 - Script interface with `sendTo`, Blockly blocks, notices on a tag and the picture a tag shows.
@@ -43,6 +44,7 @@ the tags. Status: beta. The adapter runs daily with two access points and about 
 14. [Buttons and LED](14-buttons-and-led.md)
 15. [Pages](15-pages.md)
 16. [Notice, Blockly and tag image](16-notice-blockly-image.md)
+17. [QR code](17-qr-code.md)
 
 ## Quick start
 
