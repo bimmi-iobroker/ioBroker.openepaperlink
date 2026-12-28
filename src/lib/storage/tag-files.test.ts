@@ -84,6 +84,27 @@ describe('TagFiles', () => {
         expect(Object.keys(old.entries)).to.deep.equal([`${TAG}.page`]);
     });
 
+    it('takes a memory over only once when the old file cannot be deleted', async () => {
+        const old = storage({ [`${TAG}.notice`]: 'old notice' });
+        const { remove } = old;
+        old.remove = () => Promise.reject(new Error('locked'));
+        const failed: string[] = [];
+        await files.takeOver(old, name => failed.push(name));
+        expect(await files.read(TAG, 'notice')).to.equal('old notice');
+        await files.remove(TAG, 'notice');
+        await new TagFiles(dir).takeOver(old, name => failed.push(name));
+        expect(await files.read(TAG, 'notice')).to.equal(undefined);
+        expect(failed).to.deep.equal([`${TAG}.notice`, `${TAG}.notice`]);
+        old.entries[`${TAG}.notice`] = 'written by an older version';
+        await new TagFiles(dir).takeOver(old, name => failed.push(name));
+        expect(await files.read(TAG, 'notice')).to.equal('written by an older version');
+        old.remove = remove;
+        await files.write(TAG, 'notice', 'newer');
+        await new TagFiles(dir).takeOver(old, name => failed.push(name));
+        expect(await files.read(TAG, 'notice')).to.equal('newer');
+        expect(old.entries).to.deep.equal({});
+    });
+
     it('makes one random key per installation', async () => {
         const key = await files.hashKey();
         expect(key.length).to.equal(32);

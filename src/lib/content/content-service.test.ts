@@ -431,14 +431,15 @@ describe('ContentService with QR codes', function () {
     it('covers the code after the memory was lost', async () => {
         await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
         await waitFor(() => h.state('preview.pixelMatch') === true);
-        for (const keep of [true, false]) {
+        const backup = Buffer.from('{"key":"0123456789abcdef0123456789abcdef01234567","neutral":null}');
+        for (const key of [h.files.get(`${TAG}.key`), backup, undefined]) {
             const later = new Harness(ap1, ap2);
             await later.start();
-            if (keep) {
-                later.files.set(`${TAG}.key`, h.files.get(`${TAG}.key`)!);
+            if (key) {
+                later.files.set(`${TAG}.key`, key);
             }
             await later.previews.update(TAG);
-            expect(scanCode(decodePng(later.files.get(`${TAG}-ap.png`) as Buffer)), `${keep}`).to.equal(undefined);
+            expect(scanCode(decodePng(later.files.get(`${TAG}-ap.png`) as Buffer)), String(key)).to.equal(undefined);
             later.stop();
         }
     });
@@ -473,11 +474,11 @@ describe('ContentService with QR codes', function () {
         }
     });
 
-    it('shows a link code and an own picture with a code as they are', async () => {
+    it('covers every code in the picture of the AP, but shows a link in the own one', async () => {
         const layout = guestLayout({ kind: 'text', text: 'https://example.org/guest', password: undefined });
         await h.content.render(TAG, { layout, params: {} });
         await waitFor(() => h.state('preview.pixelMatch') === true);
-        expect(scanCode(decodePng(h.files.get(`${TAG}-ap.png`) as Buffer))).to.equal('https://example.org/guest');
+        expect(scanCode(decodePng(h.files.get(`${TAG}-ap.png`) as Buffer))).to.equal(undefined);
         expect(scanCode(decodePng(h.files.get(`${TAG}.png`) as Buffer))).to.equal('https://example.org/guest');
         expect(h.areaFiles.size).to.equal(0);
     });
@@ -513,11 +514,9 @@ describe('ContentService with QR codes', function () {
         const stored = JSON.parse(String(h.files.get(`${TAG}.key`))) as {
             key: string;
             neutral: string;
-            code?: boolean;
         };
         expect(stored.key).to.match(/^hmac:[0-9a-f]{64}$/);
         expect(stored.neutral).to.match(/^hmac:/);
-        expect(stored.code).to.equal(true);
         const again = await h.content.render(TAG, { layout: guestLayout(), params: { password: CANARY } });
         expect(again.skipped).to.equal('unchanged');
         await waitFor(() => h.state('preview.pixelMatch') === true);
@@ -525,7 +524,6 @@ describe('ContentService with QR codes', function () {
         await h.content.render(TAG, { layout: SHAPES, forceImage: true });
         await waitFor(() => ap1.callsTo('/imgupload').length === 2);
         await waitFor(() => /"key":"[0-9a-f]{40}"/.test(String(h.files.get(`${TAG}.key`))));
-        expect(String(h.files.get(`${TAG}.key`))).to.contain('"code":true');
     });
 
     it('sends the rest and names the reason when the password is missing', async () => {
@@ -539,6 +537,51 @@ describe('ContentService with QR codes', function () {
         expect(h.count('WARN Tag')).to.equal(1);
         await h.content.render(TAG, { layout: SHAPES });
         expect(h.state('content.warning')).to.equal('');
+    });
+
+    it('warns once per reason, also when the content changes in between', async () => {
+        for (let turn = 0; turn < 3; turn++) {
+            await h.content.render(TAG, { layout: guestLayout(), params: {} });
+            await h.content.render(TAG, { layout: SHAPES });
+        }
+        expect(h.count('WARN Tag')).to.equal(1);
+        await h.content.render(TAG, { layout: guestLayout({ ssid: '' }), params: { password: CANARY } });
+        expect(h.count('WARN Tag')).to.equal(2);
+    });
+
+    it('names the reason also when a script sends to the tag for the first time', async () => {
+        h.states.set(`tags.${TAG}.content.source`, 'ap');
+        const answer = await h.content.render(TAG, { layout: guestLayout(), params: {} });
+        expect(answer.ok, answer.error).to.equal(true);
+        expect(h.state('content.warning')).to.equal('qr: password missing');
+        expect(h.count('WARN Tag')).to.equal(1);
+    });
+
+    it('reports a broken layout instead of throwing', async () => {
+        for (const elements of [[null], [{ type: 'group', x: 0, y: 0 }], 'x']) {
+            const answer = await h.content.render(TAG, { layout: { ...SHAPES, elements }, params: {} });
+            expect(answer.ok, JSON.stringify(elements)).to.equal(false);
+            expect(h.state('content.lastError')).to.equal(answer.error);
+        }
+    });
+
+    it('waits for the stored comparison key also when two readers come at the same time', async () => {
+        await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+        await waitFor(() => h.state('preview.pixelMatch') === true);
+        const later = new Harness(ap1, ap2);
+        await later.start();
+        later.states.set(`tags.${TAG}.content.source`, 'layout');
+        later.files.set(`${TAG}.key`, h.files.get(`${TAG}.key`)!);
+        const read = later.readFileAsync.bind(later);
+        later.readFileAsync = async (adapter, name) => {
+            await delay(name.endsWith('.key') ? 60 : 0);
+            return read(adapter, name);
+        };
+        const first = later.content.lastKeyOf(TAG);
+        const second = await later.content.render(TAG, { layout: SHAPES, forceImage: true });
+        await first;
+        expect(second.skipped).to.equal('unchanged');
+        later.stop();
     });
 
     it('draws the preview with an example password, also when the real one comes along', async () => {
@@ -587,6 +630,10 @@ describe('ContentService with QR codes', function () {
         expect(await h.content.hasSecrets(guestLayout())).to.equal(true);
         expect(await h.content.hasSecrets(SHAPES)).to.equal(false);
         expect(await h.content.hasSecrets('missing')).to.equal(true);
+        for (const password of [12345678, ['12345678'], { value: '12345678' }, true, null]) {
+            const layout = { ...guestLayout({ password: password as unknown as string }), params: [] };
+            expect(await h.content.hasSecrets(layout), JSON.stringify(password)).to.equal(true);
+        }
     });
 });
 

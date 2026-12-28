@@ -13,6 +13,9 @@ import {
     secretParamKeys,
     secretStateIds,
     wifiContent,
+    qrPasswords,
+    withExamplePassword,
+    QR_EXAMPLE_PASSWORD,
 } from './qr';
 import type { Raster } from './raster';
 import { renderLayout } from './render';
@@ -386,6 +389,32 @@ describe('QR code', () => {
             const back = importLayout(file, []).layout;
             expect(back.params!.map(def => def.key)).to.deep.equal(['ssid', 'security', 'password']);
             expect(back.elements[0]).to.include({ adapter: 'openepaperlink.0', path: '' });
+        });
+
+        it('treat a password given as a number like one given as text', () => {
+            const layout = layoutOf(qrElement({ kind: 'wifi', ssid: 'a', password: 12345678 as unknown as string }));
+            expect(qrPasswords(layout.elements)).to.deep.equal(['12345678']);
+            const shown = scan(renderLayout(withExamplePassword(layout), context()).raster);
+            expect(shown).to.contain(QR_EXAMPLE_PASSWORD).and.not.to.contain('12345678');
+            const file = exportLayout(wifiLayout());
+            (file.layout.elements[0] as ImageElement).qr!.password = 12345678 as unknown as string;
+            expect(() => importLayout(file, []))
+                .to.throw()
+                .with.property('message')
+                .that.contains('qr.password')
+                .and.does.not.contain('12345678');
+        });
+
+        it('are refused with a clear message when parameters or elements are of a wrong type', () => {
+            const file = exportLayout(wifiLayout());
+            const broken = (change: object): (() => unknown) => {
+                return () => importLayout({ ...file, layout: { ...file.layout, ...change } }, []);
+            };
+            expect(broken({ params: 'x' })).to.throw('params must be a list');
+            expect(broken({ params: [null] })).to.throw(/^(?!.*is not a function)(?!.*Cannot read)/);
+            expect(
+                secretParamKeys({ params: [null] as never, elements: [null, { type: 'group' }] as never }),
+            ).to.deep.equal([]);
         });
 
         it('are refused with a password in plain text', () => {

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { chmod, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -9,6 +9,7 @@ export type TagFileKind = 'notice' | 'page' | 'qr';
 export const TAG_FILES_FOLDER = 'tags';
 
 const HASH_KEY_FILE = 'hash.key';
+const TAKEN_FILE = 'taken-over.json';
 const HASH_KEY_BYTES = 32;
 const MOVED_FILE = /^([0-9A-F]{16})\.(notice|page)$/;
 
@@ -82,24 +83,41 @@ export class TagFiles {
 
     /**
      * Takes over the memories an older version kept in the file storage and deletes them there. A file found there is
-     * always the newer one: this version leaves none, so an older version wrote it after a way back.
+     * the newer one, because an older version wrote it after a way back; only one that could not be deleted is known by
+     * its hash and not taken over again.
      *
      * @param old - file storage
      * @param failed - called with the name of a file that could not be taken over
      */
     public async takeOver(old: OldTagFiles, failed: (name: string) => void): Promise<void> {
-        const names = await old.list().catch(() => [] as string[]);
+        const names = (await old.list().catch(() => [] as string[])).filter(name => MOVED_FILE.test(name));
+        if (names.length === 0) {
+            return;
+        }
+        const taken = await this.takenOver();
         for (const name of names) {
-            const match = MOVED_FILE.exec(name);
-            if (!match) {
-                continue;
-            }
+            const [, mac, kind] = MOVED_FILE.exec(name)!;
             try {
-                await this.write(match[1], match[2] as TagFileKind, await old.read(name));
+                const text = await old.read(name);
+                const hash = createHash('sha256').update(text).digest('hex');
+                if (taken[name] !== hash) {
+                    await this.write(mac, kind as TagFileKind, text);
+                    taken[name] = hash;
+                    await this.writePath(join(this.folder, TAKEN_FILE), JSON.stringify(taken));
+                }
                 await old.remove(name);
             } catch {
                 failed(name);
             }
+        }
+    }
+
+    private async takenOver(): Promise<Record<string, string>> {
+        try {
+            const stored: unknown = JSON.parse(await readFile(join(this.folder, TAKEN_FILE), 'utf8'));
+            return typeof stored === 'object' && stored !== null ? (stored as Record<string, string>) : {};
+        } catch {
+            return {};
         }
     }
 

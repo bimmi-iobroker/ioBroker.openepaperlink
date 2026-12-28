@@ -4,7 +4,16 @@ import type { ImageElement, Layout, QrOptions } from '../../../packages/render/s
 import type { UiContext } from '../types';
 import type { EditorAction } from './logic/editor-state';
 import { boundParamKey } from './logic/params';
-import { bindPassword, passwordSource, qrFit, stateOfPassword, switchQrKind, type PasswordSource } from './logic/qr';
+import {
+    passwordSource,
+    qrFit,
+    stateOfPassword,
+    switchQrKind,
+    visibleSides,
+    withPasswordSource,
+    type PasswordSource,
+    type Sides,
+} from './logic/qr';
 import { BoolProp, SelectProp, StateField, TextProp, type ParamBinding } from './PropertyFields';
 
 /**
@@ -15,6 +24,7 @@ import { BoolProp, SelectProp, StateField, TextProp, type ParamBinding } from '.
  * @param props.ctx UI context
  * @param props.element element of the draft
  * @param props.layout draft
+ * @param props.tagSize size of the tag
  * @param props.bind parameter binding of a text field
  * @param props.dispatch editor actions
  * @returns the section
@@ -23,23 +33,21 @@ export default function QrFields(props: {
     ctx: UiContext;
     element: ImageElement & { qr: QrOptions };
     layout: Layout;
+    /** Size of the tag, a code beyond its edge is cut. */
+    tagSize: Sides;
     bind: (base: string) => ParamBinding;
     dispatch: (action: EditorAction) => void;
 }): React.JSX.Element {
-    const { ctx, element, layout, dispatch } = props;
+    const { ctx, element, layout, tagSize, dispatch } = props;
     const { qr } = element;
     const id = element.id ?? '';
     const update = (patch: Partial<QrOptions>): void =>
         dispatch({ type: 'update', ids: [id], patch: { qr: { ...qr, ...patch } } });
-    const fit = qrFit(element);
+    const sides = visibleSides(layout, id, tagSize);
+    const fit = qrFit(element, sides);
     const source = passwordSource(qr);
-    const setSource = (next: PasswordSource): void => {
-        if (next === 'param') {
-            dispatch({ type: 'updateLayout', patch: bindPassword(layout, id) });
-        } else {
-            update({ password: next === 'state' ? '{{state:}}' : undefined });
-        }
-    };
+    const setSource = (next: PasswordSource): void =>
+        dispatch({ type: 'updateLayout', patch: withPasswordSource(layout, id, next) });
     const text = (key: 'text' | 'ssid' | 'security', label: string, helperText?: string): React.JSX.Element => (
         <TextProp
             ctx={ctx}
@@ -114,8 +122,8 @@ export default function QrFields(props: {
                           'Too small: this content needs at least %s x %s px, the element has %s x %s. Make it larger or shorten the content.',
                           fit.min,
                           fit.min,
-                          element.w,
-                          element.h,
+                          sides.w,
+                          sides.h,
                       )}
             </Alert>
             {qr.kind === 'wifi' ? (

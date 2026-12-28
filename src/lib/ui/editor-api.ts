@@ -115,7 +115,7 @@ export class EditorApi {
     }
 
     private async renderPreview(message: Record<string, unknown>): Promise<Answer> {
-        const problems = checkLayout({ id: 'preview', ...(message.layout as object), schema: 1 });
+        const problems = checkLayout({ id: 'preview', ...(message.layout as object), schema: 1 }, true);
         if (problems.length > 0) {
             return { ok: false, code: 'invalid', error: problems.join('; ') };
         }
@@ -168,7 +168,7 @@ export class EditorApi {
     }
 
     private async previewSetup(message: Record<string, unknown>): Promise<Answer> {
-        const problems = checkLayout({ id: 'preview', ...(message.layout as object), schema: 1 });
+        const problems = checkLayout({ id: 'preview', ...(message.layout as object), schema: 1 }, true);
         if (problems.length > 0) {
             return { ok: false, code: 'invalid', error: problems.join('; ') };
         }

@@ -14,8 +14,11 @@ import {
     smallCodes,
     stateOfPassword,
     switchQrKind,
+    visibleSides,
+    withPasswordSource,
 } from './qr';
 
+const TAG_SIZE = { w: 296, h: 128 };
 const SECRET_FIELD = '{{param.password}}';
 const WIFI: QrOptions = { kind: 'wifi', ssid: '{{param.ssid}}', security: 'WPA', password: SECRET_FIELD };
 
@@ -94,9 +97,9 @@ describe('QR code in the editor', () => {
     });
 
     it('rates the readability by the box', () => {
-        expect(qrFit(code(111))).to.include({ rating: 'good', scale: 3, min: 111 });
-        expect(qrFit(code(110))).to.include({ rating: 'small', scale: 2, min: 111 });
-        expect(qrFit(code(40))).to.include({ rating: 'small', scale: 1 });
+        expect(qrFit(code(111), { w: 111, h: 111 })).to.include({ rating: 'good', scale: 3, min: 111 });
+        expect(qrFit(code(110), { w: 110, h: 110 })).to.include({ rating: 'small', scale: 2, min: 111 });
+        expect(qrFit(code(40), { w: 40, h: 40 })).to.include({ rating: 'small', scale: 1 });
     });
 
     it('stops dragging at the smallest size, but lets a small code grow', () => {
@@ -122,9 +125,46 @@ describe('QR code in the editor', () => {
     it('finds codes that became too small, not those that already were', () => {
         const saved = layoutOf(code(100, WIFI, 'old'), code(120, WIFI, 'new'));
         const group = { type: 'group' as const, id: 'g', x: 0, y: 0, elements: [code(90, WIFI, 'inner')] };
-        const now = layoutOf(code(99, WIFI, 'old'), code(105, WIFI, 'new'), group);
-        expect(smallCodes(now, saved)).to.deep.equal(['new', 'inner']);
-        expect(smallCodes(now, undefined)).to.deep.equal(['old', 'new', 'inner']);
+        const now = layoutOf(code(100, WIFI, 'old'), code(105, WIFI, 'new'), group);
+        expect(smallCodes(now, saved, TAG_SIZE)).to.deep.equal(['new', 'inner']);
+        expect(smallCodes(now, undefined, TAG_SIZE)).to.deep.equal(['old', 'new', 'inner']);
+        expect(smallCodes(layoutOf(code(104, WIFI, 'old')), saved, TAG_SIZE)).to.deep.equal([]);
+        expect(smallCodes(layoutOf(code(99, WIFI, 'old')), saved, TAG_SIZE)).to.deep.equal(['old']);
+        const longer = { ...WIFI, ssid: 'A much longer name' };
+        expect(smallCodes(layoutOf(code(100, longer, 'old')), saved, TAG_SIZE)).to.deep.equal(['old']);
+    });
+
+    it('counts only the part of a code that is on the tag', () => {
+        const link = newQrElement({ x: 250, y: 10 }, 'openepaperlink.0');
+        const layout = layoutOf({ ...link, id: 'c' });
+        expect(qrFit(link, visibleSides(layout, 'c', TAG_SIZE))).to.include({ rating: 'small' });
+        expect(smallCodes(layout, undefined, TAG_SIZE)).to.deep.equal(['c']);
+        expect(smallCodes(layoutOf({ ...link, id: 'c', x: 197 }), undefined, TAG_SIZE)).to.deep.equal([]);
+        const group = { type: 'group' as const, id: 'g', x: 240, y: 0, elements: [{ ...link, id: 'c', x: 10 }] };
+        expect(visibleSides(layoutOf(group), 'c', TAG_SIZE)).to.deep.equal({ w: 46, h: link.h });
+        expect(smallCodes(layoutOf(group), undefined, TAG_SIZE)).to.deep.equal(['c']);
+        expect(visibleSides(layoutOf({ ...link, id: 'c', x: 400 }), 'c', TAG_SIZE)).to.deep.equal({ w: 0, h: link.h });
+    });
+
+    it('makes an open network of a code without password and takes that back', () => {
+        const start = switchQrKind(layoutOf(code(120, { kind: 'text', text: 'a' })), 'c', 'wifi');
+        const layout = { ...layoutOf(), ...start };
+        const open = { ...layout, ...withPasswordSource(layout, 'c', 'none') };
+        expect((open.elements[0] as ImageElement).qr).to.deep.equal({
+            kind: 'wifi',
+            ssid: '{{param.ssid}}',
+            security: 'open',
+        });
+        const param = withPasswordSource(open, 'c', 'param');
+        expect((param.elements[0] as ImageElement).qr).to.deep.include({
+            security: '{{param.security}}',
+            password: SECRET_FIELD,
+        });
+        const state = withPasswordSource({ ...open, params: [] }, 'c', 'state');
+        expect((state.elements[0] as ImageElement).qr?.security).to.equal('WPA');
+        expect((state.elements[0] as ImageElement).qr?.password).to.equal('{{state:}}');
+        const wep = layoutOf(code(120, { ...WIFI, security: 'WEP' }));
+        expect((withPasswordSource(wep, 'c', 'state').elements[0] as ImageElement).qr?.security).to.equal('WEP');
     });
 
     it('takes the password away from the values and the picture of the preview', () => {

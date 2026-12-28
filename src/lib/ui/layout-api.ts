@@ -138,10 +138,13 @@ export interface LayoutHost {
  * Checks a layout before it is stored: schema 1, valid id, known element types (also inside groups), finite numbers.
  *
  * @param layout - layout to check
+ * @param drawnOnly - the layout is not stored: the password of a code may be in plain text, like the example password of
+ * the editor
  * @returns list of problems, empty when the layout is valid
  */
-export function checkLayout(layout: unknown): string[] {
+export function checkLayout(layout: unknown, drawnOnly = false): string[] {
     const problems: string[] = [];
+    const ignored = ['editor_error_bad_color', ...(drawnOnly ? ['editor_error_plain_password'] : [])];
     if (!layout || typeof layout !== 'object' || Array.isArray(layout)) {
         return ['layout must be an object'];
     }
@@ -207,7 +210,7 @@ export function checkLayout(layout: unknown): string[] {
     }
     if (problems.length === 0) {
         for (const issue of validateLayout(layout)) {
-            if (issue.key !== 'editor_error_bad_color') {
+            if (!ignored.includes(issue.key)) {
                 problems.push(
                     `${issue.path || 'layout'}: ${issue.key.replace(/^editor_error_/, '').replace(/_/g, ' ')}`,
                 );

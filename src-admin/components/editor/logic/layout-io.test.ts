@@ -315,6 +315,12 @@ describe('editor layout check', () => {
         expect(keys(validateLayout(trend({ instance: '' })))).to.deep.equal(['editor_error_bad_option']);
     });
 
+    it('reports parameters of a wrong type instead of throwing', () => {
+        for (const params of ['x', [null], { key: 'a' }]) {
+            expect(() => validateLayout({ schema: 1, id: 'a', elements: [], params })).to.not.throw();
+        }
+    });
+
     it('checks the fields of a QR code and takes no password in plain text', () => {
         const check = (qr: unknown, more: object[] = []): string[] =>
             validateLayout({

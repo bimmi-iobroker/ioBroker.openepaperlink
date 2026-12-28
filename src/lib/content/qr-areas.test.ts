@@ -104,10 +104,24 @@ describe('areas of Wi-Fi codes', () => {
         expect(findCodes(draw({ schema: 1, elements: wifi().elements.slice(0, 2) }).image)).to.deep.equal([]);
     });
 
-    it('covers the whole image when a part of a code is hidden', () => {
+    it('covers the whole image when a part of a code is hidden and its place is not known', () => {
         const layout = wifi();
         layout.elements.push({ type: 'box', x: 150, y: 4, w: 60, h: 60, fill: 'black' });
-        expect(findCodes(draw(layout).image)).to.deep.equal([{ x: 0, y: 0, w: 296, h: 128 }]);
+        expect(findCodes(draw(layout).image, true)).to.deep.equal([{ x: 0, y: 0, w: 296, h: 128 }]);
+        expect(findCodes(draw(layout).image)).to.deep.equal([]);
+    });
+
+    it('takes no small symbol for a part of a code', () => {
+        const symbol = (side: number): Layout => ({
+            schema: 1,
+            elements: [
+                { type: 'box', x: 20, y: 20, w: 7 * side, h: 7 * side, fill: 'black' },
+                { type: 'box', x: 20 + side, y: 20 + side, w: 5 * side, h: 5 * side, fill: 'white' },
+                { type: 'box', x: 20 + 2 * side, y: 20 + 2 * side, w: 3 * side, h: 3 * side, fill: 'black' },
+            ],
+        });
+        expect(findCodes(draw(symbol(1)).image, true)).to.deep.equal([]);
+        expect(findCodes(draw(symbol(2)).image, true)).to.have.length(1);
     });
 });
 
@@ -128,9 +142,9 @@ describe('memory of the areas', () => {
 
     it('keeps every place a code ever had', async () => {
         const store = files();
-        await new QrMemory(store).remember(MAC, [area], false);
-        await new QrMemory(store).remember(MAC, [{ ...area, x: 10 }, area], false);
-        expect(await new QrMemory(store).load(MAC)).to.deep.equal({ areas: [area, { ...area, x: 10 }] });
+        await new QrMemory(store).remember(MAC, [area]);
+        await new QrMemory(store).remember(MAC, [{ ...area, x: 10 }, area]);
+        expect((await new QrMemory(store).load(MAC))?.areas).to.deep.equal([area, { ...area, x: 10 }]);
         expect(await new QrMemory(files()).load(MAC)).to.equal(undefined);
     });
 
@@ -138,13 +152,13 @@ describe('memory of the areas', () => {
         const store = files('{"areas":[{');
         const memory = new QrMemory(store);
         expect(await memory.load(MAC)).to.deep.equal({ areas: [], search: true });
-        await memory.remember(MAC, [area], false);
+        await memory.remember(MAC, [area]);
         expect(await new QrMemory(store).load(MAC)).to.deep.equal({ areas: [area], search: true });
     });
 
     it('keeps the doubt about a missing file', async () => {
         const store = files();
-        await new QrMemory(store).remember(MAC, [area], true);
+        await new QrMemory(store).remember(MAC, [area]);
         expect(await new QrMemory(store).load(MAC)).to.deep.equal({ areas: [area], search: true });
     });
 
@@ -152,8 +166,8 @@ describe('memory of the areas', () => {
         const store = { ...files(), write: () => Promise.reject(new Error('disk full')) };
         const memory = new QrMemory(store);
         let failed = 0;
-        await memory.remember(MAC, [area], false).catch(() => failed++);
-        await memory.remember(MAC, [area], false).catch(() => failed++);
+        await memory.remember(MAC, [area]).catch(() => failed++);
+        await memory.remember(MAC, [area]).catch(() => failed++);
         expect(failed).to.equal(2);
         expect(await memory.load(MAC)).to.equal(undefined);
     });

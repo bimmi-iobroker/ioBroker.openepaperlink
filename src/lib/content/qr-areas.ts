@@ -1,4 +1,4 @@
-import { QR_QUIET, type QrReport } from '../../../packages/render/src/qr';
+import { QR_MIN_SCALE, QR_QUIET, type QrReport } from '../../../packages/render/src/qr';
 import { rotateClockwise, type DecodedImage } from '../preview/raw-decoder';
 
 /** Place of a Wi-Fi code in an image as it was sent, without its content. */
@@ -26,7 +26,7 @@ export interface Box {
 /** What is known about the Wi-Fi codes a tag ever got. */
 export interface KnownAreas {
     areas: QrArea[];
-    /** Places may be missing: look for codes in the whole image. */
+    /** Places may be missing: a part of a code is enough to cover the image. */
     search?: true;
 }
 
@@ -165,17 +165,17 @@ function finderStarts(image: DecodedImage, y: number): { x: number; scale: numbe
 }
 
 /**
- * Looks for QR codes in the whole image, for tags whose areas are lost. Three finder patterns of the same size give the
- * place of the code; with fewer of them the whole image counts as one.
+ * Looks for QR codes in the whole image. Three finder patterns of the same size give the place of a code.
  *
  * @param image - image of the tag
+ * @param partial - with fewer finder patterns the whole image counts as a code, for tags whose areas are lost
  */
-export function findCodes(image: DecodedImage): Box[] {
+export function findCodes(image: DecodedImage, partial = false): Box[] {
     const found = new Map<number, { x: number; y: number }[]>();
     for (let y = 0; y < image.height; y++) {
         for (const { x, scale } of finderStarts(image, y)) {
             const top = y - 2 * scale;
-            if (finderShare(image, x, top, scale) >= SEARCH_SHARE) {
+            if (scale >= QR_MIN_SCALE && finderShare(image, x, top, scale) >= SEARCH_SHARE) {
                 const list = found.get(scale) ?? [];
                 if (!list.some(other => Math.abs(other.x - x) < scale && Math.abs(other.y - top) < scale)) {
                     list.push({ x, y: top });
@@ -184,16 +184,16 @@ export function findCodes(image: DecodedImage): Box[] {
             }
         }
     }
-    return [...found].map(([scale, list]) => {
+    return [...found].flatMap(([scale, list]) => {
         if (list.length < FINDERS_PER_CODE) {
-            return { x: 0, y: 0, w: image.width, h: image.height };
+            return partial ? [{ x: 0, y: 0, w: image.width, h: image.height }] : [];
         }
         const margin = QR_QUIET * scale;
         const left = Math.max(0, Math.min(...list.map(item => item.x)) - margin);
         const top = Math.max(0, Math.min(...list.map(item => item.y)) - margin);
         const right = Math.min(image.width, Math.max(...list.map(item => item.x)) + FINDER * scale + margin);
         const bottom = Math.min(image.height, Math.max(...list.map(item => item.y)) + FINDER * scale + margin);
-        return { x: left, y: top, w: right - left, h: bottom - top };
+        return [{ x: left, y: top, w: right - left, h: bottom - top }];
     });
 }
 
@@ -291,11 +291,10 @@ export class QrMemory {
      *
      * @param mac - tag MAC
      * @param areas - areas of the image
-     * @param doubt - without a file: earlier codes are possible
      * @throws {Error} when the areas could not be stored; the image must not be sent then
      */
-    public async remember(mac: string, areas: readonly QrArea[], doubt: boolean): Promise<void> {
-        const before = (await this.load(mac)) ?? { areas: [], ...(doubt ? { search: true as const } : {}) };
+    public async remember(mac: string, areas: readonly QrArea[]): Promise<void> {
+        const before = (await this.load(mac)) ?? { areas: [], search: true as const };
         const added = areas.filter(area => !before.areas.some(other => sameArea(area, other)));
         if (added.length === 0 && this.known.has(mac)) {
             return;

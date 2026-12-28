@@ -1,6 +1,6 @@
 import { encode } from 'uqr';
 import { applyParams, applyStates, textStateIds } from './format';
-import type { ImageElement, Layout, LayoutElement, QrOptions, StateSnapshot } from './model';
+import type { ImageElement, Layout, LayoutElement, ParamDef, QrOptions, StateSnapshot } from './model';
 
 /** White modules around a code (ISO/IEC 18004). */
 export const QR_QUIET = 4;
@@ -227,10 +227,10 @@ export function qrStateIds(qr: QrOptions): string[] {
  * @param elements - layout elements
  */
 export function qrElements(elements: readonly LayoutElement[]): (ImageElement & { qr: QrOptions })[] {
-    return elements.flatMap(element =>
-        element.type === 'group'
+    return (Array.isArray(elements) ? elements : []).flatMap((element: LayoutElement | null) =>
+        element?.type === 'group'
             ? qrElements(element.elements)
-            : element.type === 'image' && element.qr
+            : element?.type === 'image' && element.qr
               ? [element as ImageElement & { qr: QrOptions }]
               : [],
     );
@@ -242,9 +242,10 @@ export function qrElements(elements: readonly LayoutElement[]): (ImageElement & 
  * @param elements - layout elements
  */
 export function qrPasswords(elements: readonly LayoutElement[]): string[] {
-    return qrElements(elements).flatMap(element =>
-        typeof element.qr.password === 'string' ? [element.qr.password] : [],
-    );
+    return qrElements(elements).flatMap(element => {
+        const text = asText(element.qr.password);
+        return text === undefined ? [] : [text];
+    });
 }
 
 /**
@@ -271,7 +272,8 @@ export function passwordStateParam(text: string): string | undefined {
  * @param layout - layout, not instantiated
  */
 export function secretParamKeys(layout: Pick<Layout, 'params' | 'elements'>): string[] {
-    const keys = new Set((layout.params ?? []).filter(def => def.secret === true).map(def => def.key));
+    const params: (ParamDef | null)[] = Array.isArray(layout.params) ? layout.params : [];
+    const keys = new Set(params.flatMap(def => (def?.secret === true ? [def.key] : [])));
     for (const text of qrPasswords(layout.elements)) {
         const match = WHOLE_PARAM.exec(text);
         if (match) {

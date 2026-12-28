@@ -1395,6 +1395,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                                 ctx={ctx}
                                 element={{ ...element, qr: element.qr }}
                                 layout={props.state.layout}
+                                tagSize={props.state.labelSize}
                                 bind={base => bind('string', base)}
                                 dispatch={dispatch}
                             />

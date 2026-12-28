@@ -3,7 +3,9 @@ import jsQR from 'jsqr';
 import type { Layout } from '../../../packages/render/src/model';
 import { renderLayout } from '../../../packages/render/src/render';
 import { QR_EXAMPLE_PASSWORD } from '../../../packages/render/src/qr';
-import { buildTemplate, type LibraryKind, type LibrarySize, worstValues } from './catalog';
+import { rasterToRgb, type Raster } from '../../../packages/render/src/raster';
+import { findCodes } from '../content/qr-areas';
+import { buildTemplate, LIBRARY_KINDS, type LibraryKind, type LibrarySize, worstValues } from './catalog';
 import { sampleOf } from './sample';
 import { TAG_SIZES } from './sizes';
 import { TAG_PALETTES } from './tag-palettes';
@@ -15,13 +17,19 @@ const EXPECTED: [LibraryKind, string, string[]][] = [
 
 const keyOf = (size: LibrarySize): string => `${size.w}x${size.h}`;
 
-function scan(layout: Layout, palette: (typeof TAG_PALETTES)[string][number], kind: LibraryKind): string | undefined {
+type Palette = (typeof TAG_PALETTES)[string][number];
+
+function draw(layout: Layout, palette: Palette, kind: LibraryKind): Raster {
     const { layout: filled, context } = sampleOf(layout, {
         palette: palette.colors,
         bpp: palette.bpp,
         values: worstValues(kind),
     });
-    const { raster } = renderLayout(filled, context);
+    return renderLayout(filled, context).raster;
+}
+
+function scan(layout: Layout, palette: Palette, kind: LibraryKind): string | undefined {
+    const raster = draw(layout, palette, kind);
     const data = new Uint8ClampedArray(raster.width * raster.height * 4).fill(255);
     raster.indices.forEach((index, i) => data.set(raster.colors[index], i * 4));
     return jsQR(data, raster.width, raster.height)?.data;
@@ -66,6 +74,22 @@ describe('library templates with a QR code', function () {
             secret: true,
         });
         expect(Object.keys(wifi.layout.testValues ?? {})).to.deep.equal(['param.ssid']);
+    });
+
+    it('takes no other template for a picture with a code', () => {
+        const found: string[] = [];
+        for (const { kind } of LIBRARY_KINDS.filter(info => !EXPECTED.some(([code]) => code === info.kind))) {
+            for (const size of ['200x200', '296x128', '128x296', '400x300', '800x480']) {
+                const [w, h] = size.split('x').map(Number);
+                const built = buildTemplate(kind, { w, h });
+                const palette = TAG_PALETTES[size]?.[0] ?? TAG_PALETTES['296x128'][0];
+                const raster = built.available ? draw(built.layout, palette, kind) : undefined;
+                if (raster && findCodes({ width: w, height: h, rgb: rasterToRgb(raster) }, true).length > 0) {
+                    found.push(`${kind} ${size}`);
+                }
+            }
+        }
+        expect(found).to.deep.equal([]);
     });
 
     it('leaves out the texts before the code and gives a large tag larger modules', () => {

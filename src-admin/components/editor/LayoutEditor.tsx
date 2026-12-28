@@ -551,7 +551,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         }
         const found: LayoutIssue[] = [
             ...validateLayout(current.layout, { colorNames: [...DEFAULT_COLOR_NAMES, ...palette] }),
-            ...smallCodes(current.layout, current.savedLayout).map(id => ({
+            ...smallCodes(current.layout, current.savedLayout, current.labelSize).map(id => ({
                 key: 'editor_error_qr_too_small' as const,
                 path: id,
             })),

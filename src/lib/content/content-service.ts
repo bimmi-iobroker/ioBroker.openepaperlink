@@ -8,6 +8,7 @@ import {
     isPasswordPlaceholder,
     publicParams,
     publicStates,
+    qrElements,
     qrPasswords,
     secretOutsideCode,
     secretParamKeys,
@@ -329,11 +330,7 @@ interface Prepared {
 interface TagContent {
     lastKey?: string;
     lastNeutral?: string;
-    keyLoaded?: boolean;
-    /** `<MAC>.key` exists: a content of this installation went to the tag. */
-    keyFound?: boolean;
-    /** A Wi-Fi code went to the tag at some time. */
-    codeSent?: boolean;
+    keyLoad?: Promise<void>;
     limitWarnDay?: string;
     anywayWarnDay?: string;
     unchangedLimitDay?: string;
@@ -490,7 +487,7 @@ export class ContentService {
     private hashSecret?: Buffer;
     private readonly secrets = new Set<string>();
     /** Reasons of QR codes warned about per tag in this run. */
-    private readonly qrWarned = new Map<string, string>();
+    private readonly qrWarned = new Map<string, Set<string>>();
 
     /**
      * @param host - adapter
@@ -1479,8 +1476,9 @@ export class ContentService {
         } catch (error) {
             return this.fail(mac, `layout not usable: ${(error as Error).message}`);
         }
-        let outside = secretOutsideCode(layout, params);
+        let outside: boolean;
         try {
+            outside = secretOutsideCode(layout, params);
             layout = await this.instantiate(layout, params);
         } catch (error) {
             return this.fail(mac, paramErrorText(error) ?? `layout not usable: ${(error as Error).message}`);
@@ -1646,10 +1644,8 @@ export class ContentService {
                     neutral: content.lastNeutral ?? null,
                     ...(content.sentRotation ? { rotation: content.sentRotation } : {}),
                     ...(content.turned ? { turned: true } : {}),
-                    ...(content.codeSent ? { code: true } : {}),
                 }),
             );
-            content.keyFound = true;
         } catch (error) {
             this.host.log.debug(`Tag ${mac}: comparison key not stored: ${(error as Error).message}`);
         }
@@ -1663,10 +1659,7 @@ export class ContentService {
                 neutral?: unknown;
                 rotation?: { ap?: unknown; rotate?: unknown };
                 turned?: unknown;
-                code?: unknown;
             };
-            content.keyFound = true;
-            content.codeSent ||= stored.code === true;
             const { ap, rotate } = stored.rotation ?? {};
             if (content.sentRotation === undefined && typeof ap === 'string' && typeof rotate === 'number') {
                 content.sentRotation = { ap, rotate };
@@ -2331,6 +2324,7 @@ export class ContentService {
                 drawingMode !== CONTENT_MODE_EXTERNAL_IMAGE;
             await this.writeResultStates(mac, prepared);
             await this.host.setState(`tags.${mac}.content.source`, changedMeanwhile ? 'ap' : 'layout', true);
+            await this.noteQrReasons(current, prepared.qrReasons ?? []);
             if (changedMeanwhile) {
                 this.host.log.warn(
                     `Tag ${mac}: content mode changed to ${drawingMode} on the AP during the upload, switching content source to "ap"`,
@@ -2621,11 +2615,14 @@ export class ContentService {
         const mac = merged.mac;
         const layoutSource = (await this.host.getStateAsync(`tags.${mac}.content.source`))?.val === 'layout';
         const text = layoutSource ? qrWarningText(reasons) : '';
-        if (text && this.qrWarned.get(mac) !== text) {
+        const warned = this.qrWarned.get(mac) ?? new Set<string>();
+        this.qrWarned.set(mac, warned);
+        const fresh = layoutSource ? [...new Set(reasons)].filter(reason => !warned.has(reason)) : [];
+        if (fresh.length > 0) {
             const label = merged.alias ? `${merged.alias} (${mac})` : mac;
-            this.host.log.warn(`Tag ${label}: QR code: ${text.slice('qr: '.length)}`);
+            this.host.log.warn(`Tag ${label}: QR code: ${fresh.join(', ')}`);
+            fresh.forEach(reason => warned.add(reason));
         }
-        this.qrWarned.set(mac, text);
         await this.setWarningPart(mac, 'qr', text);
     }
 
@@ -2652,18 +2649,12 @@ export class ContentService {
             : hashKey(prepared.key);
     }
 
-    private codesPossible(content: TagContent): boolean {
-        return content.keyFound !== true || content.codeSent === true;
-    }
-
     private async rememberAreas(mac: string, areas: readonly QrArea[]): Promise<boolean> {
-        const content = await this.loadedContent(mac);
         try {
             if (!this.areas) {
                 return false;
             }
-            await this.areas.remember(mac, areas, this.codesPossible(content));
-            content.codeSent = true;
+            await this.areas.remember(mac, areas);
             return true;
         } catch {
             return false;
@@ -2671,8 +2662,9 @@ export class ContentService {
     }
 
     /**
-     * Copy of an image read from an AP with every Wi-Fi code covered. The image itself decides: an AP may keep an old
-     * one for long. Without the remembered places the whole image is searched, but only for contents of the adapter.
+     * Copy of an image read from an AP with every QR code covered. The image itself decides: an AP may keep an old one
+     * for long, and nothing says for sure whose code it is. The remembered places of Wi-Fi codes also help when a part of
+     * the code is hidden. A QR card of the AP itself stays.
      *
      * @param mac - tag MAC
      * @param image - image as sent (not turned back for a tag mounted turned)
@@ -2682,11 +2674,9 @@ export class ContentService {
         const boxes = codesAt(image, known?.areas ?? []);
         const mode = this.host.registry.get(mac)?.settings.contentMode;
         const own = mode === undefined || OWN_CONTENT_MODES.includes(mode);
-        const search = known ? known.search === true : this.codesPossible(await this.loadedContent(mac));
-        const turned = await this.showsTurned(mac);
-        const covered = boxes.length > 0 ? coverBoxes(image, boxes, turned) : image;
-        const more = own && search ? findCodes(covered) : [];
-        return more.length > 0 ? coverBoxes(covered, more, turned) : covered;
+        const covered = boxes.length > 0 ? coverBoxes(image, boxes, await this.showsTurned(mac)) : image;
+        const more = own ? findCodes(covered, known?.search ?? known === undefined) : [];
+        return more.length > 0 ? coverBoxes(covered, more, await this.showsTurned(mac)) : covered;
     }
 
     /**
@@ -2697,7 +2687,10 @@ export class ContentService {
     public async hasSecrets(input: unknown): Promise<boolean> {
         try {
             const layout = await this.loadLayout(input);
-            return secretParamKeys(layout).length > 0 || qrPasswords(layout.elements).length > 0;
+            return (
+                secretParamKeys(layout).length > 0 ||
+                qrElements(layout.elements).some(element => element.qr.password !== undefined)
+            );
         } catch {
             return true;
         }
@@ -3575,10 +3568,7 @@ export class ContentService {
 
     private async loadedContent(mac: string): Promise<TagContent> {
         const content = this.content(mac);
-        if (!content.keyLoaded) {
-            content.keyLoaded = true;
-            await this.loadKey(mac, content);
-        }
+        await (content.keyLoad ??= this.loadKey(mac, content));
         if (!content.counterLoaded) {
             content.counterLoaded = true;
             const state = await this.host.getStateAsync(`tags.${mac}.content.sendsToday`);

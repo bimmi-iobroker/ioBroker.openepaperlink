@@ -27,7 +27,6 @@ describe('acknowledged value of cmd.notice', () => {
             const text = JSON.stringify({ title: 'Guests', layout: given });
             expect(await acknowledgedNotice(text, secret)).to.equal('{"title":"Guests"}');
             expect(await acknowledgedNotice(text, open)).to.equal(text);
-            expect(await acknowledgedNotice(text.slice(0, -1), open)).to.equal('');
         }
         expect(await acknowledgedNotice(JSON.stringify({ text: 'a', params: { password: VALUE } }), secret)).to.equal(
             '{"text":"a"}',
@@ -45,8 +44,13 @@ describe('acknowledged value of cmd.notice', () => {
         expect(asked).to.deep.equal(['wifi']);
     });
 
-    it('confirms broken JSON with parameters as empty', async () => {
-        expect(await acknowledgedNotice(command.slice(0, -1), open)).to.equal('');
-        expect(await acknowledgedNotice('{"text":"a"', open)).to.equal('{"text":"a"');
+    it('confirms unreadable JSON as empty, however it is written', async () => {
+        for (const broken of [
+            command.slice(0, -1),
+            `{title: 'Guests', layout: 'wifi', params: {pw: '${VALUE}'}}`,
+            `{"text":"${VALUE}"`,
+        ]) {
+            expect(await acknowledgedNotice(broken, open), broken).to.equal('');
+        }
     });
 });

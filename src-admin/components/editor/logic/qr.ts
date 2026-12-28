@@ -2,7 +2,6 @@ import type { ImageElement, Layout, LayoutElement, ParamDef, QrOptions } from '.
 import {
     minQrSide,
     QR_GOOD_SCALE,
-    qrElements,
     qrModules,
     qrReferenceContent,
     secretParamKeys,
@@ -14,6 +13,7 @@ import { placeholder, suggestParamKey } from './params';
 
 const NEW_LINK = 'https://example.org';
 const EXAMPLE_NETWORK = 'Guest';
+const OPEN_NETWORK = 'open';
 
 /**
  * Smallest side of a code in the editor: 3 px per module, contents from parameters and states count like an example.
@@ -36,14 +36,60 @@ export interface QrFit {
     min: number;
 }
 
+/** Width and height in pixels. */
+export interface Sides {
+    w: number;
+    h: number;
+}
+
+type CodeElement = ImageElement & { qr: QrOptions };
+
+function placedCodes(
+    elements: readonly LayoutElement[],
+    tag: Sides,
+    dx = 0,
+    dy = 0,
+): (Sides & { code: CodeElement })[] {
+    const seen = (start: number, side: number, limit: number): number =>
+        Math.max(0, Math.min(limit, Math.round(start) + Math.round(side)) - Math.max(0, Math.round(start)));
+    return elements.flatMap(element => {
+        if (element.type === 'group') {
+            return placedCodes(element.elements, tag, dx + element.x, dy + element.y);
+        }
+        return element.type === 'image' && element.qr
+            ? [
+                  {
+                      code: element as CodeElement,
+                      w: seen(element.x + dx, element.w, tag.w),
+                      h: seen(element.y + dy, element.h, tag.h),
+                  },
+              ]
+            : [];
+    });
+}
+
+/**
+ * Part of a code element that is on the tag; the rest beyond the edge is not drawn.
+ *
+ * @param layout layout of the editor
+ * @param id element id
+ * @param tag size of the tag
+ * @returns sides of that part
+ */
+export function visibleSides(layout: Layout, id: string, tag: Sides): Sides {
+    const found = placedCodes(layout.elements, tag).find(({ code }) => code.id === id);
+    return { w: found?.w ?? 0, h: found?.h ?? 0 };
+}
+
 /**
  * Readability of the code of an element.
  *
  * @param element image element with a code
+ * @param sides part of the element that is on the tag
  * @returns size and rating
  */
-export function qrFit(element: ImageElement & { qr: QrOptions }): QrFit {
-    const code = qrModules(qrReferenceContent(element.qr), element.w, element.h);
+export function qrFit(element: CodeElement, sides: Sides): QrFit {
+    const code = qrModules(qrReferenceContent(element.qr), sides.w, sides.h);
     const scale = code?.scale ?? 0;
     return {
         rating: scale >= QR_GOOD_SCALE ? 'good' : 'small',
@@ -175,6 +221,35 @@ export function bindPassword(layout: Layout, id: string): Pick<Layout, 'elements
 }
 
 /**
+ * Changes where the password of a code comes from. Without one the network is open, and the encryption follows.
+ *
+ * @param layout layout of the editor
+ * @param id element id
+ * @param source new source
+ * @returns changed parts of the layout
+ */
+export function withPasswordSource(
+    layout: Layout,
+    id: string,
+    source: PasswordSource,
+): Pick<Layout, 'elements' | 'params'> {
+    const bound = source === 'param' ? bindPassword(layout, id) : { elements: layout.elements, params: layout.params };
+    const hasSecurity = (layout.params ?? []).some(def => def.key === 'security' && !def.secret);
+    const elements = replaceElement(bound.elements, id, element => {
+        if (element.type !== 'image' || !element.qr) {
+            return element;
+        }
+        const { password, ...qr } = element.qr;
+        if (source === 'none') {
+            return { ...element, qr: { ...qr, security: OPEN_NETWORK } };
+        }
+        const security = qr.security === OPEN_NETWORK ? (hasSecurity ? placeholder('security') : 'WPA') : qr.security;
+        return { ...element, qr: { ...qr, security, password: source === 'state' ? '{{state:}}' : password } };
+    });
+    return { elements, params: bound.params };
+}
+
+/**
  * Shortens a drag of a handle so that a code does not get smaller than allowed. A code that is already smaller can
  * only grow.
  *
@@ -212,20 +287,23 @@ export function sideFloor(current: number, min: number): number {
 }
 
 /**
- * Codes with less than 3 px per module; codes that were too small in the stored layout already are left out, so that
- * an old layout can still be saved.
+ * Codes with less than 3 px per module; codes that were too small in the stored layout already and got neither smaller
+ * nor another content are left out, so that an old layout can still be saved.
  *
  * @param layout layout to save
  * @param saved stored layout
+ * @param tag size of the tag
  * @returns element ids
  */
-export function smallCodes(layout: Layout, saved: Layout | undefined): string[] {
-    const small = (elements: readonly LayoutElement[]): string[] =>
-        qrElements(elements)
-            .filter(element => qrFit(element).rating === 'small')
-            .map(element => element.id ?? '');
-    const before = small(saved?.elements ?? []);
-    return small(layout.elements).filter(id => !before.includes(id));
+export function smallCodes(layout: Layout, saved: Layout | undefined, tag: Sides): string[] {
+    const before = placedCodes(saved?.elements ?? [], tag);
+    return placedCodes(layout.elements, tag)
+        .filter(({ code, w, h }) => {
+            const old = before.find(item => item.code.id === code.id);
+            const kept = old && old.w <= w && old.h <= h && JSON.stringify(old.code.qr) === JSON.stringify(code.qr);
+            return !kept && qrFit(code, { w, h }).rating === 'small';
+        })
+        .map(({ code }) => code.id ?? '');
 }
 
 /**
