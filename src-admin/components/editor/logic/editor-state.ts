@@ -33,6 +33,7 @@ import {
     uniqueId,
     updateElements,
 } from './tree';
+import { limitQrDrag, qrMinSide } from './qr';
 
 /** Editor view: inside the settings panel or as full screen overlay. */
 export type EditorView = 'embedded' | 'fullscreen';
@@ -116,7 +117,9 @@ export type ElementPatch = LayoutElement extends infer T
     : never;
 
 /** Partial change of the layout itself. */
-export type LayoutPatch = Partial<Pick<Layout, 'name' | 'size' | 'background' | 'params' | 'preferJson'>>;
+export type LayoutPatch = Partial<
+    Pick<Layout, 'name' | 'size' | 'background' | 'params' | 'preferJson' | 'elements' | 'testValues'>
+>;
 
 interface Targets {
     ids?: readonly string[];
@@ -393,6 +396,11 @@ function resize(state: EditorState, action: Extract<EditorAction, { type: 'resiz
     const rect = absoluteBounds(state, base, action.id);
     if ((action.snap ?? state.snap) && rect) {
         ({ dx, dy, guides } = snapResize(rect, action.handle, dx, dy, snapOptions(state, base, new Set([action.id]))));
+    }
+    if (element.type === 'image' && element.qr) {
+        const limited = limitQrDrag(element, action.handle, dx, dy, qrMinSide(element.qr));
+        guides = limited.dx === dx && limited.dy === dy ? guides : [];
+        ({ dx, dy } = limited);
     }
     const elements = updateElements(base.elements, new Set([action.id]), current =>
         resizeElement(current, action.handle, dx, dy, measureOptions(state, parentOffset(base.elements, action.id).x)),

@@ -20,6 +20,7 @@ import {
     colorChoices,
     colorLabel,
     swatchColor,
+    sizeEstimateValues,
 } from './params';
 
 const template = (): Layout => ({
@@ -251,5 +252,14 @@ describe('colour names in the UI language (UA-32)', () => {
         expect(swatchColor('accent', ['white', 'black', 'yellow'])).to.equal('yellow');
         expect(swatchColor('accent', ['white', 'black'])).to.equal('black');
         expect(swatchColor('red', ['white', 'black'])).to.equal('red');
+    });
+});
+
+describe('parameter values of the size estimate', () => {
+    it('sends the parameters also with live values, but no values of states', () => {
+        const testValues = { 'param.ssid': 'Guests', 'a.0.b': 5, '{{param.level}}': 7 };
+        expect(sizeEstimateValues('live', testValues, { 'a.0.b': 9 })).to.deep.equal({ 'param.ssid': 'Guests' });
+        expect(sizeEstimateValues('live', undefined, {})).to.deep.equal({});
+        expect(sizeEstimateValues('test', testValues, { 'a.0.b': 9 })).to.deep.equal({ 'a.0.b': 9 });
     });
 });

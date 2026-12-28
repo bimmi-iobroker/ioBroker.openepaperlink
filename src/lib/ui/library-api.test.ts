@@ -82,6 +82,8 @@ const STATE_EXAMPLES = new Set([
     'serverStatus',
     'acknowledge',
 ]);
+/** Templates with a QR code. */
+const CODES = new Set(['guestWifi', 'qrLink']);
 /** Script examples that go the image way when their rows or wrapped texts need more than eight text lines. */
 const LONG_TEXTS = new Set([
     'mealPlan',
@@ -140,11 +142,17 @@ function strings(value: unknown, key = '', found: [string, string][] = []): [str
 describe('template library in the sizes up to 0.6.1', () => {
     it('has 7 building blocks, 7 examples, 1 AI picture and the examples of 0.7.0 in 296x128 and 384x168 with unique ids and translation keys', () => {
         const count =
-            2 * (BUILDING_BLOCKS.size + EXAMPLES.size + AI_PICTURES.size + SCRIPT_EXAMPLES.size + STATE_EXAMPLES.size);
+            2 *
+            (BUILDING_BLOCKS.size +
+                EXAMPLES.size +
+                AI_PICTURES.size +
+                SCRIPT_EXAMPLES.size +
+                STATE_EXAMPLES.size +
+                CODES.size);
         expect(INDEX).to.have.length(count);
         expect(new Set(INDEX.map(item => item.id)).size).to.equal(count);
         expect(new Set(INDEX.map(item => item.kind))).to.deep.equal(
-            new Set([...BUILDING_BLOCKS, ...EXAMPLES, ...AI_PICTURES, ...SCRIPT_EXAMPLES, ...STATE_EXAMPLES]),
+            new Set([...BUILDING_BLOCKS, ...EXAMPLES, ...AI_PICTURES, ...SCRIPT_EXAMPLES, ...STATE_EXAMPLES, ...CODES]),
         );
         expect(LIBRARY_KINDS.slice(0, 15).map(info => info.kind)).to.deep.equal([
             ...BUILDING_BLOCKS,
@@ -157,7 +165,7 @@ describe('template library in the sizes up to 0.6.1', () => {
         }
         for (const entry of INDEX) {
             expect(entry.nameKey).to.match(/^library_[a-z0-9_]+$/);
-            expect(entry.name).to.match(/^[A-Z][A-Za-z0-9 ]+$/);
+            expect(entry.name).to.match(/^[A-Z][A-Za-z0-9 -]+$/);
             expect(template(entry).id).to.equal(entry.id);
             expect(template(entry).size).to.deep.equal(entry.size);
         }
@@ -174,7 +182,7 @@ describe('template library in the sizes up to 0.6.1', () => {
             }
             const found = strings(layout.elements);
             const states = found.filter(([key]) => key === 'state');
-            expect(states.length > 0, entry.id).to.equal(entry.kind !== 'notice');
+            expect(states.length > 0, entry.id).to.equal(entry.kind !== 'notice' && !CODES.has(entry.kind));
             for (const [, state] of states) {
                 if (SCRIPT_EXAMPLES.has(entry.kind)) {
                     expect(state, entry.id).to.match(/^\{\{param\.folder\}\}\.[a-zA-Z0-9]+$/);
@@ -226,7 +234,9 @@ describe('template library in the sizes up to 0.6.1', () => {
 
     it('compiles every non-chart template with invented values in both fonts without red elements (examples with the bundled symbol font)', () => {
         const overLimit: string[] = [];
-        for (const entry of INDEX.filter(item => item.kind !== 'chart' && !AI_PICTURES.has(item.kind))) {
+        for (const entry of INDEX.filter(
+            item => item.kind !== 'chart' && !AI_PICTURES.has(item.kind) && !CODES.has(item.kind),
+        )) {
             for (const font of [FALLBACK_FONT, PREFERRED_FONT]) {
                 const layout = replaceLibraryFont(template(entry), font);
                 const bindings: Record<string, string> = {};
@@ -551,7 +561,7 @@ describe('library commands', () => {
         const tall = await handleLibraryMessage('getLibrary', { size: { w: 100, h: 250 } }, fakeHost());
         expect(tall).to.deep.include({ ok: true, offered: true, tested: false });
         const gaps = (tall?.items as LibraryItem[]).filter(item => !item.available).map(item => item.kind);
-        expect(gaps).to.deep.equal(['plantCare', 'heatingRooms']);
+        expect(gaps).to.deep.equal(['plantCare', 'heatingRooms', 'guestWifi']);
         expect((tall?.items as LibraryItem[]).find(item => item.kind === 'plantCare')).to.include({
             reason: 'not available in this size',
         });

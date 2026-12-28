@@ -1,5 +1,6 @@
 import type React from 'react';
 import { Box, Button, Tooltip, Typography } from '@mui/material';
+import type { LayoutElement } from '../../../packages/render/src/model';
 import type { UiContext } from '../types';
 import { ADDABLE_TYPES, type AddableType } from './editor-helpers';
 import { TILE_CATALOG, type TileKind } from './logic/tiles';
@@ -69,6 +70,8 @@ export function typeLabel(ctx: UiContext, type: string): string {
             return ctx.t('Image');
         case 'aiImage':
             return ctx.t('AI picture');
+        case 'qr':
+            return ctx.t('QR code');
         case 'chart':
             return ctx.t('Chart');
         case 'group':
@@ -76,6 +79,19 @@ export function typeLabel(ctx: UiContext, type: string): string {
         default:
             return type;
     }
+}
+
+/**
+ * Element type as the editor names it: images with an AI picture or a QR code have their own names.
+ *
+ * @param element element
+ * @returns type for {@link typeLabel}
+ */
+export function shownType(element: LayoutElement): string {
+    if (element.type !== 'image') {
+        return element.type;
+    }
+    return element.ai ? 'aiImage' : element.qr ? 'qr' : element.type;
 }
 
 /**

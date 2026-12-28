@@ -68,7 +68,14 @@ import { importNoteText, visibleNotes } from './logic/messages';
 import { canRedo, canUndo } from './logic/history';
 import { keyToAction } from './logic/keyboard';
 import { DEFAULT_COLOR_NAMES, newLayout, validateLayout, type LayoutIssue } from './logic/layout-io';
-import { instantiateForPreview, previewParams, previewProblems, previewTestValues } from './logic/params';
+import {
+    instantiateForPreview,
+    previewParams,
+    previewProblems,
+    previewTestValues,
+    sizeEstimateValues,
+} from './logic/params';
+import { codeState, smallCodes } from './logic/qr';
 import type { TileKind } from './logic/tiles';
 import { rasterToRgba, type PreviewValue } from './preview';
 import PropertiesPanel from './PropertiesPanel';
@@ -156,6 +163,9 @@ function issueText(ctx: UiContext, issue: LayoutIssue): string {
             break;
         case 'editor_error_password_outside':
             text = ctx.t('The password of a QR code is used elsewhere in the layout; it only works in the code');
+            break;
+        case 'editor_error_qr_too_small':
+            text = ctx.t('QR code too small to be read');
             break;
     }
     return issue.path ? `${text} (${issue.path})` : text;
@@ -302,8 +312,13 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         [state.layout, params, symbols],
     );
     const aiAdapter = inst;
-    const renderLayout = useMemo(() => withAiPaths(instance.layout, aiAdapter), [instance.layout, aiAdapter]);
-    const stateIds = useMemo(() => collectStateIds(renderLayout).filter(id => id !== ''), [renderLayout]);
+    const { layout: renderLayout, stateIds } = useMemo(() => {
+        const filled = withAiPaths(instance.layout, aiAdapter);
+        return codeState(
+            filled,
+            collectStateIds(filled).filter(id => id !== ''),
+        );
+    }, [instance.layout, aiAdapter]);
     const liveValues = useLiveValues(ctx, stateIds, state.valueMode === 'live');
     const testValues = state.layout.testValues;
     const shownTestValues = useMemo(
@@ -423,7 +438,7 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
                 const answer = await call<{ jpegBytes?: number }>(ctxRef.current, 'renderPreview', {
                     layout,
                     ...(JSON.parse(targetKey) as object),
-                    values: state.valueMode === 'test' ? plainValues : undefined,
+                    values: sizeEstimateValues(state.valueMode, layout.testValues, plainValues),
                     forceImage: false,
                 });
                 if (!cancelled) {
@@ -534,7 +549,13 @@ export default function LayoutEditor(props: LayoutEditorProps): React.JSX.Elemen
         if (!openId) {
             return;
         }
-        const found = validateLayout(current.layout, { colorNames: [...DEFAULT_COLOR_NAMES, ...palette] });
+        const found: LayoutIssue[] = [
+            ...validateLayout(current.layout, { colorNames: [...DEFAULT_COLOR_NAMES, ...palette] }),
+            ...smallCodes(current.layout, current.savedLayout).map(id => ({
+                key: 'editor_error_qr_too_small' as const,
+                path: id,
+            })),
+        ];
         setIssues(found);
         if (found.length) {
             return;

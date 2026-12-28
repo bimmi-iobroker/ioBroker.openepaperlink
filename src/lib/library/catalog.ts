@@ -1,7 +1,8 @@
 import type { Layout, LayoutElement, ParamDef } from '../../../packages/render/src/model';
 import { MAX_SIDE } from '../ui/layout-api';
 import { placeholderKeys } from '../../../packages/render/src/params';
-import { allNodes, finish, frameOf, type Build, type Frame, type Node } from './blocks';
+import { QR_GOOD_SCALE } from '../../../packages/render/src/qr';
+import { allNodes, finish, frameOf, type Build, type Frame, type Node, type Rect } from './blocks';
 import { libraryMeasure, MIN_FONT, symbolCode, type Measure } from './frame';
 import { TAG_SIZES } from './sizes';
 import { templateSpec, type LibraryKind, type TemplateSpec, type Words } from './templates';
@@ -68,6 +69,8 @@ const NAMES: Record<LibraryKind, string> = {
     grill: 'Grill thermometer',
     serverStatus: 'Server status',
     acknowledge: 'Acknowledge',
+    guestWifi: 'Guest Wi-Fi',
+    qrLink: 'Link as QR code',
 };
 
 /** All kinds of the library in their fixed order. */
@@ -130,6 +133,40 @@ interface Attempt {
     samples: Map<string, string>;
 }
 
+const CODE_SHARE_SIDE = 0.64;
+const CODE_SHARE_STACK = 0.76;
+
+/**
+ * Places the QR code first: beside the texts on wide tags, below them on others, alone in the middle without texts.
+ * Its side is a multiple of the smallest one per pixel of a module, so that no space is wasted.
+ *
+ * @param frame - class, padding and size of the tag
+ * @param minSide - smallest side of the code with a good size of its modules
+ * @param withTexts - whether any text shares the tag with the code
+ */
+function codeBoxes(frame: Frame, minSide: number, withTexts: boolean): { code: Rect; rest: Rect } | undefined {
+    const short = Math.min(frame.w, frame.h);
+    if (short < minSide) {
+        return undefined;
+    }
+    const wide = frame.cls === 'wide' || frame.cls === 'compact';
+    const wanted = !withTexts
+        ? short
+        : wide
+          ? Math.min(frame.h, frame.w * CODE_SHARE_SIDE)
+          : Math.min(frame.w, frame.h * CODE_SHARE_STACK);
+    const step = minSide / QR_GOOD_SCALE;
+    const side = Math.max(minSide, Math.floor(wanted / step) * step);
+    const center = { x: Math.floor((frame.w - side) / 2), y: Math.floor((frame.h - side) / 2) };
+    const inner = { x: frame.pad, y: frame.pad, w: frame.w - 2 * frame.pad, h: frame.h - 2 * frame.pad };
+    if (!withTexts) {
+        return { code: { ...center, w: side, h: side }, rest: inner };
+    }
+    return wide
+        ? { code: { x: frame.w - side, y: center.y, w: side, h: side }, rest: { ...inner, w: inner.w - side } }
+        : { code: { x: center.x, y: frame.h - side, w: side, h: side }, rest: { ...inner, h: inner.h - side } };
+}
+
 function place(spec: TemplateSpec, frame: Frame, measure: Measure, withHeader: boolean): Attempt | undefined {
     const build: Build = { frame, measure, params: {}, drafts: [] };
     const border = spec.frame ? Math.max(1, Math.round(frame.pad / 3)) : 0;
@@ -140,7 +177,24 @@ function place(spec: TemplateSpec, frame: Frame, measure: Measure, withHeader: b
         spec.header.place({ x: frame.pad, y: 0, w: frame.w - 2 * frame.pad, h: height }, build);
         top = height + frame.pad;
     }
-    const body = { x: inset, y: top, w: frame.w - 2 * inset, h: frame.h - top - inset };
+    let body = { x: inset, y: top, w: frame.w - 2 * inset, h: frame.h - top - inset };
+    if (spec.code) {
+        const texts = spec.body ? allNodes(spec.body).some(node => node !== spec.body && !node.dropped) : false;
+        const boxes = codeBoxes(frame, spec.code.minSide, texts);
+        if (!boxes) {
+            return undefined;
+        }
+        body = boxes.rest;
+        const element: LayoutElement = {
+            id: 'code',
+            type: 'image',
+            ...boxes.code,
+            adapter: 'openepaperlink.0',
+            path: '',
+            qr: { ...spec.code.qr },
+        };
+        build.drafts.push({ kind: 'element', element });
+    }
     if (!spec.body || body.h <= 0 || spec.body.min(body.w, build) > body.h) {
         return undefined;
     }

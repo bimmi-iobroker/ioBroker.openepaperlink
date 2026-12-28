@@ -5,6 +5,7 @@ import type { UiContext } from '../types';
 import { parseValue, testValueKeys, valueText } from './editor-helpers';
 import type { EditorAction, EditorState } from './logic/editor-state';
 import { testValueHelp } from './logic/params';
+import { openParams } from './logic/qr';
 import type { PreviewValue } from './preview';
 import { ValueTextField } from './PropertyFields';
 
@@ -26,7 +27,7 @@ export interface TestValuesPanelProps {
  */
 export default function TestValuesPanel(props: TestValuesPanelProps): React.JSX.Element {
     const { ctx, state, dispatch } = props;
-    const keys = testValueKeys(props.stateIds, state.layout.params);
+    const keys = testValueKeys(props.stateIds, openParams(state.layout));
     const testValues = state.layout.testValues ?? {};
     const live = state.valueMode === 'live';
     return (

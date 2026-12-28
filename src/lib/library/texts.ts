@@ -903,6 +903,36 @@ const TEXTS = {
         pl: ['365 dni temu'],
         pt: ['há 365 dias'],
     },
+    guestWifi: {
+        en: ['Guest Wi-Fi'],
+        de: ['Gäste-WLAN'],
+        es: ['Wi-Fi de invitados'],
+        fr: ['Wi-Fi invités'],
+        it: ['Wi-Fi ospiti'],
+        nl: ['Gastenwifi'],
+        pl: ['Wi-Fi dla gości'],
+        pt: ['Wi-Fi para visitas'],
+    },
+    guests: {
+        en: ['Guests'],
+        de: ['Gast'],
+        es: ['Invitados'],
+        fr: ['Invités'],
+        it: ['Ospiti'],
+        nl: ['Gasten'],
+        pl: ['Goście'],
+        pt: ['Visitas'],
+    },
+    learnMore: {
+        en: ['Learn more'],
+        de: ['Mehr erfahren'],
+        es: ['Más información'],
+        fr: ['En savoir plus'],
+        it: ['Scopri di più'],
+        nl: ['Meer informatie'],
+        pl: ['Więcej informacji'],
+        pt: ['Saiba mais'],
+    },
 } as const satisfies Record<string, Wordings>;
 
 /** Key of a library text. */

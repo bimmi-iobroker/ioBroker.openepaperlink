@@ -5,6 +5,7 @@ import type { Rgb } from '../../../packages/render/src/colors';
 import { loadFont, type RenderFont } from '../../../packages/render/src/font';
 import type { ChartPoint, Layout, StateSnapshot } from '../../../packages/render/src/model';
 import { instantiate } from '../../../packages/render/src/params';
+import { withExamplePassword } from '../../../packages/render/src/qr';
 import type { RgbImageLike } from '../../../packages/render/src/raster';
 import type { RenderContext } from '../../../packages/render/src/render';
 import type { TextEngine } from '../../../packages/render/src/ttf';
@@ -130,12 +131,17 @@ export function sampleOf(template: Layout, options: SampleOptions): Sample {
             params[param.key] = id;
             const value = values[`{{param.${param.key}}}`];
             states[id] = { val: (value ?? null) as StateSnapshot['val'], ts: EXAMPLE_DATE, lc: EXAMPLE_DATE };
-        } else if (values[`{{param.${param.key}}}`] !== undefined) {
-            params[param.key] = values[`{{param.${param.key}}}`];
+        } else {
+            const value = values[`{{param.${param.key}}}`] ?? values[`param.${param.key}`];
+            if (value !== undefined) {
+                params[param.key] = value;
+            }
         }
     }
     addFolderStates(template, values, params, states);
-    const layout = withAiPaths(instantiate(replaceLibraryFont(template, textFont), params), ADAPTER);
+    const layout = withExamplePassword(
+        withAiPaths(instantiate(replaceLibraryFont(template, textFont), params), ADAPTER),
+    );
     const renderFonts: Record<string, RenderFont> = {
         [textFont]: font(textFont, SAMPLE_FONTS[textFont], root),
         ...Object.fromEntries(MDI_SYMBOL_FONTS.map(name => [name, font(name, `mdi/${name}`, root)])),
@@ -143,7 +149,7 @@ export function sampleOf(template: Layout, options: SampleOptions): Sample {
     const images: RenderContext['images'] = {};
     const series: RenderContext['series'] = {};
     for (const element of layout.elements ?? []) {
-        if (element.type === 'image') {
+        if (element.type === 'image' && !element.qr) {
             images[`${element.adapter}/${element.path}`] = greyPicture(element.w, element.h);
         }
         if (element.type === 'chart') {

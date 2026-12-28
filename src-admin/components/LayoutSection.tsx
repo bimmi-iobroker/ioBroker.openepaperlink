@@ -52,8 +52,10 @@ import { symbolLibrary, type SymbolLibrary, type SymbolsAnswer } from './logic/s
 import { needsAcknowledge, suggestedState } from './logic/tag-actions';
 import { colorChoices } from './editor/logic/params';
 import ParamsForm from './ParamsForm';
+import QrNotice from './QrNotice';
 import TriggerFields from './TriggerFields';
 import { chartBucketMs } from '../../packages/render/src/chart';
+import { qrElements } from '../../packages/render/src/qr';
 import type { Layout } from '../../packages/render/src/model';
 import type { UiContext } from './types';
 
@@ -66,6 +68,8 @@ export interface LayoutInfo {
     palette: string[];
     symbols?: SymbolLibrary;
     error: string;
+    /** The layout has a QR code. */
+    hasCode?: boolean;
     /** shortest bucket of the charts of the layout in ms, 0 without a chart */
     chartBucketMs?: number;
 }
@@ -135,6 +139,7 @@ export function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): La
                 palette,
                 symbols: symbolLibrary(symbols),
                 error: layoutReadError(current.t, { id: layoutId, answer }),
+                hasCode: qrElements(Array.isArray(layout?.elements) ? layout.elements : []).length > 0,
                 chartBucketMs: chartBucketOf(layout),
             });
         })();
@@ -483,6 +488,14 @@ export default function LayoutSection(props: {
                             onChange={(key, value) => setValues(prev => ({ ...prev, [key]: value }))}
                         />
                     )}
+                    {info?.hasCode && paramsOk ? (
+                        <QrNotice
+                            ctx={ctx}
+                            mac={props.mac}
+                            layout={layout}
+                            params={currentParams}
+                        />
+                    ) : null}
                     {needsAcknowledge(
                         fields.map(field => field.suggest),
                         props.actions,

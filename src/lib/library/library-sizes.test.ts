@@ -38,7 +38,20 @@ const EXTRA_SIZES: (LibrarySize & { palettes: TagPalette[] })[] = [
     { w: 100, h: 250, palettes: [BWR] },
 ];
 /** Templates that do not fit a size (decision E2; the extra sizes do not count against its limit). */
-const GAPS: readonly string[] = ['plantCare 100x250', 'heatingRooms 100x250'];
+const GAPS: readonly string[] = [
+    'guestWifi 160x80',
+    'qrLink 160x80',
+    'guestWifi 212x104',
+    'guestWifi 128x64',
+    'qrLink 128x64',
+    'plantCare 100x250',
+    'heatingRooms 100x250',
+    'guestWifi 100x250',
+];
+/** Templates with a QR code; they have their own checksum per language, so that the older ones stay comparable. */
+const CODE_KINDS = new Set<LibraryKind>(['guestWifi', 'qrLink']);
+/** Sizes too small for a readable QR code. */
+const CODE_GAPS = new Set(['guestWifi 160x80', 'qrLink 160x80', 'guestWifi 212x104']);
 /** Templates that do not fit a size of a tag mounted turned by 90 degrees. */
 const TURNED_GAPS: readonly string[] = [
     'level 80x160',
@@ -49,8 +62,11 @@ const TURNED_GAPS: readonly string[] = [
     'heatingRooms 80x160',
     'grill 80x160',
     'serverStatus 80x160',
+    'guestWifi 80x160',
+    'qrLink 80x160',
     'plantCare 104x212',
     'heatingRooms 104x212',
+    'guestWifi 104x212',
     'plantCare 122x250',
 ];
 const E2_SIZES = new Set(['160x80', '128x128']);
@@ -59,7 +75,12 @@ const ENGINES: TextEngine[] = ['classic', 'tinyttf'];
 /** Each font once with each engine would double the time; the texts of the languages differ only in their width. */
 const LANGUAGE_RUNS = Object.keys(SAMPLE_FONTS).map((font, i): [string, TextEngine] => [font, ENGINES[i % 2]]);
 const TEMPLATE_COLORS = new Set(['white', 'black', 'accent']);
-const AI_REASON = 'image needs the image way';
+const CODE_REASON = 'QR code needs the image way';
+const IMAGE_WAY: Partial<Record<LibraryKind, string>> = {
+    aiWeather: 'image needs the image way',
+    guestWifi: CODE_REASON,
+    qrLink: CODE_REASON,
+};
 /** Ten texts (title, three symbols, names and OPEN) as in 0.6.1: with every contact open the layout goes the image way. */
 const ALL_OPEN_LIMIT = /^estimated render time 5\.5 s, limit 4\.8 s$/;
 /**
@@ -239,7 +260,7 @@ function problemsOf(
             .map(element => element.id),
     );
     for (const report of compile.reports) {
-        const allowed = kind === 'aiWeather' && report.level === 'red' && report.reasons.join() === AI_REASON;
+        const allowed = report.level === 'red' && report.reasons.join() === IMAGE_WAY[kind];
         if (report.level === 'red' && !allowed) {
             problems.push(`${report.id} red: ${report.reasons.join(', ')}`);
         }
@@ -392,7 +413,9 @@ describe('Library in every tag size', function () {
             const [kind, size] = gap.split(' ');
             const tested = TAG_SIZES.some(entry => sizeKey(entry) === size);
             if (tested) {
-                expect(E2_SIZES.has(size) && E2_KINDS.has(kind as LibraryKind), gap).to.equal(true);
+                expect(CODE_GAPS.has(gap) || (E2_SIZES.has(size) && E2_KINDS.has(kind as LibraryKind)), gap).to.equal(
+                    true,
+                );
             }
         }
     });
@@ -534,10 +557,11 @@ describe('Library in every tag size', function () {
             const problems: string[] = [];
             for (const size of [...allSizes(), ...turnedSizes()]) {
                 const sums: string[] = [];
+                const codeSums: string[] = [];
                 for (const { kind } of LIBRARY_KINDS) {
                     const english = buildTemplate(kind, size);
                     const built = buildTemplate(kind, size, language);
-                    sums.push(built.available ? checksum(built.layout) : '');
+                    (CODE_KINDS.has(kind) ? codeSums : sums).push(built.available ? checksum(built.layout) : '');
                     if (!english.available) {
                         continue;
                     }
@@ -555,6 +579,10 @@ describe('Library in every tag size', function () {
                     }
                 }
                 checkSum(`${language}-${sizeKey(size)}`, createHash('sha256').update(sums.join()).digest('hex'));
+                checkSum(
+                    `${language}-codes-${sizeKey(size)}`,
+                    createHash('sha256').update(codeSums.join()).digest('hex'),
+                );
             }
             expect(problems).to.deep.equal([]);
         });

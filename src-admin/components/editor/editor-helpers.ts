@@ -13,6 +13,7 @@ import { request } from '../api';
 import type { UiContext } from '../types';
 import { walkElements } from './logic/tree';
 import { newAiElement } from './logic/ai-image';
+import { newQrElement } from './logic/qr';
 
 /** Answer of a layout or editor command; these commands use more reason codes than `UiAnswer`. */
 export interface EditorAnswer {
@@ -41,6 +42,7 @@ export const ADDABLE_TYPES = [
     'chart',
     'image',
     'aiImage',
+    'qr',
 ] as const;
 
 /** Element type offered in the building box. */
@@ -185,7 +187,7 @@ export function usedFonts(layout: Layout): string[] {
 export function usedImages(layout: Layout): string[] {
     const keys = new Set<string>();
     walkElements(layout.elements, element => {
-        if (element.type === 'image') {
+        if (element.type === 'image' && !element.qr) {
             keys.add(`${element.adapter}/${element.path}`);
         }
     });
@@ -300,5 +302,7 @@ export function createElement(type: AddableType, options: NewElementOptions): La
             return { type, x, y, w: 48, h: 48, adapter: options.adapter, path: '', threshold: 128 };
         case 'aiImage':
             return newAiElement(options.size ?? { w: 296, h: 128 }, options.instance ?? options.adapter);
+        case 'qr':
+            return newQrElement({ x, y }, options.instance ?? options.adapter);
     }
 }

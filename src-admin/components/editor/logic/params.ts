@@ -246,6 +246,25 @@ export function previewTestValues(
     return testValuesForPreview(testValues, defs, params);
 }
 
+/**
+ * Values sent with the size estimate of the adapter. With live values the adapter reads the states itself and needs only
+ * the parameters the preview in the browser uses as well.
+ *
+ * @param mode value mode of the editor
+ * @param testValues test values of the layout
+ * @param shown values of the preview
+ * @returns values by key
+ */
+export function sizeEstimateValues<T>(
+    mode: 'test' | 'live',
+    testValues: Record<string, T> | undefined,
+    shown: Record<string, T>,
+): Record<string, T> {
+    return mode === 'test'
+        ? shown
+        : Object.fromEntries(Object.entries(testValues ?? {}).filter(([key]) => key.startsWith('param.')));
+}
+
 /** Help texts of the test value table (translation keys): state of the preview, value of the placeholder. */
 export const TEST_VALUE_HELP_TEXTS = [
     'State for the preview (complete state id)',

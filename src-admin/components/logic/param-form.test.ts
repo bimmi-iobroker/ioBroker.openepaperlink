@@ -3,6 +3,8 @@ import { describe, it } from 'mocha';
 import type { Layout } from '../../../packages/render/src/model';
 import {
     checkParamValues,
+    codeValueOfState,
+    stateOfCodeValue,
     paramFields,
     paramsToJson,
     paramValuesFromJson,
@@ -137,5 +139,61 @@ describe('parameter form', () => {
     it('reads parameter definitions from unknown values', () => {
         expect(readParamDefs([{ key: 'a' }, { key: 1 }, null, 'x'])).to.deep.equal([{ key: 'a' }]);
         expect(readParamDefs(undefined)).to.deep.equal([]);
+    });
+});
+
+describe('parameters of a QR code in the form', () => {
+    const PASSWORD_FIELD = '{{param.pw}}';
+    const layout: Pick<Layout, 'params' | 'elements'> = {
+        params: [
+            { key: 'net', type: 'string', default: 'Guest' },
+            { key: 'pw', type: 'string' },
+            { key: 'title', type: 'string', default: '' },
+            { key: 'hint', type: 'string', secret: true },
+        ],
+        elements: [
+            {
+                type: 'group',
+                x: 0,
+                y: 0,
+                elements: [
+                    {
+                        type: 'image',
+                        x: 0,
+                        y: 0,
+                        w: 120,
+                        h: 120,
+                        adapter: '',
+                        path: '',
+                        qr: { kind: 'wifi', ssid: '{{param.net}}', password: PASSWORD_FIELD },
+                    },
+                ],
+            },
+        ],
+    };
+    const fields = paramFields(layout);
+
+    it('marks the fields a state can fill and the secret ones', () => {
+        expect(fields.map(({ key, code, secret }) => [key, code === true, secret === true])).to.deep.equal([
+            ['net', true, false],
+            ['pw', true, true],
+            ['title', false, false],
+            ['hint', false, true],
+        ]);
+    });
+
+    it('does not ask for a secret value, the layout is sent without the code then', () => {
+        expect(fields.find(field => field.key === 'pw')?.required).to.equal(false);
+        expect(checkParamValues(fields, {})).to.deep.equal({});
+    });
+
+    it('reads and writes a state as placeholder and checks its id', () => {
+        expect(stateOfCodeValue('{{state:0_userdata.0.guest}}')).to.equal('0_userdata.0.guest');
+        expect(stateOfCodeValue('{{state:}}')).to.equal('');
+        expect(stateOfCodeValue('Guest')).to.equal(undefined);
+        expect(codeValueOfState('a.0.b')).to.equal('{{state:a.0.b}}');
+        expect(checkParamValues(fields, { net: '{{state:}}' })).to.have.keys(['net']);
+        expect(checkParamValues(fields, { net: '{{state:a.0.b}}', pw: '{{state:x' })).to.deep.equal({});
+        expect(paramsToJson(fields, { pw: '{{state:a.0.b}}' })).to.equal('{"pw":"{{state:a.0.b}}"}');
     });
 });

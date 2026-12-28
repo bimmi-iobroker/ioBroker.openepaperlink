@@ -1,5 +1,12 @@
 import { AI_WEATHER_RULES } from '../../../packages/render/src/ai-prompt';
-import type { Condition, LayoutElement, ParamDef, ioBrokerLikeValue } from '../../../packages/render/src/model';
+import type {
+    Condition,
+    LayoutElement,
+    ParamDef,
+    QrOptions,
+    ioBrokerLikeValue,
+} from '../../../packages/render/src/model';
+import { minQrSide, QR_EXAMPLE_PASSWORD } from '../../../packages/render/src/qr';
 import { keepNumberAndUnit } from '../../../packages/render/src/since';
 import { MDI_SYMBOL_FONTS } from '../../../packages/render/src/symbol-fonts';
 import {
@@ -52,7 +59,9 @@ export type LibraryKind =
     | 'batteryWatch'
     | 'grill'
     | 'serverStatus'
-    | 'acknowledge';
+    | 'acknowledge'
+    | 'guestWifi'
+    | 'qrLink';
 
 /** Example values of a template: keys like `{{param.value}}`. */
 export type TestValues = Record<string, ioBrokerLikeValue>;
@@ -71,12 +80,18 @@ export interface TemplateSpec {
     frame?: boolean;
     /** Leave out parameters that no element uses after parts were dropped for the size (templates of 0.7.0). */
     pruneParams?: boolean;
+    /** QR code that gets its place before all other parts; the texts share the rest. */
+    code?: { qr: QrOptions; minSide: number };
     /** Elements placed without the engine (the AI picture). */
     custom?: (frame: Frame, measure: Measure) => LayoutElement[];
 }
 
 /** Upper bound of the days in conditions: older versions compare the time stamp itself, which then never counts as due. */
 const MAX_DAYS = 100_000;
+
+/** Network name and link the smallest size of a code is measured with (46 and 32 bytes). */
+const LONG_NETWORK = 'Beispielnetz';
+const LONG_LINK = 'https://example.org/gaeste/karte';
 
 /** Wordings of a library text in the language of the template, longest first. */
 export type Words = (key: TextKey) => readonly string[];
@@ -1547,6 +1562,80 @@ function acknowledge(t: Words): TemplateSpec {
     };
 }
 
+function codeSpec(qr: QrOptions, example: string): NonNullable<TemplateSpec['code']> {
+    return { qr, minSide: minQrSide(example) };
+}
+
+function guestWifi(t: Words): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: t('guestWifi')[0] },
+            { key: 'ssid', type: 'string' },
+            { key: 'security', type: 'string', default: 'WPA' },
+            { key: 'password', type: 'string', secret: true },
+        ],
+        testValues: { 'param.ssid': t('guests')[0] },
+        worstValues: { 'param.ssid': LONG_NETWORK },
+        code: codeSpec(
+            { kind: 'wifi', ssid: param('ssid'), security: param('security'), password: param('password') },
+            `WIFI:T:WPA;S:${LONG_NETWORK};P:${QR_EXAMPLE_PASSWORD};;`,
+        ),
+        body: column([
+            text(param('title'), {
+                id: 'title',
+                rank: 2,
+                weight: 1,
+                align: 'center',
+                wrap: true,
+                maxShare: 0.2,
+                alts: choices('title', t('guestWifi')[0]),
+            }),
+            text(param('ssid'), {
+                id: 'network',
+                rank: 3,
+                weight: 1,
+                align: 'center',
+                ellipsis: true,
+                maxShare: 0.2,
+                alts: words(LONG_NETWORK),
+            }),
+        ]),
+    };
+}
+
+function qrLink(t: Words): TemplateSpec {
+    return {
+        params: [
+            { key: 'title', type: 'string', default: t('learnMore')[0] },
+            { key: 'link', type: 'string' },
+            { key: 'caption', type: 'string', default: '' },
+        ],
+        testValues: { 'param.link': 'https://example.org', 'param.caption': 'example.org' },
+        worstValues: { 'param.link': LONG_LINK, 'param.caption': 'example.org' },
+        code: codeSpec({ kind: 'text', text: param('link') }, LONG_LINK),
+        body: column([
+            text(param('title'), {
+                id: 'title',
+                rank: 2,
+                weight: 1,
+                align: 'center',
+                wrap: true,
+                maxShare: 0.2,
+                alts: choices('title', t('learnMore')[0]),
+            }),
+            text(param('caption'), {
+                id: 'caption',
+                rank: 3,
+                weight: 1,
+                align: 'center',
+                ellipsis: true,
+                maxShare: 0.2,
+                alts: words('example.org'),
+            }),
+        ]),
+    };
+}
+
 function serverStatus(t: Words, code: (name: string, font?: string) => number): TemplateSpec {
     const load = (key: string, label: readonly string[]): Node => {
         const high: Condition = { source: state(key), op: '>=', value: 90 };
@@ -1705,5 +1794,9 @@ export function templateSpec(
             return serverStatus(t, code);
         case 'acknowledge':
             return acknowledge(t);
+        case 'guestWifi':
+            return guestWifi(t);
+        case 'qrLink':
+            return qrLink(t);
     }
 }

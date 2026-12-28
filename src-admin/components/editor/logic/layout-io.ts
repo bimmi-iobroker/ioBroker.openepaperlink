@@ -27,6 +27,7 @@ export const LAYOUT_ERROR_KEYS = [
     'editor_error_duplicate_element_id',
     'editor_error_plain_password',
     'editor_error_password_outside',
+    'editor_error_qr_too_small',
 ] as const;
 
 /** Translation key of a layout problem. */

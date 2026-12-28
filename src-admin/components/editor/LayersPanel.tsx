@@ -21,7 +21,7 @@ import type { EditorAction, EditorState } from './logic/editor-state';
 import { reasonText } from './logic/messages';
 import { isDisabledTile } from './logic/tiles';
 import { findElement, isLocked } from './logic/tree';
-import { tileLabel, typeLabel } from './TilePalette';
+import { tileLabel, shownType, typeLabel } from './TilePalette';
 import type { TileKind } from './logic/tiles';
 
 /** Properties of the layer list. */
@@ -95,7 +95,7 @@ function elementTitle(ctx: UiContext, element: LayoutElement): string {
     if (element.type === 'symbol') {
         return `${typeLabel(ctx, element.type)}: ${element.symbol}`;
     }
-    return typeLabel(ctx, element.type === 'image' && element.ai ? 'aiImage' : element.type);
+    return typeLabel(ctx, shownType(element));
 }
 
 /**

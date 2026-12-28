@@ -51,9 +51,12 @@ import {
     type ParamBinding,
 } from './PropertyFields';
 import AiImageFields, { type AiEditorContext } from './AiImageFields';
+import QrFields from './QrFields';
+import { qrMinSide, sideFloor } from './logic/qr';
+import { secretParamKeys } from '../../../packages/render/src/qr';
 import ImageUpload from './ImageUpload';
 import SymbolPicker from './SymbolPicker';
-import { typeLabel } from './TilePalette';
+import { shownType, typeLabel } from './TilePalette';
 
 /** Properties of the property panel. */
 export interface PropertiesPanelProps {
@@ -459,6 +462,7 @@ function ParamsEditor(props: {
     const { ctx } = props;
     const list = props.layout.params ?? [];
     const issues = paramListIssues(props.layout);
+    const secret = secretParamKeys(props.layout);
     const set = (next: ParamDef[]): void => props.onChange(next.length ? next : undefined);
     const replace = (index: number, patch: Partial<ParamDef>): void =>
         set(
@@ -536,6 +540,13 @@ function ParamsEditor(props: {
                                 value={typeof param.default === 'string' ? param.default : ''}
                                 onChange={value => replace(index, { default: parseParamDefault('state', value) })}
                             />
+                        ) : secret.includes(param.key) ? (
+                            <Typography
+                                variant="body2"
+                                color="text.secondary"
+                            >
+                                {ctx.t('Password of a QR code: no default, it is set at the tag')}
+                            </Typography>
                         ) : (
                             <ValueTextField<string | number | undefined>
                                 label={ctx.t('Default (empty = required)')}
@@ -920,13 +931,15 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
         base,
         onCreate: def => dispatch({ type: 'updateLayout', patch: { params: [...(params ?? []), def] } }),
     });
-    const num = (key: string, label: string, optional = false, min?: number): React.JSX.Element => (
+    const codeSide = element.type === 'image' && element.qr ? qrMinSide(element.qr) : undefined;
+    const num = (key: string, label: string, optional = false, min?: number, floor?: number): React.JSX.Element => (
         <NumField
             key={key}
             label={label}
             value={(element as unknown as Record<string, number | undefined>)[key]}
             optional={optional}
             min={min}
+            floor={floor}
             onChange={value => update({ [key]: value })}
         />
     );
@@ -1320,55 +1333,73 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
                     <Grid2>
                         {num('x', 'X')}
                         {num('y', 'Y')}
-                        {num('w', ctx.t('Width'), false, 1)}
-                        {num('h', ctx.t('Height'), false, 1)}
+                        {num('w', ctx.t('Width'), false, 1, codeSide && sideFloor(element.w, codeSide))}
+                        {num('h', ctx.t('Height'), false, 1, codeSide && sideFloor(element.h, codeSide))}
                     </Grid2>
-                    {element.ai ? null : (
+                    {element.qr ? null : (
                         <>
-                            <TextProp
-                                label={ctx.t('Adapter (file storage)')}
-                                value={element.adapter}
-                                onChange={adapter => update({ adapter: adapter.trim() })}
+                            {element.ai ? null : (
+                                <>
+                                    <TextProp
+                                        label={ctx.t('Adapter (file storage)')}
+                                        value={element.adapter}
+                                        onChange={adapter => update({ adapter: adapter.trim() })}
+                                    />
+                                    <TextProp
+                                        label={ctx.t('Path')}
+                                        value={element.path}
+                                        onChange={path => update({ path: path.trim() })}
+                                    />
+                                    <ImageUpload
+                                        ctx={ctx}
+                                        onUploaded={(adapter, path) => update({ adapter, path })}
+                                    />
+                                </>
+                            )}
+                            <NumField
+                                label={ctx.t('Threshold (0 to 255)')}
+                                value={element.threshold}
+                                optional
+                                min={0}
+                                max={255}
+                                onChange={threshold => update({ threshold })}
                             />
-                            <TextProp
-                                label={ctx.t('Path')}
-                                value={element.path}
-                                onChange={path => update({ path: path.trim() })}
+                            <SelectProp
+                                label={ctx.t('Fit')}
+                                value={element.fit ?? 'stretch'}
+                                options={[
+                                    { value: 'stretch', label: ctx.t('Stretch (distorts)') },
+                                    { value: 'contain', label: ctx.t('Whole picture, keep proportions') },
+                                    { value: 'cover', label: ctx.t('Fill the box, crop') },
+                                ]}
+                                onChange={fit =>
+                                    update({ fit: fit === 'contain' || fit === 'cover' ? fit : undefined })
+                                }
                             />
-                            <ImageUpload
-                                ctx={ctx}
-                                onUploaded={(adapter, path) => update({ adapter, path })}
+                            <BoolProp
+                                label={ctx.t('Dithering (grey tones as a dot pattern)')}
+                                value={element.dither}
+                                onChange={dither => update({ dither: dither || undefined })}
+                            />
+                            <BoolProp
+                                label={ctx.t('Nearest colour of the tag, no dot pattern')}
+                                value={element.nearest}
+                                onChange={nearest => update({ nearest: nearest || undefined })}
                             />
                         </>
                     )}
-                    <NumField
-                        label={ctx.t('Threshold (0 to 255)')}
-                        value={element.threshold}
-                        optional
-                        min={0}
-                        max={255}
-                        onChange={threshold => update({ threshold })}
-                    />
-                    <SelectProp
-                        label={ctx.t('Fit')}
-                        value={element.fit ?? 'stretch'}
-                        options={[
-                            { value: 'stretch', label: ctx.t('Stretch (distorts)') },
-                            { value: 'contain', label: ctx.t('Whole picture, keep proportions') },
-                            { value: 'cover', label: ctx.t('Fill the box, crop') },
-                        ]}
-                        onChange={fit => update({ fit: fit === 'contain' || fit === 'cover' ? fit : undefined })}
-                    />
-                    <BoolProp
-                        label={ctx.t('Dithering (grey tones as a dot pattern)')}
-                        value={element.dither}
-                        onChange={dither => update({ dither: dither || undefined })}
-                    />
-                    <BoolProp
-                        label={ctx.t('Nearest colour of the tag, no dot pattern')}
-                        value={element.nearest}
-                        onChange={nearest => update({ nearest: nearest || undefined })}
-                    />
+                    {element.qr ? (
+                        <Section title={ctx.t('QR code')}>
+                            <QrFields
+                                key={element.id}
+                                ctx={ctx}
+                                element={{ ...element, qr: element.qr }}
+                                layout={props.state.layout}
+                                bind={base => bind('string', base)}
+                                dispatch={dispatch}
+                            />
+                        </Section>
+                    ) : null}
                     {element.ai ? (
                         <Section title={ctx.t('AI picture')}>
                             <AiImageFields
@@ -1407,7 +1438,7 @@ function ElementProperties(props: PropertiesPanelProps & { element: LayoutElemen
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant="subtitle2">
-                {typeLabel(ctx, element.type === 'image' && element.ai ? 'aiImage' : element.type)} ({id})
+                {typeLabel(ctx, shownType(element))} ({id})
             </Typography>
             <TextProp
                 label={ctx.t('Name in the layer list')}

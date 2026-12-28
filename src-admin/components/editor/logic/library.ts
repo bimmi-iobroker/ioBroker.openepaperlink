@@ -75,6 +75,8 @@ export const LIBRARY_LABELS: Readonly<Record<string, string>> = {
     library_grill: 'Grill thermometer',
     library_server_status: 'Server status',
     library_acknowledge: 'Acknowledge',
+    library_guest_wifi: 'Guest Wi-Fi',
+    library_qr_link: 'Link as QR code',
 };
 
 const MSG_INVALID_JSON = 'The file is not valid JSON';

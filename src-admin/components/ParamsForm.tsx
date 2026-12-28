@@ -1,9 +1,17 @@
 import type React from 'react';
 import { useState } from 'react';
-import { Autocomplete, Box, Grid, IconButton, MenuItem, TextField, Tooltip, useTheme } from '@mui/material';
+import { Alert, Autocomplete, Box, Grid, IconButton, MenuItem, TextField, Tooltip, useTheme } from '@mui/material';
 import ListIcon from '@mui/icons-material/List';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { DialogSelectID, type Connection, type IobTheme } from '@iobroker/gui-components';
-import { symbolChoices, type ParamField, type ParamValues } from './logic/param-form';
+import {
+    codeValueOfState,
+    stateOfCodeValue,
+    symbolChoices,
+    type ParamField,
+    type ParamValues,
+} from './logic/param-form';
 import { searchNames, type SymbolLibrary } from './logic/symbol-search';
 import type { UiContext } from './types';
 
@@ -37,7 +45,7 @@ function StateParam(props: {
                 label={field.key}
                 value={props.value}
                 error={!!props.error}
-                helperText={helper(ctx, field, props.error)}
+                helperText={field.code && !props.error ? undefined : helper(ctx, field, props.error)}
                 slotProps={{ htmlInput: { 'data-testid': `tag-param-${field.key}`, spellCheck: false } }}
                 onChange={event => props.onChange(event.target.value)}
             />
@@ -68,6 +76,82 @@ function StateParam(props: {
                         setOpen(false);
                     }}
                 />
+            ) : null}
+        </Box>
+    );
+}
+
+function CodeParam(props: {
+    ctx: UiContext;
+    field: ParamField;
+    value: string;
+    error?: string;
+    onChange: (value: string) => void;
+}): React.JSX.Element {
+    const { ctx, field, value } = props;
+    const [visible, setVisible] = useState(false);
+    const state = field.code ? stateOfCodeValue(value) : undefined;
+    const secret = field.secret === true;
+    const plain = secret && !props.error ? ctx.t('Empty = tag without the code') : helper(ctx, field, props.error);
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            {field.code ? (
+                <TextField
+                    select
+                    size="small"
+                    label={ctx.t('%s from', field.key)}
+                    value={state === undefined ? 'text' : 'state'}
+                    slotProps={{ htmlInput: { 'data-testid': `tag-param-${field.key}-source` } }}
+                    onChange={event => props.onChange(event.target.value === 'state' ? codeValueOfState('') : '')}
+                >
+                    <MenuItem value="text">{ctx.t('Text')}</MenuItem>
+                    <MenuItem value="state">{ctx.t('Data point')}</MenuItem>
+                </TextField>
+            ) : null}
+            {state !== undefined ? (
+                <StateParam
+                    ctx={ctx}
+                    field={field}
+                    value={state}
+                    error={props.error}
+                    onChange={id => props.onChange(codeValueOfState(id.trim()))}
+                />
+            ) : (
+                <TextField
+                    fullWidth
+                    sx={FIELD_SX}
+                    label={field.key}
+                    value={value}
+                    error={!!props.error}
+                    helperText={plain}
+                    type={secret && !visible ? 'password' : 'text'}
+                    slotProps={{
+                        htmlInput: { 'data-testid': `tag-param-${field.key}`, autoComplete: 'new-password' },
+                        input: secret
+                            ? {
+                                  endAdornment: (
+                                      <IconButton
+                                          aria-label={ctx.t('Show password')}
+                                          onClick={() => setVisible(prev => !prev)}
+                                      >
+                                          {visible ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                      </IconButton>
+                                  ),
+                              }
+                            : undefined,
+                    }}
+                    onChange={event => props.onChange(event.target.value)}
+                />
+            )}
+            {secret && state === undefined ? (
+                <Alert
+                    severity="warning"
+                    data-testid={`tag-param-${field.key}-warning`}
+                >
+                    {ctx.t(
+                        'The password is then readable in the objects of ioBroker. A data point of its own is safer.',
+                    )}
+                </Alert>
             ) : null}
         </Box>
     );
@@ -194,19 +278,28 @@ export default function ParamsForm(props: {
                         );
                         break;
                     default:
-                        input = (
-                            <TextField
-                                fullWidth
-                                sx={FIELD_SX}
-                                label={field.key}
-                                value={value}
-                                error={!!error}
-                                helperText={helper(ctx, field, error)}
-                                type={field.type === 'number' ? 'number' : 'text'}
-                                slotProps={{ htmlInput: { 'data-testid': `tag-param-${field.key}` } }}
-                                onChange={event => set(event.target.value)}
-                            />
-                        );
+                        input =
+                            field.code || field.secret ? (
+                                <CodeParam
+                                    ctx={ctx}
+                                    field={field}
+                                    value={value}
+                                    error={error}
+                                    onChange={set}
+                                />
+                            ) : (
+                                <TextField
+                                    fullWidth
+                                    sx={FIELD_SX}
+                                    label={field.key}
+                                    value={value}
+                                    error={!!error}
+                                    helperText={helper(ctx, field, error)}
+                                    type={field.type === 'number' ? 'number' : 'text'}
+                                    slotProps={{ htmlInput: { 'data-testid': `tag-param-${field.key}` } }}
+                                    onChange={event => set(event.target.value)}
+                                />
+                            );
                 }
                 return (
                     <Grid

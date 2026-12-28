@@ -1,4 +1,5 @@
 import type { Layout, LayoutElement, ParamDef } from '../../../packages/render/src/model';
+import { qrElements, secretParamKeys } from '../../../packages/render/src/qr';
 import { isStateId, PARAM_COLOR_NAMES } from '../../../packages/render/src/params';
 
 /** One field of the parameter form of a tag. */
@@ -10,6 +11,10 @@ export interface ParamField {
     required: boolean;
     /** Symbol fonts the parameter is used with (for the symbol choice). */
     fonts: string[];
+    /** The value goes into a QR code and may also come from a state (`{{state:<id>}}`). */
+    code?: true;
+    /** Password: never shown openly, may stay empty. */
+    secret?: true;
     /** State below the tag the dialog offers (`ParamDef.suggest`). */
     suggest?: string;
 }
@@ -19,6 +24,7 @@ export type ParamValues = Record<string, string>;
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const SYMBOL_NAME = /^[a-z0-9_-]+$/i;
+const CODE_STATE = /^\s*\{\{\s*state:\s*([^{}\s]*)\s*\}\}\s*$/;
 const PLACEHOLDER = /\{\{\s*param\.([A-Za-z0-9_]+)\s*\}\}/g;
 
 const MSG_REQUIRED = 'Required: the layout has no default';
@@ -53,6 +59,31 @@ function symbolFonts(elements: LayoutElement[], key: string, out: Set<string>): 
     }
 }
 
+function codeParams(elements: readonly LayoutElement[]): Set<string> {
+    const texts = qrElements(elements).flatMap(({ qr }) => [qr.text, qr.ssid, qr.security, qr.password]);
+    return new Set(texts.flatMap(text => [...String(text ?? '').matchAll(PLACEHOLDER)].map(match => match[1])));
+}
+
+/**
+ * State id of the value of a code parameter, empty when none is chosen yet.
+ *
+ * @param text typed value
+ * @returns state id, `undefined` for a plain text
+ */
+export function stateOfCodeValue(text: string): string | undefined {
+    return CODE_STATE.exec(text)?.[1];
+}
+
+/**
+ * Value of a code parameter that comes from a state.
+ *
+ * @param id state id, empty when none is chosen yet
+ * @returns placeholder
+ */
+export function codeValueOfState(id: string): string {
+    return `{{state:${id}}}`;
+}
+
 /**
  * Form fields from the parameter definitions of a layout (duplicates and empty keys left out).
  *
@@ -61,18 +92,23 @@ function symbolFonts(elements: LayoutElement[], key: string, out: Set<string>): 
  */
 export function paramFields(layout: Pick<Layout, 'params' | 'elements'> | undefined): ParamField[] {
     const result: ParamField[] = [];
+    const elements = layout?.elements ?? [];
+    const inCode = codeParams(elements);
+    const secret = secretParamKeys({ params: layout?.params, elements });
     for (const def of layout?.params ?? []) {
         if (def.key === '' || result.some(field => field.key === def.key)) {
             continue;
         }
         const fonts = new Set<string>();
-        symbolFonts(layout?.elements ?? [], def.key, fonts);
+        symbolFonts(elements, def.key, fonts);
         result.push({
             key: def.key,
             type: def.type ?? 'string',
             defaultText: def.default === undefined ? '' : String(def.default),
-            required: def.default === undefined,
+            required: def.default === undefined && !secret.includes(def.key),
             fonts: [...fonts],
+            ...(inCode.has(def.key) && (def.type ?? 'string') === 'string' ? { code: true } : {}),
+            ...(secret.includes(def.key) ? { secret: true } : {}),
             ...(def.type === 'state' && def.suggest ? { suggest: def.suggest } : {}),
         });
     }
@@ -145,6 +181,10 @@ export function checkParamValues(
                 errors[field.key] = MSG_REQUIRED;
             }
             continue;
+        }
+        const codeState = field.code ? stateOfCodeValue(text) : undefined;
+        if (codeState !== undefined && !isStateId(codeState)) {
+            errors[field.key] = MSG_STATE;
         }
         switch (field.type) {
             case 'number':

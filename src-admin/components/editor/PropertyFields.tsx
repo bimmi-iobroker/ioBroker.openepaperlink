@@ -47,6 +47,8 @@ export interface NumFieldProps {
     step?: number;
     disabled?: boolean;
     testId?: string;
+    /** Smaller numbers are not reported; when the field is left it goes back to this number. */
+    floor?: number;
 }
 
 /**
@@ -65,14 +67,22 @@ export function NumField(props: NumFieldProps): React.JSX.Element {
     }, [props.value]);
     const parsed = text.trim() === '' ? undefined : Number(text);
     const invalid = (parsed === undefined && !props.optional) || (parsed !== undefined && !Number.isFinite(parsed));
+    const floor = props.floor;
+    const tooSmall = floor !== undefined && parsed !== undefined && parsed < floor;
     return (
         <TextField
             {...DENSE}
             label={props.label}
             value={text}
-            error={invalid}
+            error={invalid || tooSmall}
             disabled={props.disabled}
             type="number"
+            onBlur={() => {
+                if (tooSmall) {
+                    setText(String(floor));
+                    props.onChange(floor);
+                }
+            }}
             slotProps={{
                 htmlInput: { min: props.min, max: props.max, step: props.step ?? 1, 'data-testid': props.testId },
             }}
@@ -80,6 +90,9 @@ export function NumField(props: NumFieldProps): React.JSX.Element {
                 const next = event.target.value;
                 setText(next);
                 const number = next.trim() === '' ? undefined : Number(next);
+                if (number !== undefined && floor !== undefined && number < floor) {
+                    return;
+                }
                 if (number === undefined ? props.optional : Number.isFinite(number)) {
                     props.onChange(number);
                 }
