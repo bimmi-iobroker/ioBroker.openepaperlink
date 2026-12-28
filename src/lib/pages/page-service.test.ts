@@ -1,6 +1,10 @@
 import { expect } from 'chai';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { RenderAnswer } from '../content/content-service';
 import type { TagPress } from '../events/button-events';
+import { TagFiles } from '../storage/tag-files';
 import { ManualClock } from '../trigger/clock';
 import { planBudget } from './plan-budget';
 import { PAGE_START_DELAY_MS, PageService, type PageBudgetState, type PageHost } from './page-service';
@@ -339,6 +343,45 @@ describe('pages of a tag (page service)', () => {
         await h.clock.advance(PAGE_START_DELAY_MS + 1);
         expect(h.sent).to.deep.equal([]);
         expect(h.service.pageOf(TAG)).to.equal(1);
+    });
+
+    it('keeps the shown page and its return home when the memory moves to the instance data folder', async () => {
+        const f = new Fixture(at(7, 10));
+        await f.setPages(THREE);
+        await f.pressAndDraw(1);
+        f.service.stop();
+        const dir = mkdtempSync(join(tmpdir(), 'oepl-page-'));
+        try {
+            const files = new TagFiles(dir);
+            const old = new Map(f.files);
+            await files.takeOver(
+                {
+                    list: () => Promise.resolve([...old.keys()].map(mac => `${mac}.page`)),
+                    read: name => Promise.resolve(old.get(name.slice(0, 16)) ?? ''),
+                    remove: name => Promise.resolve(void old.delete(name.slice(0, 16))),
+                },
+                name => expect.fail(name),
+            );
+            expect(old.size).to.equal(0);
+            for (const minute of [3, 5]) {
+                const g = new Fixture(at(7, 10, minute));
+                g.states.set(`tags.${TAG}.content.pages`, f.states.get(`tags.${TAG}.content.pages`) as string);
+                g.files.set(TAG, (await files.read(TAG, 'page')) as string);
+                Object.assign(g.host(), {
+                    readMemory: (mac: string) => files.read(mac, 'page'),
+                    writeMemory: (mac: string, text: string) => files.write(mac, 'page', text),
+                    deleteMemory: (mac: string) => files.remove(mac, 'page'),
+                    tagsWithPages: () => files.macs('page'),
+                });
+                await g.service.start();
+                expect(g.service.pageOf(TAG)).to.equal(2);
+                await g.clock.advanceTo(at(7, 10, 9));
+                expect(g.sent).to.deep.equal([]);
+                g.service.stop();
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     it('sends the plan page after a restart when the shown page is unknown', async () => {

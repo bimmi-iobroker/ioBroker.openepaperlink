@@ -8,6 +8,7 @@ import {
     FakeGithub,
     defineHealthRestartTests,
     defineHealthTests,
+    instanceDataDir,
     prepareEarlierRun,
     prepareHealthAps,
     removeDevSettings,
@@ -57,11 +58,13 @@ interface StoredFiles {
 /**
  * Removes the files an earlier run left in the folder of the previews (comparison keys, pictures). The test harness
  * restores objects and states before a run, but not the files: after a run with only some of the tests, a stored
- * comparison key made the first render of the next run "unchanged".
+ * comparison key made the first render of the next run "unchanged". The remembered notices and pages in the instance
+ * data folder go as well.
  *
  * @param objects - objects database of the test harness
  */
 async function removeStoredPreviews(objects: StoredFiles): Promise<void> {
+    fs.rmSync(path.join(instanceDataDir(), 'tags'), { recursive: true, force: true });
     const folder = `${NS}.previews`;
     let entries: { file: string; isDir?: boolean }[];
     try {

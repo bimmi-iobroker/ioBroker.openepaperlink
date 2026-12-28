@@ -114,6 +114,7 @@ import type { SignalState } from './lib/monitor/signal-check';
 import { MONITOR_TAG_STATES } from './lib/objects/object-defs';
 import { apLabel } from './lib/monitor/ap-label';
 import { AiService } from './lib/ai/ai-service';
+import { TagFiles } from './lib/storage/tag-files';
 
 const UNLOAD_FLUSH_MS = 1000;
 const NO_LED = 'this tag has no LED';
@@ -323,6 +324,7 @@ class Openepaperlink extends utils.Adapter {
     );
     /** Users per foreign state: the triggers and the LED rules may watch the same one. */
     private readonly foreignWatches = new Map<string, number>();
+    private privateFiles?: TagFiles;
     /** Actions of the tag buttons. */
     public readonly actions = new ButtonActions({
         log: {
@@ -490,6 +492,7 @@ class Openepaperlink extends utils.Adapter {
             resolveLayout: (layout, params) => this.resolveForTrigger(layout, params, symbols),
             chartBucketMs: (layout, params) => chartBucketMs(this.resolveForTrigger(layout, params, symbols)),
         });
+        await this.takeOverTagFiles();
         this.noticeLanguage = await this.libraryLanguage();
         this.notices = this.createNotices();
         await this.notices.start();
@@ -1086,31 +1089,37 @@ class Openepaperlink extends utils.Adapter {
         return this.pages.assignment(mac, visibleOnly) ?? { page: 1 };
     }
 
-    private createNotices(): NoticeService {
+    private get tagFiles(): TagFiles {
+        this.privateFiles ??= new TagFiles(utils.getAbsoluteInstanceDataDir(this));
+        return this.privateFiles;
+    }
+
+    private async takeOverTagFiles(): Promise<void> {
         const folder = `${this.namespace}.previews`;
+        await this.tagFiles.takeOver(
+            {
+                list: async () => (await this.readDirAsync(folder, '')).map(entry => entry.file),
+                read: async name => {
+                    const file = await this.readFileAsync(folder, name);
+                    return Buffer.isBuffer(file.file) ? file.file.toString('utf8') : String(file.file);
+                },
+                remove: name => this.delFileAsync(folder, name),
+            },
+            name => this.log.warn(`Remembered state ${name} could not be moved to the instance data folder`),
+        );
+    }
+
+    private createNotices(): NoticeService {
+        const files = this.tagFiles;
         return new NoticeService(
             {
                 log: this.log,
                 getState: id => this.getStateAsync(id),
                 setState: (id, value) => this.writeOwnState(id, value, true),
-                readMemory: async mac => {
-                    if (!(await this.fileExistsAsync(folder, `${mac}.notice`))) {
-                        return undefined;
-                    }
-                    const file = await this.readFileAsync(folder, `${mac}.notice`);
-                    return Buffer.isBuffer(file.file) ? file.file.toString('utf8') : String(file.file);
-                },
-                writeMemory: (mac, text) => this.writeFileAsync(folder, `${mac}.notice`, text),
-                deleteMemory: async mac => {
-                    if (await this.fileExistsAsync(folder, `${mac}.notice`)) {
-                        await this.delFileAsync(folder, `${mac}.notice`);
-                    }
-                },
-                tagsWithNotice: async () =>
-                    (await this.readDirAsync(folder, '').catch(() => []))
-                        .map(entry => entry.file)
-                        .filter(name => /^[0-9A-F]{16}\.notice$/.test(name))
-                        .map(name => name.slice(0, -'.notice'.length)),
+                readMemory: mac => files.read(mac, 'notice'),
+                writeMemory: (mac, text) => files.write(mac, 'notice', text),
+                deleteMemory: mac => files.remove(mac, 'notice'),
+                tagsWithNotice: () => files.macs('notice'),
                 tagMacs: () =>
                     this.registry
                         .tags()
@@ -1134,7 +1143,7 @@ class Openepaperlink extends utils.Adapter {
     }
 
     private createPages(): PageService {
-        const folder = `${this.namespace}.previews`;
+        const files = this.tagFiles;
         return new PageService(
             {
                 log: this.log,
@@ -1147,26 +1156,11 @@ class Openepaperlink extends utils.Adapter {
                     const withPages = Object.entries((await this.getStatesAsync('tags.*.content.pages')) ?? {})
                         .filter(([, state]) => typeof state?.val === 'string' && state.val.trim() !== '')
                         .map(([id]) => id.split('.')[3]);
-                    const files = await this.readDirAsync(folder, '').catch(() => []);
-                    const remembered = files
-                        .map(entry => entry.file)
-                        .filter(name => /^[0-9A-F]{16}\.page$/.test(name))
-                        .map(name => name.slice(0, -'.page'.length));
-                    return [...new Set([...withPages, ...remembered])];
+                    return [...new Set([...withPages, ...(await files.macs('page'))])];
                 },
-                readMemory: async mac => {
-                    if (!(await this.fileExistsAsync(folder, `${mac}.page`))) {
-                        return undefined;
-                    }
-                    const file = await this.readFileAsync(folder, `${mac}.page`);
-                    return Buffer.isBuffer(file.file) ? file.file.toString('utf8') : String(file.file);
-                },
-                writeMemory: (mac, text) => this.writeFileAsync(folder, `${mac}.page`, text),
-                deleteMemory: async mac => {
-                    if (await this.fileExistsAsync(folder, `${mac}.page`)) {
-                        await this.delFileAsync(folder, `${mac}.page`);
-                    }
-                },
+                readMemory: mac => files.read(mac, 'page'),
+                writeMemory: (mac, text) => files.write(mac, 'page', text),
+                deleteMemory: mac => files.remove(mac, 'page'),
                 layoutExists: id =>
                     this.content.loadLayout(id).then(
                         () => true,

@@ -12,6 +12,7 @@ import {
     type TriggerConfig,
 } from './trigger-config';
 import { errors } from '../report/reporter';
+import { parseJsonQuiet } from '../storage/quiet-json';
 
 const MIN_MS = 60_000;
 const FALLBACK_MAXSLEEP_MIN = 10;
@@ -399,7 +400,7 @@ export class TriggerScheduler {
         let params: Record<string, unknown> = {};
         try {
             if (typeof paramsValue === 'string' && paramsValue.trim() !== '') {
-                params = JSON.parse(paramsValue) as Record<string, unknown>;
+                params = parseJsonQuiet(paramsValue) as Record<string, unknown>;
             }
             layout = this.resolveLayout(await this.host.loadLayout(layoutValue), params);
         } catch (error) {

@@ -1,6 +1,10 @@
 import { expect } from 'chai';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { RenderAnswer } from '../content/content-service';
 import type { TagPress } from '../events/button-events';
+import { TagFiles } from '../storage/tag-files';
 import { ManualClock } from '../trigger/clock';
 import {
     NOTICE_EXPIRE_MS,
@@ -414,6 +418,53 @@ describe('notice service', () => {
         await clock.advance(1);
         expect(f.returns).to.equal(1);
         again.stop();
+    });
+
+    it('continues a notice an older version kept in the file storage, also after the next restart', async () => {
+        await notices.show(MAC, { text: 'Hello', seconds: 600 });
+        await notices.contentEvent(MAC, 'shown', f.renders[0].inner.notice);
+        notices.stop();
+        const dir = mkdtempSync(join(tmpdir(), 'oepl-notice-'));
+        try {
+            const files = new TagFiles(dir);
+            const host: NoticeHost = {
+                ...f.host,
+                readMemory: mac => files.read(mac, 'notice'),
+                writeMemory: (mac, text) => files.write(mac, 'notice', text),
+                deleteMemory: mac => files.remove(mac, 'notice'),
+                tagsWithNotice: () => files.macs('notice'),
+            };
+            await files.takeOver(
+                {
+                    list: () => Promise.resolve([...f.files.keys()].map(mac => `${mac}.notice`)),
+                    read: name => Promise.resolve(f.files.get(name.slice(0, 16)) ?? ''),
+                    remove: name => {
+                        f.files.delete(name.slice(0, 16));
+                        return Promise.resolve();
+                    },
+                },
+                name => expect.fail(name),
+            );
+            expect(f.files.size).to.equal(0);
+            for (let run = 0; run < 2; run++) {
+                const again = new NoticeService(host, clock);
+                await again.start();
+                expect(again.held(MAC)).to.equal(true);
+                await clock.advance(4 * 60_000);
+                expect(f.returns).to.equal(0);
+                again.stop();
+            }
+            const last = new NoticeService(host, clock);
+            await last.start();
+            await clock.advance(2 * 60_000);
+            for (let i = 0; i < 20 && f.returns === 0; i++) {
+                await new Promise(resolve => setTimeout(resolve, 5));
+            }
+            expect(f.returns).to.equal(1);
+            last.stop();
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     it('noticeEnd without a notice answers ended false', async () => {

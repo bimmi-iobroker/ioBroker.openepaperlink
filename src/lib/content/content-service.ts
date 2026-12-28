@@ -86,6 +86,7 @@ import {
 import { paramErrorText, resolveTemplate, testParams, type SymbolCatalog } from './template';
 import { runtimeTimers, type Timers } from '../timers';
 import { errors } from '../report/reporter';
+import { parseJsonQuiet } from '../storage/quiet-json';
 
 export interface ContentHost {
     namespace: string;
@@ -3334,12 +3335,12 @@ export class ContentService {
         if (typeof input === 'string') {
             const text = input.trim();
             if (text.startsWith('{')) {
-                layout = JSON.parse(text);
+                layout = parseJsonQuiet(text);
             } else if (!isLayoutId(text)) {
                 throw new Error('invalid layout id');
             } else {
                 const file = await this.host.readFileAsync(`${this.host.namespace}.layouts`, `${text}.json`);
-                layout = JSON.parse(file.file.toString());
+                layout = parseJsonQuiet(file.file.toString());
             }
         }
         if (!layout || typeof layout !== 'object' || !Array.isArray((layout as Layout).elements)) {

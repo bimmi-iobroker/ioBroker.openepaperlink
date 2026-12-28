@@ -1,6 +1,7 @@
 import { withAiPaths } from '../../../packages/render/src/ai-prompt';
 import type { Layout } from '../../../packages/render/src/model';
 import { validateLayout } from '../../../src-admin/components/editor/logic/layout-io';
+import { parseJsonQuiet } from '../storage/quiet-json';
 
 const ID_PATTERN = /^[a-z0-9_-]{1,40}$/;
 const HISTORY_INSTANCE = /^(history|influxdb|sql)\.\d+$/;
@@ -312,7 +313,7 @@ export class LayoutApi {
         try {
             const file = await this.host.readFileAsync(this.dir, `${layout.id}.json`);
             exists = true;
-            stored = JSON.parse(file.file.toString()) as Layout;
+            stored = parseJsonQuiet(file.file.toString()) as Layout;
         } catch (error) {
             if (exists) {
                 return {

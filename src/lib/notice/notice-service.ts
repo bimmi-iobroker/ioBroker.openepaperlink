@@ -45,7 +45,7 @@ export type NoticeTarget =
     | { ok: true; width: number; height: number; accent: 'red' | 'yellow' | 'black'; sleepsAt?: number }
     | { ok: false; error: string };
 
-/** State of the notice of a tag, kept in `<namespace>.previews/<MAC>.notice`. */
+/** State of the notice of a tag, kept in the instance data folder (`tags/<MAC>.notice`). */
 export interface NoticeMemory {
     id: number;
     state: 'sending' | 'showing' | 'returning' | 'returnPending';
