@@ -1097,7 +1097,8 @@ export class ContentService {
     }
 
     /**
-     * Result of the AP preview after a transfer: compares it with the own raster on the image way.
+     * Result of the AP preview after a transfer: compares it with the own raster on the image way. As long as the tag has
+     * not fetched the image, the preview still belongs to the previous transfer and does not count.
      *
      * @param mac - tag MAC
      * @param preview - decoded AP preview or the reason why there is none
@@ -1106,7 +1107,7 @@ export class ContentService {
      */
     public async onPreview(mac: string, preview: { image?: DecodedImage; error?: string }): Promise<void> {
         const content = this.content(mac);
-        if (!content.awaitingPreview) {
+        if (!content.awaitingPreview || content.state === 'sent') {
             return;
         }
         content.awaitingPreview = false;

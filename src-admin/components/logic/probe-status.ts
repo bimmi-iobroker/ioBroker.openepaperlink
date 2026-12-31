@@ -1,4 +1,5 @@
 import type { SendProbeAnswer } from '../../../src/lib/ui/ui-types';
+import { layoutReadError, missingLayoutText, type LayoutRead } from './content-form';
 import { formatAbsolute, formatBytes, formatRelative } from './format';
 
 /** Translation function of the admin. */
@@ -106,32 +107,26 @@ export function probeProgress(
     return { severity: 'info', text: t('Waiting for the next check-in'), done: false };
 }
 
+const LAYOUT_MISSING = 'layoutMissing: ';
+
 /**
- * Translated lines of `content.warning` (parts `layoutMissing: <id>`, `missing: <ids>`, `noValue: <ids>`); an unknown
- * part stays as it is. Without the layout the states of the old layout are left out.
+ * Translated lines of `content.warning` without the part `layoutMissing: <id>` (parts `missing: <ids>`,
+ * `noValue: <ids>`); an unknown part stays as it is. Without the layout the states of the old layout are left out.
  *
  * @param t - translation function
  * @param warning - value of `content.warning`
- * @param options - what the dialog shows elsewhere
- * @param options.layoutShown - the dialog already says that the assigned layout cannot be read
  * @returns one line per part, none without warning
  */
-export function contentWarningLines(t: Translate, warning: string, options: { layoutShown?: boolean } = {}): string[] {
+export function contentWarningLines(t: Translate, warning: string): string[] {
     const parts = warning.split('; ').filter(part => part !== '');
-    const layoutMissing = parts.some(part => part.startsWith('layoutMissing: '));
+    const layoutMissing = parts.some(part => part.startsWith(LAYOUT_MISSING));
     return parts
-        .filter(
-            part =>
-                !layoutMissing ||
-                (part.startsWith('layoutMissing: ') ? !options.layoutShown : !/^(missing|noValue): /.test(part)),
-        )
+        .filter(part => !layoutMissing || !/^(layoutMissing|missing|noValue): /.test(part))
         .map(part => {
             const colon = part.indexOf(': ');
             const kind = colon > 0 ? part.slice(0, colon) : '';
             const ids = colon > 0 ? part.slice(colon + 2) : part;
             switch (kind) {
-                case 'layoutMissing':
-                    return t('The assigned layout "%s" does not exist any more. Please choose another one.', ids);
                 case 'missing':
                     return t('States that do not exist: %s', ids);
                 case 'noValue':
@@ -140,6 +135,49 @@ export function contentWarningLines(t: Translate, warning: string, options: { la
                     return part;
             }
         });
+}
+
+/** Warnings of the tag dialog; `undefined` means no box, a list is never empty. */
+export interface DialogWarnings {
+    /** below the layout: the saved layout is missing, the chosen one cannot be read */
+    layout?: string[];
+    /** above the buttons: states and QR codes of the saved layout */
+    content?: string[];
+}
+
+/**
+ * Warnings of the tag dialog. The warning about a missing layout belongs to the saved layout: it stays while another
+ * layout is chosen and ends with saving. An error of the chosen layout is added only when it is another one.
+ *
+ * @param t - translation function
+ * @param state - what the dialog knows
+ * @param state.warning - value of `content.warning`
+ * @param state.saved - id of the saved layout
+ * @param state.chosen - id of the chosen layout
+ * @param state.gone - id of a layout the dialog has found missing (the adapter checks only the content source "layout")
+ * @param state.answer - answer of `getLayout` for the chosen layout, `undefined` while loading
+ * @returns the lines per box
+ */
+export function dialogWarnings(
+    t: Translate,
+    state: { warning: string; saved: string; chosen: string; gone?: string; answer?: LayoutRead['answer'] },
+): DialogWarnings {
+    const assigned = state.chosen === state.saved;
+    const missing =
+        state.warning.split('; ').includes(`${LAYOUT_MISSING}${state.saved}`) ||
+        (!!state.saved && state.gone === state.saved);
+    const layout: string[] = [];
+    if (missing) {
+        layout.push(missingLayoutText(t, state.saved));
+    }
+    if (state.answer && !(missing && assigned)) {
+        const error = layoutReadError(t, { id: state.chosen, answer: state.answer, assigned });
+        if (error) {
+            layout.push(error);
+        }
+    }
+    const content = contentWarningLines(t, state.warning);
+    return { layout: layout.length ? layout : undefined, content: content.length ? content : undefined };
 }
 
 /** Whether "Send probe" is locked and why. */

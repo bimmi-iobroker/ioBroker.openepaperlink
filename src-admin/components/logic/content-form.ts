@@ -293,13 +293,26 @@ export function parseLayoutParams(text: string): LayoutParamsResult {
 
 /** Answer of `getLayout` for the layout assigned to a tag. */
 export interface LayoutRead {
-    /** id of the assigned layout */
+    /** id of the layout */
     id: string;
     answer: { ok: boolean; error?: string; code?: string };
+    /** false for a layout that is chosen but not saved yet, default true */
+    assigned?: boolean;
 }
 
 /**
- * Text of the tag dialog when the assigned layout could not be read, empty when it was read.
+ * Text for an assigned layout that does not exist any more.
+ *
+ * @param t - translation function
+ * @param id - id of the assigned layout
+ * @returns the text
+ */
+export function missingLayoutText(t: (key: string, ...args: (string | number)[]) => string, id: string): string {
+    return t('The assigned layout "%s" does not exist any more. Please choose another one.', id);
+}
+
+/**
+ * Text of the tag dialog when the layout could not be read, empty when it was read.
  *
  * @param t - translation function
  * @param read - id and answer of `getLayout`
@@ -309,8 +322,8 @@ export function layoutReadError(t: (key: string, ...args: (string | number)[]) =
     if (read.answer.ok) {
         return '';
     }
-    if (read.answer.code === 'notFound') {
-        return t('The assigned layout "%s" does not exist any more. Please choose another one.', read.id);
+    if (read.answer.code === 'notFound' && read.assigned !== false) {
+        return missingLayoutText(t, read.id);
     }
     return t('Layout could not be read: %s', read.answer.error ?? t('Unknown error'));
 }

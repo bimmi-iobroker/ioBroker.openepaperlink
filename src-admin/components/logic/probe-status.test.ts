@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { formatBytes } from './format';
-import { contentWarningLines, probeLock, probeProgress, probeSummary } from './probe-status';
+import type { LayoutRead } from './content-form';
+import { contentWarningLines, dialogWarnings, probeLock, probeProgress, probeSummary } from './probe-status';
 
 const t = (key: string, ...args: (string | number)[]): string =>
     args.reduce<string>((text, arg) => text.replace('%s', String(arg)), `T:${key}`);
@@ -86,23 +87,69 @@ describe('content warning in the tag dialog (UA-08)', () => {
     });
 });
 
-describe('content warning with a missing layout (D27)', () => {
+describe('warnings of the tag dialog with a missing layout (D27, D32)', () => {
+    const MISSING = 'T:The assigned layout "kitchen" does not exist any more. Please choose another one.';
     const warning = 'layoutMissing: kitchen; missing: a.0.x; noValue: b.0.z';
-
-    it('says nothing when the dialog already names the missing layout', () => {
-        expect(contentWarningLines(t, warning, { layoutShown: true })).to.deep.equal([]);
+    const notFound = (id: string): LayoutRead['answer'] => ({
+        ok: false,
+        code: 'notFound',
+        error: `layout ${id} not found`,
     });
 
-    it('names only the missing layout, not the states of the old layout', () => {
-        expect(contentWarningLines(t, warning)).to.deep.equal([
-            'T:The assigned layout "kitchen" does not exist any more. Please choose another one.',
-        ]);
+    it('names the missing layout once and leaves no empty warning', () => {
+        expect(
+            dialogWarnings(t, { warning, saved: 'kitchen', chosen: 'kitchen', answer: notFound('kitchen') }),
+        ).to.deep.equal({ layout: [MISSING], content: undefined });
     });
 
-    it('keeps the states when the layout exists', () => {
-        expect(contentWarningLines(t, 'missing: a.0.x', { layoutShown: true })).to.deep.equal([
-            'T:States that do not exist: a.0.x',
+    it('names the missing layout before the answer of the adapter and before the check of the adapter', () => {
+        expect(dialogWarnings(t, { warning, saved: 'kitchen', chosen: 'kitchen' }).layout).to.deep.equal([MISSING]);
+        expect(
+            dialogWarnings(t, { warning: '', saved: 'kitchen', chosen: 'kitchen', answer: notFound('kitchen') }).layout,
+        ).to.deep.equal([MISSING]);
+    });
+
+    it('keeps the warning of the saved layout while another unreadable layout is chosen', () => {
+        expect(
+            dialogWarnings(t, { warning, saved: 'kitchen', chosen: 'hall', answer: notFound('hall') }),
+        ).to.deep.equal({ layout: [MISSING, 'T:Layout could not be read: layout hall not found'], content: undefined });
+    });
+
+    it('keeps the warning without a check of the adapter (content of the AP) when the dialog has found it missing', () => {
+        const state = { warning: '', saved: 'kitchen', gone: 'kitchen' };
+        expect(dialogWarnings(t, { ...state, chosen: 'hall', answer: { ok: true } }).layout).to.deep.equal([MISSING]);
+        expect(dialogWarnings(t, { ...state, chosen: 'kitchen', answer: notFound('kitchen') }).layout).to.deep.equal([
+            MISSING,
         ]);
+        expect(dialogWarnings(t, { ...state, saved: 'hall', chosen: 'hall', answer: { ok: true } }).layout).to.equal(
+            undefined,
+        );
+    });
+
+    it('keeps the warning of the saved layout while a readable layout is chosen', () => {
+        expect(dialogWarnings(t, { warning, saved: 'kitchen', chosen: 'hall', answer: { ok: true } })).to.deep.equal({
+            layout: [MISSING],
+            content: undefined,
+        });
+    });
+
+    it('drops the warning of the old layout with saving, also the states of the old layout', () => {
+        expect(dialogWarnings(t, { warning, saved: 'hall', chosen: 'hall', answer: { ok: true } })).to.deep.equal({
+            layout: undefined,
+            content: undefined,
+        });
+        expect(
+            dialogWarnings(t, { warning, saved: 'hall', chosen: 'hall', answer: notFound('hall') }).layout,
+        ).to.deep.equal(['T:The assigned layout "hall" does not exist any more. Please choose another one.']);
+    });
+
+    it('keeps the other parts of the warning', () => {
+        expect(
+            dialogWarnings(t, { warning: 'missing: a.0.x', saved: 'hall', chosen: 'hall', answer: { ok: true } }),
+        ).to.deep.equal({ layout: undefined, content: ['T:States that do not exist: a.0.x'] });
+        expect(
+            dialogWarnings(t, { warning: `${warning}; other`, saved: 'kitchen', chosen: 'kitchen' }).content,
+        ).to.deep.equal(['other']);
     });
 });
 

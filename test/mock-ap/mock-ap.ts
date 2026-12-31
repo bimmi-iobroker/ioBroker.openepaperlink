@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import { deflateSync, gzipSync } from 'node:zlib';
 import * as jpeg from 'jpeg-js';
 import type { TagRecord, TagType } from '../../src/lib/ap/types';
+import { turnTimers } from '../turn-timers';
 import { acceptUpgrade, type MiniWsConnection } from './ws-server';
 
 export const FIXTURES = path.join(__dirname, '..', 'fixtures');
@@ -970,7 +971,7 @@ export class MockNetwork {
         if (!this.autoTransfer) {
             return;
         }
-        setTimeout(() => this.completeTransfer(drawing, mac), this.xferDelayMs);
+        turnTimers.setTimeout(() => this.completeTransfer(drawing, mac), this.xferDelayMs);
     }
 
     /**

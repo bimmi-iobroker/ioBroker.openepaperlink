@@ -26,7 +26,7 @@ import type {
 import { request } from './api';
 import { useLatest } from './hooks';
 import type { FeedbackMessage } from './Feedback';
-import { layoutReadError, parseLayoutParams } from './logic/content-form';
+import { parseLayoutParams, type LayoutRead } from './logic/content-form';
 import { failedAtOtherAp, suggestedDrawingAp, wantedForSave } from './logic/drawing-ap';
 import { apName } from './TagCard';
 import {
@@ -42,7 +42,7 @@ import { formToTrigger, triggerToForm, type TriggerForm } from './logic/trigger-
 import {
     PROBE_FOLLOW_MS,
     PROBE_POLL_MS,
-    contentWarningLines,
+    dialogWarnings,
     probeLock,
     probeProgress,
     probeSummary,
@@ -67,7 +67,8 @@ export interface LayoutInfo {
     fields: ParamField[];
     palette: string[];
     symbols?: SymbolLibrary;
-    error: string;
+    /** Layout and answer of `getLayout`, missing without a layout. */
+    read?: LayoutRead;
     /** The layout has a QR code. */
     hasCode?: boolean;
     /** shortest bucket of the charts of the layout in ms, 0 without a chart */
@@ -98,7 +99,7 @@ export function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): La
     const [info, setInfo] = useState<LayoutInfo | null>(null);
     useEffect(() => {
         if (!layoutId) {
-            setInfo({ fields: [], palette: FALLBACK_PALETTE, error: '' });
+            setInfo({ fields: [], palette: FALLBACK_PALETTE });
             return undefined;
         }
         let cancelled = false;
@@ -138,7 +139,7 @@ export function useLayoutInfo(ctx: UiContext, mac: string, layoutId: string): La
                 fields,
                 palette,
                 symbols: symbolLibrary(symbols),
-                error: layoutReadError(current.t, { id: layoutId, answer }),
+                read: { id: layoutId, answer },
                 hasCode: qrElements(Array.isArray(layout?.elements) ? layout.elements : []).length > 0,
                 chartBucketMs: chartBucketOf(layout),
             });
@@ -262,6 +263,14 @@ export default function LayoutSection(props: {
 
     const info = useLayoutInfo(ctx, props.mac, layout);
     const storedTrigger = useStoredTrigger(ctx, props.mac, props.assignment.trigger);
+
+    const read = info?.read;
+    const [gone, setGone] = useState('');
+    useEffect(() => {
+        if (read && read.id === saved.layout) {
+            setGone(!read.answer.ok && read.answer.code === 'notFound' ? read.id : '');
+        }
+    }, [read, saved.layout]);
 
     useEffect(() => {
         if (storedTrigger === undefined) {
@@ -392,6 +401,13 @@ export default function LayoutSection(props: {
 
     const known = props.layouts.some(l => l.id === layout);
     const jsonSwitchBlocked = jsonMode && !paramValuesFromJson(fields, paramsText).ok;
+    const warnings = dialogWarnings(ctx.t, {
+        warning,
+        saved: saved.layout ?? '',
+        chosen: layout ?? '',
+        gone,
+        answer: read?.id === layout ? read.answer : undefined,
+    });
     const lock = probeLock(ctx.t, { busy, dirty, savedLayout: saved.layout ?? '' });
     return (
         <Box data-testid="tag-layout-section">
@@ -438,12 +454,15 @@ export default function LayoutSection(props: {
                             sx={{ minHeight: 44, mr: 0 }}
                         />
                     </Box>
-                    {info?.error ? (
+                    {warnings.layout ? (
                         <Alert
                             severity="warning"
                             sx={{ mb: 1 }}
+                            data-testid="tag-layout-warning"
                         >
-                            {info.error}
+                            {warnings.layout.map(line => (
+                                <div key={line}>{line}</div>
+                            ))}
                         </Alert>
                     ) : null}
                     {jsonMode ? (
@@ -607,13 +626,13 @@ export default function LayoutSection(props: {
                     {probe.text}
                 </Alert>
             ) : null}
-            {warning ? (
+            {warnings.content ? (
                 <Alert
                     severity="warning"
                     sx={{ mt: 1 }}
                     data-testid="tag-content-warning"
                 >
-                    {contentWarningLines(ctx.t, warning, { layoutShown: !!info?.error }).map(line => (
+                    {warnings.content.map(line => (
                         <div key={line}>{line}</div>
                     ))}
                 </Alert>

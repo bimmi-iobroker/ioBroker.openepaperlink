@@ -163,6 +163,8 @@ notices in `THIRD-PARTY-NOTICES.md`. No code is taken from the OpenEPaperLink fi
 - (bimmi) new: command `checkQr` and `qr: <reason>` in `content.warning` say why a code is missing or hard to read
 - (bimmi) fix: the state of notices and pages is kept in the private data folder of the instance instead of the public files; error messages for unreadable JSON no longer quote its text
 - (bimmi) fix: the size estimate of the editor for the image way uses the test values of the parameters also with live values
+- (bimmi) fix: the tag dialog names a missing assigned layout once, without an empty warning box, and keeps the warning until another layout is saved
+- (bimmi) fix: the comparison with the picture of the access point (`preview.pixelMatch`) no longer uses the picture of the previous transfer when a new image goes out right after it
 - (bimmi) change: `help` lists all 59 commands with a short text; user guide chapter "Script interface" has the full list
 
 ### 0.9.0 (2026-12-18)

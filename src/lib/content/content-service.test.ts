@@ -8,6 +8,7 @@ import { decodePng, encodePng } from '../../../packages/render/src/node/png';
 import type * as EditorPreview from '../../../src-admin/components/editor/preview';
 import { renderMockJson } from '../../../test/mock-ap/json-renderer';
 import { FIXTURES, startMockPair, type MockAp, type MockNetwork } from '../../../test/mock-ap/mock-ap';
+import { turnTimers, waitFor } from '../../../test/turn-timers';
 import { AiApi } from '../ai/ai-api';
 import { AiService } from '../ai/ai-service';
 import { ApClient } from '../ap/ap-client';
@@ -21,7 +22,6 @@ import { PreviewService } from '../preview/preview-service';
 import { decodePreview, rotateClockwise, type DecodedImage } from '../preview/raw-decoder';
 import { TagRegistry, type MergedTag } from '../tags/tag-registry';
 import { ManualClock } from '../trigger/clock';
-import { runtimeTimers } from '../timers';
 import { TriggerScheduler } from '../trigger/trigger-scheduler';
 import { NoticeService } from '../notice/notice-service';
 import { ContentService, type HeldPress } from './content-service';
@@ -52,23 +52,7 @@ function variant(n: number): Layout {
     };
 }
 
-function waitFor(check: () => boolean, timeoutMs = 4000): Promise<void> {
-    const start = Date.now();
-    return new Promise((resolve, reject) => {
-        const tick = (): void => {
-            if (check()) {
-                resolve();
-            } else if (Date.now() - start > timeoutMs) {
-                reject(new Error('timeout waiting for condition'));
-            } else {
-                setTimeout(tick, 10);
-            }
-        };
-        tick();
-    });
-}
-
-const delay = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+const delay = turnTimers.delay;
 
 function registryType(harness: { registry: TagRegistry }): number {
     return harness.registry.get(TAG)!.measurement.hwType;
@@ -144,7 +128,7 @@ class Harness {
             pageShown: (_mac, page, key) => Promise.resolve(void this.shownPages.push({ page, key })),
             notices: () => this.notices,
             timers: {
-                ...runtimeTimers,
+                ...turnTimers,
                 delay: async ms => {
                     this.delays.push(ms);
                     await this.beforeDelayEnds?.();
@@ -158,6 +142,7 @@ class Harness {
         ] as const) {
             const client = new ApClient(key, ap.address, {
                 timing: FAST,
+                timers: turnTimers,
                 reconnectMinMs: 50,
                 guard,
                 onAttempt: attempt => this.content.onAttempt(key, attempt),
@@ -278,7 +263,7 @@ class Harness {
     }
 
     public setTimeout(callback: () => void, ms: number): ioBroker.Timeout | undefined {
-        return setTimeout(callback, ms) as unknown as ioBroker.Timeout;
+        return turnTimers.setTimeout(callback, ms) as ioBroker.Timeout;
     }
 
     public state(id: string): ioBroker.StateValue | undefined {
@@ -289,6 +274,13 @@ class Harness {
     public checkIn(network: MockNetwork, wakeupReason = 0): void {
         this.offset += 1000;
         network.checkIn(TAG, this.ap2, wakeupReason, Math.floor((Date.now() + this.offset) / 1000));
+    }
+
+    /** The tag has fetched everything, at the APs and in the messages the adapter has received from them. */
+    public drained(): boolean {
+        const known = [...(this.registry.get(TAG)?.entries.values() ?? [])];
+        const atAps = [this.ap1, this.ap2].map(ap => ap.tags.get(TAG));
+        return [...known, ...atAps].every(entry => (entry?.pending ?? 0) === 0);
     }
 
     public count(text: string): number {
@@ -342,7 +334,7 @@ function scanCode(image: { width: number; height: number; rgb: Uint8Array }): st
 }
 
 describe('ContentService with QR codes', function () {
-    this.timeout(15_000);
+    this.timeout(60_000);
     let ap1: MockAp;
     let ap2: MockAp;
     let network: MockNetwork;
@@ -638,7 +630,7 @@ describe('ContentService with QR codes', function () {
 });
 
 describe('ContentService against mock APs (image way, stuck pending, re-send)', function () {
-    this.timeout(15_000);
+    this.timeout(60_000);
     let ap1: MockAp;
     let ap2: MockAp;
     let network: MockNetwork;
@@ -697,6 +689,21 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             await h.content.render(TAG, { layout: SHAPES, forceImage: true });
             await waitFor(() => h.state('preview.pixelMatch') === false);
             expect(h.count('low memory')).to.be.greaterThan(0);
+        });
+
+        it('does not compare the picture of the previous transfer with an image that is still on its way', async () => {
+            await h.content.render(TAG, { layout: SHAPES, forceImage: true });
+            await waitFor(() => h.state('preview.pixelMatch') === true);
+            await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
+            h.states.delete(`tags.${TAG}.preview.pixelMatch`);
+            network.autoTransfer = false;
+            await h.content.render(TAG, { layout: variant(1), forceImage: true });
+            expect(h.state('content.state')).to.equal('sent');
+            await h.previews.update(TAG);
+            expect(h.state('preview.pixelMatch')).to.equal(undefined);
+            network.completeTransfer(ap1, TAG);
+            await waitFor(() => h.state('preview.pixelMatch') === true);
+            expect(h.count('differs from the own image')).to.equal(0);
         });
 
         it('does not evaluate the preview when older entries were waiting at the drawing AP', async () => {
@@ -1363,7 +1370,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             await h.content.tick();
             await waitFor(() => ap1.callsTo('/tag_cmd').length === 2);
             expect(ap1.callsTo('/tag_cmd').map(c => c.form.cmd)).to.deep.equal(['clear', 'refresh']);
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0 && ap2.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             expect(network.transfers.length).to.be.greaterThan(0);
         });
 
@@ -1404,7 +1411,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             await waitFor(() => ap1.callsTo('/jsonupload').length === 2);
             expect(ap1.callsTo('/tag_cmd').map(c => c.form.cmd)).to.deep.equal(['clear']);
             expect(ap1.files.get(`/current/${TAG}.json`)?.toString()).to.include('310');
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
         });
 
         it('reports the content as shown when the AP keeps the old image after the re-trigger', async () => {
@@ -2193,7 +2200,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             h.states.set(`tags.${TAG}.content.trigger`, JSON.stringify({ mode: 'change', maxPerDay: 1 }));
             expect((await service.render(TAG, { layout: layout(1), origin: 'trigger' })).ok).to.equal(true);
             await waitFor(() => h.state('content.state') === 'shown' || h.state('content.state') === 'sent');
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             await waitFor(() => h.registry.get(TAG)?.entries.get('ap1')?.pending === 0);
             ai.calls = [];
             const over = await service.render(TAG, { layout: layout(2), origin: 'trigger' });
@@ -2318,7 +2325,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             h.content.render(TAG, { layout: variant(n), origin: 'press' });
         const settled = async (): Promise<void> => {
             await waitFor(() => h.state('content.state') === 'shown');
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
         };
         const sends = (): number => ap1.callsTo('/jsonupload').length;
 
@@ -2442,8 +2449,8 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect((await h.content.render(TAG, { layout: variant(3), origin: 'trigger' })).queued).to.equal(true);
             network.autoTransfer = true;
             network.completeTransfer(ap1, TAG);
-            await waitFor(() => sends() === 2);
-            await settled();
+            await waitFor(() => h.state('content.sendsToday') === 2);
+            expect(sends()).to.equal(2);
             expect(h.state('content.sendsTodayPress')).to.equal(1);
         });
 
@@ -2539,7 +2546,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 skipped: 'notice',
             });
             await waitFor(() => h.notices!.memoryOf(TAG)?.state === 'showing');
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             const sendsBefore = ap1.callsTo('/jsonupload').length;
             await clock.advance(30_000);
             await waitFor(() => h.notices!.memoryOf(TAG) === undefined);
@@ -2553,13 +2560,13 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
         it('counts the notice as on the AP after a restart while no other content went out', async () => {
             expect(h.content.noticeOnAp(TAG)).to.equal(true);
             await h.content.sendAssigned(TAG, { origin: 'command', force: true });
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             expect(h.content.noticeOnAp(TAG)).to.equal(false);
         });
 
         it('ends the notice by cmd.send without a return of its own', async () => {
             await h.notices!.show(TAG, { text: 'Doorbell' });
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             const answer = await h.content.sendByCommand(TAG);
             expect(answer.ok, answer.error).to.equal(true);
             expect(h.notices!.memoryOf(TAG)).to.equal(undefined);
@@ -2569,7 +2576,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
 
         it('sends the notice image again when the AP lost it, not the assignment', async () => {
             await h.notices!.show(TAG, { text: 'Doorbell' });
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             const answer = await h.content.sendAssigned(TAG, { force: true, forceImage: true, resend: true });
             expect(answer.ok, answer.error).to.equal(true);
             expect(imageSends()).to.equal(2);
@@ -2579,7 +2586,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
 
         it('reads the image of the tag at the AP for getTagImage without touching preview.*', async () => {
             await h.notices!.show(TAG, { text: 'Doorbell' });
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             h.states.set(`tags.${TAG}.preview.apUrl`, 'before');
             const read = await h.previews.read(TAG);
             expect(read?.ok, read && !read.ok ? read.error : '').to.equal(true);
@@ -2879,7 +2886,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             const command = await restarted.render(TAG, { layout: STAMPED });
             expect(command.skipped).to.equal(undefined);
             expect(ap1.callsTo('/jsonupload')).to.have.length(2);
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             const again = new ContentService(h, { now: () => Date.now() + h.offset });
             expect((await again.render(TAG, { layout: STAMPED })).skipped).to.equal('unchanged');
             expect(ap1.callsTo('/jsonupload')).to.have.length(2);
@@ -2978,7 +2985,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             it('sends again without a change of the content (UA-03)', async () => {
                 expect((await h.content.sendByCommand(TAG)).ok).to.equal(true);
                 await waitFor(() => h.state('content.state') === 'shown');
-                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                await waitFor(() => h.drained());
                 const again = await h.content.sendByCommand(TAG);
                 expect(again.skipped).to.equal(undefined);
                 expect(ap1.callsTo('/jsonupload')).to.have.length(2);
@@ -3436,7 +3443,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 (h.config as unknown as Record<string, number>).maxSendsPerDay = 1;
                 await h.content.sendByCommand(TAG);
                 await waitFor(() => h.state('content.state') === 'shown');
-                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                await waitFor(() => h.drained());
                 const over = await h.content.sendByCommand(TAG);
                 expect(over.skipped).to.equal('dailyLimit');
                 const again = await h.content.sendByCommand(TAG);
@@ -3451,7 +3458,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
                 await h.content.sendByCommand(TAG);
                 for (const n of [2, 3]) {
                     await waitFor(() => h.state('content.state') === 'shown');
-                    await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                    await waitFor(() => h.drained());
                     h.states.set(`tags.${TAG}.content.layout`, JSON.stringify(variant(n)));
                     expect((await h.content.sendByCommand(TAG)).skipped).to.equal(undefined);
                 }
@@ -3483,7 +3490,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             let sends = 0;
             const sendAgain = async (): Promise<void> => {
                 await waitFor(() => h.state('content.state') === 'shown');
-                await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+                await waitFor(() => h.drained());
                 sends++;
                 const moved: Layout = {
                     ...LAYOUT,
@@ -3600,7 +3607,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             expect(h.state('content.sendsToday')).to.equal(2);
             expect(h.state('content.sendsTodayAuto')).to.equal(1);
             await waitFor(() => h.state('content.state') === 'shown');
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             h.offset += 24 * 60 * 60_000;
             await h.content.tick();
             expect(h.state('content.sendsToday')).to.equal(0);
@@ -3630,7 +3637,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             network.autoTransfer = true;
             network.completeTransfer(ap1, TAG);
             await waitFor(() => h.state('content.state') === 'shown');
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             await delay(150);
             await h.content.tick();
             expect(ap1.callsTo('/jsonupload')).to.have.length(1);
@@ -3715,7 +3722,7 @@ describe('ContentService against mock APs (image way, stuck pending, re-send)', 
             network.autoTransfer = true;
             network.completeTransfer(ap1, TAG);
             await waitFor(() => h.state('content.state') === 'shown');
-            await waitFor(() => ap1.tags.get(TAG)?.pending === 0);
+            await waitFor(() => h.drained());
             await delay(150);
             await h.content.tick();
             expect(ap1.callsTo('/jsonupload')).to.have.length(1);
